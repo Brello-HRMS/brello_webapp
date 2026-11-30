@@ -32,10 +32,17 @@ export function useNotificationStream(): void {
     const url = `${envVars.BRELLO_BASE_API}/notifications/stream?token=${encodeURIComponent(token)}`;
     const es = new EventSource(url);
 
-    es.onmessage = (event) => {
+    const handleSseData = (dataStr: string) => {
       try {
-        const raw: RawNotification = JSON.parse(event.data as string);
-        const notification = mapNotification(raw);
+        const raw = JSON.parse(dataStr);
+        if (raw.type === 'ATTENDANCE_UPDATED' || raw.event === 'ATTENDANCE_UPDATED') {
+          window.dispatchEvent(new CustomEvent('attendance-updated', { detail: raw.today }));
+          queryClient.invalidateQueries({ queryKey: ['attendance'] });
+          queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+          return;
+        }
+
+        const notification = mapNotification(raw as RawNotification);
 
         queryClient.setQueryData<Notification[]>(NOTIFICATIONS_KEY, (prev = []) => [
           notification,
@@ -48,12 +55,17 @@ export function useNotificationStream(): void {
       }
     };
 
+    const handleMessage = (event: MessageEvent) => handleSseData(event.data as string);
+
+    es.onmessage = handleMessage;
+    es.addEventListener('ATTENDANCE_UPDATED', handleMessage);
+
     es.onerror = () => {
-      // EventSource auto-reconnects; we don't need to do anything here.
-      // Closing on error would prevent reconnection, so we intentionally leave it open.
+      // EventSource auto-reconnects natively
     };
 
     return () => {
+      es.removeEventListener('ATTENDANCE_UPDATED', handleMessage);
       es.close();
     };
   }, [queryClient]);

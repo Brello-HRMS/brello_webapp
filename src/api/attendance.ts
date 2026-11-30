@@ -19,6 +19,7 @@ export interface TodayAttendance {
   check_in_time: string | null;
   check_out_time: string | null;
   worked_duration_live: string;
+  worked_seconds?: number;
   live_session: boolean;
   shift: { shift_name: string; start_time: string; end_time: string } | null;
   office: { office_name: string } | null;

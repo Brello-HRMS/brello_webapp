@@ -1,48 +1,38 @@
 .card {
   display: flex;
-  align-items: stretch;
-  gap: 0;
-  padding: var(--spacing-6);
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
   background: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+}
 
-  // 768px content + 230px sidebar = 998px viewport
-  @media (max-width: 998px) {
-    flex-direction: column;
-    gap: var(--spacing-5);
-  }
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
 }
 
 .planInfo {
   display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-4);
-  flex-shrink: 0;
-  width: 280px;
-  padding-right: var(--spacing-8);
-  margin-right: var(--spacing-8);
-  border-right: 1px solid var(--color-border);
-
-  @media (max-width: 998px) {
-    width: 100%;
-    padding-right: 0;
-    margin-right: 0;
-    border-right: none;
-    padding-bottom: var(--spacing-5);
-    border-bottom: 1px solid var(--color-border);
-  }
+  align-items: center;
+  gap: 14px;
 }
 
 .iconWrap {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-100);
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(124, 58, 237, 0.05));
   color: var(--color-primary-purple);
   flex-shrink: 0;
 }
@@ -50,46 +40,74 @@
 .planText {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
-.planLabel {
-  font-size: 12px;
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.titleLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .planName {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary-500);
   margin: 0;
   line-height: 1.2;
 }
 
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.statusActive {
+  background: #ecfdf3;
+  color: #027a48;
+  border: 1px solid #abefc6;
+}
+
+.statusTrial {
+  background: #eff8ff;
+  color: #175cd3;
+  border: 1px solid #b2ddff;
+}
+
+.statusGrace {
+  background: #fffaeb;
+  color: #b54708;
+  border: 1px solid #fedf89;
+}
+
+.statusExpired {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+
 .planDesc {
   font-size: 13px;
   color: var(--color-text-secondary);
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--spacing-4) var(--spacing-6);
-  flex: 1;
-  align-content: center;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
 
-  // 600px content + 230px sidebar
-  @media (max-width: 830px) {
+  @media (max-width: 960px) {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  // 380px content + 230px sidebar
-  @media (max-width: 610px) {
+  @media (max-width: 560px) {
     grid-template-columns: 1fr;
   }
 }
@@ -98,28 +116,32 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f9fafb;
+  border: 1px solid #f2f4f7;
 }
 
 .statLabel {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--color-text-secondary);
-  font-weight: var(--font-weight-medium);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .statValue {
-  font-size: 14px;
-  font-weight: var(--font-weight-semibold);
+  font-size: 16px;
+  font-weight: 700;
   color: var(--color-text-primary-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.statSub {
+  font-size: 12px;
+  color: var(--color-text-secondary);
 }
 
 .highlight {
   color: var(--color-primary-purple);
-  font-weight: var(--font-weight-bold);
-  font-size: 16px;
-}
-
-.gstNote {
-  font-size: 12px;
-  font-weight: var(--font-weight-regular);
-  color: var(--color-text-secondary);
 }

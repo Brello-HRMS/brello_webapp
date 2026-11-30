@@ -9,34 +9,47 @@ import styles from './PricingSection.module.scss';
 import type { PlanData, BillingCycle } from '../../types';
 
 const PLAN_ICON_MAP: Record<string, { icon: typeof Zap; iconColor: string }> = {
-  standard: { icon: Zap, iconColor: '#22c55e' },
-  premium: { icon: Crown, iconColor: '#f59e0b' },
+  standard: { icon: Zap, iconColor: '#16a34a' },
+  premium: { icon: Crown, iconColor: '#7c3aed' },
 };
 
 interface PricingSectionProps {
   plans: PlanData[];
+  activeEmployees: number;
   changingPlanId: string | null;
-  onChangePlan: (planId: string) => void;
+  onChangePlan: (planId: string, cta: string) => void;
   billingCycle: BillingCycle;
   onCycleChange: (cycle: BillingCycle) => void;
 }
 
 export const PricingSection: React.FC<PricingSectionProps> = ({
   plans,
+  activeEmployees,
   changingPlanId,
   onChangePlan,
   billingCycle,
   onCycleChange,
 }) => {
+  const maxDiscount = plans.reduce(
+    (max, p) => (p.annual_discount_percent > max ? p.annual_discount_percent : max),
+    0,
+  );
+
   return (
     <div className={styles.section}>
-      <div className={styles.heading}>
-        <span className={styles.tag}>#PRICING</span>
-        <h2 className={styles.title}>Flexible Pricing For Every Organisation</h2>
-      </div>
+      <div className={styles.headerBar}>
+        <div>
+          <h2 className={styles.title}>Available Plans</h2>
+          <p className={styles.subtitle}>
+            Select a plan and billing cycle tailored to your organization.
+          </p>
+        </div>
 
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
-        <BillingCycleToggle value={billingCycle} onChange={onCycleChange} />
+        <BillingCycleToggle
+          value={billingCycle}
+          onChange={onCycleChange}
+          discountPercent={maxDiscount > 0 ? maxDiscount : undefined}
+        />
       </div>
 
       <div className={styles.plansGrid}>
@@ -47,6 +60,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({
             <PlanCard
               key={plan.id}
               plan={plan}
+              activeEmployees={activeEmployees}
               icon={iconConfig.icon}
               iconColor={iconConfig.iconColor}
               isChanging={changingPlanId === plan.id}

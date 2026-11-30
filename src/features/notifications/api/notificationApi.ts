@@ -48,7 +48,7 @@ export function mapNotification(raw: RawNotification): Notification {
     id: raw.id,
     title: raw.title,
     message: raw.message,
-    timestamp: raw.created_at,
+    timestamp: raw.created_at ?? new Date().toISOString(),
     isRead: raw.is_read,
     type: EVENT_TYPE_MAP[eventType] ?? NotificationType.EMPLOYEE,
     iconVariant: ICON_VARIANT_MAP[eventType],

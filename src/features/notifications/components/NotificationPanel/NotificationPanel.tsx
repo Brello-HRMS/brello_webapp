@@ -27,8 +27,10 @@ const TABS: { key: NotificationTab; label: string }[] = [
   { key: 'attendance', label: 'Attendance' },
 ];
 
-function getDateLabel(isoString: string): string {
+function getDateLabel(isoString?: string): string {
+  if (!isoString) return 'Today';
   const date = new Date(isoString.endsWith('Z') ? isoString : `${isoString}Z`);
+  if (isNaN(date.getTime())) return 'Today';
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const notifDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());

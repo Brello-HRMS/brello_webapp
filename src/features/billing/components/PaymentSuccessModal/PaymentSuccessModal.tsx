@@ -60,7 +60,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
   );
 
   return (
-    <Modal isOpen={isOpen} showCloseIcon={false}>
+    <Modal isOpen={isOpen} showCloseIcon={false} className={styles.successModal}>
       <div className={styles.content}>
         <div className={styles.iconWrap}>
           <CheckCircle className={styles.icon} size={56} strokeWidth={1.5} />

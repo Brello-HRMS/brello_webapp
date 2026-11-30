@@ -31,3 +31,10 @@ export const openRazorpayCheckout = (options: RazorpayOptions): void => {
   const rzp = new window.Razorpay(options);
   rzp.open();
 };
+
+export const openPaymentLinkInSameTab = (shortUrl: string): void => {
+  if (!shortUrl) {
+    throw new Error('Payment link URL is missing. Please try again.');
+  }
+  window.location.assign(shortUrl);
+};

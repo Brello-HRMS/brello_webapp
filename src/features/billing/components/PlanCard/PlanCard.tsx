@@ -5,9 +5,7 @@ import { Button } from '../../../../components/ui/Button/Button';
 
 import styles from './PlanCard.module.scss';
 
-import type { PlanData, BillingCycle } from '../../types';
-
-type PlanCta = PlanData['cta'];
+import type { PlanData, PlanCta, BillingCycle } from '../../types';
 
 const CTA_VARIANT: Record<PlanCta, 'primary' | 'secondary' | 'outline'> = {
   'Current Plan': 'secondary',
@@ -15,20 +13,24 @@ const CTA_VARIANT: Record<PlanCta, 'primary' | 'secondary' | 'outline'> = {
   'Downgrade Next Cycle': 'outline',
   'Switch to Annual': 'outline',
   'Switch to Monthly': 'outline',
+  'Renew Plan': 'primary',
+  Scheduled: 'secondary',
   'Choose Plan': 'primary',
 };
 
 interface PlanCardProps {
   plan: PlanData;
+  activeEmployees?: number;
   icon: LucideIcon;
   iconColor: string;
   isChanging: boolean;
-  onChangePlan: (planId: string) => void;
+  onChangePlan: (planId: string, cta: string) => void;
   billingCycle: BillingCycle;
 }
 
 export const PlanCard: React.FC<PlanCardProps> = ({
   plan,
+  activeEmployees,
   icon: Icon,
   iconColor,
   isChanging,
@@ -39,35 +41,53 @@ export const PlanCard: React.FC<PlanCardProps> = ({
   const isYearly = billingCycle === 'Annual';
   const isCurrentPlan = plan.is_current && plan.is_current_cycle;
   const cta = plan.cta as PlanCta;
-  const isDisabled = cta === 'Current Plan';
+  const isDisabled = cta === 'Current Plan' || cta === 'Scheduled';
+  const variant = CTA_VARIANT[cta] ?? 'primary';
+
+  const unitPrice = isYearly ? plan.price_per_employee_annual : plan.price_per_employee_monthly;
+  const est = isYearly ? plan.estimated_total_annual : plan.estimated_total_monthly;
 
   return (
     <div
-      className={`${styles.card} ${isHovered && !isCurrentPlan ? styles.hovered : ''} ${isCurrentPlan ? styles.current : ''}`}
+      className={`${styles.card} ${isHovered && !isDisabled ? styles.hovered : ''} ${isCurrentPlan ? styles.current : ''}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className={styles.body}>
-        <div className={styles.header}>
-          <Icon size={20} color={iconColor} />
-          <h3 className={styles.planName}>{plan.name}</h3>
+        <div className={styles.headerRow}>
+          <div className={styles.header}>
+            <span className={styles.iconBadge}>
+              <Icon size={18} color={iconColor} />
+            </span>
+            <h3 className={styles.planName}>{plan.name}</h3>
+          </div>
+          {isCurrentPlan && <span className={styles.currentTag}>Active</span>}
         </div>
+
         <p className={styles.description}>{plan.description}</p>
 
-        <div className={styles.pricing}>
-          <span className={styles.price}>
-            ₹{isYearly ? plan.price_per_employee_annual : plan.price_per_employee_monthly}
+        <div className={styles.priceBox}>
+          <div className={styles.pricing}>
+            <span className={styles.price}>₹{unitPrice}</span>
+            <span className={styles.priceSuffix}>/ employee / {isYearly ? 'yr' : 'mo'}</span>
+          </div>
+          <span className={styles.estimateNote}>
+            Est. ₹{Number(est.total).toFixed(2)} incl. GST
+            {activeEmployees !== undefined ? ` for ${activeEmployees} employees` : ''}
           </span>
-          <span className={styles.priceSuffix}> /employee /{isYearly ? 'yr' : 'mo'}</span>
         </div>
 
-        <div className={styles.trialBadge}>30 day free trial</div>
+        {plan.is_pending ? (
+          <div className={styles.trialBadge}>Scheduled for next cycle</div>
+        ) : isYearly && plan.annual_discount_percent > 0 ? (
+          <div className={styles.trialBadge}>Save {plan.annual_discount_percent}% annually</div>
+        ) : null}
 
         <Button
-          variant={isHovered && !isDisabled ? 'primary' : CTA_VARIANT[cta]}
+          variant={isHovered && !isDisabled ? 'primary' : variant}
           isLoading={isChanging}
           disabled={isDisabled || isChanging}
-          onClick={() => !isDisabled && onChangePlan(plan.id)}
+          onClick={() => !isDisabled && onChangePlan(plan.id, cta)}
           className={styles.actionBtn}
         >
           {cta}

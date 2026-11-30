@@ -1,24 +1,45 @@
-import React, { useState } from 'react';
-import { Loader2, Download, CreditCard, FileText } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Loader2,
+  Download,
+  CreditCard,
+  FileText,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/ui/Button/Button';
+import { Modal } from '../../components/common/Modal/Modal';
 import { PaymentSuccessModal } from '../../features/billing/components/PaymentSuccessModal/PaymentSuccessModal';
 import {
+  SUBSCRIPTION_KEY,
+  PLANS_KEY,
+  CURRENT_INVOICE_KEY,
+  INVOICE_LIST_KEY,
   useCurrentInvoice,
-  useInitiatePayment,
-  useVerifyPayment,
+  useInvoice,
+  useInvoiceList,
+  useCreatePaymentLink,
   useInvoicePdfUrl,
 } from '../../features/billing/hooks';
-import { openRazorpayCheckout } from '../../features/billing/hooks/useRazorpay';
+import { verifyPaymentLink } from '../../features/billing/api';
+import { openPaymentLinkInSameTab } from '../../features/billing/hooks/useRazorpay';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { getAuthUser } from '../../utils/authUtils';
 import { InvoiceStatus } from '../../features/billing/types';
 
 import styles from './BillingInvoicePage.module.scss';
 
-import type { VerifyPaymentData } from '../../features/billing/types';
+import type { ApiError } from '../../types/common';
+import type {
+  Invoice,
+  VerifyPaymentData,
+  VerifyPaymentResponse,
+} from '../../features/billing/types';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -47,6 +68,19 @@ const getDueLabel = (
   };
 };
 
+const isPayableStatus = (status: InvoiceStatus) =>
+  status === InvoiceStatus.PENDING ||
+  status === InvoiceStatus.FAILED ||
+  status === InvoiceStatus.OVERDUE;
+
+const STATUS_LABELS: Record<InvoiceStatus, string> = {
+  [InvoiceStatus.PENDING]: 'Pending',
+  [InvoiceStatus.PAID]: 'Paid',
+  [InvoiceStatus.FAILED]: 'Failed',
+  [InvoiceStatus.OVERDUE]: 'Overdue',
+  [InvoiceStatus.CANCELLED]: 'Cancelled',
+};
+
 const STATUS_CLASS: Record<InvoiceStatus, string> = {
   [InvoiceStatus.PENDING]: styles.statusPending,
   [InvoiceStatus.PAID]: styles.statusPaid,
@@ -55,92 +89,184 @@ const STATUS_CLASS: Record<InvoiceStatus, string> = {
   [InvoiceStatus.CANCELLED]: styles.statusCancelled,
 };
 
+const ALL_STATUSES = Object.values(InvoiceStatus);
+const PAGE_LIMIT = 10;
+const inFlightVerifyCallbacks = new Map<string, Promise<VerifyPaymentResponse>>();
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 const BillingInvoicePage: React.FC = () => {
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlInvoiceId = searchParams.get('id') || '';
   const authUser = getAuthUser();
 
-  const { data: invoiceRes, isLoading } = useCurrentInvoice();
-  const { mutate: initiate, isPending: isInitiating } = useInitiatePayment();
-  const { mutate: verify, isPending: isVerifying } = useVerifyPayment();
+  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<InvoiceStatus | undefined>(undefined);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
+  const [settledCallbackKey, setSettledCallbackKey] = useState<string | null>(null);
+  const [successData, setSuccessData] = useState<VerifyPaymentData | null>(null);
+  const handledCallbackRef = useRef<Set<string>>(new Set());
+
+  const razorpayLinkId = searchParams.get('razorpay_payment_link_id') || '';
+  const razorpayPaymentId = searchParams.get('razorpay_payment_id') || '';
+  const razorpayRefId = searchParams.get('razorpay_payment_link_reference_id') || '';
+  const razorpayLinkStatus = searchParams.get('razorpay_payment_link_status') || '';
+  const razorpaySignature = searchParams.get('razorpay_signature') || '';
+
+  const callbackKey =
+    razorpayLinkId && razorpayLinkStatus
+      ? `${razorpayLinkId}:${razorpayPaymentId}:${razorpayLinkStatus}`
+      : '';
+  const isPaidCallback =
+    razorpayLinkStatus === 'paid' &&
+    Boolean(razorpayPaymentId && razorpayLinkId && razorpayRefId && razorpaySignature);
+  const isVerifyingLink = isPaidCallback && settledCallbackKey !== callbackKey;
+
+  const { data: currentInvoiceRes, isLoading: isCurrentLoading } = useCurrentInvoice();
+  const { data: listRes, isLoading: isListLoading } = useInvoiceList({
+    page,
+    limit: PAGE_LIMIT,
+    invoice_status: statusFilter,
+  });
+
+  const currentOpenInvoice = currentInvoiceRes?.data ?? null;
+  const invoices = listRes?.data?.data ?? [];
+  const total = listRes?.data?.total ?? 0;
+  const totalPages = Math.ceil(total / PAGE_LIMIT);
+
+  const { data: specificInvoiceRes } = useInvoice(urlInvoiceId);
+
+  const modalInvoice: Invoice | null = urlInvoiceId
+    ? (specificInvoiceRes?.data ??
+      (currentOpenInvoice?.id === urlInvoiceId ? currentOpenInvoice : null) ??
+      invoices.find((inv) => inv.id === urlInvoiceId) ??
+      null)
+    : null;
+
+  const { mutate: createLink, isPending: isCreatingLink } = useCreatePaymentLink();
   const { mutate: fetchPdf, isPending: isDownloadingPdf } = useInvoicePdfUrl();
 
-  const [successData, setSuccessData] = useState<VerifyPaymentData | null>(null);
+  const isPaymentInFlight = isCreatingLink || isVerifyingLink;
+  const latestPaidInvoice = invoices.find((inv) => inv.invoice_status === InvoiceStatus.PAID);
 
-  const invoice = invoiceRes?.data ?? null;
+  useEffect(() => {
+    if (!callbackKey) return;
+    if (handledCallbackRef.current.has(callbackKey)) return;
 
-  const canPay =
-    invoice &&
-    (invoice.invoice_status === InvoiceStatus.PENDING ||
-      invoice.invoice_status === InvoiceStatus.FAILED ||
-      invoice.invoice_status === InvoiceStatus.OVERDUE);
+    if (isPaidCallback) {
+      let cancelled = false;
 
-  const isPaymentInFlight = isInitiating || isVerifying;
+      let pendingPromise = inFlightVerifyCallbacks.get(callbackKey);
+      if (!pendingPromise) {
+        pendingPromise = verifyPaymentLink({
+          razorpay_payment_id: razorpayPaymentId,
+          razorpay_payment_link_id: razorpayLinkId,
+          razorpay_payment_link_reference_id: razorpayRefId,
+          razorpay_payment_link_status: razorpayLinkStatus,
+          razorpay_signature: razorpaySignature,
+        }).finally(() => {
+          inFlightVerifyCallbacks.delete(callbackKey);
+        });
+        inFlightVerifyCallbacks.set(callbackKey, pendingPromise);
+      }
 
-  const handlePayNow = () => {
-    if (!invoice) return;
+      pendingPromise
+        .then((verifyRes) => {
+          handledCallbackRef.current.add(callbackKey);
+          qc.invalidateQueries({ queryKey: SUBSCRIPTION_KEY });
+          qc.invalidateQueries({ queryKey: PLANS_KEY });
+          qc.invalidateQueries({ queryKey: CURRENT_INVOICE_KEY });
+          qc.invalidateQueries({ queryKey: INVOICE_LIST_KEY });
+          if (cancelled) return;
+          setSettledCallbackKey(callbackKey);
+          setSearchParams({}, { replace: true });
+          setSuccessData(verifyRes.data);
+        })
+        .catch((error: ApiError) => {
+          handledCallbackRef.current.add(callbackKey);
+          if (cancelled) return;
+          setSettledCallbackKey(callbackKey);
+          showToast(
+            error?.data?.message ||
+              'Payment verification failed. Please contact support if amount was deducted.',
+            'error',
+          );
+          setSearchParams({}, { replace: true });
+        });
 
-    initiate(invoice.id, {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    handledCallbackRef.current.add(callbackKey);
+    showToast('Payment was not completed. Please try again.', 'info');
+    setSearchParams({}, { replace: true });
+  }, [
+    callbackKey,
+    isPaidCallback,
+    razorpayLinkId,
+    razorpayPaymentId,
+    razorpayRefId,
+    razorpayLinkStatus,
+    razorpaySignature,
+    qc,
+    setSearchParams,
+  ]);
+
+  const handlePayInvoice = (targetInvoice: Invoice) => {
+    setPayingInvoiceId(targetInvoice.id);
+    createLink(targetInvoice.id, {
       onSuccess: (res) => {
-        const { razorpay_key_id, razorpay_order_id, amount, currency, invoice_number } = res.data;
-
         try {
-          openRazorpayCheckout({
-            key: razorpay_key_id,
-            amount,
-            currency,
-            order_id: razorpay_order_id,
-            name: 'Brello',
-            description: `Invoice ${invoice_number}`,
-            theme: { color: '#7C3AED' },
-            prefill: {
-              email: authUser?.email,
-              name: authUser ? `${authUser.first_name} ${authUser.last_name}`.trim() : undefined,
-            },
-            handler: (response) => {
-              verify(
-                {
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                },
-                {
-                  onSuccess: (verifyRes) => {
-                    setSuccessData(verifyRes.data);
-                  },
-                },
-              );
-            },
-            modal: {
-              ondismiss: () => {
-                // User closed the checkout without paying — silent, no toast needed.
-              },
-            },
-          });
+          openPaymentLinkInSameTab(res.data.short_url);
         } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : 'Could not open payment window.';
+          setPayingInvoiceId(null);
+          const msg = err instanceof Error ? err.message : 'Could not open payment link.';
           showToast(msg, 'error');
         }
+      },
+      onError: () => {
+        setPayingInvoiceId(null);
       },
     });
   };
 
-  const handleDownloadPdf = () => {
-    if (!invoice) return;
-    fetchPdf(invoice.id, {
+  const handleDownloadPdf = (invoiceId: string) => {
+    setDownloadingId(invoiceId);
+    fetchPdf(invoiceId, {
       onSuccess: (res) => {
         window.open(res.data.url, '_blank', 'noopener,noreferrer');
       },
+      onSettled: () => setDownloadingId(null),
     });
+  };
+
+  const handleOpenInvoice = (id: string) => {
+    setSearchParams({ id });
+  };
+
+  const handleCloseModal = () => {
+    setSearchParams({});
+  };
+
+  const handleFilterChange = (status: InvoiceStatus | undefined) => {
+    setStatusFilter(status);
+    setPage(1);
   };
 
   // ── Loading ────────────────────────────────────────────────────────────────
 
-  if (isLoading) {
+  if (isCurrentLoading && isListLoading) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Invoices" subtitle="View and download billing invoices." />
+        <PageHeader
+          title="Invoices"
+          subtitle="View your billing history, pay open invoices, and download receipts."
+        />
         <div className={styles.loader}>
           <Loader2 className={styles.spin} size={32} />
         </div>
@@ -148,161 +274,411 @@ const BillingInvoicePage: React.FC = () => {
     );
   }
 
-  // ── Empty ──────────────────────────────────────────────────────────────────
+  // ── Completely empty ───────────────────────────────────────────────────────
 
-  if (!invoice) {
+  if (
+    invoices.length === 0 &&
+    !currentOpenInvoice &&
+    !statusFilter &&
+    !modalInvoice &&
+    !isVerifyingLink &&
+    !successData
+  ) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Invoices" subtitle="View and download billing invoices." />
+        <PageHeader
+          title="Invoices"
+          subtitle="View your billing history, pay open invoices, and download receipts."
+        />
         <div className={styles.emptyState}>
           <FileText size={48} className={styles.emptyIcon} />
-          <h3 className={styles.emptyTitle}>No pending invoice</h3>
+          <h3 className={styles.emptyTitle}>No invoices yet</h3>
           <p className={styles.emptyDesc}>
-            You have no open invoice right now. Your next invoice will appear here when it is
-            generated.
+            You have no billing invoices right now. Invoices for plan upgrades and renewals will
+            appear here.
           </p>
         </div>
       </div>
     );
   }
 
-  // ── Invoice view ───────────────────────────────────────────────────────────
+  // ── Main View ──────────────────────────────────────────────────────────────
 
-  const due = getDueLabel(invoice.due_date);
+  const modalDue = modalInvoice ? getDueLabel(modalInvoice.due_date) : null;
+  const modalCanPay = !!modalInvoice && isPayableStatus(modalInvoice.invoice_status);
+  const showModalDueBadge =
+    !!modalInvoice &&
+    modalInvoice.invoice_status !== InvoiceStatus.PAID &&
+    modalInvoice.invoice_status !== InvoiceStatus.CANCELLED;
 
   return (
     <div className={styles.page}>
       <PageHeader
         title="Invoices"
-        subtitle="View and download billing invoices."
-        actions={
-          <div className={styles.headerActions}>
-            <Button
-              variant="outline"
-              size="md"
-              onClick={handleDownloadPdf}
-              isLoading={isDownloadingPdf}
-              disabled={isDownloadingPdf}
-            >
-              <Download size={16} />
-              Download Pdf
-            </Button>
-
-            {canPay && (
-              <Button
-                variant="primary"
-                size="md"
-                onClick={handlePayNow}
-                isLoading={isPaymentInFlight}
-                disabled={isPaymentInFlight}
-              >
-                <CreditCard size={16} />
-                {isVerifying ? 'Verifying…' : isInitiating ? 'Opening…' : 'Pay Now'}
-              </Button>
-            )}
-          </div>
-        }
+        subtitle="View your billing history, pay open invoices, and download receipts."
       />
 
-      {/* ── Meta card ─────────────────────────────────────────────────────── */}
-      <div className={styles.metaCard}>
-        <div className={styles.metaItem}>
-          <span className={styles.metaLabel}>Invoice Number</span>
-          <span className={styles.metaValue}>{invoice.invoice_number}</span>
+      {isVerifyingLink && !!razorpayLinkId && (
+        <div className={styles.verifyingBanner} data-testid="verifying-payment-banner">
+          <Loader2 size={18} className={styles.spin} />
+          <span>Confirming your Razorpay payment, please wait…</span>
+        </div>
+      )}
+
+      {/* ── KPI Summary Row ─────────────────────────────────────────────────── */}
+      <div className={styles.summaryGrid}>
+        <div
+          className={`${styles.summaryCard} ${currentOpenInvoice ? styles.summaryCardAlert : ''}`}
+          data-testid="open-balance-card"
+        >
+          <div className={styles.summaryMeta}>
+            <span className={styles.summaryLabel}>Open Balance</span>
+            <span className={styles.summaryValue}>
+              {currentOpenInvoice ? fmtCurrency(currentOpenInvoice.total) : '₹0.00'}
+            </span>
+            <span className={styles.summarySub}>
+              {currentOpenInvoice
+                ? `${currentOpenInvoice.invoice_number} · Due ${fmtDate(currentOpenInvoice.due_date)}`
+                : 'All invoices settled'}
+            </span>
+          </div>
+          {currentOpenInvoice && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => handlePayInvoice(currentOpenInvoice)}
+              isLoading={isCreatingLink && payingInvoiceId === currentOpenInvoice.id}
+              disabled={isPaymentInFlight}
+            >
+              Pay Now
+            </Button>
+          )}
         </div>
 
-        <div className={styles.metaDivider} />
-
-        <div className={styles.metaItem}>
-          <span className={styles.metaLabel}>Invoice Date</span>
-          <span className={styles.metaValue}>{fmtDate(invoice.invoice_date)}</span>
+        <div className={styles.summaryCard}>
+          <div className={styles.summaryMeta}>
+            <span className={styles.summaryLabel}>Total Invoices</span>
+            <span className={styles.summaryValue}>{total}</span>
+            <span className={styles.summarySub}>Click any invoice to view or download</span>
+          </div>
         </div>
 
-        <div className={styles.metaDivider} />
+        <div className={styles.summaryCard}>
+          <div className={styles.summaryMeta}>
+            <span className={styles.summaryLabel}>Latest Paid</span>
+            <span className={styles.summaryValue}>
+              {latestPaidInvoice ? fmtCurrency(latestPaidInvoice.total) : '-'}
+            </span>
+            <span className={styles.summarySub}>
+              {latestPaidInvoice
+                ? `${latestPaidInvoice.invoice_number} · ${fmtDate(latestPaidInvoice.paid_at ?? latestPaidInvoice.invoice_date)}`
+                : 'No paid invoices yet'}
+            </span>
+          </div>
+          {latestPaidInvoice && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleDownloadPdf(latestPaidInvoice.id)}
+              isLoading={isDownloadingPdf && downloadingId === latestPaidInvoice.id}
+            >
+              <Download size={14} />
+              PDF
+            </Button>
+          )}
+        </div>
+      </div>
 
-        <div className={styles.metaItem}>
-          <span className={styles.metaLabel}>Due Date</span>
-          <div className={styles.metaDueRow}>
-            <span className={styles.metaValue}>{fmtDate(invoice.due_date)}</span>
-            {invoice.invoice_status !== InvoiceStatus.PAID && (
-              <span className={`${styles.dueBadge} ${styles[`due_${due.variant}`]}`}>
-                {due.label}
-              </span>
+      {/* ── All Invoices Table ──────────────────────────────────────────────── */}
+      <div className={styles.tableSection} data-testid="invoice-history-section">
+        <div className={styles.tableHeaderBar}>
+          <h3 className={styles.sectionTitle}>All Invoices</h3>
+          <div className={styles.filterBar}>
+            <button
+              className={`${styles.filterBtn} ${!statusFilter ? styles.filterActive : ''}`}
+              onClick={() => handleFilterChange(undefined)}
+            >
+              All
+            </button>
+            {ALL_STATUSES.map((s) => (
+              <button
+                key={s}
+                className={`${styles.filterBtn} ${statusFilter === s ? styles.filterActive : ''}`}
+                onClick={() => handleFilterChange(s)}
+              >
+                {STATUS_LABELS[s]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {invoices.length === 0 ? (
+          <div className={styles.emptyState}>
+            <FileText size={40} className={styles.emptyIcon} />
+            <h3 className={styles.emptyTitle}>No invoices found</h3>
+            <p className={styles.emptyDesc}>
+              {statusFilter
+                ? `No ${STATUS_LABELS[statusFilter].toLowerCase()} invoices to show.`
+                : 'Your invoice history will appear here once invoices are generated.'}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className={styles.tableScroll}>
+              <table className={styles.historyTable}>
+                <thead>
+                  <tr>
+                    <th className={styles.th}>Invoice No.</th>
+                    <th className={styles.th}>Plan</th>
+                    <th className={styles.th}>Invoice Date</th>
+                    <th className={styles.th}>Due / Paid Date</th>
+                    <th className={styles.th}>Amount</th>
+                    <th className={styles.th}>Status</th>
+                    <th className={styles.thAction}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoices.map((inv) => {
+                    const isPayable = isPayableStatus(inv.invoice_status);
+                    const isSelected = modalInvoice?.id === inv.id;
+                    return (
+                      <tr
+                        key={inv.id}
+                        onClick={() => handleOpenInvoice(inv.id)}
+                        className={`${styles.historyRow} ${isSelected ? styles.selectedRow : ''}`}
+                        data-testid={`invoice-row-${inv.invoice_number}`}
+                      >
+                        <td className={styles.td}>
+                          <span className={styles.invoiceNum}>{inv.invoice_number}</span>
+                        </td>
+                        <td className={styles.td}>
+                          <div className={styles.planCell}>
+                            <span>{inv.plan_name_snapshot}</span>
+                            <span className={styles.cycleSub}>{inv.billing_cycle}</span>
+                          </div>
+                        </td>
+                        <td className={styles.td}>{fmtDate(inv.invoice_date)}</td>
+                        <td className={styles.td}>
+                          <div className={styles.dueDateCell}>
+                            <span>{fmtDate(inv.due_date)}</span>
+                            {inv.paid_at && (
+                              <span className={styles.paidAt}>Paid {fmtDate(inv.paid_at)}</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className={styles.tdAmount}>{fmtCurrency(inv.total)}</td>
+                        <td className={styles.td}>
+                          <span
+                            className={`${styles.statusBadge} ${STATUS_CLASS[inv.invoice_status]}`}
+                          >
+                            {STATUS_LABELS[inv.invoice_status]}
+                          </span>
+                        </td>
+                        <td className={styles.tdAction} onClick={(e) => e.stopPropagation()}>
+                          <div className={styles.actionGroup}>
+                            {isPayable && (
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                onClick={() => handlePayInvoice(inv)}
+                                isLoading={isCreatingLink && payingInvoiceId === inv.id}
+                                disabled={isPaymentInFlight}
+                              >
+                                Pay
+                              </Button>
+                            )}
+                            <button
+                              className={styles.iconActionBtn}
+                              onClick={() => handleDownloadPdf(inv.id)}
+                              disabled={downloadingId === inv.id}
+                              title="Download PDF"
+                              aria-label={`Download invoice ${inv.invoice_number}`}
+                            >
+                              {downloadingId === inv.id ? (
+                                <Loader2 size={15} className={styles.spin} />
+                              ) : (
+                                <Download size={15} />
+                              )}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {totalPages > 1 && (
+              <div className={styles.pagination}>
+                <span className={styles.pageInfo}>
+                  Page {page} of {totalPages} &nbsp;·&nbsp; {total} invoice
+                  {total !== 1 ? 's' : ''}
+                </span>
+                <div className={styles.pageControls}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage((p) => p - 1)}
+                    disabled={page === 1}
+                  >
+                    <ChevronLeft size={14} /> Prev
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage((p) => p + 1)}
+                    disabled={page === totalPages}
+                  >
+                    Next <ChevronRight size={14} />
+                  </Button>
+                </div>
+              </div>
             )}
-          </div>
-        </div>
-
-        <div className={styles.metaDivider} />
-
-        <div className={styles.metaItem}>
-          <span className={styles.metaLabel}>Status</span>
-          <span className={`${styles.statusBadge} ${STATUS_CLASS[invoice.invoice_status]}`}>
-            {invoice.invoice_status}
-          </span>
-        </div>
+          </>
+        )}
       </div>
 
-      {/* ── Body ──────────────────────────────────────────────────────────── */}
-      <div className={styles.body}>
-        {/* Invoice breakdown */}
-        <div className={styles.breakdownCard}>
-          <h3 className={styles.cardTitle}>Invoice Breakdown</h3>
+      {/* ── Invoice Detail Modal (on click or ?id=...) ──────────────────────── */}
+      <Modal
+        isOpen={!!modalInvoice}
+        onClose={handleCloseModal}
+        showCloseIcon={false}
+        className={styles.invoiceModal}
+      >
+        {modalInvoice && (
+          <div className={styles.modalBody} data-testid="invoice-detail-modal">
+            <div className={styles.modalHeader}>
+              <div className={styles.modalHeaderLeft}>
+                <h3 className={styles.modalTitle} data-testid="selected-invoice-meta">
+                  Invoice {modalInvoice.invoice_number}
+                </h3>
+                <p className={styles.modalSub}>
+                  {modalInvoice.plan_name_snapshot} ({modalInvoice.billing_cycle})
+                </p>
+              </div>
+              <div className={styles.modalHeaderRight}>
+                <span
+                  className={`${styles.statusBadge} ${STATUS_CLASS[modalInvoice.invoice_status]}`}
+                >
+                  {STATUS_LABELS[modalInvoice.invoice_status]}
+                </span>
+                <button
+                  type="button"
+                  className={styles.modalCloseBtn}
+                  onClick={handleCloseModal}
+                  aria-label="Close modal"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
 
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th className={styles.thDesc}>Description</th>
-                <th className={styles.thNum}>Qty</th>
-                <th className={styles.thNum}>Unit Price</th>
-                <th className={styles.thNum}>Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(invoice.line_items ?? []).map((item) => (
-                <tr key={item.id} className={styles.tr}>
-                  <td className={styles.tdDesc}>{item.line_description}</td>
-                  <td className={styles.tdNum}>{item.quantity}</td>
-                  <td className={styles.tdNum}>{fmtCurrency(item.unit_price)}</td>
-                  <td className={styles.tdNum}>{fmtCurrency(item.amount)}</td>
-                </tr>
-              ))}
+            <div className={styles.modalMetaGrid}>
+              <div className={styles.modalMetaItem}>
+                <span className={styles.metaLabel}>Invoice Date</span>
+                <span className={styles.metaValue}>{fmtDate(modalInvoice.invoice_date)}</span>
+              </div>
+              <div className={styles.modalMetaItem}>
+                <span className={styles.metaLabel}>
+                  {modalInvoice.paid_at ? 'Paid Date' : 'Due Date'}
+                </span>
+                <span className={styles.metaValue}>
+                  {fmtDate(modalInvoice.paid_at ?? modalInvoice.due_date)}
+                </span>
+                {showModalDueBadge && modalDue && (
+                  <span className={`${styles.dueBadge} ${styles[`due_${modalDue.variant}`]}`}>
+                    {modalDue.label}
+                  </span>
+                )}
+              </div>
+              <div className={styles.modalMetaItem}>
+                <span className={styles.metaLabel}>Employees</span>
+                <span className={styles.metaValue}>{modalInvoice.employee_count_snapshot}</span>
+              </div>
+            </div>
 
-              {/* Fallback when line_items isn't loaded */}
-              {(!invoice.line_items || invoice.line_items.length === 0) && (
-                <tr className={styles.tr}>
-                  <td className={styles.tdDesc}>{invoice.plan_name_snapshot} Plan Users</td>
-                  <td className={styles.tdNum}>{invoice.employee_count_snapshot}</td>
-                  <td className={styles.tdNum}>{fmtCurrency(invoice.price_per_employee)}</td>
-                  <td className={styles.tdNum}>{fmtCurrency(invoice.subtotal)}</td>
-                </tr>
+            <div className={styles.breakdownWrap}>
+              <table className={styles.breakdownTable}>
+                <thead>
+                  <tr>
+                    <th className={styles.thDesc}>Description</th>
+                    <th className={styles.thNum}>Qty</th>
+                    <th className={styles.thNum}>Unit Price</th>
+                    <th className={styles.thNum}>Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(modalInvoice.line_items ?? []).map((item) => (
+                    <tr key={item.id}>
+                      <td className={styles.tdDesc}>{item.line_description}</td>
+                      <td className={styles.tdNum}>{item.quantity}</td>
+                      <td className={styles.tdNum}>{fmtCurrency(item.unit_price)}</td>
+                      <td className={styles.tdNum}>{fmtCurrency(item.amount)}</td>
+                    </tr>
+                  ))}
+
+                  {(!modalInvoice.line_items || modalInvoice.line_items.length === 0) && (
+                    <tr>
+                      <td className={styles.tdDesc}>
+                        {modalInvoice.plan_name_snapshot} Plan Users
+                      </td>
+                      <td className={styles.tdNum}>{modalInvoice.employee_count_snapshot}</td>
+                      <td className={styles.tdNum}>
+                        {fmtCurrency(modalInvoice.price_per_employee)}
+                      </td>
+                      <td className={styles.tdNum}>{fmtCurrency(modalInvoice.subtotal)}</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className={styles.taxBox}>
+              <div className={styles.taxRow}>
+                <span>Subtotal</span>
+                <span>{fmtCurrency(modalInvoice.subtotal)}</span>
+              </div>
+              <div className={styles.taxRow}>
+                <span>GST ({modalInvoice.gst_rate}%)</span>
+                <span>{fmtCurrency(modalInvoice.gst_amount)}</span>
+              </div>
+              <div className={styles.taxTotalRow}>
+                <span>Total</span>
+                <span>{fmtCurrency(modalInvoice.total)}</span>
+              </div>
+            </div>
+
+            <div className={styles.modalFooter}>
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => handleDownloadPdf(modalInvoice.id)}
+                isLoading={isDownloadingPdf && downloadingId === modalInvoice.id}
+                disabled={isDownloadingPdf && downloadingId === modalInvoice.id}
+              >
+                <Download size={16} />
+                Download Pdf
+              </Button>
+
+              {modalCanPay && (
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={() => handlePayInvoice(modalInvoice)}
+                  isLoading={isCreatingLink && payingInvoiceId === modalInvoice.id}
+                  disabled={isPaymentInFlight}
+                >
+                  <CreditCard size={16} />
+                  {isCreatingLink && payingInvoiceId === modalInvoice.id
+                    ? 'Redirecting…'
+                    : 'Pay Now'}
+                </Button>
               )}
-            </tbody>
-          </table>
-
-          <p className={styles.thankyou}>Thank you for choosing Brello.</p>
-        </div>
-
-        {/* Tax summary */}
-        <div className={styles.taxCard}>
-          <h3 className={styles.cardTitle}>Tax Summary</h3>
-
-          <div className={styles.taxRows}>
-            <div className={styles.taxRow}>
-              <span className={styles.taxLabel}>Subtotal</span>
-              <span className={styles.taxValue}>{fmtCurrency(invoice.subtotal)}</span>
-            </div>
-            <div className={styles.taxRow}>
-              <span className={styles.taxLabel}>GST ({invoice.gst_rate}%)</span>
-              <span className={styles.taxValue}>{fmtCurrency(invoice.gst_amount)}</span>
-            </div>
-            <div className={styles.taxDivider} />
-            <div className={styles.taxRow}>
-              <span className={styles.taxTotalLabel}>Total</span>
-              <span className={styles.taxTotal}>{fmtCurrency(invoice.total)}</span>
             </div>
           </div>
-        </div>
-      </div>
+        )}
+      </Modal>
 
       {/* ── Payment Success Modal ──────────────────────────────────────────── */}
       {successData && (

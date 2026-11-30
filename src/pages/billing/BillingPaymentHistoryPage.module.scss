@@ -125,7 +125,7 @@
 .thAction {
   @extend .th;
   text-align: center;
-  width: 60px;
+  width: 120px;
 }
 
 .tr {
@@ -156,6 +156,13 @@
 .tdAction {
   @extend .td;
   text-align: center;
+}
+
+.actionGroup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .invoiceNum {

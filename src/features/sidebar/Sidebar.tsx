@@ -45,11 +45,18 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
   const MENU_ITEMS: MenuItem[] = useMemo(() => {
     if (!menuResponse?.data?.length) return [];
     return menuResponse.data.map((item) => {
-      const children = item.children?.map((child) => ({
-        label: child.label,
-        path: child.path || '',
-        actions: child.actions,
-      }));
+      const children = item.children
+        ?.filter(
+          (child) =>
+            child.path !== '/billing/payments' &&
+            child.path !== '/admin/billing/history' &&
+            child.label !== 'Payment History',
+        )
+        .map((child) => ({
+          label: child.label,
+          path: child.path || '',
+          actions: child.actions,
+        }));
 
       const menuItem = {
         label: item.label,

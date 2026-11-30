@@ -158,6 +158,16 @@ apiClient.interceptors.response.use(
       }
     }
 
+    if (
+      error.response?.status === 403 &&
+      (error.response.data as { errorCode?: string } | undefined)?.errorCode ===
+        'SUBSCRIPTION_EXPIRED'
+    ) {
+      window.dispatchEvent(
+        new CustomEvent('brello:subscription-expired', { detail: error.response.data }),
+      );
+    }
+
     const formattedError = parseApiError(error);
     return Promise.reject(formattedError);
   },

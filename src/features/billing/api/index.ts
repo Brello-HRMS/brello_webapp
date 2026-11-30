@@ -10,6 +10,8 @@ import type {
   InitiatePaymentResponse,
   VerifyPaymentRequest,
   VerifyPaymentResponse,
+  PaymentLinkResponse,
+  VerifyPaymentLinkRequest,
   InvoiceStatus,
   ChangePlanRequest,
   ChangePlanResponse,
@@ -32,17 +34,14 @@ export const changePlan = (data: ChangePlanRequest): Promise<ChangePlanResponse>
 export const cancelPendingChange = (): Promise<CancelSubscriptionResponse> =>
   apiClient.post(`${BASE}/subscriptions/cancel-pending-change`);
 
-export const cancelSubscription = (): Promise<CancelSubscriptionResponse> =>
-  apiClient.post(`${BASE}/subscriptions/cancel`);
-
 // ── Invoices ──────────────────────────────────────────────────────────────────
 
 export const getCurrentInvoice = async (): Promise<SingleInvoiceResponse | null> => {
   try {
     return await apiClient.get(`${BASE}/invoices/current`);
   } catch (err: unknown) {
-    const axiosErr = err as { response?: { status?: number } };
-    if (axiosErr?.response?.status === 404) return null;
+    const apiErr = err as { status?: number; response?: { status?: number } };
+    if (apiErr?.status === 404 || apiErr?.response?.status === 404) return null;
     throw err;
   }
 };
@@ -66,3 +65,9 @@ export const initiatePayment = (invoiceId: string): Promise<InitiatePaymentRespo
 
 export const verifyPayment = (data: VerifyPaymentRequest): Promise<VerifyPaymentResponse> =>
   apiClient.post(`${BASE}/payments/verify`, data);
+
+export const createPaymentLink = (invoiceId: string): Promise<PaymentLinkResponse> =>
+  apiClient.post(`${BASE}/payments/link`, { invoice_id: invoiceId });
+
+export const verifyPaymentLink = (data: VerifyPaymentLinkRequest): Promise<VerifyPaymentResponse> =>
+  apiClient.post(`${BASE}/payments/verify-link`, data);

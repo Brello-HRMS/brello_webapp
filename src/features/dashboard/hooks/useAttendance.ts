@@ -68,33 +68,49 @@ export const useAttendance = () => {
     };
   }, []);
 
+  const applyAttendanceData = useCallback((data: TodayAttendance) => {
+    setToday(data);
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    const seconds =
+      typeof data.worked_seconds === 'number'
+        ? data.worked_seconds
+        : parseDurationToSeconds(data.worked_duration_live || '00:00:00');
+    setElapsedSeconds(seconds);
+    if (data.live_session) {
+      intervalRef.current = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
+    }
+  }, []);
+
   const fetchToday = useCallback(async () => {
     try {
       setLoading(true);
       const data = await getTodayAttendance();
-      setToday(data);
-
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-
-      const seconds = parseDurationToSeconds(data.worked_duration_live);
-      setElapsedSeconds(seconds);
-
-      if (data.live_session) {
-        intervalRef.current = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
-      }
+      applyAttendanceData(data);
     } catch (err: unknown) {
       setError((err as { message?: string }).message ?? 'Failed to load attendance');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyAttendanceData]);
 
   useEffect(() => {
     fetchToday();
-  }, [fetchToday]);
+
+    const handleSync = (e: Event) => {
+      const customEvent = e as CustomEvent<TodayAttendance>;
+      if (customEvent.detail) {
+        applyAttendanceData(customEvent.detail);
+      }
+      fetchToday();
+    };
+    window.addEventListener('attendance-updated', handleSync);
+    return () => {
+      window.removeEventListener('attendance-updated', handleSync);
+    };
+  }, [fetchToday, applyAttendanceData]);
 
   const handleConfirmCheckIn = useCallback(
     async (reason?: string) => {

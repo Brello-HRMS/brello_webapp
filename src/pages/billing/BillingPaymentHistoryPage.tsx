@@ -1,9 +1,22 @@
 import React, { useState } from 'react';
-import { Loader2, Download, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
+import {
+  Loader2,
+  Download,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Mail,
+  CreditCard,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/ui/Button/Button';
-import { useInvoiceList, useInvoicePdfUrl } from '../../features/billing/hooks';
+import {
+  useInvoiceList,
+  useInvoicePdfUrl,
+  useSendInvoiceEmail,
+} from '../../features/billing/hooks';
 import { InvoiceStatus } from '../../features/billing/types';
 
 import styles from './BillingPaymentHistoryPage.module.scss';
@@ -45,9 +58,11 @@ const PAGE_LIMIT = 10;
 // ── Component ─────────────────────────────────────────────────────────────────
 
 const BillingPaymentHistoryPage: React.FC = () => {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | undefined>(undefined);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [sendingId, setSendingId] = useState<string | null>(null);
 
   const { data: listRes, isLoading } = useInvoiceList({
     page,
@@ -56,6 +71,7 @@ const BillingPaymentHistoryPage: React.FC = () => {
   });
 
   const { mutate: fetchPdf } = useInvoicePdfUrl();
+  const { mutate: sendInvoiceEmail } = useSendInvoiceEmail();
 
   const invoices = listRes?.data?.data ?? [];
   const total = listRes?.data?.total ?? 0;
@@ -69,6 +85,16 @@ const BillingPaymentHistoryPage: React.FC = () => {
       },
       onSettled: () => setDownloadingId(null),
     });
+  };
+
+  const handleSendEmail = (invoiceId: string) => {
+    setSendingId(invoiceId);
+    sendInvoiceEmail(
+      { invoiceId },
+      {
+        onSettled: () => setSendingId(null),
+      },
+    );
   };
 
   const handleFilterChange = (status: InvoiceStatus | undefined) => {
@@ -144,44 +170,89 @@ const BillingPaymentHistoryPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className={styles.tr}>
-                    <td className={styles.td}>
-                      <span className={styles.invoiceNum}>{inv.invoice_number}</span>
-                    </td>
-                    <td className={styles.td}>{inv.plan_name_snapshot}</td>
-                    <td className={styles.td}>{fmtDate(inv.invoice_date)}</td>
-                    <td className={styles.td}>
-                      <div className={styles.dueDateCell}>
-                        <span>{fmtDate(inv.due_date)}</span>
-                        {inv.paid_at && (
-                          <span className={styles.paidAt}>Paid {fmtDate(inv.paid_at)}</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className={styles.tdAmount}>{fmtCurrency(inv.total)}</td>
-                    <td className={styles.td}>
-                      <span className={`${styles.statusBadge} ${STATUS_CLASS[inv.invoice_status]}`}>
-                        {STATUS_LABELS[inv.invoice_status]}
-                      </span>
-                    </td>
-                    <td className={styles.tdAction}>
-                      <button
-                        className={styles.downloadBtn}
-                        onClick={() => handleDownload(inv.id)}
-                        disabled={downloadingId === inv.id}
-                        title="Download PDF"
-                        aria-label={`Download invoice ${inv.invoice_number}`}
-                      >
-                        {downloadingId === inv.id ? (
-                          <Loader2 size={15} className={styles.spin} />
-                        ) : (
-                          <Download size={15} />
-                        )}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {invoices.map((inv) => {
+                  const isPayable =
+                    inv.invoice_status === InvoiceStatus.PENDING ||
+                    inv.invoice_status === InvoiceStatus.FAILED ||
+                    inv.invoice_status === InvoiceStatus.OVERDUE;
+                  return (
+                    <tr key={inv.id} className={styles.tr}>
+                      <td className={styles.td}>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/billing/invoice?id=${inv.id}`)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            cursor: 'pointer',
+                          }}
+                          className={styles.invoiceNum}
+                        >
+                          {inv.invoice_number}
+                        </button>
+                      </td>
+                      <td className={styles.td}>{inv.plan_name_snapshot}</td>
+                      <td className={styles.td}>{fmtDate(inv.invoice_date)}</td>
+                      <td className={styles.td}>
+                        <div className={styles.dueDateCell}>
+                          <span>{fmtDate(inv.due_date)}</span>
+                          {inv.paid_at && (
+                            <span className={styles.paidAt}>Paid {fmtDate(inv.paid_at)}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className={styles.tdAmount}>{fmtCurrency(inv.total)}</td>
+                      <td className={styles.td}>
+                        <span
+                          className={`${styles.statusBadge} ${STATUS_CLASS[inv.invoice_status]}`}
+                        >
+                          {STATUS_LABELS[inv.invoice_status]}
+                        </span>
+                      </td>
+                      <td className={styles.tdAction}>
+                        <div className={styles.actionGroup}>
+                          {isPayable && (
+                            <button
+                              className={styles.downloadBtn}
+                              onClick={() => navigate(`/billing/invoice?id=${inv.id}`)}
+                              title="Pay Invoice"
+                              aria-label={`Pay invoice ${inv.invoice_number}`}
+                            >
+                              <CreditCard size={15} />
+                            </button>
+                          )}
+                          <button
+                            className={styles.downloadBtn}
+                            onClick={() => handleSendEmail(inv.id)}
+                            disabled={sendingId === inv.id}
+                            title="Send Invoice Email"
+                            aria-label={`Send invoice ${inv.invoice_number}`}
+                          >
+                            {sendingId === inv.id ? (
+                              <Loader2 size={15} className={styles.spin} />
+                            ) : (
+                              <Mail size={15} />
+                            )}
+                          </button>
+                          <button
+                            className={styles.downloadBtn}
+                            onClick={() => handleDownload(inv.id)}
+                            disabled={downloadingId === inv.id}
+                            title="Download PDF"
+                            aria-label={`Download invoice ${inv.invoice_number}`}
+                          >
+                            {downloadingId === inv.id ? (
+                              <Loader2 size={15} className={styles.spin} />
+                            ) : (
+                              <Download size={15} />
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

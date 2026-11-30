@@ -7,9 +7,14 @@ import styles from './BillingCycleToggle.module.scss';
 interface BillingCycleToggleProps {
   value: BillingCycle;
   onChange: (cycle: BillingCycle) => void;
+  discountPercent?: number;
 }
 
-export const BillingCycleToggle: React.FC<BillingCycleToggleProps> = ({ value, onChange }) => {
+export const BillingCycleToggle: React.FC<BillingCycleToggleProps> = ({
+  value,
+  onChange,
+  discountPercent,
+}) => {
   const isYearly = value === BillingCycle.ANNUAL;
 
   return (
@@ -25,7 +30,13 @@ export const BillingCycleToggle: React.FC<BillingCycleToggleProps> = ({ value, o
         <span className={styles.thumb} />
       </button>
       <span className={`${styles.label} ${isYearly ? styles.active : ''}`}>
-        Yearly <span className={styles.saveBadge}>Save 20%</span>
+        Yearly
+        {discountPercent && discountPercent > 0 ? (
+          <>
+            {' '}
+            <span className={styles.saveBadge}>Save {discountPercent}%</span>
+          </>
+        ) : null}
       </span>
     </div>
   );

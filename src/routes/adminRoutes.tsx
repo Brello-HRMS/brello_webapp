@@ -1,4 +1,4 @@
-import { redirect } from 'react-router-dom';
+import { redirect, Navigate } from 'react-router-dom';
 
 import { getCookie } from '../utils/cookieUtils';
 import { isAdminApp } from '../utils/authUtils';
@@ -33,7 +33,6 @@ import LeaveManagementPage from '../pages/attendance/LeaveManagementPage';
 import LeaveRequestsPage from '../pages/attendance/LeaveRequestsPage';
 import BillingPlanPage from '../pages/billing/BillingPlanPage';
 import BillingInvoicePage from '../pages/billing/BillingInvoicePage';
-import BillingPaymentHistoryPage from '../pages/billing/BillingPaymentHistoryPage';
 import FeedbackPage from '../pages/feedback/FeedbackPage';
 import { FeedbackType } from '../features/feedback/types/feedbackTypes';
 import AuditPage from '../pages/audit/AuditPage';
@@ -365,11 +364,7 @@ export const adminRoutes: RouteObject[] = [
   },
   {
     path: 'billing/payments',
-    element: (
-      <RequireAccess module={ModuleCode.BILLING_PAYMENT}>
-        <BillingPaymentHistoryPage />
-      </RequireAccess>
-    ),
+    element: <Navigate to="/billing/invoice" replace />,
   },
 
   // ── Audit ─────────────────────────────────────────────────────────────────
