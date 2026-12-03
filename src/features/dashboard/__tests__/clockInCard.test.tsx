@@ -274,4 +274,85 @@ describe('ClockInCard & LateClockInModal edge and negative cases', () => {
       );
     });
   });
+
+  it('guards malformed duration strings and prevents duplicate check-in submits while request is in flight', async () => {
+    Object.defineProperty(globalThis.navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: vi.fn((ok) =>
+          ok({ coords: { latitude: 12.9716, longitude: 77.5946 } }),
+        ),
+      },
+    });
+
+    let resolvePreCheck!: (val: unknown) => void;
+    vi.mocked(apiClient.get).mockImplementation((url: string) => {
+      if (url.includes('/attendance/check-in/pre-check')) {
+        return new Promise((resolve) => {
+          resolvePreCheck = resolve;
+        }) as never;
+      }
+      return Promise.resolve(
+        okResponse({
+          attendance_id: null,
+          attendance_session_id: null,
+          date: '2026-12-03',
+          attendance_mode: null,
+          attendance_status: null,
+          check_in_time: null,
+          check_out_time: null,
+          worked_duration_live: 'invalid:NaN:00',
+          live_session: false,
+          geo_fencing_enabled: false,
+          allow_remote_in: true,
+          shift: { shift_name: 'General', start_time: '09:00', end_time: '18:00' },
+          office: null,
+        }),
+      );
+    });
+    vi.mocked(apiClient.post).mockRejectedValueOnce({ message: 'Server busy' });
+
+    renderCard();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Clock In/i })).toBeEnabled();
+    });
+    expect(screen.getByText('00:00:00')).toBeInTheDocument();
+
+    const btn = screen.getByRole('button', { name: /Clock In/i });
+    fireEvent.click(btn);
+    fireEvent.click(btn); // second click ignored while in flight
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledWith(
+        expect.stringContaining('/attendance/check-in/pre-check'),
+        expect.anything(),
+      );
+    });
+
+    const preCheckCalls = vi
+      .mocked(apiClient.get)
+      .mock.calls.filter(([u]) => String(u).includes('/pre-check'));
+    expect(preCheckCalls).toHaveLength(1);
+
+    resolvePreCheck(
+      okResponse({
+        is_late: false,
+        late_minutes: 0,
+        is_remote: false,
+        require_remote_reason: false,
+        distance_meters: null,
+        office_name: null,
+        office_latitude: null,
+        office_longitude: null,
+        radius_meters: null,
+        shift_start: '09:00',
+        current_time: '2026-12-03T09:00:00Z',
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Server busy')).toBeInTheDocument();
+    });
+  });
 });

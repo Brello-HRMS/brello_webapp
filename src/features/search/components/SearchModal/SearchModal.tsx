@@ -3,11 +3,17 @@ import { useNavigate } from 'react-router-dom';
 
 import { useDebounce } from '../../../../hooks/useDebounce';
 import { useSearch } from '../../hooks/useSearch';
-import { useRecentSearches, useSaveRecentSearch } from '../../hooks/useRecentSearches';
+import {
+  useClearRecentSearches,
+  useDeleteRecentSearch,
+  useRecentSearches,
+  useSaveRecentSearch,
+} from '../../hooks/useRecentSearches';
 import { useSearchStore } from '../../store/search.store';
 import { SearchInput } from '../SearchInput/SearchInput';
 import { SearchResults } from '../SearchResults/SearchResults';
 import { RecentSearches } from '../RecentSearches/RecentSearches';
+import { normalizeSearchRoute } from '../../utils/route';
 
 import styles from './SearchModal.module.scss';
 
@@ -19,6 +25,7 @@ export const SearchModal: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [query, setQuery] = useState('');
+  const [moduleFilter, setModuleFilter] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
@@ -26,46 +33,80 @@ export const SearchModal: React.FC = () => {
     setPrevIsOpen(isOpen);
     if (isOpen) {
       setQuery('');
+      setModuleFilter('');
       setSelectedIndex(0);
     }
   }
 
-  const debouncedQuery = useDebounce(query, 500);
+  const debouncedQuery = useDebounce(query, 180);
+  const trimmedDebouncedQuery = debouncedQuery.trim();
   const [prevDebouncedQuery, setPrevDebouncedQuery] = useState(debouncedQuery);
+  const [cachedModulesState, setCachedModulesState] = useState<{
+    query: string;
+    keys: string[];
+  }>({ query: '', keys: [] });
 
   if (debouncedQuery !== prevDebouncedQuery) {
     setPrevDebouncedQuery(debouncedQuery);
     setSelectedIndex(0);
   }
 
-  const hasQuery = debouncedQuery.trim().length > 0;
+  if (trimmedDebouncedQuery !== cachedModulesState.query) {
+    setCachedModulesState({ query: trimmedDebouncedQuery, keys: [] });
+  }
 
-  const { data: searchData, isFetching } = useSearch(debouncedQuery);
-  const { data: recentItems } = useRecentSearches(isOpen && !hasQuery);
+  const hasQuery = trimmedDebouncedQuery.length > 0;
+
+  const {
+    data: searchData,
+    isFetching,
+    isError: isSearchError,
+  } = useSearch(debouncedQuery, moduleFilter);
+  const { data: recentItems, isError: isRecentError } = useRecentSearches(isOpen && !hasQuery);
   const { mutate: saveRecent } = useSaveRecentSearch();
+  const { mutate: deleteRecent } = useDeleteRecentSearch();
+  const { mutate: clearRecent } = useClearRecentSearches();
 
   const results = useMemo(() => searchData?.data.results ?? [], [searchData?.data.results]);
+  const recents = useMemo(() => recentItems?.data ?? [], [recentItems?.data]);
+
+  if (!moduleFilter && hasQuery && searchData?.data.results) {
+    const nextKeys = Array.from(new Set(searchData.data.results.map((r) => r.module_key)));
+    if (
+      nextKeys.length > 0 &&
+      (nextKeys.length !== cachedModulesState.keys.length ||
+        nextKeys.some((key, idx) => key !== cachedModulesState.keys[idx]))
+    ) {
+      setCachedModulesState({ query: trimmedDebouncedQuery, keys: nextKeys });
+    }
+  }
+
+  const activeRecentIndex = recents.length > 0 ? Math.min(selectedIndex, recents.length - 1) : -1;
+  const activeResultIndex = results.length > 0 ? Math.min(selectedIndex, results.length - 1) : -1;
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+      setTimeout(() => inputRef.current?.focus(), 30);
     }
   }, [isOpen]);
 
   const navigateTo = useCallback(
     (route: string, item?: SearchResultItem) => {
+      const normalized = normalizeSearchRoute(route);
+      if (!normalized) return;
       if (item) {
         saveRecent({
+          query: trimmedDebouncedQuery || undefined,
           entity_id: item.entity_id,
           entity_type: item.entity_type,
           title: item.title,
-          route: item.route,
+          route: normalized,
         });
       }
       closeModal();
-      navigate(route);
+      navigate(normalized);
     },
-    [closeModal, navigate, saveRecent],
+    [closeModal, navigate, saveRecent, trimmedDebouncedQuery],
   );
 
   const handleSelectResult = useCallback(
@@ -75,15 +116,23 @@ export const SearchModal: React.FC = () => {
 
   const handleSelectModule = useCallback(
     (route: string) => {
+      const normalized = normalizeSearchRoute(route);
+      if (!normalized) return;
       closeModal();
-      navigate(route);
+      navigate(normalized);
     },
     [closeModal, navigate],
   );
 
   const handleSelectRecent = useCallback(
     (item: RecentSearchItem) => {
-      if (item.route) navigateTo(item.route);
+      if (item.route && normalizeSearchRoute(item.route)) {
+        navigateTo(item.route);
+      } else if (item.query) {
+        setQuery(item.query);
+        setModuleFilter('');
+        setSelectedIndex(0);
+      }
     },
     [navigateTo],
   );
@@ -95,7 +144,27 @@ export const SearchModal: React.FC = () => {
         return;
       }
 
-      if (!hasQuery || results.length === 0) return;
+      if (!hasQuery) {
+        if (recents.length === 0) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setSelectedIndex((i) => Math.min(i + 1, recents.length - 1));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setSelectedIndex((i) => Math.max(i - 1, 0));
+        } else if (
+          e.key === 'Enter' &&
+          !(e.target instanceof HTMLButtonElement) &&
+          activeRecentIndex >= 0 &&
+          recents[activeRecentIndex]
+        ) {
+          e.preventDefault();
+          handleSelectRecent(recents[activeRecentIndex]);
+        }
+        return;
+      }
+
+      if (results.length === 0) return;
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -103,11 +172,26 @@ export const SearchModal: React.FC = () => {
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setSelectedIndex((i) => Math.max(i - 1, 0));
-      } else if (e.key === 'Enter' && results[selectedIndex]) {
-        handleSelectResult(results[selectedIndex]);
+      } else if (
+        e.key === 'Enter' &&
+        !(e.target instanceof HTMLButtonElement) &&
+        activeResultIndex >= 0 &&
+        results[activeResultIndex]
+      ) {
+        e.preventDefault();
+        handleSelectResult(results[activeResultIndex]);
       }
     },
-    [closeModal, hasQuery, results, selectedIndex, handleSelectResult],
+    [
+      activeRecentIndex,
+      activeResultIndex,
+      closeModal,
+      hasQuery,
+      recents,
+      results,
+      handleSelectRecent,
+      handleSelectResult,
+    ],
   );
 
   if (!isOpen) return null;
@@ -116,15 +200,23 @@ export const SearchModal: React.FC = () => {
     <div
       className={styles.overlay}
       onClick={closeModal}
+      onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"
       aria-label="Global search"
     >
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()} onKeyDown={handleKeyDown}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <SearchInput
           value={query}
-          onChange={(v) => setQuery(v)}
-          onClear={() => setQuery('')}
+          onChange={(v) => {
+            setQuery(v);
+            if (!v.trim()) setModuleFilter('');
+          }}
+          onClear={() => {
+            setQuery('');
+            setModuleFilter('');
+            setSelectedIndex(0);
+          }}
           inputRef={inputRef}
         />
 
@@ -132,16 +224,39 @@ export const SearchModal: React.FC = () => {
 
         <div className={styles.body}>
           {hasQuery ? (
-            searchData && (
-              <SearchResults
-                data={searchData}
-                selectedIndex={selectedIndex}
-                onSelect={handleSelectResult}
-                onModuleClick={handleSelectModule}
-              />
+            isSearchError && !searchData ? (
+              <div className={styles.emptyState} role="alert">
+                <span>Unable to load search results. Please try again.</span>
+              </div>
+            ) : (
+              searchData && (
+                <SearchResults
+                  data={searchData}
+                  query={debouncedQuery}
+                  selectedIndex={activeResultIndex}
+                  activeModuleFilter={moduleFilter}
+                  availableModuleKeys={cachedModulesState.keys}
+                  onModuleFilterChange={(modKey) => {
+                    setModuleFilter(modKey);
+                    setSelectedIndex(0);
+                  }}
+                  onSelect={handleSelectResult}
+                  onModuleClick={handleSelectModule}
+                />
+              )
             )
+          ) : isRecentError && !recentItems ? (
+            <div className={styles.emptyState} role="alert">
+              <span>Unable to load recent searches.</span>
+            </div>
           ) : (
-            <RecentSearches items={recentItems?.data ?? []} onSelect={handleSelectRecent} />
+            <RecentSearches
+              items={recents}
+              selectedIndex={activeRecentIndex}
+              onSelect={handleSelectRecent}
+              onDelete={(id) => deleteRecent(id)}
+              onClearAll={() => clearRecent()}
+            />
           )}
         </div>
 

@@ -45,7 +45,8 @@ function isPreAuthRequest(url?: string): boolean {
     url.includes('/auth/login') || // /auth/login, /auth/login/send-otp, /auth/login/verify-otp
     url.includes('/auth/refresh') ||
     url.includes('/auth/register') ||
-    url.includes('/leads/') // lead register + verify-otp
+    url.includes('/leads/') || // lead register + verify-otp
+    url.includes('/plans') // public plans lookup during registration
   );
 }
 

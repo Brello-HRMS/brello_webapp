@@ -18,7 +18,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({ value, onChange, onCle
         ref={inputRef}
         type="text"
         className={styles.input}
-        placeholder="Search employees, departments…"
+        placeholder="Search employees, departments, policies, or modules…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete="off"

@@ -9,6 +9,7 @@ import { useLogout } from '../api/useLogout';
 import { Login } from '../components/Login/Login';
 import { OtpForm } from '../components/OtpForm/OtpForm';
 import { LeadForm } from '../components/Lead/LeadForm';
+import { RegisterForm } from '../components/Register/RegisterForm';
 import { WelcomeScreen } from '../components/Welcome/WelcomeScreen';
 import { showToast } from '../../ToastFeature/ShowToast';
 import { getCookie, setCookie } from '../../../utils/cookieUtils';
@@ -504,5 +505,75 @@ describe('Auth Feature API & Components', () => {
 
     expect(getCookie('auth_response')).toBeNull();
     expect(qc.getQueryData(['profile'])).toBeUndefined();
+  });
+
+  it('loads public plans in RegisterForm, lets user choose a plan, and submits selected plan_id', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      okResponse({
+        success: true,
+        data: [
+          { id: 'plan-free', name: 'Free', price: 0, enterprise_id: null },
+          { id: 'plan-std', name: 'Standard', price: 99, enterprise_id: 'ent-1' },
+        ],
+      }),
+    );
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true }));
+
+    const qc = makeQueryClient();
+    const { container } = render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/auth/register']}>
+          <Routes>
+            <Route path="/auth/register" element={<RegisterForm />} />
+            <Route path="/auth/otp" element={<LocationInspector testId="otp-reg" />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Free \(Free\)/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Free \(Free\)/i }));
+    fireEvent.click(screen.getByText(/Standard \(₹99\/emp\/mo\)/i));
+
+    fireEvent.change(container.querySelector('input[name="firstName"]')!, {
+      target: { value: 'Ada' },
+    });
+    fireEvent.change(container.querySelector('input[name="lastName"]')!, {
+      target: { value: 'Lovelace' },
+    });
+    fireEvent.change(container.querySelector('input[name="email"]')!, {
+      target: { value: 'ada@acme.io' },
+    });
+    fireEvent.change(container.querySelector('input[name="phone"]')!, {
+      target: { value: '9876543210' },
+    });
+    fireEvent.change(container.querySelector('input[name="password"]')!, {
+      target: { value: 'Password@1' },
+    });
+    fireEvent.change(container.querySelector('input[name="confirmPassword"]')!, {
+      target: { value: 'Password@1' },
+    });
+    fireEvent.click(container.querySelector('#terms')!);
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/leads/register'),
+        expect.objectContaining({
+          email: 'ada@acme.io',
+          plan_id: 'plan-std',
+          enterprise_id: 'ent-1',
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('otp-reg')).toHaveTextContent(
+        JSON.stringify({ email: 'ada@acme.io' }),
+      );
+    });
   });
 });

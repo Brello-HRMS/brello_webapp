@@ -168,20 +168,22 @@ const PayrollRunDetailPage: React.FC = () => {
   };
 
   const handleAddAdjustment = async () => {
-    if (!adjustingItem || !adjAmount || Number(adjAmount) <= 0) {
+    const parsed = Number(adjAmount);
+    if (!adjustingItem || !adjAmount || !Number.isFinite(parsed) || parsed <= 0) {
       toast.error('Enter a positive adjustment amount');
       return;
     }
     await addAdjustment.mutateAsync({
       adjustment_type: adjType,
-      amount: Number(adjAmount),
-      reason: adjReason || undefined,
+      amount: parsed,
+      reason: adjReason.trim() || undefined,
     });
     setAdjAmount('');
     setAdjReason('');
   };
 
   const handleDisburse = async () => {
+    if (disburseRun.isPending || !run || run.is_disbursed) return;
     await disburseRun.mutateAsync({ reference: disburseRef.trim() || undefined });
     setDisburseRef('');
     setIsDisburseOpen(false);

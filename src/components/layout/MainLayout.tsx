@@ -20,7 +20,7 @@ export const MainLayout = () => {
   const navigate = useNavigate();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [readOnlyBlocked, setReadOnlyBlocked] = useState(false);
-  const { openModal } = useSearchStore();
+  const { toggleModal } = useSearchStore();
   const { hasViewAccess: canViewBilling } = useModuleAccess(ModuleCode.BILLING_PLAN);
   const canCheckBilling = isAdminApp() && canViewBilling;
   const { data: subRes } = useSubscription({ enabled: canCheckBilling });
@@ -45,12 +45,12 @@ export const MainLayout = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === '/') {
         e.preventDefault();
-        openModal();
+        toggleModal();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [openModal]);
+  }, [toggleModal]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 768px)');

@@ -39,6 +39,16 @@
   flex: 1;
 }
 
+.emptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-8) var(--spacing-5);
+  color: var(--color-danger, #dc2626);
+  font-size: 14px;
+  text-align: center;
+}
+
 .footer {
   display: flex;
   align-items: center;

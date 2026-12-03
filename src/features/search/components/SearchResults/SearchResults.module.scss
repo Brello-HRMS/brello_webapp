@@ -32,13 +32,25 @@
   background-color: var(--color-gray-100);
   padding: 4px 12px;
   border-radius: 20px;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
     background-color: var(--color-gray-200);
   }
+
+  &.activeFilter {
+    background-color: var(--color-primary-purple);
+    color: var(--color-white);
+  }
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 var(--spacing-5) var(--spacing-2);
 }
 
 .empty {

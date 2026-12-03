@@ -10,6 +10,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 function parseDurationToSeconds(duration: string): number {
   const parts = duration.split(':').map(Number);
+  if (parts.some((n) => !Number.isFinite(n) || n < 0)) return 0;
   return (parts[0] ?? 0) * 3600 + (parts[1] ?? 0) * 60 + (parts[2] ?? 0);
 }
 
@@ -17,6 +18,7 @@ function formatShiftTime(time: string): string {
   const [hStr, mStr] = time.split(':');
   const h = Number(hStr);
   const m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return time;
   const suffix = h >= 12 ? 'PM' : 'AM';
   const hour = h % 12 || 12;
   return `${hour}:${pad(m)} ${suffix}`;
@@ -41,8 +43,10 @@ export const useAttendance = () => {
   const [isPreCheckModalOpen, setIsPreCheckModalOpen] = useState(false);
   const [preCheckData, setPreCheckData] = useState<PreCheckResponse | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const inFlightRef = useRef(false);
 
   const requestLocation = useCallback(() => {
+    setError(null);
     if (!navigator.geolocation) {
       setLocationStatus('unavailable');
       return;
@@ -120,6 +124,8 @@ export const useAttendance = () => {
 
   const handleConfirmCheckIn = useCallback(
     async (reason?: string) => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
       setActionLoading(true);
       setError(null);
       try {
@@ -137,6 +143,7 @@ export const useAttendance = () => {
       } catch (err: unknown) {
         setError((err as { message?: string }).message ?? 'Check-in failed');
       } finally {
+        inFlightRef.current = false;
         setActionLoading(false);
       }
     },
@@ -149,10 +156,12 @@ export const useAttendance = () => {
   const requiresGps = !(today?.geo_fencing_enabled === false || today?.allow_remote_in === true);
 
   const handlePreCheck = useCallback(async () => {
+    if (inFlightRef.current) return;
     if (isDayCompleted) {
       setError('You have already checked out for today.');
       return;
     }
+    inFlightRef.current = true;
     setActionLoading(true);
     setError(null);
     try {
@@ -160,18 +169,23 @@ export const useAttendance = () => {
       if (result.is_late || (result.is_remote && result.require_remote_reason)) {
         setPreCheckData(result);
         setIsPreCheckModalOpen(true);
+        inFlightRef.current = false;
         setActionLoading(false);
       } else {
-        // Not late and not requiring remote reason -> proceed to check in directly
+        // Release guard before delegating to confirmCheckIn
+        inFlightRef.current = false;
         await handleConfirmCheckIn();
       }
     } catch (err: unknown) {
       setError((err as { message?: string }).message ?? 'Check-in pre-check failed');
+      inFlightRef.current = false;
       setActionLoading(false);
     }
   }, [coords, handleConfirmCheckIn, isDayCompleted]);
 
   const handleCheckOut = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setActionLoading(true);
     setError(null);
     try {
@@ -189,6 +203,7 @@ export const useAttendance = () => {
     } catch (err: unknown) {
       setError((err as { message?: string }).message ?? 'Check-out failed');
     } finally {
+      inFlightRef.current = false;
       setActionLoading(false);
     }
   }, [fetchToday, coords, queryClient]);

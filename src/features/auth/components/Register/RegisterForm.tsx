@@ -1,7 +1,7 @@
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 
 import { useRegister } from '../../api/useRegister';
 import { AuthFormWrapper } from '../AuthFormWrapper/AuthFormWrapper';
@@ -9,9 +9,19 @@ import elementsStyles from '../AuthFormWrapper/AuthFormElements.module.scss';
 import { Input } from '../../../../components/ui/Input/Input';
 import { PhoneInput } from '../../../../components/ui/PhoneInput/PhoneInput';
 import { Button } from '../../../../components/ui/Button/Button';
+import { Select } from '../../../../components/common/Select/Select';
+import { apiClient } from '../../../../lib/axios';
 import { envVars } from '../../../../utils/envVars';
 
 import styles from './RegisterForm.module.scss';
+
+type PublicPlan = {
+  id: string;
+  name: string;
+  price?: number | string;
+  enterprise_id?: string | null;
+  description?: string | null;
+};
 
 type RegisterFormData = {
   firstName: string;
@@ -25,18 +35,54 @@ type RegisterFormData = {
 
 export const RegisterForm: React.FC = () => {
   const navigate = useNavigate();
-  const queryParams = new URLSearchParams(location.search);
+  const routerLocation = useLocation();
+  const queryParams = new URLSearchParams(routerLocation.search);
+  const queryPlanId = queryParams.get('plan_id') || '';
+  const [chosenPlanId, setChosenPlanId] = useState<string>('');
   const { mutate: registerLead, isPending, error: apiError } = useRegister();
 
-  const planId = queryParams.get('plan_id');
-
-  const { data: planData } = useQuery<{ enterprise_id: string | null }>({
-    queryKey: ['plan', planId],
-    queryFn: () => axios.get(`${envVars.BRELLO_BASE_API}/plans/${planId}`).then((r) => r.data),
-    enabled: !!planId,
+  const { data: plansResponse, isLoading: isPlansLoading } = useQuery<
+    PublicPlan[] | { data?: PublicPlan[] }
+  >({
+    queryKey: ['public-plans'],
+    queryFn: () => apiClient.get(`${envVars.BRELLO_BASE_API}/plans`),
   });
 
-  const enterpriseId: string | undefined = planData?.enterprise_id ?? undefined;
+  const plans: PublicPlan[] = useMemo(() => {
+    if (Array.isArray(plansResponse)) return plansResponse;
+    if (plansResponse && Array.isArray(plansResponse.data)) return plansResponse.data;
+    return [];
+  }, [plansResponse]);
+
+  const activePlanId = chosenPlanId || queryPlanId || plans[0]?.id || '';
+
+  const { data: singlePlanResponse } = useQuery<PublicPlan | { data?: PublicPlan }>({
+    queryKey: ['plan', activePlanId],
+    queryFn: () => apiClient.get(`${envVars.BRELLO_BASE_API}/plans/${activePlanId}`),
+    enabled: !!activePlanId && !plans.some((p) => p.id === activePlanId),
+  });
+
+  const selectedPlan = useMemo(() => {
+    const fromList = plans.find((p) => p.id === activePlanId);
+    if (fromList) return fromList;
+    if (!singlePlanResponse) return undefined;
+    return 'data' in singlePlanResponse && singlePlanResponse.data
+      ? singlePlanResponse.data
+      : (singlePlanResponse as PublicPlan);
+  }, [plans, activePlanId, singlePlanResponse]);
+
+  const enterpriseId: string | undefined = selectedPlan?.enterprise_id ?? undefined;
+
+  const planOptions = useMemo(
+    () =>
+      plans.map((p) => ({
+        value: p.id,
+        label:
+          Number(p.price ?? 0) > 0 ? `${p.name} (₹${Number(p.price)}/emp/mo)` : `${p.name} (Free)`,
+        description: p.description || undefined,
+      })),
+    [plans],
+  );
 
   const {
     register,
@@ -46,7 +92,7 @@ export const RegisterForm: React.FC = () => {
   } = useForm<RegisterFormData>();
 
   const onSubmit = (data: RegisterFormData) => {
-    if (!planId) return;
+    if (!activePlanId) return;
 
     registerLead(
       {
@@ -55,7 +101,7 @@ export const RegisterForm: React.FC = () => {
         last_name: data.lastName,
         phone: data.phone,
         password: data.password,
-        plan_id: queryParams.get('plan_id') || '',
+        plan_id: activePlanId,
         enterprise_id: enterpriseId,
         location: 'India',
         device: 'MacOS - Chrome',
@@ -75,6 +121,17 @@ export const RegisterForm: React.FC = () => {
       subtitle="Sign up to get started with Brello today!"
       onSubmit={handleSubmit(onSubmit)}
     >
+      {planOptions.length > 0 && (
+        <Select
+          label="Plan"
+          required
+          placeholder={isPlansLoading ? 'Loading plans...' : 'Select a plan'}
+          options={planOptions}
+          value={activePlanId}
+          onChange={(val) => setChosenPlanId(String(val))}
+          disabled={isPlansLoading}
+        />
+      )}
       <div className={elementsStyles.row}>
         <Input
           label="First Name *"
@@ -154,7 +211,7 @@ export const RegisterForm: React.FC = () => {
         </span>
       )}
 
-      <Button type="submit" variant="primary" disabled={isPending || !planId}>
+      <Button type="submit" variant="primary" disabled={isPending || !activePlanId}>
         {isPending ? 'Registering...' : 'Continue'}
       </Button>
 
