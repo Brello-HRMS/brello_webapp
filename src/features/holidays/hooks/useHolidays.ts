@@ -4,6 +4,7 @@ import { showToast } from '../../ToastFeature/ShowToast';
 import {
   getCalendars,
   createCalendar,
+  updateCalendar,
   activateCalendar,
   deleteCalendar,
   getCalendarHolidays,
@@ -60,6 +61,29 @@ export const useCreateCalendar = (
     },
     onError: (error) => {
       const message = (error as unknown as ApiError)?.message || 'Failed to create calendar';
+      showToast(message, 'error');
+    },
+  });
+};
+
+export const useUpdateCalendar = (
+  options?: UseMutationOptions<
+    SingleCalendarResponse,
+    Error,
+    { id: string; data: Partial<CreateCalendarRequest> }
+  >,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<CreateCalendarRequest> }) =>
+      updateCalendar(id, data),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: ['holidays', 'calendars'] });
+      showToast('Calendar updated successfully', 'success');
+      options?.onSuccess?.(...args);
+    },
+    onError: (error) => {
+      const message = (error as unknown as ApiError)?.message || 'Failed to update calendar';
       showToast(message, 'error');
     },
   });

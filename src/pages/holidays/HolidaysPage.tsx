@@ -19,6 +19,7 @@ import type { Calendar } from '../../features/holidays/types';
 
 const HolidaysPage: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingCalendar, setEditingCalendar] = useState<Calendar | null>(null);
   const { data: calendarsResponse, isLoading } = useCalendars();
   const activateCalendarMutation = useActivateCalendar();
   const deleteCalendarMutation = useDeleteCalendar();
@@ -26,11 +27,13 @@ const HolidaysPage: React.FC = () => {
   const calendars = calendarsResponse?.data || [];
 
   const handleAddCalendar = () => {
+    setEditingCalendar(null);
     setIsAddModalOpen(true);
   };
 
-  const handleEditCalendar = (_calendar: Calendar) => {
-    // TODO: Implement Edit
+  const handleEditCalendar = (calendar: Calendar) => {
+    setEditingCalendar(calendar);
+    setIsAddModalOpen(true);
   };
 
   const handleDeleteCalendar = (id: string) => {
@@ -87,7 +90,15 @@ const HolidaysPage: React.FC = () => {
         )}
       </div>
 
-      <AddCalendarDialog open={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />
+      <AddCalendarDialog
+        key={editingCalendar?.id ?? (isAddModalOpen ? 'new' : 'closed')}
+        open={isAddModalOpen}
+        editingCalendar={editingCalendar}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setEditingCalendar(null);
+        }}
+      />
     </div>
   );
 };

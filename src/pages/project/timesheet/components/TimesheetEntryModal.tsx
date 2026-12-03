@@ -15,7 +15,7 @@ interface TimesheetEntryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (
-    entry: Omit<TimesheetEntryData, 'projectName' | 'hours' | 'status'> & {
+    entry: Omit<TimesheetEntryData, 'id' | 'projectName' | 'hours' | 'status'> & {
       id?: string;
       notes?: string;
     },

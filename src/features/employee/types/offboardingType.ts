@@ -9,7 +9,7 @@ export enum ExitType {
 
 export const initiateOffboardingSchema = z.object({
   exit_type: z.nativeEnum(ExitType, {
-    errorMap: () => ({ message: 'Please select a valid exit type' }),
+    error: 'Please select a valid exit type',
   }),
   reason: z.string().min(1, 'Reason is required'),
   last_working_day: z.string().min(1, 'Last working day is required'),

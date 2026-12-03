@@ -1,6 +1,7 @@
 import EmployeeReimbursementPage from '../pages/reimbursement/EmployeeReimbursementPage';
 import EmployeeAnnouncementPage from '../pages/announcement/EmployeeAnnouncementPage';
 import MyLettersPage from '../pages/employee-letters/MyLettersPage';
+import MyPayslipsPage from '../pages/employee-payslips/MyPayslipsPage';
 import EmployeeLeavePage from '../pages/leave/EmployeeLeavePage';
 import MyTeamPage from '../pages/company-structure/MyTeamPage';
 import { RequireAccess } from '../components/common';
@@ -28,6 +29,9 @@ export const employeeRoutes: RouteObject[] = [
     ),
   },
   { path: 'letters/me', element: <MyLettersPage /> },
+  { path: 'payslips/me', element: <MyPayslipsPage /> },
+  { path: 'payslip', element: <MyPayslipsPage /> },
+  { path: 'payroll/payslips', element: <MyPayslipsPage /> },
   { path: 'leave/me', element: <EmployeeLeavePage /> },
   {
     path: 'team',

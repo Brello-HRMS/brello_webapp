@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, PlayCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+import { Button } from '../../components/common/Button/Button';
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { DataTable } from '../../components/common/DataTable';
 import { employeePayrollColumns } from '../../features/payroll/columns/employeePayrollColumns';
@@ -39,7 +40,15 @@ const PayrollEmployeesPage: React.FC = () => {
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Payroll List" subtitle="View employees and salary details for payroll." />
+      <PageHeader
+        title="Payroll List"
+        subtitle="View employees and salary details for payroll."
+        actions={
+          <Button onClick={() => navigate('/payroll/runs')}>
+            <PlayCircle size={15} /> Payroll Runs
+          </Button>
+        }
+      />
 
       <ListControls
         searchPlaceholder="Search employee by name"

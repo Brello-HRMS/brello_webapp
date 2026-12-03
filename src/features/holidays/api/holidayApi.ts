@@ -27,6 +27,13 @@ export const createCalendar = async (
   return apiClient.post(`${envVars.BRELLO_BASE_API}/holidays/calendars`, data);
 };
 
+export const updateCalendar = async (
+  id: string,
+  data: Partial<CreateCalendarRequest>,
+): Promise<SingleCalendarResponse> => {
+  return apiClient.patch(`${envVars.BRELLO_BASE_API}/holidays/calendars/${id}`, data);
+};
+
 export const activateCalendar = async (id: string): Promise<SingleCalendarResponse> => {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/holidays/calendars/${id}/activate`);
 };

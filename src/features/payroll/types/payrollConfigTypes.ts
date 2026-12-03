@@ -206,3 +206,214 @@ export interface DryRunResult {
     sample_period: string;
   };
 }
+
+// --- Payroll Runs, Adjustments, Disbursement & Payslips ---
+
+export type PayrollRunStatus = 'draft' | 'processing' | 'completed' | 'locked';
+export type PayrollItemStatus = 'pending' | 'processed' | 'error';
+export type PayoutStatus = 'pending' | 'paid';
+export type AdjustmentType = 'bonus' | 'deduction';
+export type PropagationScope = 'selected_employees' | 'future_only';
+
+export interface BulkAssignSalaryPayload {
+  user_ids: string[];
+  template_id: string;
+  ctc: number;
+  effective_from: string;
+}
+
+export interface UpdateEmployeeSalaryPayload {
+  effective_from: string;
+  components: { component_name: string; value: number }[];
+}
+
+export interface PropagationImpact {
+  affected_templates: number;
+  affected_employees: number;
+}
+
+export interface ApplyPropagationPayload {
+  component_id: string;
+  effective_from: string;
+  scope: PropagationScope;
+  employee_ids?: string[];
+}
+
+export interface PayrollRun {
+  id: string;
+  month: FinancialMonth;
+  year: number;
+  pay_period_from: string;
+  pay_period_to: string;
+  run_status: PayrollRunStatus;
+  total_employees: number;
+  total_working_days: number;
+  total_gross: number;
+  total_deductions: number;
+  total_net: number;
+  total_reimbursement: number;
+  total_employer_contribution: number;
+  processed_at?: string | null;
+  locked_at?: string | null;
+  is_disbursed: boolean;
+  disbursed_at?: string | null;
+  disbursement_reference?: string | null;
+}
+
+export interface PayrollRunItem {
+  id: string;
+  payroll_run_id: string;
+  user_id: string;
+  user?: {
+    id: string;
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+  } | null;
+  total_working_days: number;
+  present_days: number;
+  paid_leave_days: number;
+  lop_days: number;
+  gross: number;
+  deductions_total: number;
+  reimbursement_total: number;
+  bonus_total: number;
+  net: number;
+  employer_contribution: number;
+  item_status: PayrollItemStatus;
+  error_message?: string | null;
+  payout_status: PayoutStatus;
+  paid_at?: string | null;
+  payslip_pdf_key?: string | null;
+}
+
+export interface PrepareRunSummary {
+  run_id: string;
+  total_employees: number;
+  pending: number;
+  errors: number;
+  warnings: { user_id: string; message: string }[];
+}
+
+export interface RunValidationResult {
+  run_id: string;
+  can_process: boolean;
+  counts: Record<PayrollItemStatus, number>;
+  blocking: { item_id: string; user_id: string; error_message?: string | null }[];
+  attendance: {
+    finalized: boolean;
+    pending_approval_count: number;
+    pending_approval_employee_ids: string[];
+  };
+  corrections: {
+    pending_count: number;
+    pending_employee_ids: string[];
+  };
+}
+
+export interface ProcessRunResult {
+  run_id: string;
+  processed: number;
+  errors: number;
+  totals: {
+    total_employees: number;
+    total_gross: number;
+    total_deductions: number;
+    total_net: number;
+    total_reimbursement: number;
+    total_employer_contribution: number;
+  };
+}
+
+export interface DisburseRunPayload {
+  reference?: string;
+  item_ids?: string[];
+}
+
+export interface DisburseRunResult {
+  run_id: string;
+  marked_paid: number;
+  total_processed: number;
+  is_disbursed: boolean;
+}
+
+export interface PayrollAdjustment {
+  id: string;
+  payroll_run_id: string;
+  user_id: string;
+  adjustment_type: AdjustmentType;
+  amount: number;
+  reason?: string | null;
+  created_at?: string;
+}
+
+export interface CreateAdjustmentPayload {
+  adjustment_type: AdjustmentType;
+  amount: number;
+  reason?: string;
+}
+
+export interface PayrollPayslip {
+  period: { month: FinancialMonth; year: number };
+  run_status: PayrollRunStatus;
+  locked_at?: string | null;
+  employee: { user_id: string; name: string };
+  attendance: {
+    total_working_days: number;
+    present_days: number;
+    paid_leave_days: number;
+    lop_days: number;
+  };
+  earnings: DryRunLineItem[];
+  deductions: DryRunLineItem[];
+  adjustments: { type: AdjustmentType | string; amount: number; reason?: string | null }[];
+  summary: {
+    gross: number;
+    deductions_total: number;
+    reimbursement_total: number;
+    bonus_total: number;
+    net: number;
+    employer_contribution: number;
+  };
+  item_status: PayrollItemStatus;
+}
+
+export interface PayrollRunReport {
+  period: { month: FinancialMonth; year: number };
+  run_status: PayrollRunStatus;
+  totals: {
+    total_employees: number;
+    total_gross: number;
+    total_deductions: number;
+    total_net: number;
+    total_reimbursement: number;
+    total_employer_contribution: number;
+  };
+  rows: {
+    employee_id: string;
+    employee_name: string;
+    status: PayrollItemStatus;
+    working_days: number;
+    present_days: number;
+    paid_leave_days: number;
+    lop_days: number;
+    gross: number;
+    deductions: number;
+    reimbursements: number;
+    net: number;
+    employer_contribution: number;
+  }[];
+}
+
+export interface MyPayslipSummary {
+  run_id: string;
+  item_id: string;
+  month?: FinancialMonth;
+  year?: number;
+  gross: number;
+  deductions: number;
+  net: number;
+  payout_status?: PayoutStatus;
+  paid_at?: string | null;
+  locked_at?: string | null;
+}

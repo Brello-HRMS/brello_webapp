@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, momentLocalizer } from 'react-big-calendar';
+import { Calendar, momentLocalizer, type NavigateAction, type View } from 'react-big-calendar';
 import moment from 'moment';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
@@ -282,9 +282,9 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
   // Custom Toolbar Component
   const CustomToolbar = (toolbarProps: {
     date: Date;
-    view: 'month' | 'week' | 'day';
+    view: View;
     onNavigate: (action: NavigateAction) => void;
-    onView: (view: 'month' | 'week' | 'day') => void;
+    onView: (view: View) => void;
   }) => {
     const {
       date,
@@ -424,7 +424,7 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
         height: '100%',
         minHeight: '28px',
         display: 'flex',
-        flexDirection: 'column',
+        flexDirection: 'column' as const,
         boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
       },
     };

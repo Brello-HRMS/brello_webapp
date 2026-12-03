@@ -173,7 +173,7 @@ export const TimesheetPage: React.FC = () => {
   };
 
   const handleSaveEntry = (
-    formData: Omit<TimesheetEntryData, 'projectName' | 'hours' | 'status'> & {
+    formData: Omit<TimesheetEntryData, 'id' | 'projectName' | 'hours' | 'status'> & {
       id?: string;
       notes?: string;
     },

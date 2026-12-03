@@ -2,6 +2,12 @@
 
 export type PolicyStatus = 'ACTIVE' | 'INACTIVE';
 
+export interface PolicyCategory {
+  id: string;
+  name: string;
+  iconName: string;
+}
+
 // ─── Policy Types (Categories) ────────────────────────────────────────────────
 
 export interface PolicyType {

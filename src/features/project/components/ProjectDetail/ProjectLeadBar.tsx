@@ -9,7 +9,7 @@ interface ProjectLeadBarProps {
 }
 
 export const ProjectLeadBar = ({ project }: ProjectLeadBarProps) => {
-  const lead = project.team?.find((m) => m.user_id === project.lead_id);
+  const lead = project.team?.find((m) => m.is_lead);
 
   return (
     <div className={styles.projectLeadBar}>

@@ -22,6 +22,8 @@ import EmployeeProfileAdminPage from '../pages/Employee/Profile/EmployeeProfileP
 import PayrollConfigPage from '../pages/payroll/PayrollConfigPage';
 import PayrollEmployeesPage from '../pages/payroll/PayrollEmployeesPage';
 import PayrollEmployeeDetailPage from '../pages/payroll/PayrollEmployeeDetailPage';
+import PayrollRunsPage from '../pages/payroll/PayrollRunsPage';
+import PayrollRunDetailPage from '../pages/payroll/PayrollRunDetailPage';
 import RolesPage from '../pages/access/RolesPage';
 import UsersPage from '../pages/access/UsersPage';
 import PermissionsPage from '../pages/access/PermissionsPage';
@@ -283,6 +285,30 @@ export const adminRoutes: RouteObject[] = [
         <PayrollEmployeeDetailPage />
       </RequireAccess>
     ),
+  },
+  {
+    path: 'payroll/runs',
+    element: (
+      <RequireAccess module={ModuleCode.PAYROLL_OVERVIEW}>
+        <PayrollRunsPage />
+      </RequireAccess>
+    ),
+  },
+  {
+    path: 'payroll/runs/:runId',
+    element: (
+      <RequireAccess module={ModuleCode.PAYROLL_OVERVIEW}>
+        <PayrollRunDetailPage />
+      </RequireAccess>
+    ),
+  },
+  {
+    path: 'payroll/process',
+    element: <Navigate to="/payroll/runs" replace />,
+  },
+  {
+    path: 'payroll/payslip',
+    element: <Navigate to="/payroll/runs" replace />,
   },
 
   // ── Reimbursement ─────────────────────────────────────────────────────────

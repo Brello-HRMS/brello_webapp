@@ -54,7 +54,6 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
       title="Add Candidate"
       maxWidth="600px"
       position="right"
-      expandable
       actions={actions}
     >
       <form id="add-candidate-form" onSubmit={handleSubmit(onSubmit)} className={styles.form}>

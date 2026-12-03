@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar as CalendarIcon, RefreshCw, Trash2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import moment from 'moment';
 
 import { ToggleButton } from '../../../components/common/ToggleButton/ToggleButton';
@@ -16,11 +16,21 @@ interface HolidayCardProps {
   onActivate: (id: string) => void;
 }
 
-export const HolidayCard: React.FC<HolidayCardProps> = ({ calendar, onDelete, onActivate }) => {
+export const HolidayCard: React.FC<HolidayCardProps> = ({
+  calendar,
+  onEdit,
+  onDelete,
+  onActivate,
+}) => {
   const navigate = useNavigate();
 
   const handleCardClick = () => {
     navigate(`/attendance/holidays/${calendar.id}`);
+  };
+
+  const handleEdit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onEdit(calendar);
   };
 
   const handleDelete = (e: React.MouseEvent) => {
@@ -62,6 +72,14 @@ export const HolidayCard: React.FC<HolidayCardProps> = ({ calendar, onDelete, on
 
       <div className={styles.bottomRow}>
         <div className={styles.actions}>
+          <button
+            className={styles.actionBtn}
+            onClick={handleEdit}
+            title="Edit Calendar"
+            aria-label="Edit Calendar"
+          >
+            <Pencil size={18} />
+          </button>
           <button
             className={`${styles.actionBtn} ${styles.delete}`}
             onClick={handleDelete}

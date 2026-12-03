@@ -17,6 +17,8 @@ import { AuditDetailDrawer } from '../../features/audit/components/AuditDetailDr
 import styles from './AuditPage.module.css';
 
 import type { AuditLog } from '../../features/audit/types/audit.types';
+import type { AuditLogModule } from '../../features/audit/enums/audit-log-module.enum';
+import type { AuditAction } from '../../features/audit/enums/audit-action.enum';
 
 const AuditPage: React.FC = () => {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
@@ -33,8 +35,8 @@ const AuditPage: React.FC = () => {
     () => ({
       page: pagination.pageIndex + 1,
       limit: pagination.pageSize,
-      ...(moduleFilter ? { module: moduleFilter } : {}),
-      ...(actionFilter ? { action: actionFilter } : {}),
+      ...(moduleFilter ? { module: moduleFilter as AuditLogModule } : {}),
+      ...(actionFilter ? { action: actionFilter as AuditAction } : {}),
       ...(search ? { search } : {}),
       ...(dateFrom ? { date_from: dateFrom } : {}),
       ...(dateTo ? { date_to: dateTo } : {}),

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { UploadCloud, CheckCircle, Loader2 } from 'lucide-react';
 
 import { uploadOnboardingDocument } from '../../features/offer-management/api/offerPortal.api';

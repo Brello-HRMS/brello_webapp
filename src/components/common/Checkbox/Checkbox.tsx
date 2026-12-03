@@ -6,7 +6,7 @@ import styles from './Checkbox.module.scss';
 
 export interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
   indeterminate?: boolean;
-  label?: string;
+  label?: React.ReactNode;
 }
 
 export const Checkbox: React.FC<CheckboxProps> = ({

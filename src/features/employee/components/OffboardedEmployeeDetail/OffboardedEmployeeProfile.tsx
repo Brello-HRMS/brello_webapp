@@ -5,8 +5,8 @@ import { resolveAssetUrl } from '../../../../utils/assetUrl';
 
 import styles from './OffboardedEmployeeProfile.module.scss';
 
-import type { EmployeeDetail } from '../../../types/employeeType';
-import type { OffboardingStatus } from '../../../types/offboardingType';
+import type { EmployeeDetail } from '../../types/employeeType';
+import type { OffboardingStatus } from '../../types/offboardingType';
 
 interface Props {
   employee: EmployeeDetail;

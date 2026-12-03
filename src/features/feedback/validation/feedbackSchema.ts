@@ -18,9 +18,9 @@ const ISSUE_CATEGORIES = [
 export const submitFeedbackSchema = z
   .object({
     type: z.enum([FeedbackType.FEEDBACK, FeedbackType.ISSUE_REPORT], {
-      required_error: 'Type is required',
+      error: 'Type is required',
     }),
-    category: z.nativeEnum(FeedbackCategory, { required_error: 'Category is required' }),
+    category: z.nativeEnum(FeedbackCategory, { error: 'Category is required' }),
     title: z.string().min(1, 'Title is required').max(255, 'Title must be under 255 characters'),
     ticket_description: z.string().min(1, 'Description is required'),
     affected_module: z.string().optional(),

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Clock, Globe, Hash, ShieldCheck } from 'lucide-react';
 
 import { Dialog } from '../../../../components/common/Dialog/Dialog';

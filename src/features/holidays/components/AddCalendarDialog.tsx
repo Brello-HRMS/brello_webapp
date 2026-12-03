@@ -5,19 +5,28 @@ import { Button } from '../../../components/common/Button/Button';
 import { Input } from '../../../components/ui/Input/Input';
 import { Select } from '../../../components/ui/Select/Select';
 import { ToggleButton } from '../../../components/common/ToggleButton/ToggleButton';
-import { useCreateCalendar } from '../hooks/useHolidays';
+import { useCreateCalendar, useUpdateCalendar } from '../hooks/useHolidays';
 
 import styles from './AddCalendarDialog.module.scss';
+
+import type { Calendar } from '../types';
 
 interface AddCalendarDialogProps {
   open: boolean;
   onClose: () => void;
+  editingCalendar?: Calendar | null;
 }
 
-export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({ open, onClose }) => {
-  const [name, setName] = useState('');
-  const [year, setYear] = useState(new Date().getFullYear().toString());
-  const [isActive, setIsActive] = useState(true);
+export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({
+  open,
+  onClose,
+  editingCalendar = null,
+}) => {
+  const [name, setName] = useState(editingCalendar?.name ?? '');
+  const [year, setYear] = useState(
+    editingCalendar ? String(editingCalendar.year) : new Date().getFullYear().toString(),
+  );
+  const [isActive, setIsActive] = useState(editingCalendar?.is_active ?? true);
   const [copyPrevious, setCopyPrevious] = useState(false);
 
   const createCalendarMutation = useCreateCalendar({
@@ -27,11 +36,27 @@ export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({ open, onCl
     },
   });
 
+  const updateCalendarMutation = useUpdateCalendar({
+    onSuccess: () => {
+      onClose();
+    },
+  });
+
+  const isEditing = !!editingCalendar;
+  const isPending = createCalendarMutation.isPending || updateCalendarMutation.isPending;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (editingCalendar) {
+      updateCalendarMutation.mutate({
+        id: editingCalendar.id,
+        data: { name, year: parseInt(year, 10) },
+      });
+      return;
+    }
     createCalendarMutation.mutate({
       name,
-      year: parseInt(year),
+      year: parseInt(year, 10),
     });
   };
 
@@ -42,7 +67,7 @@ export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({ open, onCl
 
   return (
     <Dialog
-      title="Add New Calendar"
+      title={isEditing ? 'Edit Calendar' : 'Add New Calendar'}
       open={open}
       onClose={onClose}
       maxWidth="450px"
@@ -52,13 +77,8 @@ export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({ open, onCl
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            variant="primary"
-            onClick={handleSubmit}
-            isLoading={createCalendarMutation.isPending}
-            disabled={!name}
-          >
-            Create calendar
+          <Button variant="primary" onClick={handleSubmit} isLoading={isPending} disabled={!name}>
+            {isEditing ? 'Save changes' : 'Create calendar'}
           </Button>
         </div>
       }

@@ -1,0 +1,508 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+
+import { apiClient } from '../../../lib/axios';
+import * as authApi from '../api/auth';
+import { useLogout } from '../api/useLogout';
+import { Login } from '../components/Login/Login';
+import { OtpForm } from '../components/OtpForm/OtpForm';
+import { LeadForm } from '../components/Lead/LeadForm';
+import { WelcomeScreen } from '../components/Welcome/WelcomeScreen';
+import { showToast } from '../../ToastFeature/ShowToast';
+import { getCookie, setCookie } from '../../../utils/cookieUtils';
+
+vi.mock('../../../lib/axios', () => ({
+  apiClient: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock('../../ToastFeature/ShowToast', () => ({
+  showToast: vi.fn(),
+}));
+
+const okResponse = <T,>(data: T) => data as never;
+
+function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+}
+
+function LocationInspector({ testId }: { testId: string }) {
+  const location = useLocation();
+  return <div data-testid={testId}>{JSON.stringify(location.state)}</div>;
+}
+
+function LogoutTrigger() {
+  const { mutate } = useLogout();
+  return (
+    <button type="button" onClick={() => mutate()}>
+      Logout
+    </button>
+  );
+}
+
+describe('Auth Feature API & Components', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.cookie = 'auth_response=; Max-Age=0; Path=/';
+  });
+
+  it('calls all auth API endpoints with expected paths and payloads', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true, data: {} }));
+    vi.mocked(apiClient.get).mockResolvedValue(okResponse({ success: true, data: [] }));
+
+    await authApi.registerLead({
+      email: 'ada@brello.io',
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      phone: '9876543210',
+      password: 'secret',
+      plan_id: 'plan-1',
+    });
+    expect(apiClient.post).toHaveBeenCalledWith(
+      expect.stringContaining('/leads/register'),
+      expect.objectContaining({ email: 'ada@brello.io', plan_id: 'plan-1' }),
+    );
+
+    await authApi.verifyOtp({ email: 'ada@brello.io', otp: '123456' });
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/leads/verify-otp'), {
+      email: 'ada@brello.io',
+      otp: '123456',
+    });
+
+    await authApi.login({ email: 'ada@brello.io', password: 'secret' });
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login'), {
+      email: 'ada@brello.io',
+      password: 'secret',
+    });
+
+    await authApi.loginWithOTP({ email: 'ada@brello.io' });
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login/send-otp'), {
+      email: 'ada@brello.io',
+    });
+
+    await authApi.verifyLoginOtp({
+      email: 'ada@brello.io',
+      otp: '654321',
+      device_fingerprint: 'admin_panel',
+    });
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login/verify-otp'), {
+      email: 'ada@brello.io',
+      otp: '654321',
+      device_fingerprint: 'admin_panel',
+    });
+
+    await authApi.setupCompany({
+      name: 'Brello Labs',
+      subdomain: 'brello-labs',
+      business_type_id: 'ind-1',
+      user_id: 'user-1',
+    });
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/organizations/setup'), {
+      name: 'Brello Labs',
+      subdomain: 'brello-labs',
+      business_type_id: 'ind-1',
+      user_id: 'user-1',
+    });
+
+    await authApi.getIndustryTypes();
+    expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('/industry-types'));
+
+    await authApi.logout();
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/logout'));
+
+    await authApi.resendOtp({ email: 'ada@brello.io', purpose: 'LOGIN' });
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/resend-otp'), {
+      email: 'ada@brello.io',
+      purpose: 'LOGIN',
+    });
+
+    await authApi.switchApp({ appId: 'app-hrms' });
+    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/switch-app'), {
+      appId: 'app-hrms',
+    });
+
+    await authApi.getAvailableApps();
+    expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('/auth/apps'));
+  });
+
+  it('validates email in Login form, sends OTP, and navigates to /auth/otp', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true }));
+    const qc = makeQueryClient();
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/auth/login']}>
+          <Routes>
+            <Route path="/auth/login" element={<Login />} />
+            <Route path="/auth/otp" element={<LocationInspector testId="otp-target" />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const emailInput = screen.getByPlaceholderText('example@company.com');
+    const submitBtn = screen.getByRole('button', { name: /Send OTP/i });
+    expect(submitBtn).toBeDisabled();
+
+    fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
+    await waitFor(() => {
+      expect(screen.getByText('Invalid email address')).toBeInTheDocument();
+    });
+    expect(submitBtn).toBeDisabled();
+
+    fireEvent.change(emailInput, { target: { value: 'ada@brello.io' } });
+    await waitFor(() => {
+      expect(submitBtn).not.toBeDisabled();
+    });
+
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login/send-otp'), {
+        email: 'ada@brello.io',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('otp-target')).toHaveTextContent(
+        JSON.stringify({ email: 'ada@brello.io', resource: 'login' }),
+      );
+    });
+    expect(showToast).toHaveBeenCalledWith('OTP sent successfully', 'success');
+  });
+
+  it('displays error message when Login OTP request fails', async () => {
+    vi.mocked(apiClient.post).mockRejectedValue(new Error('Account not found'));
+    const qc = makeQueryClient();
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/auth/login']}>
+          <Routes>
+            <Route path="/auth/login" element={<Login />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('example@company.com'), {
+      target: { value: 'missing@brello.io' },
+    });
+
+    const submitBtn = screen.getByRole('button', { name: /Send OTP/i });
+    await waitFor(() => expect(submitBtn).not.toBeDisabled());
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Account not found')).toBeInTheDocument();
+    });
+    expect(showToast).toHaveBeenCalledWith('Account not found', 'error');
+  });
+
+  it('redirects OtpForm to /auth/register when email state is missing', async () => {
+    const qc = makeQueryClient();
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/auth/otp']}>
+          <Routes>
+            <Route path="/auth/otp" element={<OtpForm />} />
+            <Route path="/auth/register" element={<div>Register Redirect Target</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Register Redirect Target')).toBeInTheDocument();
+    });
+  });
+
+  it('submits 6-digit login OTP, persists cookie without refresh_token, and navigates to /dashboard', async () => {
+    const loginResp = {
+      success: true,
+      data: {
+        access_token: 'tok-123',
+        refresh_token: 'secret-refresh-tok',
+        expires_in: 3600,
+        defaultAppId: 'hrms',
+        availableApps: [{ id: 'hrms', name: 'HRMS', priority: 1 }],
+        setup_required: false,
+        user: {
+          id: 'u-1',
+          email: 'ada@brello.io',
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+          enterprise_id: 'ent-1',
+          organization_id: 'org-1',
+          is_platform_admin: false,
+        },
+      },
+      timestamp: '2026-01-01',
+    };
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse(loginResp));
+    const qc = makeQueryClient();
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/auth/otp', state: { email: 'ada@brello.io', resource: 'login' } },
+          ]}
+        >
+          <Routes>
+            <Route path="/auth/otp" element={<OtpForm />} />
+            <Route path="/dashboard" element={<div>Dashboard Target</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const inputs = screen.getAllByRole('textbox');
+    expect(inputs).toHaveLength(6);
+
+    '123456'.split('').forEach((digit, idx) => {
+      fireEvent.change(inputs[idx], { target: { value: digit } });
+    });
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/auth/login/verify-otp'),
+        {
+          email: 'ada@brello.io',
+          otp: '123456',
+          device_fingerprint: 'admin_panel',
+        },
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Dashboard Target')).toBeInTheDocument();
+    });
+
+    const savedCookie = getCookie('auth_response');
+    expect(savedCookie).toBeTruthy();
+    const parsed = JSON.parse(savedCookie as string) as { data: Record<string, unknown> };
+    expect(parsed.data.access_token).toBe('tok-123');
+    expect(parsed.data.refresh_token).toBeUndefined();
+  });
+
+  it('blocks platform admin from logging in via OtpForm and navigates setup_required to /auth/lead', async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce(
+      okResponse({
+        success: true,
+        data: {
+          access_token: 'tok-admin',
+          refresh_token: 'ref-admin',
+          expires_in: 3600,
+          defaultAppId: 'hrms',
+          availableApps: [],
+          setup_required: false,
+          user: {
+            id: 'u-admin',
+            email: 'admin@brello.io',
+            first_name: 'Sys',
+            last_name: 'Admin',
+            enterprise_id: null,
+            organization_id: null,
+            is_platform_admin: true,
+          },
+        },
+        timestamp: '2026-01-01',
+      }),
+    );
+
+    const qc = makeQueryClient();
+    const { unmount } = render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/auth/otp', state: { email: 'admin@brello.io', resource: 'login' } },
+          ]}
+        >
+          <Routes>
+            <Route path="/auth/otp" element={<OtpForm />} />
+            <Route path="/dashboard" element={<div>Dashboard Target</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const inputs = screen.getAllByRole('textbox');
+    '111222'.split('').forEach((digit, idx) => {
+      fireEvent.change(inputs[idx], { target: { value: digit } });
+    });
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        'Platform admins should log in via the Platform Admin app.',
+        'error',
+      );
+    });
+    expect(screen.queryByText('Dashboard Target')).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(apiClient.post).mockResolvedValueOnce(
+      okResponse({
+        success: true,
+        data: {
+          access_token: 'tok-setup',
+          refresh_token: 'ref-setup',
+          expires_in: 3600,
+          defaultAppId: 'hrms',
+          availableApps: [],
+          setup_required: true,
+          user: {
+            id: 'u-setup',
+            email: 'new@brello.io',
+            first_name: 'New',
+            last_name: 'Founder',
+            enterprise_id: null,
+            organization_id: null,
+            is_platform_admin: false,
+          },
+        },
+        timestamp: '2026-01-01',
+      }),
+    );
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/auth/otp', state: { email: 'new@brello.io', resource: 'login' } },
+          ]}
+        >
+          <Routes>
+            <Route path="/auth/otp" element={<OtpForm />} />
+            <Route path="/auth/lead" element={<LocationInspector testId="lead-target" />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const inputs2 = screen.getAllByRole('textbox');
+    '654321'.split('').forEach((digit, idx) => {
+      fireEvent.change(inputs2[idx], { target: { value: digit } });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lead-target')).toHaveTextContent(
+        JSON.stringify({ userId: 'u-setup' }),
+      );
+    });
+  });
+
+  it('renders LeadForm, loads industries, validates subdomain, and submits company setup', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      okResponse({
+        success: true,
+        data: [{ id: 'ind-1', name: 'Technology' }],
+        timestamp: '2026-01-01',
+      }),
+    );
+    vi.mocked(apiClient.post).mockResolvedValue(
+      okResponse({
+        success: true,
+        data: { access_token: 'tok-org', refresh_token: 'ref-org', setup_required: false },
+        timestamp: '2026-01-01',
+      }),
+    );
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter initialEntries={[{ pathname: '/auth/lead', state: { userId: 'u-42' } }]}>
+          <Routes>
+            <Route path="/auth/lead" element={<LeadForm />} />
+            <Route path="/auth/welcome" element={<WelcomeScreen />} />
+            <Route path="/" element={<div>Workspace Home</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Select an industry/i })).not.toBeDisabled();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Company name'), {
+      target: { value: 'Acme Corp' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('acme-inc'), {
+      target: { value: 'INVALID_SUBDOMAIN' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Use lowercase letters, numbers and hyphens only (e.g. acme-inc)'),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('acme-inc'), {
+      target: { value: 'acme-corp' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Select an industry/i }));
+    fireEvent.click(screen.getByText('Technology'));
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/organizations/setup'), {
+        name: 'Acme Corp',
+        subdomain: 'acme-corp',
+        business_type_id: 'ind-1',
+        user_id: 'u-42',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Welcome to Brello!')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Set up my workspace/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Workspace Home')).toBeInTheDocument();
+    });
+  });
+
+  it('clears auth cookie and query cache on useLogout', async () => {
+    setCookie('auth_response', JSON.stringify({ data: { access_token: 'tok-abc' } }));
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true }));
+
+    const qc = makeQueryClient();
+    qc.setQueryData(['profile'], { name: 'Ada' });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Routes>
+            <Route path="/dashboard" element={<LogoutTrigger />} />
+            <Route path="/auth/login" element={<div>Login Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Logout' }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/logout'));
+      expect(screen.getByText('Login Page')).toBeInTheDocument();
+    });
+
+    expect(getCookie('auth_response')).toBeNull();
+    expect(qc.getQueryData(['profile'])).toBeUndefined();
+  });
+});

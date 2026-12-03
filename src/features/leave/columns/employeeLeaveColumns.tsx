@@ -1,4 +1,3 @@
-import React from 'react';
 import { Send, Trash2, XCircle } from 'lucide-react';
 import moment from 'moment';
 import { Tooltip } from 'react-leaflet';
