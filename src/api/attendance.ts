@@ -21,6 +21,9 @@ export interface TodayAttendance {
   worked_duration_live: string;
   worked_seconds?: number;
   live_session: boolean;
+  allow_multiple_checkins?: boolean;
+  geo_fencing_enabled?: boolean | null;
+  allow_remote_in?: boolean | null;
   shift: { shift_name: string; start_time: string; end_time: string } | null;
   office: { office_name: string } | null;
 }
@@ -58,6 +61,9 @@ export interface PreCheckResponse {
   radius_meters: number | null;
   shift_start: string | null;
   current_time: string;
+  geo_fencing_enabled?: boolean;
+  allow_remote_in?: boolean;
+  allow_multiple_checkins?: boolean;
 }
 
 export const preCheckCheckIn = (latitude?: number, longitude?: number): Promise<PreCheckResponse> =>

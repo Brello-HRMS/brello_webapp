@@ -19,6 +19,9 @@ const LOCATION_MESSAGES = {
 export const ClockInCard: React.FC = () => {
   const {
     isClockedIn,
+    isDayCompleted,
+    requiresGps,
+    retryLocation,
     formattedTime,
     totalTime,
     loading,
@@ -41,12 +44,15 @@ export const ClockInCard: React.FC = () => {
   const isAdmin = currentAppId === AppId.ADMIN;
   const isSetupIncomplete = Boolean(isAdmin && setupData && setupData.completionPercentage < 100);
 
-  const locationBlocked = locationStatus === 'denied' || locationStatus === 'unavailable';
+  const locationBlocked =
+    requiresGps && (locationStatus === 'denied' || locationStatus === 'unavailable');
+  const waitingForGps = requiresGps && locationStatus === 'requesting';
   const isDisabled =
     loading ||
     actionLoading ||
-    locationStatus === 'requesting' ||
+    waitingForGps ||
     locationBlocked ||
+    isDayCompleted ||
     (isAdmin && isSetupLoading) ||
     isSetupIncomplete;
 
@@ -75,7 +81,7 @@ export const ClockInCard: React.FC = () => {
         )}
       </div>
 
-      {locationStatus !== 'granted' && (
+      {requiresGps && locationStatus !== 'granted' && (
         <p className={`${styles.locationNotice} ${locationBlocked ? styles.locationDenied : ''}`}>
           {locationBlocked ? (
             <MapPinOff size={13} />
@@ -83,6 +89,24 @@ export const ClockInCard: React.FC = () => {
             <MapPin size={13} className={styles.pinPulse} />
           )}
           {LOCATION_MESSAGES[locationStatus]}
+          {locationBlocked && (
+            <button
+              type="button"
+              onClick={retryLocation}
+              style={{
+                marginLeft: 6,
+                background: 'none',
+                border: 'none',
+                color: 'inherit',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+                padding: 0,
+                fontSize: 'inherit',
+              }}
+            >
+              Retry
+            </button>
+          )}
         </p>
       )}
 
@@ -105,7 +129,7 @@ export const ClockInCard: React.FC = () => {
         ) : (
           <LogIn size={16} strokeWidth={2.2} />
         )}
-        {isClockedIn ? 'Clock Out' : 'Clock In'}
+        {isClockedIn ? 'Clock Out' : isDayCompleted ? 'Shift Completed' : 'Clock In'}
       </button>
 
       <div className={styles.totalTime}>
@@ -122,6 +146,7 @@ export const ClockInCard: React.FC = () => {
 
       {preCheckData && (
         <LateClockInModal
+          key={`${preCheckData.current_time}-${isPreCheckModalOpen}`}
           isOpen={isPreCheckModalOpen}
           onClose={() => setIsPreCheckModalOpen(false)}
           onSubmit={confirmCheckIn}

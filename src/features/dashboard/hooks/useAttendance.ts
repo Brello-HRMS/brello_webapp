@@ -42,12 +42,12 @@ export const useAttendance = () => {
   const [preCheckData, setPreCheckData] = useState<PreCheckResponse | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Request location permission on mount — mandatory for geo-fenced attendance
-  useEffect(() => {
+  const requestLocation = useCallback(() => {
     if (!navigator.geolocation) {
       setLocationStatus('unavailable');
       return;
     }
+    setLocationStatus('requesting');
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setCoords({
@@ -56,11 +56,17 @@ export const useAttendance = () => {
         });
         setLocationStatus('granted');
       },
-      () => {
-        setLocationStatus('denied');
+      (geoErr) => {
+        setLocationStatus(geoErr?.code === 1 ? 'denied' : 'unavailable');
       },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   }, []);
+
+  // Request location permission on mount — used for geo-fenced attendance
+  useEffect(() => {
+    requestLocation();
+  }, [requestLocation]);
 
   useEffect(() => {
     return () => {
@@ -137,7 +143,16 @@ export const useAttendance = () => {
     [fetchToday, coords, queryClient],
   );
 
+  const isDayCompleted = Boolean(
+    !today?.live_session && today?.check_out_time && today?.allow_multiple_checkins === false,
+  );
+  const requiresGps = !(today?.geo_fencing_enabled === false || today?.allow_remote_in === true);
+
   const handlePreCheck = useCallback(async () => {
+    if (isDayCompleted) {
+      setError('You have already checked out for today.');
+      return;
+    }
     setActionLoading(true);
     setError(null);
     try {
@@ -148,13 +163,13 @@ export const useAttendance = () => {
         setActionLoading(false);
       } else {
         // Not late and not requiring remote reason -> proceed to check in directly
-        handleConfirmCheckIn();
+        await handleConfirmCheckIn();
       }
     } catch (err: unknown) {
       setError((err as { message?: string }).message ?? 'Check-in pre-check failed');
       setActionLoading(false);
     }
-  }, [coords, handleConfirmCheckIn]);
+  }, [coords, handleConfirmCheckIn, isDayCompleted]);
 
   const handleCheckOut = useCallback(async () => {
     setActionLoading(true);
@@ -188,6 +203,9 @@ export const useAttendance = () => {
 
   return {
     isClockedIn: today?.live_session ?? false,
+    isDayCompleted,
+    requiresGps,
+    retryLocation: requestLocation,
     formattedTime: `${pad(h)}:${pad(m)}:${pad(s)}`,
     totalTime: `${pad(h)}:${pad(m)}`,
     loading,
