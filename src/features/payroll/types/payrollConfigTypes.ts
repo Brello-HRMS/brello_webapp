@@ -363,6 +363,9 @@ export interface PayrollPayslip {
     present_days: number;
     paid_leave_days: number;
     lop_days: number;
+    lop_deduction?: number;
+    overtime_minutes?: number;
+    overtime_pay?: number;
   };
   earnings: DryRunLineItem[];
   deductions: DryRunLineItem[];

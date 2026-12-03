@@ -257,7 +257,15 @@ describe('Payroll Frontend API & Pages', () => {
           period: { month: 'jun', year: 2026 },
           run_status: 'locked',
           employee: { user_id: 'u-1', name: 'Asha Rao' },
-          attendance: { total_working_days: 30, present_days: 30, paid_leave_days: 0, lop_days: 0 },
+          attendance: {
+            total_working_days: 30,
+            present_days: 29,
+            paid_leave_days: 0,
+            lop_days: 1,
+            lop_deduction: 1666.67,
+            overtime_minutes: 120,
+            overtime_pay: 500,
+          },
           earnings: [
             { name: 'Basic Salary', type: 'earning', value: 50000, calculated_value: 50000 },
           ],
@@ -297,6 +305,7 @@ describe('Payroll Frontend API & Pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /View/i }));
     await waitFor(() => {
       expect(screen.getByText(/Payslip — June 2026/i)).toBeTruthy();
+      expect(screen.getByText(/2\.0h/i)).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Download PDF/i }));

@@ -126,8 +126,22 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
               </div>
               <div>
                 <div style={{ color: 'var(--color-text-secondary)' }}>LOP Days</div>
-                <strong>{payslip.attendance.lop_days}</strong>
+                <strong>
+                  {payslip.attendance.lop_days}
+                  {(payslip.attendance.lop_deduction ?? 0) > 0
+                    ? ` (-${formatINR(payslip.attendance.lop_deduction!)})`
+                    : ''}
+                </strong>
               </div>
+              {(payslip.attendance.overtime_minutes ?? 0) > 0 && (
+                <div>
+                  <div style={{ color: 'var(--color-text-secondary)' }}>Overtime</div>
+                  <strong>
+                    {(payslip.attendance.overtime_minutes! / 60).toFixed(1)}h (
+                    {formatINR(payslip.attendance.overtime_pay ?? 0)})
+                  </strong>
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
