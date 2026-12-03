@@ -14,12 +14,12 @@ export const DailyAttendanceReport: React.FC = () => {
   }
 
   const rows = [
-    { label: 'Absent', count: data?.summary.absent ?? 0 },
-    { label: 'On Leave', count: data?.summary.on_leave ?? 0 },
-    { label: 'Remote', count: data?.summary.remote_in ?? 0 },
-    { label: 'In Office', count: data?.summary.office_in ?? 0 },
-    { label: 'Half Day', count: data?.summary.half_day ?? 0 },
-    { label: 'Late', count: data?.summary.late ?? 0 },
+    { label: 'Absent', count: data?.summary?.absent ?? 0 },
+    { label: 'On Leave', count: data?.summary?.on_leave ?? 0 },
+    { label: 'Remote', count: data?.summary?.remote_in ?? 0 },
+    { label: 'In Office', count: data?.summary?.office_in ?? 0 },
+    { label: 'Half Day', count: data?.summary?.half_day ?? 0 },
+    { label: 'Late', count: data?.summary?.late ?? 0 },
   ];
 
   return (
