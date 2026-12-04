@@ -1,9 +1,19 @@
 import React from 'react';
 import { FileText, CreditCard, FileImage, File } from 'lucide-react';
 
+import { resolveAssetUrl } from '../../../../../utils/assetUrl';
+
 import styles from './DocumentsCard.module.scss';
 
 import type { DocumentItem } from '../../../types/employeeType';
+
+const formatDocSize = (bytes?: number | null): string | null => {
+  if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return null;
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  return `${(kb / 1024).toFixed(1)} MB`;
+};
 
 interface DocumentsCardProps {
   documents: DocumentItem[];
@@ -56,13 +66,23 @@ export const DocumentsCard: React.FC<DocumentsCardProps> = ({ documents }) => {
             <div className={styles.info}>
               <span className={styles.docName}>{doc.name}</span>
               <span className={styles.docCategory}>
-                {doc.category === 'AADHAAR'
-                  ? '240 KB'
-                  : doc.category === 'PAN'
-                    ? '311 KB'
-                    : '360 KB'}
+                {[doc.category, formatDocSize(doc.size)].filter(Boolean).join(' · ') || 'Document'}
               </span>
             </div>
+            {(() => {
+              const fileUrl = resolveAssetUrl(doc.url);
+              return fileUrl ? (
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.docCategory}
+                  style={{ marginLeft: 'auto', textDecoration: 'underline', flexShrink: 0 }}
+                >
+                  View
+                </a>
+              ) : null;
+            })()}
           </div>
         ))}
       </div>

@@ -1,5 +1,6 @@
 import { TableActions, StatusBadge } from '../../../components/common';
 import { Status } from '../../../types/common';
+import { resolveAssetUrl } from '../../../utils/assetUrl';
 
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Client } from '../types/clientType';
@@ -24,7 +25,7 @@ export const clientColumns = ({
       size: 250,
       cell: (info) => {
         const name = info.getValue() as string;
-        const logo = info.row.original.logo_url;
+        const logo = resolveAssetUrl(info.row.original.logo_url || info.row.original.logo);
         const initials = name
           .split(' ')
           .map((n) => n[0])

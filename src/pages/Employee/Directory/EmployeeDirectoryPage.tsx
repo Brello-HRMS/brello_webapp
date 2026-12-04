@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Plus, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
 import no_department from '../../../assets/svg/department/no_department_found.svg';
@@ -10,12 +11,13 @@ import {
   ListControls,
   NoDataFound,
   PageHeader,
+  WarningModal,
 } from '../../../components/common';
 import { employeeColumns } from '../../../features/employee/columns/employeeColumns';
 import { EmployeeCard } from '../../../features/employee/components/EmployeeCard/EmployeeCard';
 import { AddEmployeeWizard } from '../../../features/employee/components/AddEmployeeWizard/AddEmployeeWizard';
 import { WizardProvider } from '../../../features/employee/components/AddEmployeeWizard/WizardContext';
-import { getEmployees } from '../../../features/employee/api/employee';
+import { deleteEmployee, getEmployees } from '../../../features/employee/api/employee';
 import { useEmployees } from '../../../features/employee/hooks/useEmployees';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useModuleAccess } from '../../../hooks/useModuleAccess';
@@ -53,10 +55,24 @@ const EmployeeDirectoryPage = () => {
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [isAddWizardOpen, setIsAddWizardOpen] = useState(false);
   const [editEmployeeId, setEditEmployeeId] = useState<string | null>(null);
+  const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
 
+  const queryClient = useQueryClient();
   const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasExportAccess } = useModuleAccess(
     ModuleCode.EMP_DIRECTORY,
   );
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteEmployee(id),
+    onSuccess: () => {
+      showToast('Employee deleted successfully', 'success');
+      void queryClient.invalidateQueries({ queryKey: ['employees'] });
+      setEmployeeToDelete(null);
+    },
+    onError: (err: { message?: string; data?: { message?: string } }) => {
+      showToast(err?.data?.message || err?.message || 'Failed to delete employee', 'error');
+    },
+  });
 
   const navigate = useNavigate();
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
@@ -90,8 +106,7 @@ const EmployeeDirectoryPage = () => {
   }, []);
 
   const handleDeleteEmployee = useCallback((emp: Employee) => {
-    // Delete action placeholder
-    showToast(`Employee not deleted : ${emp.id}`, 'success');
+    setEmployeeToDelete(emp);
   }, []);
 
   const handleView = useCallback(
@@ -349,6 +364,25 @@ const EmployeeDirectoryPage = () => {
             setEditEmployeeId(null);
           }}
           editEmployeeId={editEmployeeId || undefined}
+        />
+
+        <WarningModal
+          isOpen={!!employeeToDelete}
+          onClose={() => setEmployeeToDelete(null)}
+          title="Delete Employee"
+          description={
+            employeeToDelete
+              ? `Are you sure you want to delete ${employeeToDelete.firstName} ${employeeToDelete.lastName}? This action can be undone by an administrator.`
+              : ''
+          }
+          actionLabel="Delete Employee"
+          actionVariant="danger"
+          isActionLoading={deleteMutation.isPending}
+          onAction={() => {
+            if (employeeToDelete) {
+              deleteMutation.mutate(employeeToDelete.id);
+            }
+          }}
         />
       </div>
     </WizardProvider>

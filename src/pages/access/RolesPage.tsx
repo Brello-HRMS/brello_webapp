@@ -44,6 +44,7 @@ const RolesPage: React.FC = () => {
       search: debouncedSearchQuery || undefined,
       app_id: selectedAppId || undefined,
       sort: selectedSort || undefined,
+      limit: 100,
     },
   );
 

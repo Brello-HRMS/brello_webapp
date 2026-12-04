@@ -221,8 +221,8 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
     const valid = projectSchema.safeParse({
       name: 'Platform Migration',
       project_type: ProjectType.CLIENT,
-      project_status: ProjectStatus.IN_PROGRESS,
-      priority: ProjectPriority.URGENT,
+      project_status: ProjectStatus.ACTIVE,
+      priority: ProjectPriority.MEDIUM,
     });
     expect(valid.success).toBe(true);
   });
@@ -511,6 +511,79 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
     fireEvent.click(screen.getByTitle('View'));
     await waitFor(() => {
       expect(screen.getByText('Employee Project Detail')).toBeInTheDocument();
+    });
+  });
+
+  it('supports Team Approvals tab and approve workflow in TimesheetPage admin mode', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/permissions')) {
+        return okResponse([
+          { module_code: ModuleCode.PROJECT_TIMESHEET, action_code: ActionCode.VIEW },
+          { module_code: ModuleCode.PROJECT_TIMESHEET, action_code: ActionCode.APPROVE },
+        ]);
+      }
+      if (url.includes('/timesheet/dashboard')) {
+        return okResponse({
+          project_count: 1,
+          hours_this_week: '04:00',
+          hours_this_month: '16:00',
+          assigned_projects: [],
+        });
+      }
+      if (url.includes('/timesheet/projects')) {
+        return okResponse([]);
+      }
+      if (url.includes('/timesheet/calendar')) {
+        return okResponse({ year: 2026, month: 6, calendar: [] });
+      }
+      if (url.includes('/timesheet/admin/entries')) {
+        return okResponse({
+          items: [
+            {
+              id: 'ts-adm-1',
+              user_id: 'emp-1',
+              employee_name: 'Riya Sen',
+              project_id: 'proj-1',
+              project_name: 'Core App',
+              entry_date: '2026-06-10',
+              start_time: '09:00',
+              end_time: '12:00',
+              worked_minutes: 180,
+              worked_hours: '03:00',
+              task_description: 'Fixed billing UI',
+              note: null,
+              submission_status: 'SUBMITTED',
+            },
+          ],
+          pagination: { page: 1, limit: 50, total: 1 },
+        });
+      }
+      return okResponse({});
+    });
+    vi.mocked(apiClient.post).mockResolvedValueOnce(
+      okResponse({ success: true, submission_status: 'APPROVED' }),
+    );
+
+    const Wrapper = makeWrapper('/project/timesheet');
+    render(
+      <Wrapper>
+        <TimesheetPage mode="admin" />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Team Approvals')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Team Approvals'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Riya Sen')).toBeInTheDocument();
+      expect(screen.getByText('Fixed billing UI')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/timesheet/ts-adm-1/approve'),
+      );
     });
   });
 });

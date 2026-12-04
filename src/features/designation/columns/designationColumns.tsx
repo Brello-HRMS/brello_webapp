@@ -8,8 +8,8 @@ import type { Designation } from '../types/designationType';
 interface DesignationColumnProps {
   isMultiSelectActive: boolean;
   onView: (designation: Designation) => void;
-  onEdit: (designation: Designation) => void;
-  onDelete: (designation: Designation) => void;
+  onEdit?: (designation: Designation) => void;
+  onDelete?: (designation: Designation) => void;
 }
 
 export const designationColumns = ({
@@ -58,8 +58,8 @@ export const designationColumns = ({
         isMultiSelectActive ? null : (
           <TableActions
             onView={() => onView(info.row.original)}
-            onEdit={() => onEdit(info.row.original)}
-            onDelete={() => onDelete(info.row.original)}
+            onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
+            onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
           />
         ),
     },

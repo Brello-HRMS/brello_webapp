@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { motion, type Variants } from 'framer-motion';
 
-import { PageHeader } from '../../components/common';
+import { NoDataFound, PageHeader } from '../../components/common';
 import { useOfferAnalytics } from '../../features/offer-management/hooks/useOffers';
 
 import styles from './OfferAnalyticsPage.module.scss';
@@ -159,7 +159,7 @@ const DonutChart = ({
 };
 
 const OfferAnalyticsPage = () => {
-  const { data: response, isLoading } = useOfferAnalytics();
+  const { data: response, isLoading, isError } = useOfferAnalytics();
   const analytics = response?.data;
 
   const chartData = useMemo(() => {
@@ -171,7 +171,7 @@ const OfferAnalyticsPage = () => {
     })).filter((c) => c.value > 0);
   }, [analytics]);
 
-  if (isLoading || !analytics) {
+  if (isLoading) {
     return (
       <div className={styles.page}>
         <PageHeader title="Offer Analytics" subtitle="Performance dashboard" />
@@ -183,6 +183,18 @@ const OfferAnalyticsPage = () => {
             Loading dashboard...
           </motion.div>
         </div>
+      </div>
+    );
+  }
+
+  if (isError || !analytics) {
+    return (
+      <div className={styles.page}>
+        <PageHeader title="Offer Analytics" subtitle="Performance dashboard" />
+        <NoDataFound
+          title="Unable to Load Analytics"
+          description="We could not retrieve offer analytics right now. Please try again later."
+        />
       </div>
     );
   }

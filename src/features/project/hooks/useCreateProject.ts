@@ -20,6 +20,7 @@ export const useCreateProject = (clientId: string) => {
           members: team.map((member) => ({
             user_id: member.user_id,
             role: member.role,
+            is_lead: member.is_lead,
           })),
         });
       }

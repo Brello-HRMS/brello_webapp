@@ -7,7 +7,14 @@ import { Button } from '../../../../components/common/Button/Button';
 import { Select, type SelectOption } from '../../../../components/common/Select/Select';
 import { MarkdownEditor } from '../../../../components/common/MarkdownEditor/MarkdownEditor';
 import { Input } from '../../../../components/ui/Input/Input';
-import { useCreateAnnouncement, useUpdateAnnouncement } from '../../hooks/useAnnouncement';
+import {
+  useAnnouncementDetail,
+  useCreateAnnouncement,
+  useUpdateAnnouncement,
+} from '../../hooks/useAnnouncement';
+import { useDepartments } from '../../../department/hooks/useDepartments';
+import { useEmployeesDropdown } from '../../../../hooks/useEmployees';
+import { showToast } from '../../../ToastFeature/ShowToast';
 import {
   announcementSchema,
   type AnnouncementSchemaType,
@@ -41,9 +48,9 @@ const PUBLISH_TYPE_OPTIONS: SelectOption[] = [
 
 const AUDIENCE_OPTIONS: SelectOption[] = [
   { value: AnnouncementAudienceType.ALL, label: 'Entire company' },
-  { value: AnnouncementAudienceType.DEPARTMENTS, label: 'Specific departments' },
-  { value: AnnouncementAudienceType.LOCATIONS, label: 'Specific locations' },
-  { value: AnnouncementAudienceType.EMPLOYEES, label: 'Specific employees' },
+  { value: AnnouncementAudienceType.DEPARTMENT, label: 'Specific departments' },
+  { value: AnnouncementAudienceType.LOCATION, label: 'Specific locations' },
+  { value: AnnouncementAudienceType.EMPLOYEE, label: 'Specific employees' },
 ];
 
 const DEFAULT_VALUES: AnnouncementSchemaType = {
@@ -67,6 +74,10 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
 }) => {
   const { createAnnouncement, isCreating } = useCreateAnnouncement();
   const { updateAnnouncement, isUpdating } = useUpdateAnnouncement();
+  const { data: detailAnnouncement } = useAnnouncementDetail(
+    isOpen && editingAnnouncement?.id ? editingAnnouncement.id : undefined,
+  );
+  const resolvedAnnouncement = detailAnnouncement ?? editingAnnouncement;
   const isSaving = isCreating || isUpdating;
   const isEditing = !!editingAnnouncement;
 
@@ -75,6 +86,7 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
     handleSubmit,
     control,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<AnnouncementSchemaType>({
     resolver: zodResolver(announcementSchema),
@@ -82,28 +94,70 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
   });
 
   const publishType = useWatch({ control, name: 'publish_type' });
+  const audienceType = useWatch({ control, name: 'audience_type' });
+  const selectedDeptIds = useWatch({ control, name: 'department_ids' }) ?? [];
+  const selectedEmpIds = useWatch({ control, name: 'employee_ids' }) ?? [];
+  const selectedLocationIds = useWatch({ control, name: 'location_ids' }) ?? [];
+
+  const { data: deptRes } = useDepartments(
+    { limit: 100 },
+    { enabled: isOpen && audienceType === AnnouncementAudienceType.DEPARTMENT },
+  );
+  const { data: empRes } = useEmployeesDropdown({
+    enabled: isOpen && audienceType === AnnouncementAudienceType.EMPLOYEE,
+  });
+
+  const departments = deptRes?.data?.data ?? [];
+  const employees = empRes?.data ?? [];
+
+  const toggleId = (field: 'department_ids' | 'employee_ids', current: string[], id: string) => {
+    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+    setValue(field, next, { shouldValidate: true });
+  };
 
   useEffect(() => {
-    if (editingAnnouncement) {
+    if (resolvedAnnouncement) {
       reset({
-        title: editingAnnouncement.title,
-        description_html: editingAnnouncement.description_html,
-        priority: editingAnnouncement.priority,
-        publish_type: editingAnnouncement.publish_type,
-        scheduled_at: editingAnnouncement.scheduled_at?.slice(0, 16) ?? '',
-        audience_type: editingAnnouncement.audience.type,
-        department_ids: editingAnnouncement.audience.department_ids ?? [],
-        location_ids: editingAnnouncement.audience.location_ids ?? [],
-        employee_ids: editingAnnouncement.audience.employee_ids ?? [],
-        send_push: editingAnnouncement.send_push,
-        send_email: editingAnnouncement.send_email,
+        title: resolvedAnnouncement.title,
+        description_html: resolvedAnnouncement.description_html ?? '',
+        priority: resolvedAnnouncement.priority,
+        publish_type: resolvedAnnouncement.publish_type,
+        scheduled_at: resolvedAnnouncement.scheduled_at?.slice(0, 16) ?? '',
+        audience_type: resolvedAnnouncement.audience?.type ?? AnnouncementAudienceType.ALL,
+        department_ids: resolvedAnnouncement.audience?.department_ids ?? [],
+        location_ids: resolvedAnnouncement.audience?.location_ids ?? [],
+        employee_ids: resolvedAnnouncement.audience?.employee_ids ?? [],
+        send_push: resolvedAnnouncement.send_push ?? true,
+        send_email: resolvedAnnouncement.send_email ?? true,
       });
     } else {
       reset(DEFAULT_VALUES);
     }
-  }, [editingAnnouncement, reset]);
+  }, [resolvedAnnouncement, reset]);
 
   const onSubmit: SubmitHandler<AnnouncementSchemaType> = async (data) => {
+    if (
+      data.audience_type === AnnouncementAudienceType.DEPARTMENT &&
+      data.department_ids.length === 0
+    ) {
+      showToast('Please select at least one department', 'error');
+      return;
+    }
+    if (
+      data.audience_type === AnnouncementAudienceType.EMPLOYEE &&
+      data.employee_ids.length === 0
+    ) {
+      showToast('Please select at least one employee', 'error');
+      return;
+    }
+    if (
+      data.audience_type === AnnouncementAudienceType.LOCATION &&
+      data.location_ids.length === 0
+    ) {
+      showToast('Please specify at least one location', 'error');
+      return;
+    }
+
     const payload = {
       title: data.title,
       description_html: data.description_html,
@@ -244,6 +298,110 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
             />
           )}
         />
+
+        {audienceType === AnnouncementAudienceType.DEPARTMENT && (
+          <div className={styles.field}>
+            <label className={styles.label}>
+              Select Departments ({selectedDeptIds.length} selected)
+            </label>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '8px',
+                maxHeight: '140px',
+                overflowY: 'auto',
+                padding: '8px',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+              }}
+            >
+              {departments.map((dept) => {
+                const checked = selectedDeptIds.includes(dept.id);
+                return (
+                  <label
+                    key={dept.id}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleId('department_ids', selectedDeptIds, dept.id)}
+                    />
+                    <span>{dept.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {audienceType === AnnouncementAudienceType.EMPLOYEE && (
+          <div className={styles.field}>
+            <label className={styles.label}>
+              Select Employees ({selectedEmpIds.length} selected)
+            </label>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '8px',
+                maxHeight: '140px',
+                overflowY: 'auto',
+                padding: '8px',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+              }}
+            >
+              {employees.map((emp) => {
+                const checked = selectedEmpIds.includes(emp.id);
+                return (
+                  <label
+                    key={emp.id}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleId('employee_ids', selectedEmpIds, emp.id)}
+                    />
+                    <span>{emp.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {audienceType === AnnouncementAudienceType.LOCATION && (
+          <Input
+            label="Location IDs / Names (comma-separated)"
+            placeholder="e.g., Bengaluru, Mumbai"
+            value={selectedLocationIds.join(', ')}
+            onChange={(e) =>
+              setValue(
+                'location_ids',
+                e.target.value
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+                { shouldValidate: true },
+              )
+            }
+          />
+        )}
 
         <div className={styles.toggleRow}>
           <div className={styles.toggleInfo}>

@@ -46,8 +46,11 @@ export const ForgotPasswordForm: React.FC = () => {
       showToast('Please enter the 6-digit OTP', 'error');
       return;
     }
-    if (newPassword.length < 8) {
-      showToast('New password must be at least 8 characters long', 'error');
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(newPassword)) {
+      showToast(
+        'Password must be at least 8 characters and include uppercase, lowercase, number, and special character (@$!%*?&)',
+        'error',
+      );
       return;
     }
     resetPassword({ email: email.trim(), otp: otp.trim(), new_password: newPassword });

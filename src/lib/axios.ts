@@ -45,6 +45,10 @@ function isPreAuthRequest(url?: string): boolean {
     url.includes('/auth/login') || // /auth/login, /auth/login/send-otp, /auth/login/verify-otp
     url.includes('/auth/refresh') ||
     url.includes('/auth/register') ||
+    url.includes('/auth/forgot-password') ||
+    url.includes('/auth/verify-otp') ||
+    url.includes('/auth/resend-otp') ||
+    url.includes('/auth/platform-admin/') ||
     url.includes('/leads/') || // lead register + verify-otp
     url.includes('/plans') // public plans lookup during registration
   );
@@ -150,6 +154,11 @@ apiClient.interceptors.response.use(
           processQueue(null, newToken);
           return apiClient(originalRequest);
         }
+
+        const missingTokenErr = new Error('Refresh response did not contain an access token');
+        processQueue(missingTokenErr, null);
+        handleUnauthorizedClient();
+        return Promise.reject(missingTokenErr);
       } catch (refreshError) {
         processQueue(refreshError, null);
         handleUnauthorizedClient();

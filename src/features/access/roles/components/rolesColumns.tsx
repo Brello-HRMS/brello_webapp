@@ -34,10 +34,12 @@ export const rolesColumns = ({ onEdit, onDelete }: RolesColumnsProps): ColumnDef
     ),
   },
   {
-    accessorKey: 'updatedAt',
+    accessorKey: 'updated_at',
     header: 'Last updated',
     cell: (info) => {
-      const val = info.getValue() as string;
+      const val = (info.row.original.updated_at ?? info.row.original.updatedAt) as
+        | string
+        | undefined;
       return val ? moment(val).format('MMM D, YYYY') : '-';
     },
   },

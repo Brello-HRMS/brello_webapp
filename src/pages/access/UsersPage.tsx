@@ -28,7 +28,7 @@ const UsersPage: React.FC = () => {
 
   const { hasEditAccess, hasDeleteAccess } = useModuleAccess(ModuleCode.ACCESS_USERS);
 
-  const { data: roles } = useRoles();
+  const { data: roles } = useRoles({ limit: 100 });
 
   const roleOptions = useMemo(() => {
     let list: Role[] = [];

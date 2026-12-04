@@ -19,6 +19,8 @@ import { useDeleteDesignation } from '../../features/designation/hooks/useDelete
 import { useDesignations } from '../../features/designation/hooks/useDesignations';
 import { useUpdateDesignation } from '../../features/designation/hooks/useUpdateDesignation';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useModuleAccess } from '../../hooks/useModuleAccess';
+import { ModuleCode } from '../../enum/modules';
 import { SortOrder, Status } from '../../types/common';
 import { AddDesignationModal } from '../../features/designation/components/AddDesignationModal/AddDesignationModal';
 
@@ -61,6 +63,10 @@ const DesignationPage = () => {
 
   // Local state for deleted items to hide them immediately
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+
+  const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasExportAccess } = useModuleAccess(
+    ModuleCode.ORG_DESIGNATIONS,
+  );
 
   const { mutate: deleteDesig } = useDeleteDesignation();
   const { mutate: updateDesig } = useUpdateDesignation();
@@ -218,9 +224,9 @@ const DesignationPage = () => {
             <DesignationCard
               key={item.id}
               designation={item}
-              onEditClick={() => handleEditDesignation(item)}
-              onToggleStatus={() => handleDeactivateClick(item)}
-              onDelete={() => handleDeleteClick(item)}
+              onEditClick={hasEditAccess ? () => handleEditDesignation(item) : undefined}
+              onToggleStatus={hasEditAccess ? () => handleDeactivateClick(item) : undefined}
+              onDelete={hasDeleteAccess ? () => handleDeleteClick(item) : undefined}
               isSelecting={isMultiSelectActive}
               isSelected={!!selectedIds[item.id]}
               onSelect={() => handleToggleSelection(item.id)}
@@ -235,8 +241,8 @@ const DesignationPage = () => {
         columns={designationColumns({
           isMultiSelectActive,
           onView: handleView,
-          onEdit: handleEditDesignation,
-          onDelete: handleDeleteClick,
+          onEdit: hasEditAccess ? handleEditDesignation : undefined,
+          onDelete: hasDeleteAccess ? handleDeleteClick : undefined,
         })}
         data={paginatedData}
         isLoading={isLoading}
@@ -253,7 +259,12 @@ const DesignationPage = () => {
   };
 
   // Main empty state
-  if (!isLoading && designationList.length === 0) {
+  if (
+    !isLoading &&
+    designationList.length === 0 &&
+    !debouncedSearchQuery &&
+    selectedStatus === 'ALL'
+  ) {
     return (
       <>
         <NoDataFound
@@ -261,12 +272,12 @@ const DesignationPage = () => {
           description="Set up your first designation to structure your organization and keep your workforce efficiently managed and organized."
           noDataImage={no_designation}
           noDataImageAlt="No Designation Found"
-          buttonText="Add New Designation"
-          onButtonClick={handleAddDesignation}
-          showButtonIcon
+          buttonText={hasCreateAccess ? 'Add New Designation' : undefined}
+          onButtonClick={hasCreateAccess ? handleAddDesignation : undefined}
+          showButtonIcon={hasCreateAccess}
         />
         <AddDesignationModal
-          key={isAddDesignationOpen ? selectedDesignation?.id || 'new' : 'closed'}
+          key={isAddDesignationOpen ? editingDesignation?.id || 'new' : 'closed'}
           open={isAddDesignationOpen}
           onClose={() => {
             setIsAddDesignationOpen(false);
@@ -285,29 +296,33 @@ const DesignationPage = () => {
         subtitle="Define and manage company designations."
         actions={
           <>
-            <ExcelExport
-              data={excelExportData}
-              filename="designations.xlsx"
-              sheetName="Designations"
-              buttonText={
-                isMultiSelectActive
-                  ? `Export Selected (${Object.values(selectedIds).filter(Boolean).length})`
-                  : 'Export All'
-              }
-              variant="secondary"
-              disabled={
-                isMultiSelectActive && Object.values(selectedIds).filter(Boolean).length === 0
-              }
-            />
-            <Button
-              variant="primary"
-              onClick={handleAddDesignation}
-              disabled={isMultiSelectActive}
-              title={isMultiSelectActive ? 'Disable multi-select to add designation' : undefined}
-            >
-              <Plus size={16} />
-              Add designation
-            </Button>
+            {hasExportAccess && (
+              <ExcelExport
+                data={excelExportData}
+                filename="designations.xlsx"
+                sheetName="Designations"
+                buttonText={
+                  isMultiSelectActive
+                    ? `Export Selected (${Object.values(selectedIds).filter(Boolean).length})`
+                    : 'Export All'
+                }
+                variant="secondary"
+                disabled={
+                  isMultiSelectActive && Object.values(selectedIds).filter(Boolean).length === 0
+                }
+              />
+            )}
+            {hasCreateAccess && (
+              <Button
+                variant="primary"
+                onClick={handleAddDesignation}
+                disabled={isMultiSelectActive}
+                title={isMultiSelectActive ? 'Disable multi-select to add designation' : undefined}
+              >
+                <Plus size={16} />
+                Add designation
+              </Button>
+            )}
           </>
         }
       />
@@ -373,7 +388,7 @@ const DesignationPage = () => {
       />
 
       <AddDesignationModal
-        key={isAddDesignationOpen ? selectedDesignation?.id || 'new' : 'closed'}
+        key={isAddDesignationOpen ? editingDesignation?.id || 'new' : 'closed'}
         open={isAddDesignationOpen}
         onClose={() => {
           setIsAddDesignationOpen(false);

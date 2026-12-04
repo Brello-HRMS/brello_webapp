@@ -27,6 +27,14 @@ export const useAnnouncements = (params: AdminAnnouncementQuery) => {
   };
 };
 
+export const useAnnouncementDetail = (id?: string) => {
+  return useQuery({
+    queryKey: ['announcements', 'admin', 'detail', id],
+    queryFn: () => api.getAnnouncement(id as string),
+    enabled: Boolean(id),
+  });
+};
+
 export const useCreateAnnouncement = () => {
   const queryClient = useQueryClient();
 

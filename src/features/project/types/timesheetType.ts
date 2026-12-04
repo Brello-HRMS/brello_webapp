@@ -80,3 +80,38 @@ export interface TimesheetMutationResponse {
   };
   timestamp: string;
 }
+
+export interface AdminTimesheetEntry {
+  id: string;
+  user_id: string;
+  employee_name: string;
+  project_id: string;
+  project_name: string;
+  entry_date: string;
+  start_time: string;
+  end_time: string;
+  worked_minutes: number;
+  worked_hours: string;
+  task_description: string;
+  note: string | null;
+  submission_status: string;
+}
+
+export interface GetAdminTimesheetsParams {
+  status?: string;
+  user_id?: string;
+  project_id?: string;
+  from_date?: string;
+  to_date?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminTimesheetListResponse {
+  success: boolean;
+  data: {
+    items: AdminTimesheetEntry[];
+    pagination: { page: number; limit: number; total: number };
+  };
+  timestamp: string;
+}

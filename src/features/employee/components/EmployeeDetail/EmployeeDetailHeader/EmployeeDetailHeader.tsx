@@ -60,12 +60,16 @@ export const EmployeeDetailHeader: React.FC<EmployeeDetailHeaderProps> = ({ empl
   const empId = profile?.employeeId
     ? `EMP-${profile.employeeId}`
     : `EMP-${employee.id.substring(0, 3).toUpperCase()}`;
-  const designation = profile?.designation || profile?.type || 'Employee';
+  const designation =
+    employee.designation?.title || profile?.designation || profile?.type || 'Employee';
   const bgColor = getAvatarColor(firstName);
   const avatarUrl = resolveAssetUrl(avatar);
+  const displayStatus = employee.status
+    ? employee.status.charAt(0).toUpperCase() + employee.status.slice(1).toLowerCase()
+    : 'Active';
 
   const metrics = [
-    { label: 'Department', value: profile?.department || '—' },
+    { label: 'Department', value: employee.department?.name || profile?.department || '—' },
     { label: 'Employment Type', value: formatEmploymentType(profile?.employmentType) },
     { label: 'Work Model', value: formatWorkModel(profile?.workModel) },
     { label: 'Join Date', value: formatDate(profile?.joiningDate) },
@@ -91,7 +95,7 @@ export const EmployeeDetailHeader: React.FC<EmployeeDetailHeaderProps> = ({ empl
           </div>
           <span className={styles.activeBadge}>
             <span className={styles.activeDot} />
-            Active
+            {displayStatus}
           </span>
         </div>
 

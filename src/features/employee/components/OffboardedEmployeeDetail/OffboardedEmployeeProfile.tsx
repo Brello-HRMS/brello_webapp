@@ -36,7 +36,8 @@ export const OffboardedEmployeeProfile: React.FC<Props> = ({
 
   const { profile } = employee;
   const lwd = formatDateStr(offboardingStatus.last_working_day);
-  const designation = profile?.designation || profile?.type || 'Employee';
+  const designation =
+    employee.designation?.title || profile?.designation || profile?.type || 'Employee';
   const empId = profile?.employeeId
     ? `EMP-${profile.employeeId}`
     : `EMP-${employee.id.substring(0, 3).toUpperCase()}`;
@@ -57,8 +58,7 @@ export const OffboardedEmployeeProfile: React.FC<Props> = ({
 
   const currentStatusText = employeeExited ? 'Final settlement done' : 'Pending final settlement';
 
-  // Demo progress - logic could be more dynamic
-  const clearanceProgress = employeeExited ? 100 : 75;
+  const clearanceProgress = employeeExited ? 100 : offboardingStatus?.status === 'ACTIVE' ? 50 : 0;
 
   return (
     <div className={`${styles.container} ${employeeExited ? styles.exited : ''}`}>
@@ -130,7 +130,7 @@ export const OffboardedEmployeeProfile: React.FC<Props> = ({
               <div className={styles.lockedItem}>
                 <span className={styles.label}>Department</span>
                 <span className={styles.value}>
-                  {profile?.department || '—'} <Lock size={14} />
+                  {employee.department?.name || profile?.department || '—'} <Lock size={14} />
                 </span>
               </div>
               <div className={styles.lockedItem}>
@@ -142,7 +142,8 @@ export const OffboardedEmployeeProfile: React.FC<Props> = ({
               <div className={styles.lockedItem}>
                 <span className={styles.label}>Payroll grade</span>
                 <span className={styles.value}>
-                  18 LPA <Lock size={14} /> {/* Hardcoded mockup placeholder as per layout */}
+                  {profile?.totalCtc || profile?.annualCtc || profile?.currentSalary || '—'}{' '}
+                  <Lock size={14} />
                 </span>
               </div>
             </div>
@@ -158,8 +159,8 @@ export const OffboardedEmployeeProfile: React.FC<Props> = ({
                 <div className={styles.val}>{lwd}</div>
               </div>
               <div className={styles.statusGroup}>
-                <div className={styles.label}>Initiated by</div>
-                <div className={styles.val}>HR Admin</div>
+                <div className={styles.label}>Exit Type</div>
+                <div className={styles.val}>{offboardingStatus.exit_type || '—'}</div>
               </div>
             </div>
             <div className={styles.currentStatus}>
@@ -196,10 +197,7 @@ export const OffboardedEmployeeProfile: React.FC<Props> = ({
                 <MapPin className={styles.iconWrapper} size={20} />
                 <div className={styles.infoContent}>
                   <div className={styles.label}>Address</div>
-                  <div className={styles.val}>
-                    {profile?.address ||
-                      'Flat 402, Shree Sai Residency, Linking Road, Bandra West, Mumbai'}
-                  </div>
+                  <div className={styles.val}>{profile?.address || '—'}</div>
                 </div>
               </div>
             </div>
@@ -207,29 +205,34 @@ export const OffboardedEmployeeProfile: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Audit Log Full Width */}
+      {/* Offboarding Timeline / Summary */}
       <div className={styles.card}>
         <div className={styles.auditLog}>
-          <h3>Audit Log</h3>
+          <h3>Offboarding Summary</h3>
           <div className={styles.logList}>
             <div className={styles.logItem}>
               <div className={styles.logDesc}>
-                <h4>Offboarding initiated</h4>
-                <p>by HR Admin</p>
+                <h4>Offboarding initiated ({offboardingStatus.exit_type})</h4>
+                <p>{offboardingStatus.reason || 'No reason provided'}</p>
               </div>
               <div className={styles.logDate}>{formatDateStr(offboardingStatus.created_at)}</div>
             </div>
             <div className={styles.logItem}>
               <div className={styles.logDesc}>
-                <h4>Fields locked: department, manager, payroll grade</h4>
-                <p>by System</p>
+                <h4>Last updated ({offboardingStatus.status})</h4>
+                <p>
+                  Notice period:{' '}
+                  {offboardingStatus.notice_period != null
+                    ? `${offboardingStatus.notice_period} days`
+                    : '—'}
+                </p>
               </div>
-              <div className={styles.logDate}>{formatDateStr(offboardingStatus.created_at)}</div>
+              <div className={styles.logDate}>{formatDateStr(offboardingStatus.updated_at)}</div>
             </div>
             <div className={styles.logItem}>
               <div className={styles.logDesc}>
-                <h4>System access will be auto-revoked</h4>
-                <p>by System</p>
+                <h4>Scheduled last working day</h4>
+                <p>{currentStatusText}</p>
               </div>
               <div className={styles.logDate}>
                 {formatDateStr(offboardingStatus.last_working_day)}

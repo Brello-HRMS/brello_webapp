@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { UploadCloud, CheckCircle, Loader2 } from 'lucide-react';
 
 import { uploadOnboardingDocument } from '../../features/offer-management/api/offerPortal.api';
+import { showToast } from '../../features/ToastFeature/ShowToast';
 
 import styles from './OfferPortalPage.module.scss';
 
@@ -24,10 +25,11 @@ export const OnboardingDocumentUpload = ({
     setUploadingName(docName);
     try {
       await uploadOnboardingDocument(token, docName, file);
+      showToast('Document uploaded successfully', 'success');
       // Wait a moment then refetch so it appears in the uploaded list
       setTimeout(refetchPortal, 500);
     } catch {
-      alert('Upload failed. Please try again.');
+      showToast('Upload failed. Please try again.', 'error');
     } finally {
       setUploadingName(null);
     }

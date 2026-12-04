@@ -90,7 +90,7 @@ const OfferDetailPage = () => {
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
-        <button className={styles.back} onClick={() => navigate('/offer-management')}>
+        <button className={styles.back} onClick={() => navigate('/offer-management/candidate')}>
           <ArrowLeft size={16} /> Back to Candidates
         </button>
       </div>

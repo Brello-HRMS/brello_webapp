@@ -30,7 +30,7 @@ const PermissionsPage: React.FC = () => {
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
   const [permissions, setPermissions] = useState<Permission[]>([]);
 
-  const { roles, isLoading: isRolesLoading } = useRoles();
+  const { roles, isLoading: isRolesLoading } = useRoles({ limit: 100 });
   const availableApps = getAvailableApps();
 
   // isPending is true only on the very first load (no data yet).

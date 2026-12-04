@@ -125,7 +125,13 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
   const { templates, isLoading: isLoadingTemplates } = useSalaryTemplates();
   const { runDryRun, dryRunResult, isCalculating, resetDryRun } = useDryRun();
 
-  const { register, handleSubmit, control, getValues } = useForm<OfferCompensationParams>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    getValues,
+    formState: { errors },
+  } = useForm<OfferCompensationParams>({
     defaultValues: {
       ...defaultValues,
       salary_structure_id: defaultValues.salary_structure_id ?? '',
@@ -179,6 +185,7 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
           <Controller
             name="salary_structure_id"
             control={control}
+            rules={{ required: 'Please select a salary template' }}
             render={({ field }) => (
               <Select
                 label="Salary Template"
@@ -186,6 +193,7 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
                 placeholder={isLoadingTemplates ? 'Loading...' : 'Select a template...'}
                 options={templateOptions}
                 value={field.value ?? ''}
+                error={errors.salary_structure_id?.message}
                 onChange={(val) => {
                   field.onChange(val);
                   resetDryRun();
@@ -195,15 +203,26 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
           />
         </div>
         <div className={styles.field}>
-          <label className={styles.label}>Annual CTC (₹)</label>
+          <label className={styles.label}>Annual CTC (₹) *</label>
           <input
             className={styles.input}
             type="number"
-            min={0}
+            min={1}
             step={1000}
-            {...register('ctc_annual', { valueAsNumber: true })}
+            {...register('ctc_annual', {
+              valueAsNumber: true,
+              required: 'Annual CTC is required',
+              min: { value: 1, message: 'Annual CTC must be greater than 0' },
+            })}
             placeholder="800000"
           />
+          {errors.ctc_annual && (
+            <span
+              style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px', display: 'block' }}
+            >
+              {errors.ctc_annual.message}
+            </span>
+          )}
         </div>
       </div>
 

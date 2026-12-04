@@ -62,11 +62,11 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
             description: department.description || '',
             isActive: department.status === Status.ACTIVE,
           });
+          setSelectedIcon(department.icon || null);
         } else {
           setFormData(initialFormState);
+          setSelectedIcon(null);
         }
-
-        setSelectedIcon(null);
       };
       handleOpen();
     }
@@ -88,6 +88,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
       name: formData.name,
       code: formData.code.toUpperCase(),
       description: formData.description,
+      icon: selectedIcon ?? undefined,
       status: formData.isActive ? Status.ACTIVE : Status.INACTIVE,
     };
 

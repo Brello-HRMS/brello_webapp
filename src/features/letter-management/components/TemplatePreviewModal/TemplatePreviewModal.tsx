@@ -73,6 +73,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
     mutate: fetchPreview,
     data: previewResponse,
     isPending,
+    isError,
     reset,
   } = useTemplatePreview(templateId);
 
@@ -90,9 +91,13 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
 
   return (
     <Dialog title={`Preview — ${templateName}`} open={isOpen} onClose={onClose} maxWidth="680px">
-      {isPending || !preview ? (
+      {isPending ? (
         <div className={styles.loaderWrapper}>
           <Loader />
+        </div>
+      ) : isError || !preview ? (
+        <div style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+          Failed to load template preview. Please try again.
         </div>
       ) : (
         <TemplatePreviewContent preview={preview} />

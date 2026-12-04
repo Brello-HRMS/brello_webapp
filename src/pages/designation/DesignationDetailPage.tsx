@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Plus, Download } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import {
   Button,
   DataTable,
+  ExcelExport,
   ListControls,
   NoDataFound,
   PageHeader,
@@ -38,7 +39,7 @@ const DesignationDetailPage = () => {
   const [isAddEmployeeModalOpen, setIsAddEmployeeModalOpen] = useState(false);
   const navigate = useNavigate();
 
-  const { data: response, isLoading: isDesignationLoading } = useDesignations();
+  const { data: response, isLoading: isDesignationLoading } = useDesignations({ limit: 100 });
   const designation = response?.data?.find((desig) => desig.id === id);
 
   const {
@@ -88,10 +89,19 @@ const DesignationDetailPage = () => {
         subtitle={<span className={styles.codeValue}>Code: {designation?.code}</span>}
         actions={
           <>
-            <Button variant="secondary">
-              <Download size={16} />
-              Export
-            </Button>
+            <ExcelExport
+              data={filteredEmployees.map((emp) => ({
+                Name: `${emp.firstName} ${emp.lastName}`.trim(),
+                Email: emp.email || '',
+                Phone: emp.phone || '',
+                Status: emp.status || '',
+              }))}
+              filename={`${(designation?.title || 'designation').toLowerCase().replace(/\s+/g, '_')}_members.xlsx`}
+              sheetName="Members"
+              buttonText="Export"
+              variant="secondary"
+              disabled={filteredEmployees.length === 0}
+            />
             <Button variant="primary" onClick={() => setIsAddEmployeeModalOpen(true)}>
               <Plus size={16} />
               Add employee

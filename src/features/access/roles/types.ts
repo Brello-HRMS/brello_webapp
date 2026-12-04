@@ -3,8 +3,11 @@ export interface Role {
   name: string;
   description: string;
   app_id?: string;
-  updatedAt: string;
-  createdAt: string;
+  is_system_role?: boolean;
+  updated_at?: string;
+  created_at?: string;
+  updatedAt?: string;
+  createdAt?: string;
 }
 
 export interface CreateRoleInput {

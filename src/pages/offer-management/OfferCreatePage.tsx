@@ -216,6 +216,7 @@ const OfferCreatePage = () => {
           details: state.details,
           compensation: state.compensation,
           policy_ids: state.policy_ids,
+          custom_letter_html: state.custom_letter_html,
         },
         {
           onSuccess: (res) => {

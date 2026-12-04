@@ -96,7 +96,7 @@ describe('Leave Feature API, Components & Pages', () => {
 
     await leaveRequestApi.cancelMine('req-1', 'Plans changed');
     expect(apiClient.post).toHaveBeenCalledWith('/leave-requests/req-1/cancel', {
-      employee_reason: 'Plans changed',
+      reason: 'Plans changed',
     });
 
     await leaveConfigApi.getCurrentLeaveConfig();

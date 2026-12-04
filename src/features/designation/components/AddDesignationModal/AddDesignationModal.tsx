@@ -133,7 +133,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
     </div>
   );
 
-  const { data: response } = useDepartments();
+  const { data: response } = useDepartments({ limit: 100 });
   const departmentOptions =
     response?.data.data.map((department: Department) => ({
       label: department.name,

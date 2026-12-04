@@ -47,6 +47,7 @@ export interface UpdateDepartmentParams {
   name?: string;
   code?: string;
   description?: string;
+  icon?: string | null;
   status?: DepartmentStatus;
 }
 
@@ -54,9 +55,6 @@ export interface CreateDepartmentParams {
   code: string;
   name: string;
   description: string;
+  icon?: string | null;
   status: DepartmentStatus;
-}
-export interface UpdateDepartmentParams {
-  name?: string;
-  status?: DepartmentStatus;
 }

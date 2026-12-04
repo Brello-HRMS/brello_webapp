@@ -50,11 +50,6 @@ export const TimesheetHeader: React.FC<TimesheetHeaderProps> = ({
               Submit Drafts ({draftCount})
             </Button>
           )}
-          {onSubmitDrafts && draftCount > 0 && (
-            <Button onClick={onSubmitDrafts} variant="secondary" isLoading={isSubmitting}>
-              Submit Drafts ({draftCount})
-            </Button>
-          )}
           {onAddClick && (
             <Button onClick={onAddClick} variant="primary" className="flex items-center gap-2">
               <Plus size={16} />

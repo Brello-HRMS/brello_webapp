@@ -19,7 +19,7 @@ export const usePolicyById = (id: string | null) => {
         throw error;
       }
     },
-    enabled: !!id,
+    enabled: !!id && id !== 'new',
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };

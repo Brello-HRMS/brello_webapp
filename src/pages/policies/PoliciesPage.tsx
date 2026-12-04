@@ -62,7 +62,7 @@ const PoliciesPage = () => {
   const [sortBy, setSortBy] = useState<string>('newest');
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [createdPolicy, setCreatedPolicy] = useState<PolicyFormData | null>(null);
+  const [createdPolicy, setCreatedPolicy] = useState<Policy | PolicyFormData | null>(null);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string | null>(null);
   const [viewPolicy, setViewPolicy] = useState<Policy | null>(null);
   const [deletePolicy, setDeletePolicy] = useState<Policy | null>(null);
@@ -109,9 +109,10 @@ const PoliciesPage = () => {
         status: 'ACTIVE',
       },
       {
-        onSuccess: () => {
+        onSuccess: (res) => {
+          const created = (res as unknown as { data?: Policy })?.data ?? (res as unknown as Policy);
           setCreateOpen(false);
-          setCreatedPolicy(data);
+          setCreatedPolicy(created?.id ? created : data);
         },
       },
     );
@@ -119,18 +120,25 @@ const PoliciesPage = () => {
 
   const handleViewFromModal = () => {
     if (!createdPolicy) return;
-    const syntheticPolicy: Policy = {
+    if ('id' in createdPolicy && createdPolicy.id && createdPolicy.id !== 'new') {
+      setSelectedPolicyId(createdPolicy.id);
+      setViewPolicy(createdPolicy);
+      setCreatedPolicy(null);
+      return;
+    }
+    const formCreated = createdPolicy as PolicyFormData;
+    const fallbackPolicy: Policy = {
       id: 'new',
-      title: createdPolicy.title,
-      description: createdPolicy.description,
-      type_id: createdPolicy.policyType,
-      content: createdPolicy.content,
+      title: formCreated.title,
+      description: formCreated.description,
+      type_id: formCreated.policyType,
+      content: formCreated.content,
       status: 'ACTIVE',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
     setCreatedPolicy(null);
-    setViewPolicy(syntheticPolicy);
+    setViewPolicy(fallbackPolicy);
   };
 
   const handleDeleteConfirm = () => {

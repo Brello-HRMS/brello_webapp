@@ -10,6 +10,9 @@ import {
   getInvoice,
   listInvoices,
   getInvoicePdfUrl,
+  sendInvoiceEmail,
+  getBillingProfile,
+  upsertBillingProfile,
   initiatePayment,
   verifyPayment,
   createPaymentLink,
@@ -20,6 +23,8 @@ import type { ApiError } from '../../../types/common';
 import type {
   ChangePlanRequest,
   InvoiceStatus,
+  SendInvoiceRequest,
+  UpsertBillingProfileRequest,
   VerifyPaymentRequest,
   VerifyPaymentLinkRequest,
 } from '../types';
@@ -28,6 +33,7 @@ export const SUBSCRIPTION_KEY = ['billing', 'subscription'];
 export const PLANS_KEY = ['billing', 'plans'];
 export const CURRENT_INVOICE_KEY = ['billing', 'invoices', 'current'];
 export const INVOICE_LIST_KEY = ['billing', 'invoices', 'list'];
+export const BILLING_PROFILE_KEY = ['billing', 'profile'];
 
 // ── Subscription / Plans ──────────────────────────────────────────────────────
 
@@ -108,6 +114,45 @@ export const useInvoicePdfUrl = () =>
       showToast('Failed to generate PDF. Please try again.', 'error');
     },
   });
+
+export const useSendInvoiceEmail = () =>
+  useMutation({
+    mutationFn: ({ invoiceId, email }: { invoiceId: string; email?: string }) =>
+      sendInvoiceEmail(invoiceId, email ? ({ email } as SendInvoiceRequest) : undefined),
+    onSuccess: (res) => {
+      const recipients = res?.data?.sent_to?.join(', ');
+      showToast(
+        recipients ? `Invoice sent to ${recipients}` : 'Invoice sent successfully',
+        'success',
+      );
+    },
+    onError: (error: ApiError) => {
+      showToast(error?.data?.message || 'Failed to send invoice email.', 'error');
+    },
+  });
+
+// ── Billing Profile ───────────────────────────────────────────────────────────
+
+export const useBillingProfile = (enabled = true) =>
+  useQuery({
+    queryKey: BILLING_PROFILE_KEY,
+    queryFn: getBillingProfile,
+    enabled,
+  });
+
+export const useUpsertBillingProfile = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: UpsertBillingProfileRequest) => upsertBillingProfile(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: BILLING_PROFILE_KEY });
+      showToast('Billing profile updated successfully.', 'success');
+    },
+    onError: (error: ApiError) => {
+      showToast(error?.data?.message || 'Failed to save billing profile.', 'error');
+    },
+  });
+};
 
 // ── Payments ──────────────────────────────────────────────────────────────────
 

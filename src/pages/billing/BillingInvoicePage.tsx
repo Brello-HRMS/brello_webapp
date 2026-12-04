@@ -7,12 +7,15 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Mail,
+  Building2,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/ui/Button/Button';
+import { Input } from '../../components/ui/Input/Input';
 import { Modal } from '../../components/common/Modal/Modal';
 import { PaymentSuccessModal } from '../../features/billing/components/PaymentSuccessModal/PaymentSuccessModal';
 import {
@@ -25,6 +28,9 @@ import {
   useInvoiceList,
   useCreatePaymentLink,
   useInvoicePdfUrl,
+  useSendInvoiceEmail,
+  useBillingProfile,
+  useUpsertBillingProfile,
 } from '../../features/billing/hooks';
 import { verifyPaymentLink } from '../../features/billing/api';
 import { openPaymentLinkInSameTab } from '../../features/billing/hooks/useRazorpay';
@@ -37,6 +43,7 @@ import styles from './BillingInvoicePage.module.scss';
 import type { ApiError } from '../../types/common';
 import type {
   Invoice,
+  UpsertBillingProfileRequest,
   VerifyPaymentData,
   VerifyPaymentResponse,
 } from '../../features/billing/types';
@@ -108,6 +115,8 @@ const BillingInvoicePage: React.FC = () => {
   const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
   const [settledCallbackKey, setSettledCallbackKey] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<VerifyPaymentData | null>(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileForm, setProfileForm] = useState<UpsertBillingProfileRequest>({});
   const handledCallbackRef = useRef<Set<string>>(new Set());
 
   const razorpayLinkId = searchParams.get('razorpay_payment_link_id') || '';
@@ -148,6 +157,20 @@ const BillingInvoicePage: React.FC = () => {
 
   const { mutate: createLink, isPending: isCreatingLink } = useCreatePaymentLink();
   const { mutate: fetchPdf, isPending: isDownloadingPdf } = useInvoicePdfUrl();
+  const { mutate: sendEmail, isPending: isSendingEmail } = useSendInvoiceEmail();
+  const { data: profileRes, isLoading: isProfileLoading } = useBillingProfile(profileModalOpen);
+  const { mutate: saveProfile, isPending: isSavingProfile } = useUpsertBillingProfile();
+
+  const resolvedProfile: UpsertBillingProfileRequest = {
+    legal_business_name:
+      profileForm.legal_business_name ?? profileRes?.data?.legal_business_name ?? '',
+    gst_number: profileForm.gst_number ?? profileRes?.data?.gst_number ?? '',
+    billing_address: profileForm.billing_address ?? profileRes?.data?.billing_address ?? '',
+    state: profileForm.state ?? profileRes?.data?.state ?? '',
+    country: profileForm.country ?? profileRes?.data?.country ?? '',
+    pincode: profileForm.pincode ?? profileRes?.data?.pincode ?? '',
+    billing_email: profileForm.billing_email ?? profileRes?.data?.billing_email ?? '',
+  };
 
   const isPaymentInFlight = isCreatingLink || isVerifyingLink;
   const latestPaidInvoice = invoices.find((inv) => inv.invoice_status === InvoiceStatus.PAID);
@@ -316,6 +339,19 @@ const BillingInvoicePage: React.FC = () => {
       <PageHeader
         title="Invoices"
         subtitle="View your billing history, pay open invoices, and download receipts."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setProfileForm({});
+              setProfileModalOpen(true);
+            }}
+          >
+            <Building2 size={14} />
+            Billing Profile
+          </Button>
+        }
       />
 
       {isVerifyingLink && !!razorpayLinkId && (
@@ -653,6 +689,16 @@ const BillingInvoicePage: React.FC = () => {
               <Button
                 variant="outline"
                 size="md"
+                onClick={() => sendEmail({ invoiceId: modalInvoice.id })}
+                isLoading={isSendingEmail}
+                disabled={isSendingEmail}
+              >
+                <Mail size={16} />
+                Send Email
+              </Button>
+              <Button
+                variant="outline"
+                size="md"
                 onClick={() => handleDownloadPdf(modalInvoice.id)}
                 isLoading={isDownloadingPdf && downloadingId === modalInvoice.id}
                 disabled={isDownloadingPdf && downloadingId === modalInvoice.id}
@@ -678,6 +724,81 @@ const BillingInvoicePage: React.FC = () => {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* ── Billing Profile Modal ──────────────────────────────────────────── */}
+      <Modal
+        isOpen={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        showCloseIcon={true}
+      >
+        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>Billing Profile</h3>
+          {isProfileLoading ? (
+            <div style={{ padding: '24px', textAlign: 'center' }}>Loading billing profile…</div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveProfile(resolvedProfile, {
+                  onSuccess: () => setProfileModalOpen(false),
+                });
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <Input
+                label="Legal Business Name"
+                value={resolvedProfile.legal_business_name ?? ''}
+                onChange={(e) =>
+                  setProfileForm((f) => ({ ...f, legal_business_name: e.target.value }))
+                }
+              />
+              <Input
+                label="GSTIN"
+                value={resolvedProfile.gst_number ?? ''}
+                onChange={(e) => setProfileForm((f) => ({ ...f, gst_number: e.target.value }))}
+              />
+              <Input
+                label="Billing Email"
+                type="email"
+                value={resolvedProfile.billing_email ?? ''}
+                onChange={(e) => setProfileForm((f) => ({ ...f, billing_email: e.target.value }))}
+              />
+              <Input
+                label="Billing Address"
+                value={resolvedProfile.billing_address ?? ''}
+                onChange={(e) => setProfileForm((f) => ({ ...f, billing_address: e.target.value }))}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <Input
+                  label="State"
+                  value={resolvedProfile.state ?? ''}
+                  onChange={(e) => setProfileForm((f) => ({ ...f, state: e.target.value }))}
+                />
+                <Input
+                  label="Pincode"
+                  value={resolvedProfile.pincode ?? ''}
+                  onChange={(e) => setProfileForm((f) => ({ ...f, pincode: e.target.value }))}
+                />
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '8px',
+                  marginTop: '8px',
+                }}
+              >
+                <Button type="button" variant="outline" onClick={() => setProfileModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" isLoading={isSavingProfile}>
+                  Save Profile
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
       </Modal>
 
       {/* ── Payment Success Modal ──────────────────────────────────────────── */}

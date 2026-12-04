@@ -13,6 +13,7 @@ import { InitiateOffboardingModal } from '../components/EmployeeDetail/Offboardi
 import EmployeeDirectoryPage from '../../../pages/Employee/Directory/EmployeeDirectoryPage';
 import EmployeeProfilePage from '../../../pages/Employee/Profile/EmployeeProfilePage';
 import MyProfilePage from '../../../pages/employee-profile/MyProfilePage';
+import { OffboardedEmployeeProfile } from '../components/OffboardedEmployeeDetail/OffboardedEmployeeProfile';
 import { ModuleCode } from '../../../enum/modules';
 import { ExitType } from '../types/offboardingType';
 import { Status } from '../../../types/common';
@@ -482,5 +483,105 @@ describe('Employee Feature API, Components & Pages', () => {
         },
       );
     });
+  });
+
+  it('deletes an employee from EmployeeDirectoryPage via WarningModal confirmation', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/menu/permissions')) {
+        return okResponse({
+          data: [
+            { module_code: ModuleCode.EMP_DIRECTORY, action_code: 'view' },
+            { module_code: ModuleCode.EMP_DIRECTORY, action_code: 'delete' },
+          ],
+        });
+      }
+      return okResponse({
+        success: true,
+        data: {
+          data: [
+            {
+              id: 'emp-del-1',
+              firstName: 'Kiran',
+              lastName: 'Nair',
+              email: 'kiran@brello.io',
+              status: Status.ACTIVE,
+              avatar: null,
+              memberAvatars: [],
+            },
+          ],
+          meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+        },
+      });
+    });
+    vi.mocked(apiClient.delete).mockResolvedValueOnce(okResponse({ success: true }));
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <EmployeeDirectoryPage />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Kiran Nair')).toBeInTheDocument());
+    fireEvent.click(screen.getByTitle('Delete'));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Delete Employee' })).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Employee' }));
+
+    await waitFor(() => {
+      expect(apiClient.delete).toHaveBeenCalledWith(
+        expect.stringContaining('/employees/emp-del-1'),
+      );
+    });
+  });
+
+  it('renders OffboardedEmployeeProfile without hardcoded Bandra address or 18 LPA placeholders', () => {
+    render(
+      <OffboardedEmployeeProfile
+        employeeExited={false}
+        employee={{
+          id: 'emp-off-1',
+          firstName: 'Meera',
+          lastName: 'Das',
+          email: 'meera@brello.io',
+          phone: '+919999999999',
+          reportsTo: 'CEO',
+          department: { id: 'd-1', name: 'Engineering' },
+          designation: { id: 'dg-1', title: 'Staff Engineer' },
+          avatar: null,
+          profile: { annualCtc: '24 LPA', address: 'Indiranagar, Bengaluru' } as never,
+          education: [],
+          experience: [],
+          assets: [],
+          documents: [],
+          bankInfo: null,
+          govInfo: null,
+          emergencyContact: [],
+        }}
+        offboardingStatus={{
+          id: 'off-1',
+          enterprise_id: 'ent-1',
+          organization_id: 'org-1',
+          status: 'ACTIVE',
+          user_id: 'emp-off-1',
+          exit_type: ExitType.RESIGNED,
+          reason: 'Better opportunity',
+          last_working_day: '2099-01-01T00:00:00.000Z',
+          notice_period: 30,
+          is_cancelled: false,
+          created_at: '2026-06-01T00:00:00.000Z',
+          updated_at: '2026-06-02T00:00:00.000Z',
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Staff Engineer')).toBeInTheDocument();
+    expect(screen.getByText('Engineering')).toBeInTheDocument();
+    expect(screen.getByText('24 LPA')).toBeInTheDocument();
+    expect(screen.getByText('Better opportunity')).toBeInTheDocument();
+    expect(screen.queryByText('18 LPA')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bandra West/i)).not.toBeInTheDocument();
   });
 });

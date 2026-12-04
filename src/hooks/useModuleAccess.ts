@@ -12,6 +12,19 @@ export type AccessMap = {
 export type ModuleAccessResult = AccessMap & { isLoading: boolean };
 
 // Single shared cache key — all module checks share one API call
+const LEGACY_MODULE_ALIASES: Record<string, string[]> = {
+  [ModuleCode.EMP_PROFILE_ADMIN]: ['EMP_PROFILE'],
+  [ModuleCode.ATTENDANCE_DAILY]: ['ATT_DAILY'],
+  [ModuleCode.ATTENDANCE_SETUP]: ['ATTENDANCE', 'ORG_ATTENDANCE'],
+  [ModuleCode.LEAVE_BALANCE]: ['LEAVE_BALANCES'],
+  [ModuleCode.LEAVE_HOLIDAYS]: ['HOLIDAY'],
+  [ModuleCode.LEAVE_SETUP]: ['ORG_LEAVE'],
+  [ModuleCode.PAYROLL_OVERVIEW]: ['PAY_LISTING', 'PAY_PROCESS', 'PAY_PAYSLIP'],
+  [ModuleCode.PROJECT_CLIENTS]: ['PROJ_CLIENTS'],
+  [ModuleCode.PROJECT_PROJECTS]: ['PROJ_PROJECTS'],
+  [ModuleCode.BILLING_INVOICE]: ['BILLING_INVOICES'],
+};
+
 export const PERMISSIONS_QUERY_KEY = ['permissions'] as const;
 
 export const useModuleAccess = (moduleCode: ModuleCode | ModuleCode[]): ModuleAccessResult => {
@@ -30,9 +43,10 @@ export const useModuleAccess = (moduleCode: ModuleCode | ModuleCode[]): ModuleAc
 
     if (!Array.isArray(data?.data)) return { ...accessMap, isLoading: isPending };
 
-    const codes = Array.isArray(moduleCode) ? moduleCode : [moduleCode];
+    const rawCodes = Array.isArray(moduleCode) ? moduleCode : [moduleCode];
+    const codes = rawCodes.flatMap((c) => [c, ...(LEGACY_MODULE_ALIASES[c] ?? [])]) as string[];
     for (const item of data.data) {
-      if (codes.includes(item.module_code as ModuleCode) && item.action_code) {
+      if (codes.includes(item.module_code) && item.action_code) {
         const normalizedAction =
           item.action_code.toLowerCase() === 'update' ? 'edit' : item.action_code.toLowerCase();
         const key = `has${capitalize(normalizedAction)}Access` as keyof AccessMap;

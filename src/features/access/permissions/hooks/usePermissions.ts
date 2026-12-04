@@ -47,8 +47,13 @@ export const useUpdateRolePermissionsMutation = () => {
       // appear / disappear right away.
       queryClient.invalidateQueries({ queryKey: ['sidebar-menu'] });
     },
-    onError: (error: AxiosError<ApiErrorResponse>) => {
-      toast.error(error.response?.data?.message || 'Failed to update permissions');
+    onError: (error: AxiosError<ApiErrorResponse> & { data?: { message?: string } }) => {
+      toast.error(
+        error?.data?.message ||
+          error?.response?.data?.message ||
+          error?.message ||
+          'Failed to update permissions',
+      );
     },
   });
 };

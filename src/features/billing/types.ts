@@ -257,6 +257,35 @@ export type SendInvoiceResponse = {
   timestamp: string;
 };
 
+// ── Billing Profile ───────────────────────────────────────────────────────────
+
+export type BillingProfile = {
+  id?: string;
+  legal_business_name?: string | null;
+  gst_number?: string | null;
+  billing_address?: string | null;
+  state?: string | null;
+  country?: string | null;
+  pincode?: string | null;
+  billing_email?: string | null;
+};
+
+export type BillingProfileResponse = {
+  success: boolean;
+  data: BillingProfile;
+  timestamp: string;
+};
+
+export type UpsertBillingProfileRequest = {
+  legal_business_name?: string;
+  gst_number?: string;
+  billing_address?: string;
+  state?: string;
+  country?: string;
+  pincode?: string;
+  billing_email?: string;
+};
+
 // ── Payment ───────────────────────────────────────────────────────────────────
 
 export type InitiatePaymentData = {

@@ -89,7 +89,12 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
       { name, icon: 'description', status: 'ACTIVE' },
       {
         onSuccess: (newType) => {
-          handleField('policyType', newType.id);
+          const createdId =
+            (newType as unknown as { data?: { id?: string }; id?: string })?.data?.id ??
+            newType?.id;
+          if (createdId) {
+            handleField('policyType', createdId);
+          }
         },
       },
     );

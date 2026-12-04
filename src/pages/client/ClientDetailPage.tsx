@@ -19,6 +19,7 @@ import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { ModuleCode, ActionCode } from '../../enum/modules';
 import { AddProjectModal } from '../../features/project/components/AddProjectModal';
 import { useDeleteProject } from '../../features/project/hooks/useDeleteProject';
+import { resolveAssetUrl } from '../../utils/assetUrl';
 
 import styles from './ClientDetailPage.module.scss';
 
@@ -128,8 +129,12 @@ const ClientDetailPage = () => {
         <div className={styles.pocSidebar}>
           <span className={styles.pocLabel}>POC</span>
           <div className={styles.pocImageContainer}>
-            {client.logo_url ? (
-              <img src={client.logo_url} alt={client.poc_name} className={styles.pocImage} />
+            {resolveAssetUrl(client.logo_url || client.logo) ? (
+              <img
+                src={resolveAssetUrl(client.logo_url || client.logo) ?? undefined}
+                alt={client.poc_name}
+                className={styles.pocImage}
+              />
             ) : (
               <div className={styles.pocPlaceholder}>{client.poc_name?.charAt(0) || 'P'}</div>
             )}
@@ -151,8 +156,11 @@ const ClientDetailPage = () => {
           <div className={styles.clientHeader}>
             <div className={styles.headerLeft}>
               <div className={styles.clientLogo}>
-                {client.logo_url ? (
-                  <img src={client.logo_url} alt={client.name} />
+                {resolveAssetUrl(client.logo_url || client.logo) ? (
+                  <img
+                    src={resolveAssetUrl(client.logo_url || client.logo) ?? undefined}
+                    alt={client.name}
+                  />
                 ) : (
                   <div className={styles.placeholderLogo}>{client.name.charAt(0)}</div>
                 )}

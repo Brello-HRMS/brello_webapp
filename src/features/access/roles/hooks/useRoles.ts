@@ -6,7 +6,13 @@ import { showToast } from '../../../ToastFeature/ShowToast';
 import type { CreateRoleInput } from '../types';
 import type { ApiError } from '../../../../types/common';
 
-export const useRoles = (params?: { search?: string; app_id?: string; sort?: string }) => {
+export const useRoles = (params?: {
+  search?: string;
+  app_id?: string;
+  sort?: string;
+  page?: number;
+  limit?: number;
+}) => {
   const queryClient = useQueryClient();
 
   const {
@@ -14,9 +20,12 @@ export const useRoles = (params?: { search?: string; app_id?: string; sort?: str
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['roles', params?.search, params?.app_id, params?.sort],
+    queryKey: ['roles', params?.search, params?.app_id, params?.sort, params?.page, params?.limit],
     queryFn: () => getRoles(params),
   });
+
+  const extractErrMsg = (err: ApiError, fallback: string) =>
+    err?.data?.message || err?.message || err?.response?.data?.message || fallback;
 
   const createMutation = useMutation({
     mutationFn: (data: CreateRoleInput) => createRole(data),
@@ -25,7 +34,7 @@ export const useRoles = (params?: { search?: string; app_id?: string; sort?: str
       showToast('Role created successfully', 'success');
     },
     onError: (error: ApiError) => {
-      showToast(error?.response?.data?.message || 'Failed to create role', 'error');
+      showToast(extractErrMsg(error, 'Failed to create role'), 'error');
     },
   });
 
@@ -36,7 +45,7 @@ export const useRoles = (params?: { search?: string; app_id?: string; sort?: str
       showToast('Role updated successfully', 'success');
     },
     onError: (error: ApiError) => {
-      showToast(error?.response?.data?.message || 'Failed to update role', 'error');
+      showToast(extractErrMsg(error, 'Failed to update role'), 'error');
     },
   });
 
@@ -47,7 +56,7 @@ export const useRoles = (params?: { search?: string; app_id?: string; sort?: str
       showToast('Role deleted successfully', 'success');
     },
     onError: (error: ApiError) => {
-      showToast(error?.response?.data?.message || 'Failed to delete role', 'error');
+      showToast(extractErrMsg(error, 'Failed to delete role'), 'error');
     },
   });
 

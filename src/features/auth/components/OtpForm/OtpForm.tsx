@@ -36,9 +36,9 @@ export const OtpForm: React.FC = () => {
 
   useEffect(() => {
     if (!email) {
-      navigate('/auth/register', { replace: true });
+      navigate(resource === 'login' ? '/auth/login' : '/auth/register', { replace: true });
     }
-  }, [email, navigate]);
+  }, [email, resource, navigate]);
 
   useEffect(() => {
     if (timeLeft <= 0) return;
@@ -211,7 +211,7 @@ export const OtpForm: React.FC = () => {
         <div className={styles.resendAction}>
           {timeLeft > 0 ? (
             <p className={styles.timerText}>
-              Resend code in 10:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}s
+              Resend code in 00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}s
             </p>
           ) : (
             <button

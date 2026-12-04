@@ -49,8 +49,8 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
       ? {
           name: project.name,
           project_type: project.project_type || ProjectType.INTERNAL,
-          project_status: project.project_status || ProjectStatus.IN_PROGRESS,
-          priority: project.priority || ProjectPriority.HIGH,
+          project_status: project.project_status || ProjectStatus.ACTIVE,
+          priority: project.priority || ProjectPriority.MEDIUM,
           start_date: project.start_date || '',
           end_date: project.end_date || '',
           description: project.description || '',
@@ -60,8 +60,8 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
       : undefined,
     defaultValues: !project
       ? {
-          project_status: ProjectStatus.IN_PROGRESS,
-          priority: ProjectPriority.HIGH,
+          project_status: ProjectStatus.ACTIVE,
+          priority: ProjectPriority.MEDIUM,
           team: [],
           contracts: [],
         }

@@ -19,7 +19,7 @@ import styles from './TemplateEditorPage.module.scss';
 import type { LetterTemplateFormInput } from '../../features/letter-management/validation/letterSchemas';
 import type { LetterTemplate } from '../../features/letter-management/types/letterTypes';
 
-const TEMPLATES_LIST_PATH = '/organisation/letter-management/templates';
+const TEMPLATES_LIST_PATH = '/letter-management/setup';
 
 const TemplateEditorPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -44,7 +44,7 @@ const TemplateEditorPage = () => {
       }
       // Create mode: hop over to the edit route for the newly created draft so
       // the author can continue working on it (and eventually publish it).
-      navigate(`/organisation/letter-management/templates/${saved.id}`, { replace: true });
+      navigate(`/letter-management/templates/${saved.id}`, { replace: true });
     },
     [isEdit, navigate],
   );
@@ -56,8 +56,7 @@ const TemplateEditorPage = () => {
   const handleDuplicate = useCallback(() => {
     if (template) {
       duplicateTemplate(template.id, {
-        onSuccess: (response) =>
-          navigate(`/organisation/letter-management/templates/${response.data.id}`),
+        onSuccess: (response) => navigate(`/letter-management/templates/${response.data.id}`),
       });
     }
   }, [template, duplicateTemplate, navigate]);

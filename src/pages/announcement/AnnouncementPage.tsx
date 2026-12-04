@@ -7,6 +7,8 @@ import { ListControls } from '../../components/common';
 import { Button } from '../../components/common/Button/Button';
 import { WarningModal } from '../../components/common/WarningModal/WarningModal';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useModuleAccess } from '../../hooks/useModuleAccess';
+import { ModuleCode } from '../../enum/modules';
 import {
   useAnnouncements,
   usePublishAnnouncement,
@@ -78,15 +80,19 @@ const AnnouncementPage: React.FC = () => {
     setDeleteTarget(null);
   }, [deleteAnnouncement, deleteTarget]);
 
+  const { hasCreateAccess, hasEditAccess, hasDeleteAccess } = useModuleAccess(
+    ModuleCode.ANNOUNCEMENT,
+  );
+
   const columns = useMemo(
     () =>
       adminAnnouncementColumns({
-        onEdit: handleEdit,
-        onPublishNow: setPublishTarget,
-        onArchive: setArchiveTarget,
-        onDelete: setDeleteTarget,
+        onEdit: hasEditAccess ? handleEdit : undefined,
+        onPublishNow: hasEditAccess ? setPublishTarget : undefined,
+        onArchive: hasEditAccess ? setArchiveTarget : undefined,
+        onDelete: hasDeleteAccess ? setDeleteTarget : undefined,
       }),
-    [handleEdit],
+    [handleEdit, hasEditAccess, hasDeleteAccess],
   );
 
   const pageCount = meta ? Math.ceil(meta.total / meta.limit) : 0;
@@ -97,10 +103,12 @@ const AnnouncementPage: React.FC = () => {
         title="Announcements"
         subtitle="Create and manage company-wide announcements."
         actions={
-          <Button variant="primary" onClick={handleCreate}>
-            <Plus size={16} />
-            New announcement
-          </Button>
+          hasCreateAccess ? (
+            <Button variant="primary" onClick={handleCreate}>
+              <Plus size={16} />
+              New announcement
+            </Button>
+          ) : undefined
         }
       />
       <ListControls

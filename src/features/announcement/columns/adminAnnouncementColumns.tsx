@@ -9,10 +9,10 @@ import type { Announcement } from '../types/announcementTypes';
 import type { ColumnDef } from '@tanstack/react-table';
 
 interface AdminAnnouncementColumnsProps {
-  onEdit: (announcement: Announcement) => void;
-  onPublishNow: (announcement: Announcement) => void;
-  onArchive: (announcement: Announcement) => void;
-  onDelete: (announcement: Announcement) => void;
+  onEdit?: (announcement: Announcement) => void;
+  onPublishNow?: (announcement: Announcement) => void;
+  onArchive?: (announcement: Announcement) => void;
+  onDelete?: (announcement: Announcement) => void;
 }
 
 const PRIORITY_LABEL: Record<AnnouncementPriority, string> = {
@@ -140,38 +140,46 @@ export const adminAnnouncementColumns = ({
 
       return (
         <div className={styles.actions}>
-          <button
-            className={styles.actionBtn}
-            onClick={() => onEdit(a)}
-            disabled={!editableStatuses.includes(a.status)}
-            title="Edit"
-          >
-            <Pencil size={14} />
-          </button>
-          <button
-            className={styles.actionBtn}
-            onClick={() => onPublishNow(a)}
-            disabled={!publishableStatuses.includes(a.status)}
-            title="Publish now"
-          >
-            <SendHorizonal size={14} />
-          </button>
-          <button
-            className={styles.actionBtn}
-            onClick={() => onArchive(a)}
-            disabled={a.status !== AnnouncementStatus.PUBLISHED}
-            title="Archive"
-          >
-            <Archive size={14} />
-          </button>
-          <button
-            className={`${styles.actionBtn} ${styles.danger}`}
-            onClick={() => onDelete(a)}
-            disabled={a.status !== AnnouncementStatus.DRAFT}
-            title="Delete"
-          >
-            <Trash2 size={14} />
-          </button>
+          {onEdit && (
+            <button
+              className={styles.actionBtn}
+              onClick={() => onEdit(a)}
+              disabled={!editableStatuses.includes(a.status)}
+              title="Edit"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+          {onPublishNow && (
+            <button
+              className={styles.actionBtn}
+              onClick={() => onPublishNow(a)}
+              disabled={!publishableStatuses.includes(a.status)}
+              title="Publish now"
+            >
+              <SendHorizonal size={14} />
+            </button>
+          )}
+          {onArchive && (
+            <button
+              className={styles.actionBtn}
+              onClick={() => onArchive(a)}
+              disabled={a.status !== AnnouncementStatus.PUBLISHED}
+              title="Archive"
+            >
+              <Archive size={14} />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              className={`${styles.actionBtn} ${styles.danger}`}
+              onClick={() => onDelete(a)}
+              disabled={a.status !== AnnouncementStatus.DRAFT}
+              title="Delete"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
       );
     },

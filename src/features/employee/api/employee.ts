@@ -171,3 +171,7 @@ export const mapUsers = async (payload: MapUsersPayload): Promise<void> => {
 export const unmapUsers = async (payload: UnmapUserPayload): Promise<void> => {
   return apiClient.patch(`${envVars.BRELLO_BASE_API}/users/unmap`, payload);
 };
+
+export const deleteEmployee = async (id: string): Promise<{ success: boolean }> => {
+  return apiClient.delete(`${envVars.BRELLO_BASE_API}/employees/${id}`);
+};

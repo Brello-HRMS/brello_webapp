@@ -16,6 +16,11 @@ import { useTimesheetCalendar } from '../../../features/project/hooks/useTimeshe
 import { useCreateTimesheet } from '../../../features/project/hooks/useCreateTimesheet';
 import { useUpdateTimesheet } from '../../../features/project/hooks/useUpdateTimesheet';
 import { useDeleteTimesheet } from '../../../features/project/hooks/useDeleteTimesheet';
+import {
+  useAdminTimesheetEntries,
+  useApproveTimesheet,
+  useRejectTimesheet,
+} from '../../../features/project/hooks/useAdminTimesheets';
 import { useModuleAccess } from '../../../hooks/useModuleAccess';
 import { ModuleCode } from '../../../enum/modules';
 
@@ -43,7 +48,16 @@ const parseHHMMToHours = (hhmm: string): number => {
   return (h || 0) + (m || 0) / 60;
 };
 
-export const TimesheetPage: React.FC = () => {
+export interface TimesheetPageProps {
+  mode?: 'employee' | 'admin';
+}
+
+export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' }) => {
+  const [activeTab, setActiveTab] = useState<'my' | 'approvals'>('my');
+  const [adminStatusFilter, setAdminStatusFilter] = useState<string>('SUBMITTED');
+  const [rejectEntryId, setRejectEntryId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState<string>('');
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<TimesheetEntryData | null>(null);
   const [preselectedSlot, setPreselectedSlot] = useState<{
@@ -85,18 +99,35 @@ export const TimesheetPage: React.FC = () => {
   const { mutate: submitDrafts, isPending: isSubmittingDrafts } = useMutation({
     mutationFn: (ids: string[]) => submitTimesheetEntries({ ids }),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['timesheet'] });
-      showToast(`Submitted ${res?.submitted_count ?? 'timesheet'} entries for approval`, 'success');
+      void queryClient.invalidateQueries({ queryKey: ['timesheet-calendar'] });
+      void queryClient.invalidateQueries({ queryKey: ['timesheet-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['timesheet-admin'] });
+      const count = res?.data?.submitted_count ?? res?.submitted_count;
+      showToast(`Submitted ${count ?? 'timesheet'} entries for approval`, 'success');
     },
     onError: (err: unknown) => {
       const msg = (err as { message?: string })?.message || 'Failed to submit timesheet entries';
       showToast(msg, 'error');
     },
   });
-  const { hasCreateAccess, hasEditAccess, hasDeleteAccess } = useModuleAccess([
+  const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasApproveAccess } = useModuleAccess([
     ModuleCode.PROJECT_TIMESHEET,
     ModuleCode.EMP_TIMESHEET,
   ]);
+  const canReviewTeam = mode === 'admin' || Boolean(hasApproveAccess);
+
+  const { data: adminEntriesResponse, isLoading: isAdminLoading } = useAdminTimesheetEntries(
+    {
+      status: adminStatusFilter === 'ALL' ? undefined : adminStatusFilter,
+      project_id: projectFilter || undefined,
+      from_date: startDateFilter || undefined,
+      to_date: endDateFilter || undefined,
+      limit: 50,
+    },
+    canReviewTeam && activeTab === 'approvals',
+  );
+  const { mutate: approveEntry, isPending: isApproving } = useApproveTimesheet();
+  const { mutate: rejectEntry, isPending: isRejecting } = useRejectTimesheet();
 
   // Map Projects
   const projects = useMemo<ProjectData[]>(() => {
@@ -286,6 +317,32 @@ export const TimesheetPage: React.FC = () => {
         isSubmitting={isSubmittingDrafts}
       />
 
+      {/* Tab bar for Admin / Managers */}
+      {canReviewTeam && (
+        <div
+          style={{
+            display: 'flex',
+            gap: '8px',
+            borderBottom: '1px solid #e5e7eb',
+            paddingBottom: '8px',
+            marginBottom: '16px',
+          }}
+        >
+          <Button
+            variant={activeTab === 'my' ? 'primary' : 'outline'}
+            onClick={() => setActiveTab('my')}
+          >
+            My Timesheet
+          </Button>
+          <Button
+            variant={activeTab === 'approvals' ? 'primary' : 'outline'}
+            onClick={() => setActiveTab('approvals')}
+          >
+            Team Approvals
+          </Button>
+        </div>
+      )}
+
       {/* Filter panel */}
       <div className={styles.filterBarContainer}>
         {/* Search */}
@@ -338,76 +395,254 @@ export const TimesheetPage: React.FC = () => {
         )}
       </div>
 
-      {/* Summary Row - Horizontal Layout (Metrics left, breakdown right) */}
-      <div className={styles.summaryRow}>
-        <div className={styles.metricsCol}>
-          {/* Total Projects Card */}
-          <div className={styles.metricCard}>
-            <div className={styles.metricHeader}>
-              <div className={`${styles.iconContainer} ${styles.purpleIcon}`}>
-                <Briefcase size={20} />
-              </div>
-              <span className={styles.metricLabel}>Projects Assigned</span>
+      {activeTab === 'approvals' && canReviewTeam ? (
+        <div
+          style={{
+            background: '#fff',
+            border: '1px solid #e5e7eb',
+            borderRadius: '12px',
+            padding: '20px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '16px',
+              gap: '12px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Team Timesheet Entries</h3>
+            <div style={{ minWidth: '180px' }}>
+              <Select
+                label="Status"
+                value={adminStatusFilter}
+                onChange={(e) => setAdminStatusFilter(e.target.value)}
+                options={[
+                  { value: 'SUBMITTED', label: 'Submitted' },
+                  { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
+                  { value: 'APPROVED', label: 'Approved' },
+                  { value: 'REJECTED', label: 'Rejected' },
+                  { value: 'ALL', label: 'All Statuses' },
+                ]}
+              />
             </div>
-            <div className={styles.metricValue}>{dashboardData?.data?.project_count ?? 0}</div>
-            <span className={styles.metricSubtext}>Across all clients</span>
           </div>
 
-          {/* Hours Week Card */}
-          <div className={styles.metricCard}>
-            <div className={styles.metricHeader}>
-              <div className={`${styles.iconContainer} ${styles.blueIcon}`}>
-                <CalendarIcon size={20} />
-              </div>
-              <span className={styles.metricLabel}>Hours This Week</span>
+          {isAdminLoading ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: '#6b7280' }}>
+              Loading team timesheet entries...
             </div>
-            <div className={styles.metricValue}>
-              {dashboardData?.data?.hours_this_week !== undefined
-                ? (() => {
-                    const val = parseHHMMToHours(dashboardData.data.hours_this_week);
-                    return val % 1 === 0 ? `${val}h` : `${val.toFixed(1)}h`;
-                  })()
-                : '0h'}
-            </div>
-            <span className={styles.metricSubtext}>Mon - Sun current week</span>
-          </div>
+          ) : (
+            (() => {
+              const rawItems = adminEntriesResponse?.data?.items ?? [];
+              const q = searchQuery.trim().toLowerCase();
+              const visibleItems = q
+                ? rawItems.filter(
+                    (item) =>
+                      item.employee_name.toLowerCase().includes(q) ||
+                      item.project_name.toLowerCase().includes(q) ||
+                      item.task_description.toLowerCase().includes(q),
+                  )
+                : rawItems;
 
-          {/* Hours Month Card */}
-          <div className={styles.metricCard}>
-            <div className={styles.metricHeader}>
-              <div className={`${styles.iconContainer} ${styles.greenIcon}`}>
-                <Clock size={20} />
-              </div>
-              <span className={styles.metricLabel}>Hours This Month</span>
-            </div>
-            <div className={styles.metricValue}>
-              {dashboardData?.data?.hours_this_month !== undefined
-                ? (() => {
-                    const val = parseHHMMToHours(dashboardData.data.hours_this_month);
-                    return val % 1 === 0 ? `${val}h` : `${val.toFixed(1)}h`;
-                  })()
-                : '0h'}
-            </div>
-            <span className={styles.metricSubtext}>Current calendar month</span>
-          </div>
+              if (visibleItems.length === 0) {
+                return (
+                  <div style={{ padding: '32px', textAlign: 'center', color: '#6b7280' }}>
+                    No timesheet entries found for this filter.
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                    <thead>
+                      <tr
+                        style={{
+                          borderBottom: '1px solid #e5e7eb',
+                          textAlign: 'left',
+                          color: '#6b7280',
+                        }}
+                      >
+                        <th style={{ padding: '10px 8px' }}>Employee</th>
+                        <th style={{ padding: '10px 8px' }}>Project</th>
+                        <th style={{ padding: '10px 8px' }}>Date</th>
+                        <th style={{ padding: '10px 8px' }}>Hours</th>
+                        <th style={{ padding: '10px 8px' }}>Task</th>
+                        <th style={{ padding: '10px 8px' }}>Status</th>
+                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleItems.map((item) => {
+                        const isReviewable =
+                          item.submission_status === 'SUBMITTED' ||
+                          item.submission_status === 'PENDING_APPROVAL';
+                        return (
+                          <tr key={item.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                            <td style={{ padding: '12px 8px', fontWeight: 500 }}>
+                              {item.employee_name}
+                            </td>
+                            <td style={{ padding: '12px 8px' }}>{item.project_name}</td>
+                            <td style={{ padding: '12px 8px' }}>
+                              {moment(item.entry_date).format('YYYY-MM-DD')}
+                            </td>
+                            <td style={{ padding: '12px 8px' }}>{item.worked_hours}</td>
+                            <td style={{ padding: '12px 8px', maxWidth: '280px' }}>
+                              {item.task_description}
+                            </td>
+                            <td style={{ padding: '12px 8px' }}>{item.submission_status}</td>
+                            <td style={{ padding: '12px 8px', textAlign: 'right' }}>
+                              {isReviewable ? (
+                                <div style={{ display: 'inline-flex', gap: '8px' }}>
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    disabled={isApproving || isRejecting}
+                                    onClick={() => approveEntry(item.id)}
+                                  >
+                                    Approve
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isApproving || isRejecting}
+                                    onClick={() => {
+                                      setRejectEntryId(item.id);
+                                      setRejectReason('');
+                                    }}
+                                  >
+                                    Reject
+                                  </Button>
+                                </div>
+                              ) : (
+                                <span style={{ color: '#9ca3af' }}>—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()
+          )}
         </div>
+      ) : (
+        <>
+          {/* Summary Row - Horizontal Layout (Metrics left, breakdown right) */}
+          <div className={styles.summaryRow}>
+            <div className={styles.metricsCol}>
+              {/* Total Projects Card */}
+              <div className={styles.metricCard}>
+                <div className={styles.metricHeader}>
+                  <div className={`${styles.iconContainer} ${styles.purpleIcon}`}>
+                    <Briefcase size={20} />
+                  </div>
+                  <span className={styles.metricLabel}>Projects Assigned</span>
+                </div>
+                <div className={styles.metricValue}>{dashboardData?.data?.project_count ?? 0}</div>
+                <span className={styles.metricSubtext}>Across all clients</span>
+              </div>
 
-        {/* Project Breakdown Table Column */}
-        <div className={styles.breakdownCol}>
-          <ProjectHoursTable projects={projects} entries={filteredEntries} />
-        </div>
-      </div>
+              {/* Hours Week Card */}
+              <div className={styles.metricCard}>
+                <div className={styles.metricHeader}>
+                  <div className={`${styles.iconContainer} ${styles.blueIcon}`}>
+                    <CalendarIcon size={20} />
+                  </div>
+                  <span className={styles.metricLabel}>Hours This Week</span>
+                </div>
+                <div className={styles.metricValue}>
+                  {dashboardData?.data?.hours_this_week !== undefined
+                    ? (() => {
+                        const val = parseHHMMToHours(dashboardData.data.hours_this_week);
+                        return val % 1 === 0 ? `${val}h` : `${val.toFixed(1)}h`;
+                      })()
+                    : '0h'}
+                </div>
+                <span className={styles.metricSubtext}>Mon - Sun current week</span>
+              </div>
 
-      {/* Main Calendar View - Takes Full Available Width */}
-      <TimesheetCalendar
-        entries={filteredEntries}
-        projects={projects}
-        currentDate={calendarDate}
-        onNavigate={setCalendarDate}
-        view={calendarView}
-        onViewChange={setCalendarView}
-        onSelectEvent={handleEventClick}
-        onSelectSlot={handleSelectSlot}
+              {/* Hours Month Card */}
+              <div className={styles.metricCard}>
+                <div className={styles.metricHeader}>
+                  <div className={`${styles.iconContainer} ${styles.greenIcon}`}>
+                    <Clock size={20} />
+                  </div>
+                  <span className={styles.metricLabel}>Hours This Month</span>
+                </div>
+                <div className={styles.metricValue}>
+                  {dashboardData?.data?.hours_this_month !== undefined
+                    ? (() => {
+                        const val = parseHHMMToHours(dashboardData.data.hours_this_month);
+                        return val % 1 === 0 ? `${val}h` : `${val.toFixed(1)}h`;
+                      })()
+                    : '0h'}
+                </div>
+                <span className={styles.metricSubtext}>Current calendar month</span>
+              </div>
+            </div>
+
+            {/* Project Breakdown Table Column */}
+            <div className={styles.breakdownCol}>
+              <ProjectHoursTable projects={projects} entries={filteredEntries} />
+            </div>
+          </div>
+
+          {/* Main Calendar View - Takes Full Available Width */}
+          <TimesheetCalendar
+            entries={filteredEntries}
+            projects={projects}
+            currentDate={calendarDate}
+            onNavigate={setCalendarDate}
+            view={calendarView}
+            onViewChange={setCalendarView}
+            onSelectEvent={handleEventClick}
+            onSelectSlot={handleSelectSlot}
+          />
+        </>
+      )}
+
+      {/* Reject Timesheet Reason Modal */}
+      <WarningModal
+        isOpen={!!rejectEntryId}
+        onClose={() => {
+          setRejectEntryId(null);
+          setRejectReason('');
+        }}
+        title="Reject Timesheet Entry?"
+        description={
+          <div>
+            <p style={{ marginBottom: '12px' }}>
+              Optionally provide a reason so the employee can correct and resubmit.
+            </p>
+            <Input
+              placeholder="Rejection reason (optional)..."
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+            />
+          </div>
+        }
+        actionLabel="Reject"
+        actionVariant="danger"
+        isActionLoading={isRejecting}
+        onAction={() => {
+          if (!rejectEntryId) return;
+          rejectEntry(
+            { id: rejectEntryId, reason: rejectReason.trim() || undefined },
+            {
+              onSuccess: () => {
+                setRejectEntryId(null);
+                setRejectReason('');
+              },
+            },
+          );
+        }}
       />
 
       {/* Add / Edit Entry Modal */}

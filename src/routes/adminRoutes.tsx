@@ -425,7 +425,7 @@ export const adminRoutes: RouteObject[] = [
     path: 'project/timesheet',
     element: (
       <RequireAccess module={ModuleCode.PROJECT_TIMESHEET}>
-        <TimesheetPage />
+        <TimesheetPage mode="admin" />
       </RequireAccess>
     ),
   },

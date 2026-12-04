@@ -10,6 +10,7 @@ export interface Client {
   poc_phone: string;
   address: string;
   status: ClientStatus;
+  logo?: string;
   logo_url?: string;
   project_count?: number;
   created_at: string;
@@ -52,6 +53,7 @@ export interface CreateClientParams {
   poc_phone: string;
   address: string;
   status: ClientStatus;
+  logo?: string;
 }
 
 export interface UpdateClientParams {
@@ -61,4 +63,5 @@ export interface UpdateClientParams {
   poc_phone?: string;
   address?: string;
   status?: ClientStatus;
+  logo?: string;
 }

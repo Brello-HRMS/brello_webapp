@@ -1,7 +1,13 @@
 import { apiClient } from '../lib/axios';
 import { envVars } from '../utils/envVars';
 
-export const getRoles = async (params?: { search?: string; app_id?: string; sort?: string }) => {
+export const getRoles = async (params?: {
+  search?: string;
+  app_id?: string;
+  sort?: string;
+  page?: number;
+  limit?: number;
+}) => {
   return apiClient.get(`${envVars.BRELLO_BASE_API}/roles`, { params });
 };
 

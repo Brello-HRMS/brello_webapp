@@ -30,6 +30,20 @@ export default function OfferApprovalsPage() {
 
   const { data: response, isLoading } = usePendingApprovals();
   const pendingApprovals = useMemo(() => response?.data ?? [], [response]);
+  const filteredApprovals = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return pendingApprovals;
+    return pendingApprovals.filter(({ offer, step }) => {
+      const candidateName =
+        `${offer.candidate?.first_name ?? ''} ${offer.candidate?.last_name ?? ''}`.toLowerCase();
+      return (
+        candidateName.includes(q) ||
+        (offer.offer_number ?? '').toLowerCase().includes(q) ||
+        (offer.position ?? '').toLowerCase().includes(q) ||
+        (step.role_name ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [pendingApprovals, searchQuery]);
 
   const approveMutation = useApproveOfferStep();
   const rejectMutation = useRejectOfferStep();
@@ -71,14 +85,18 @@ export default function OfferApprovalsPage() {
         onSearchChange={setSearchQuery}
       />
 
-      {pendingApprovals.length === 0 ? (
+      {filteredApprovals.length === 0 ? (
         <NoDataFound
           title="No Pending Approvals"
-          description="You have no offers waiting for your approval at this time."
+          description={
+            searchQuery.trim()
+              ? 'No pending approvals match your search.'
+              : 'You have no offers waiting for your approval at this time.'
+          }
         />
       ) : (
         <div className={styles.approvalsList}>
-          {pendingApprovals.map(({ step, offer }) => (
+          {filteredApprovals.map(({ step, offer }) => (
             <div key={offer.id} className={styles.approvalCard}>
               <div className={styles.cardHeader}>
                 <div>

@@ -16,7 +16,7 @@ type Tab = 'general' | 'portal' | 'documents';
 
 const OfferSettingsPage = () => {
   const [activeTab, setActiveTab] = useState<Tab>('general');
-  const { data: response, isLoading } = useOfferSettings();
+  const { data: response, isLoading, isError } = useOfferSettings();
   const settings = response?.data;
   const { mutate: updateSettings, isPending } = useUpdateOfferSettings();
 
@@ -46,6 +46,17 @@ const OfferSettingsPage = () => {
   };
 
   if (isLoading) return <div className={styles.loading}>Loading settings...</div>;
+  if (isError || !settings) {
+    return (
+      <div className={styles.pageContainer}>
+        <PageHeader
+          title="Offer Settings"
+          subtitle="Configure default behaviour and rules for the offer management module."
+        />
+        <div className={styles.loading}>Failed to load offer settings. Please try again.</div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.pageContainer}>

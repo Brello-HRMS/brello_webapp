@@ -27,7 +27,7 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
   const [roleIds, setRoleIds] = useState<(string | number)[]>([]);
 
   const { data: employeesResponse } = useEmployeesDropdown();
-  const { roles } = useRoles();
+  const { roles } = useRoles({ limit: 100 });
 
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevInitialData, setPrevInitialData] = useState(initialData);

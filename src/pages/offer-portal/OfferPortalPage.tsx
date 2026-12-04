@@ -9,6 +9,7 @@ import {
   rejectOffer,
   requestOfferChanges,
 } from '../../features/offer-management/api/offerPortal.api';
+import { resolveAssetUrl } from '../../utils/assetUrl';
 
 import { OnboardingDocumentUpload } from './OnboardingDocumentUpload';
 import styles from './OfferPortalPage.module.scss';
@@ -17,6 +18,26 @@ import type {
   OfferPortalData,
   OfferPortalPolicy,
 } from '../../features/offer-management/types/offerTypes';
+
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const sanitizePolicyHtml = (html: string): string =>
+  html
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/\son\w+\s*=\s*(['"]).*?\1/gi, '')
+    .replace(/\son\w+\s*=\s*[^\s>]+/gi, '');
+
+const buildDownloadUrl = (rawUrl?: string | null): string | null => {
+  const resolved = resolveAssetUrl(rawUrl);
+  if (!resolved) return null;
+  return `${resolved}${resolved.includes('?') ? '&' : '?'}download=1`;
+};
 
 type PortalView = 'offer' | 'accept_confirm' | 'reject_form' | 'negotiate_form' | 'done';
 type DoneOutcome = 'accepted' | 'rejected' | 'negotiated';
@@ -29,15 +50,19 @@ const OfferPortalPage = () => {
   const [expectedSalary, setExpectedSalary] = useState('');
   const [doneOutcome, setDoneOutcome] = useState<DoneOutcome>('accepted');
   const [acceptedPdfUrl, setAcceptedPdfUrl] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const handleDownloadPolicy = (policy: OfferPortalPolicy) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
+    const safeTitle = escapeHtml(policy.title || 'Policy');
+    const safeContent = sanitizePolicyHtml(policy.content || 'No content available.');
+
     printWindow.document.write(`
       <html>
         <head>
-          <title>${policy.title}</title>
+          <title>${safeTitle}</title>
           <style>
             body { font-family: system-ui, sans-serif; line-height: 1.6; padding: 40px; color: #1e293b; max-width: 800px; margin: 0 auto; }
             h1 { color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
@@ -47,8 +72,8 @@ const OfferPortalPage = () => {
           </style>
         </head>
         <body>
-          <h1>${policy.title}</h1>
-          <div>${policy.content || 'No content available.'}</div>
+          <h1>${safeTitle}</h1>
+          <div>${safeContent}</div>
           <script>
             window.onload = () => {
               window.print();
@@ -73,21 +98,32 @@ const OfferPortalPage = () => {
     retry: false,
   });
 
+  const getMutationError = (err: unknown, fallback: string) =>
+    (err as { data?: { message?: string }; message?: string })?.data?.message ||
+    (err as { message?: string })?.message ||
+    fallback;
+
   const { mutate: doAccept, isPending: isAccepting } = useMutation({
     mutationFn: () => acceptOffer(token!),
+    onMutate: () => setActionError(null),
     onSuccess: (response) => {
       setAcceptedPdfUrl(response.data?.accepted_pdf_url ?? null);
       setDoneOutcome('accepted');
       setView('done');
     },
+    onError: (err) =>
+      setActionError(getMutationError(err, 'Failed to accept offer. Please try again.')),
   });
 
   const { mutate: doReject, isPending: isRejecting } = useMutation({
     mutationFn: () => rejectOffer(token!, rejectReason),
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       setDoneOutcome('rejected');
       setView('done');
     },
+    onError: (err) =>
+      setActionError(getMutationError(err, 'Failed to decline offer. Please try again.')),
   });
 
   const { mutate: doNegotiate, isPending: isNegotiating } = useMutation({
@@ -96,10 +132,13 @@ const OfferPortalPage = () => {
         expected_salary: expectedSalary ? parseFloat(expectedSalary) : undefined,
         comments: negotiateComment,
       }),
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       setDoneOutcome('negotiated');
       setView('done');
     },
+    onError: (err) =>
+      setActionError(getMutationError(err, 'Failed to submit change request. Please try again.')),
   });
 
   if (isLoading) {
@@ -130,8 +169,12 @@ const OfferPortalPage = () => {
     );
   }
 
-  const { offer, version, candidate, policies } = response.data as OfferPortalData;
+  const { offer, version, candidate, policies, settings } = response.data as OfferPortalData;
   const candidateName = `${candidate.first_name} ${candidate.last_name}`;
+  const allowDownload = settings?.allow_download !== false;
+  const enableRequestChanges = settings?.enable_request_changes !== false;
+  const offerPdfDownloadUrl = buildDownloadUrl(version.pdf_url);
+  const signedPdfDownloadUrl = buildDownloadUrl(acceptedPdfUrl ?? version.accepted_pdf_url);
 
   const isClosed = ['ACCEPTED', 'REJECTED', 'WITHDRAWN', 'EXPIRED', 'SYNCED'].includes(
     offer.offer_status,
@@ -242,7 +285,7 @@ const OfferPortalPage = () => {
             </div>
           )}
 
-          {(policies.length > 0 || version.pdf_url) && (
+          {(policies.length > 0 || (allowDownload && offerPdfDownloadUrl)) && (
             <div className={styles.attachmentsSection}>
               <h4 className={styles.sectionTitle}>Attached Documents</h4>
               {policies.length > 0 && (
@@ -265,10 +308,10 @@ const OfferPortalPage = () => {
                   ))}
                 </div>
               )}
-              {version.pdf_url && (
+              {allowDownload && offerPdfDownloadUrl && (
                 <a
                   className={styles.pdfLink}
-                  href={`${version.pdf_url}&download=1`}
+                  href={offerPdfDownloadUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -284,11 +327,11 @@ const OfferPortalPage = () => {
                 {DONE_CONTENT[doneOutcome].icon}
               </span>
               <p className={styles.doneMessage}>{DONE_CONTENT[doneOutcome].message}</p>
-              {doneOutcome === 'accepted' && acceptedPdfUrl && (
+              {doneOutcome === 'accepted' && allowDownload && signedPdfDownloadUrl && (
                 <div style={{ marginTop: '24px' }}>
                   <a
                     className={`${styles.btn} ${styles.btnPrimary}`}
-                    href={`${acceptedPdfUrl}&download=1`}
+                    href={signedPdfDownloadUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -318,11 +361,11 @@ const OfferPortalPage = () => {
                 <div className={styles.closedNotice}>
                   This offer is <strong>{offer.offer_status.toLowerCase()}</strong> — no further
                   action is needed.
-                  {offer.offer_status === 'ACCEPTED' && acceptedPdfUrl && (
+                  {offer.offer_status === 'ACCEPTED' && allowDownload && signedPdfDownloadUrl && (
                     <div style={{ marginTop: '16px' }}>
                       <a
                         className={`${styles.btn} ${styles.btnPrimary}`}
-                        href={`${acceptedPdfUrl}&download=1`}
+                        href={signedPdfDownloadUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -348,23 +391,51 @@ const OfferPortalPage = () => {
                 <div className={styles.actionArea}>
                   <hr className={styles.divider} />
 
+                  {actionError && (
+                    <div
+                      role="alert"
+                      style={{
+                        marginBottom: '12px',
+                        padding: '10px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: '#fef2f2',
+                        border: '1px solid #fecaca',
+                        color: '#b91c1c',
+                        fontSize: '14px',
+                      }}
+                    >
+                      {actionError}
+                    </div>
+                  )}
+
                   {view === 'offer' && (
                     <div className={styles.actionButtons}>
                       <button
                         className={`${styles.btn} ${styles.btnPrimary}`}
-                        onClick={() => setView('accept_confirm')}
+                        onClick={() => {
+                          setActionError(null);
+                          setView('accept_confirm');
+                        }}
                       >
                         <CheckCircle size={16} /> Accept Offer
                       </button>
-                      <button
-                        className={`${styles.btn} ${styles.btnSecondary}`}
-                        onClick={() => setView('negotiate_form')}
-                      >
-                        <MessageSquare size={16} /> Request Changes
-                      </button>
+                      {enableRequestChanges && (
+                        <button
+                          className={`${styles.btn} ${styles.btnSecondary}`}
+                          onClick={() => {
+                            setActionError(null);
+                            setView('negotiate_form');
+                          }}
+                        >
+                          <MessageSquare size={16} /> Request Changes
+                        </button>
+                      )}
                       <button
                         className={`${styles.btn} ${styles.btnDangerOutline}`}
-                        onClick={() => setView('reject_form')}
+                        onClick={() => {
+                          setActionError(null);
+                          setView('reject_form');
+                        }}
                       >
                         Decline
                       </button>

@@ -16,6 +16,10 @@ import type {
   ChangePlanRequest,
   ChangePlanResponse,
   CancelSubscriptionResponse,
+  SendInvoiceRequest,
+  SendInvoiceResponse,
+  BillingProfileResponse,
+  UpsertBillingProfileRequest,
 } from '../types';
 
 const BASE = `${envVars.BRELLO_BASE_API}/billing`;
@@ -57,6 +61,20 @@ export const listInvoices = (params: {
 
 export const getInvoicePdfUrl = (id: string): Promise<PdfUrlResponse> =>
   apiClient.get(`${BASE}/invoices/${id}/pdf`);
+
+export const sendInvoiceEmail = (
+  id: string,
+  data?: SendInvoiceRequest,
+): Promise<SendInvoiceResponse> => apiClient.post(`${BASE}/invoices/${id}/send`, data ?? {});
+
+// ── Billing Profile ───────────────────────────────────────────────────────────
+
+export const getBillingProfile = (): Promise<BillingProfileResponse> =>
+  apiClient.get(`${BASE}/profile`);
+
+export const upsertBillingProfile = (
+  data: UpsertBillingProfileRequest,
+): Promise<BillingProfileResponse> => apiClient.put(`${BASE}/profile`, data);
 
 // ── Payments ──────────────────────────────────────────────────────────────────
 

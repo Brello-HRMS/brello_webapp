@@ -8,6 +8,8 @@ import type {
   CreateTimesheetParams,
   TimesheetMutationResponse,
   UpdateTimesheetParams,
+  GetAdminTimesheetsParams,
+  AdminTimesheetListResponse,
 } from '../types/timesheetType';
 
 export const getTimesheetDashboard = async (): Promise<TimesheetDashboardResponse> => {
@@ -48,6 +50,31 @@ export const submitTimesheetEntries = async (data: {
   ids?: string[];
   from_date?: string;
   to_date?: string;
-}): Promise<{ submitted_count: number; ids: string[]; submission_status: string }> => {
+}): Promise<{
+  success?: boolean;
+  data?: { submitted_count: number; ids: string[]; submission_status: string };
+  submitted_count?: number;
+  ids?: string[];
+  submission_status?: string;
+}> => {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/timesheet/submit`, data);
+};
+
+export const getAdminTimesheetEntries = async (
+  params?: GetAdminTimesheetsParams,
+): Promise<AdminTimesheetListResponse> => {
+  return apiClient.get(`${envVars.BRELLO_BASE_API}/timesheet/admin/entries`, { params });
+};
+
+export const approveTimesheetEntry = async (
+  id: string,
+): Promise<{ success: boolean; submission_status: string }> => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/timesheet/${id}/approve`);
+};
+
+export const rejectTimesheetEntry = async (
+  id: string,
+  reason?: string,
+): Promise<{ success: boolean; submission_status: string }> => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/timesheet/${id}/reject`, { reason });
 };

@@ -60,7 +60,7 @@ export const PayrollSummaryCard: React.FC<PayrollSummaryCardProps> = ({ employee
       <div className={styles.divider} />
 
       {/* Bank Details */}
-      <div className={styles.subSectionLabel}>SALARY STRUCTURE</div>
+      <div className={styles.subSectionLabel}>BANK DETAILS</div>
       <div className={styles.infoRows}>
         <div className={styles.infoRow}>
           <span className={styles.infoLabel}>A/c no.</span>

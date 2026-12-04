@@ -7,6 +7,9 @@ import { Dialog, Button, ToggleButton } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
 import { TextArea } from '../../../../components/ui/TextArea/TextArea';
 import { LogoUpload } from '../LogoUpload/LogoUpload';
+import { uploadDocumentData, uploadDocumentUrl } from '../../../../api/documents';
+import { showToast } from '../../../ToastFeature/ShowToast';
+import { resolveAssetUrl } from '../../../../utils/assetUrl';
 import { useAddClient } from '../../hooks/useAddClient';
 import { useUpdateClient } from '../../hooks/useUpdateClient';
 import { Status } from '../../../../types/common';
@@ -33,11 +36,12 @@ const clientSchema = z.object({
 type ClientFormValues = z.infer<typeof clientSchema>;
 
 export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, client }) => {
-  const [_logoFile, setLogoFile] = React.useState<File | null>(null);
+  const [logoFile, setLogoFile] = React.useState<File | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = React.useState(false);
   const { mutate: addClient, isPending: isAdding } = useAddClient();
   const { mutate: updateClient, isPending: isUpdating } = useUpdateClient();
 
-  const isPending = isAdding || isUpdating;
+  const isPending = isAdding || isUpdating || isUploadingLogo;
   const isEdit = !!client;
 
   const {
@@ -63,6 +67,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
 
   useEffect(() => {
     if (open) {
+      setLogoFile(null);
       if (client) {
         reset({
           name: client.name,
@@ -85,7 +90,28 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
     }
   }, [open, client, reset]);
 
-  const onSubmit = (data: ClientFormValues) => {
+  const onSubmit = async (data: ClientFormValues) => {
+    let uploadedLogoUrl: string | undefined;
+    if (logoFile) {
+      try {
+        setIsUploadingLogo(true);
+        const urlRes = await uploadDocumentUrl({
+          folderType: 'ORGANIZATION_DOCUMENT',
+          originalName: logoFile.name,
+          mimeType: logoFile.type || 'image/png',
+          size: logoFile.size,
+        });
+        const docId = urlRes.data.documentId;
+        await uploadDocumentData(docId, logoFile);
+        uploadedLogoUrl = `/api/v1/documents/${docId}/download`;
+      } catch {
+        showToast('Failed to upload client logo', 'error');
+        return;
+      } finally {
+        setIsUploadingLogo(false);
+      }
+    }
+
     const payload = {
       name: data.name,
       poc_name: data.poc_name,
@@ -93,6 +119,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
       poc_phone: data.poc_phone,
       address: data.address,
       status: data.isActive ? Status.ACTIVE : Status.INACTIVE,
+      ...(uploadedLogoUrl ? { logo: uploadedLogoUrl } : {}),
     };
 
     if (isEdit && client) {
@@ -142,7 +169,10 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
       position="right"
     >
       <form className={styles.formContainer} onSubmit={handleSubmit(onSubmit)}>
-        <LogoUpload onLogoChange={setLogoFile} initialLogoUrl={client?.logo_url} />
+        <LogoUpload
+          onLogoChange={setLogoFile}
+          initialLogoUrl={resolveAssetUrl(client?.logo_url || client?.logo) ?? undefined}
+        />
 
         <div className={styles.formGroup}>
           <Input

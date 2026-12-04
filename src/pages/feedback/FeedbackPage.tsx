@@ -70,7 +70,7 @@ const FeedbackPage: React.FC<FeedbackPageProps> = ({ defaultType }) => {
     [pagination, defaultType, statusFilter],
   );
 
-  const { items, isLoading, pagination: meta } = useMyTickets(queryParams);
+  const { items, isLoading, error, pagination: meta } = useMyTickets(queryParams);
 
   const handleView = useCallback((ticket: FeedbackTicket) => {
     setSelectedTicketId(ticket.id);
@@ -112,6 +112,10 @@ const FeedbackPage: React.FC<FeedbackPageProps> = ({ defaultType }) => {
       {isLoading ? (
         <div className={styles.loader}>
           <Loader2 size={28} style={{ animation: 'spin 1s linear infinite' }} />
+        </div>
+      ) : error ? (
+        <div style={{ padding: '32px', textAlign: 'center', color: '#b91c1c' }}>
+          Failed to load tickets. Please refresh and try again.
         </div>
       ) : (
         <DataTable

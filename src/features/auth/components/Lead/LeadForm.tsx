@@ -11,6 +11,7 @@ import { Button } from '../../../../components/ui/Button/Button';
 import { Input } from '../../../../components/ui/Input/Input';
 import { Select } from '../../../../components/common/Select/Select';
 import { persistAuthResponse } from '../../../../utils/cookieUtils';
+import { getAuthUser } from '../../../../utils/authUtils';
 
 import styles from './LeadForm.module.scss';
 
@@ -31,7 +32,7 @@ const WORKSPACE_URL_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const LeadForm: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const userId = location.state?.userId as string | undefined;
+  const userId = (location.state?.userId as string | undefined) || getAuthUser()?.id;
 
   const {
     register,
@@ -78,6 +79,23 @@ export const LeadForm: React.FC = () => {
       user_id: userId,
     });
   };
+
+  if (!userId) {
+    return (
+      <AuthFormWrapper
+        title="Session expired"
+        subtitle="Please log in again to complete your company workspace setup."
+        onSubmit={(e) => {
+          e.preventDefault();
+          navigate('/auth/login');
+        }}
+      >
+        <Button type="submit" variant="primary">
+          Back to Login
+        </Button>
+      </AuthFormWrapper>
+    );
+  }
 
   return (
     <div>

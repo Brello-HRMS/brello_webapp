@@ -11,8 +11,8 @@ interface ProjectDetailHeaderProps {
 export const ProjectDetailHeader = ({ project }: ProjectDetailHeaderProps) => {
   const getStatusClass = (status: string) => {
     switch (status) {
-      case ProjectStatus.IN_PROGRESS:
-        return styles.inProgress;
+      case ProjectStatus.DRAFT:
+        return styles.draft;
       case ProjectStatus.ACTIVE:
         return styles.active;
       case ProjectStatus.COMPLETED:
@@ -32,8 +32,6 @@ export const ProjectDetailHeader = ({ project }: ProjectDetailHeaderProps) => {
         return styles.medium;
       case ProjectPriority.LOW:
         return styles.low;
-      case ProjectPriority.URGENT:
-        return styles.urgent;
       default:
         return '';
     }

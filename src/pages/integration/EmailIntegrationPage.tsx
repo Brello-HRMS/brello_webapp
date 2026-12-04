@@ -23,7 +23,7 @@ const EmailIntegrationPage = () => {
   const oauthHandled = useRef(false);
 
   const access = useModuleAccess(ModuleCode.INTEGRATION_EMAIL);
-  const { data, isLoading, refetch } = useEmailIntegrations();
+  const { data, isLoading, isError, refetch } = useEmailIntegrations();
 
   const connect = useConnectGmail();
   const toggle = useToggleIntegration();
@@ -100,6 +100,13 @@ const EmailIntegrationPage = () => {
 
       {isLoading ? (
         <div className={styles.stateBox}>Loading email integrations…</div>
+      ) : isError ? (
+        <div className={styles.stateBox}>
+          <p>Could not load email integrations. Please try again.</p>
+          <Button variant="secondary" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
       ) : integrations.length === 0 ? (
         <div className={styles.empty}>
           <div className={styles.emptyIcon}>

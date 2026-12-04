@@ -138,8 +138,9 @@ export const TeamTab: React.FC<TeamTabProps> = ({
           </div>
         ) : (
           teamMembers
-            .filter((member) => !member.is_lead)
-            .map((member, index) => {
+            .map((member, index) => ({ member, index }))
+            .filter(({ member }) => !member.is_lead)
+            .map(({ member, index }) => {
               const employee = employees.find((emp) => emp.id === member.user_id);
               return (
                 <div key={member.id} className={styles.memberRow}>

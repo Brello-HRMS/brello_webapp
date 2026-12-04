@@ -18,9 +18,9 @@ export enum AnnouncementPublishType {
 
 export enum AnnouncementAudienceType {
   ALL = 'ALL',
-  DEPARTMENTS = 'DEPARTMENTS',
-  LOCATIONS = 'LOCATIONS',
-  EMPLOYEES = 'EMPLOYEES',
+  DEPARTMENT = 'DEPARTMENT',
+  LOCATION = 'LOCATION',
+  EMPLOYEE = 'EMPLOYEE',
 }
 
 export interface AnnouncementAudience {

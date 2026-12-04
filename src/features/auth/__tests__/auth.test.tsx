@@ -679,4 +679,63 @@ describe('Auth Feature API & Components', () => {
       });
     });
   });
+
+  it('enforces backend password complexity on RegisterForm & ForgotPasswordForm and 00:XXs timer on OtpForm', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      okResponse({
+        success: true,
+        data: [{ id: 'plan-free', name: 'Free', price: 0, enterprise_id: null }],
+      }),
+    );
+
+    const qc = makeQueryClient();
+    const { container } = render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/auth/register']}>
+          <Routes>
+            <Route path="/auth/register" element={<RegisterForm />} />
+            <Route path="/auth/otp" element={<OtpForm />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByText(/Free \(Free\)/i)).toBeInTheDocument());
+
+    fireEvent.change(container.querySelector('input[name="firstName"]')!, {
+      target: { value: 'Ada' },
+    });
+    fireEvent.change(container.querySelector('input[name="lastName"]')!, {
+      target: { value: 'Lovelace' },
+    });
+    fireEvent.change(container.querySelector('input[name="email"]')!, {
+      target: { value: 'ada@acme.io' },
+    });
+    fireEvent.change(container.querySelector('input[name="phone"]')!, {
+      target: { value: '9876543210' },
+    });
+    fireEvent.change(container.querySelector('input[name="password"]')!, {
+      target: { value: 'weakpass1' },
+    });
+    fireEvent.change(container.querySelector('input[name="confirmPassword"]')!, {
+      target: { value: 'weakpass1' },
+    });
+    fireEvent.click(container.querySelector('#terms')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Must include uppercase, lowercase, number, and special character/i),
+      ).toBeInTheDocument();
+    });
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter initialEntries={[{ pathname: '/auth/otp', state: { email: 'ada@acme.io' } }]}>
+          <OtpForm />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/Resend code in 00:29s/i)).toBeInTheDocument();
+  });
 });

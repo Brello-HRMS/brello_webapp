@@ -34,7 +34,7 @@ export const ApprovalRequestsCard: React.FC<ApprovalRequestsCardProps> = ({
             <div className={styles.subtitle}>{totalCount} Requests for your approval</div>
           </div>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/leave')}>
+        <button className={styles.viewAll} onClick={() => navigate('/attendance/requests')}>
           View All
         </button>
       </div>

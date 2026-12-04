@@ -25,6 +25,8 @@ export interface GetDesignationsResponse {
 export interface GetDesignationsParams {
   status?: DesignationStatus;
   search?: string;
+  page?: number;
+  limit?: number;
 }
 
 export interface UpdateDesignationParams {

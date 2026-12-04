@@ -14,6 +14,7 @@ import OfferCandidatesPage from '../../../pages/offer-management/OfferCandidates
 import OfferApprovalsPage from '../../../pages/offer-management/OfferApprovalsPage';
 import OfferSettingsPage from '../../../pages/offer-management/OfferSettingsPage';
 import OfferAnalyticsPage from '../../../pages/offer-management/OfferAnalyticsPage';
+import OfferPortalPage from '../../../pages/offer-portal/OfferPortalPage';
 import { ModuleCode, ActionCode } from '../../../enum/modules';
 
 import type { ReactNode } from 'react';
@@ -492,5 +493,103 @@ describe('Offer Management Feature API, Components & Pages', () => {
       expect(screen.getByText('Conversion Pipeline')).toBeInTheDocument();
       expect(screen.getByText('Status Distribution')).toBeInTheDocument();
     });
+  });
+
+  it('filters OfferApprovalsPage cards by search input and respects OfferPortalPage settings', async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce(
+      okResponse([
+        {
+          step: {
+            id: 's-1',
+            offer_id: 'off-1',
+            role_name: 'Hiring Manager',
+            approver_id: 'u-1',
+            step_order: 1,
+            approval_status: 'PENDING',
+            comment: null,
+            actioned_at: null,
+          },
+          offer: {
+            id: 'off-1',
+            offer_number: 'OFF-101',
+            position: 'Staff Engineer',
+            ctc_annual: 3000000,
+            candidate: { first_name: 'Asha', last_name: 'Verma' },
+          },
+        },
+        {
+          step: {
+            id: 's-2',
+            offer_id: 'off-2',
+            role_name: 'VP',
+            approver_id: 'u-1',
+            step_order: 1,
+            approval_status: 'PENDING',
+            comment: null,
+            actioned_at: null,
+          },
+          offer: {
+            id: 'off-2',
+            offer_number: 'OFF-202',
+            position: 'Product Designer',
+            ctc_annual: 1800000,
+            candidate: { first_name: 'Dev', last_name: 'Patel' },
+          },
+        },
+      ]),
+    );
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <OfferApprovalsPage />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Asha Verma')).toBeInTheDocument();
+      expect(screen.getByText('Dev Patel')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Search by offer number or candidate...'), {
+      target: { value: 'OFF-101' },
+    });
+
+    expect(screen.getByText('Asha Verma')).toBeInTheDocument();
+    expect(screen.queryByText('Dev Patel')).not.toBeInTheDocument();
+
+    mockPublicClient.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          offer: {
+            id: 'off-p1',
+            offer_number: 'OFF-101',
+            position: 'Staff Engineer',
+            offer_status: 'SENT',
+            salary_components: [],
+          },
+          version: { id: 'v-1', pdf_url: 'https://cdn.test/offer.pdf', accepted_pdf_url: null },
+          candidate: { first_name: 'Asha', last_name: 'Verma', onboarding_documents: [] },
+          policies: [],
+          settings: { allow_download: false, enable_request_changes: false },
+        },
+      },
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/offer/portal/tok-abc']}>
+          <Routes>
+            <Route path="/offer/portal/:token" element={<OfferPortalPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByText(/Asha Verma/)).toBeInTheDocument());
+    expect(screen.queryByText(/View Official Offer Letter/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Request Changes/i })).not.toBeInTheDocument();
   });
 });
