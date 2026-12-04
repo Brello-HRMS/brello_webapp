@@ -12,6 +12,7 @@ import styles from './NotificationItem.module.scss';
 interface NotificationItemProps {
   notification: Notification;
   onMarkRead: (id: string) => void;
+  onNavigate?: (ctaUrl: string) => void;
 }
 
 const iconMap: Record<NotificationIconVariant, React.ReactNode> = {
@@ -36,11 +37,18 @@ function formatTime(isoString: string): string {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
-export const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onMarkRead }) => {
-  const { id, type, title, message, timestamp, isRead, avatar, iconVariant } = notification;
+export const NotificationItem: React.FC<NotificationItemProps> = ({
+  notification,
+  onMarkRead,
+  onNavigate,
+}) => {
+  const { id, type, title, message, timestamp, isRead, avatar, iconVariant, ctaUrl } = notification;
 
   const handleClick = () => {
     if (!isRead) onMarkRead(id);
+    if (ctaUrl && onNavigate) {
+      onNavigate(ctaUrl);
+    }
   };
 
   return (

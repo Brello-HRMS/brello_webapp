@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { getAllProjects } from '../api/projectApi';
+import { getAllProjects, getMyProjects } from '../api/projectApi';
 import { showToast } from '../../ToastFeature/ShowToast';
 
 import type { ApiError } from '../../../types/common';
@@ -24,5 +24,21 @@ export const useAllProjects = (
       }
     },
     ...options,
+  });
+};
+
+export const useMyProjects = (params?: GetProjectsParams, enabled = true) => {
+  return useQuery({
+    queryKey: ['projects', 'mine', params],
+    queryFn: async () => {
+      try {
+        return await getMyProjects(params);
+      } catch (error) {
+        const message = (error as ApiError)?.data?.message || 'Failed to fetch your projects';
+        showToast(message, 'error');
+        throw error;
+      }
+    },
+    enabled,
   });
 };

@@ -1,6 +1,5 @@
 import { Send, Trash2, XCircle } from 'lucide-react';
 import moment from 'moment';
-import { Tooltip } from 'react-leaflet';
 
 import { StatusBadge } from '../../../components/common';
 
@@ -13,6 +12,11 @@ interface EmployeeLeaveColumnsProps {
   onDelete?: (request: LeaveRequest) => void;
 }
 
+const HALF_DAY_LABELS: Record<string, string> = {
+  FIRST_HALF: 'First Half',
+  SECOND_HALF: 'Second Half',
+};
+
 export const employeeLeaveColumns = ({
   onSubmit,
   onCancel,
@@ -24,14 +28,18 @@ export const employeeLeaveColumns = ({
     cell: ({ row }) => {
       const from = moment(row.original.from_date).format('MMM DD, YYYY');
       const to = moment(row.original.to_date).format('MMM DD, YYYY');
+      const slotLabel = row.original.half_day_slot
+        ? HALF_DAY_LABELS[row.original.half_day_slot] || row.original.half_day_slot
+        : 'Half Day';
       return (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontWeight: 500 }}>
+            {row.original.leave_type_name ? `${row.original.leave_type_name} · ` : ''}
             {from} {from !== to ? `- ${to}` : ''}
           </span>
           <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
             {row.original.total_days} {row.original.total_days === 1 ? 'day' : 'days'}
-            {row.original.is_half_day && ` (${row.original.half_day_session})`}
+            {row.original.is_half_day ? ` (${slotLabel})` : ''}
           </span>
         </div>
       );
@@ -40,10 +48,11 @@ export const employeeLeaveColumns = ({
   {
     accessorKey: 'reason',
     header: 'Reason',
-    cell: ({ getValue }) => {
+    cell: ({ row, getValue }) => {
       const reason = getValue<string>();
+      const note = row.original.manager_note;
       return (
-        <Tooltip content={reason}>
+        <div title={note ? `${reason} (Note: ${note})` : reason}>
           <div
             style={{
               maxWidth: 200,
@@ -54,7 +63,10 @@ export const employeeLeaveColumns = ({
           >
             {reason}
           </div>
-        </Tooltip>
+          {note && (
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Note: {note}</div>
+          )}
+        </div>
       );
     },
   },
@@ -107,20 +119,23 @@ export const employeeLeaveColumns = ({
             </>
           )}
 
-          {(req.status === 'PENDING_APPROVAL' || req.status === 'APPROVED') && onCancel && (
-            <button
-              onClick={() => onCancel(req)}
-              title="Cancel request"
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--danger-600)',
-              }}
-            >
-              <XCircle size={16} />
-            </button>
-          )}
+          {(req.status === 'PENDING' ||
+            req.status === 'PENDING_APPROVAL' ||
+            req.status === 'APPROVED') &&
+            onCancel && (
+              <button
+                onClick={() => onCancel(req)}
+                title="Cancel request"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--danger-600)',
+                }}
+              >
+                <XCircle size={16} />
+              </button>
+            )}
         </div>
       );
     },

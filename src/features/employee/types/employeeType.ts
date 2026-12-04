@@ -199,6 +199,9 @@ export interface DocumentItem {
   doc_id: string;
   user_profile_id: string;
   status: string;
+  size?: number | null;
+  mimeType?: string | null;
+  url?: string | null;
 }
 
 export interface BankInfo {
@@ -223,17 +226,25 @@ export interface GovInfo {
 export interface EmergencyContact {
   id: string;
   name: string;
-  relationship: string;
+  email?: string | null;
+  relation?: string;
+  relationship?: string;
   phone: string;
 }
 
 export interface EmployeeDetail {
   id: string;
   firstName: string;
+  middleName?: string | null;
   lastName: string;
   email: string;
   phone: string | null;
+  status?: string;
   reportsTo: string | null;
+  departmentId?: string | null;
+  designationId?: string | null;
+  department?: { id: string; name: string } | null;
+  designation?: { id: string; title: string } | null;
   avatar: string | null;
   profile: EmployeeProfile;
   education: EducationItem[];

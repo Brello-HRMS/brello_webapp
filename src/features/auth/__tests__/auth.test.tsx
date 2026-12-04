@@ -7,6 +7,7 @@ import { apiClient } from '../../../lib/axios';
 import * as authApi from '../api/auth';
 import { useLogout } from '../api/useLogout';
 import { Login } from '../components/Login/Login';
+import { ForgotPasswordForm } from '../components/ForgotPassword/ForgotPasswordForm';
 import { OtpForm } from '../components/OtpForm/OtpForm';
 import { LeadForm } from '../components/Lead/LeadForm';
 import { RegisterForm } from '../components/Register/RegisterForm';
@@ -574,6 +575,108 @@ describe('Auth Feature API & Components', () => {
       expect(screen.getByTestId('otp-reg')).toHaveTextContent(
         JSON.stringify({ email: 'ada@acme.io' }),
       );
+    });
+  });
+
+  it('supports password login mode and ForgotPasswordForm two-step reset flow', async () => {
+    vi.mocked(apiClient.post).mockImplementation(async (url: string) => {
+      if (url.includes('/auth/login')) {
+        return okResponse({
+          success: true,
+          data: {
+            access_token: 'tok-emp',
+            refresh_token: 'ref-emp',
+            expires_in: 3600,
+            defaultAppId: 'app-emp',
+            availableApps: [{ id: 'app-emp', name: 'Employee', priority: 1 }],
+            setup_required: false,
+            user: {
+              id: 'u-emp',
+              email: 'emp@acme.io',
+              first_name: 'Asha',
+              last_name: 'Rao',
+              enterprise_id: 'ent-1',
+              organization_id: 'org-1',
+              is_platform_admin: false,
+            },
+          },
+        });
+      }
+      return okResponse({ success: true });
+    });
+
+    const qc = makeQueryClient();
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/auth/login']}>
+          <Routes>
+            <Route path="/auth/login" element={<Login />} />
+            <Route path="/auth/forgot-password" element={<ForgotPasswordForm />} />
+            <Route path="/dashboard" element={<div>Employee Dashboard Target</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Sign in with Password instead/i }));
+    fireEvent.change(screen.getByPlaceholderText('example@company.com'), {
+      target: { value: 'emp@acme.io' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
+      target: { value: 'Secret@123' },
+    });
+    const signInBtn = screen.getByRole('button', { name: /^Sign In$/i });
+    await waitFor(() => {
+      expect(signInBtn).not.toBeDisabled();
+    });
+    fireEvent.click(signInBtn);
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login'), {
+        email: 'emp@acme.io',
+        password: 'Secret@123',
+        device_fingerprint: 'web_panel',
+      });
+      expect(screen.getByText('Employee Dashboard Target')).toBeInTheDocument();
+    });
+
+    // Now render ForgotPasswordForm directly and verify OTP + reset flow
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/auth/forgot-password']}>
+          <Routes>
+            <Route path="/auth/forgot-password" element={<ForgotPasswordForm />} />
+            <Route path="/auth/login" element={<div>Login Screen</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getAllByPlaceholderText('example@company.com')[0], {
+      target: { value: 'emp@acme.io' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Send Reset OTP/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/auth/forgot-password'),
+        { email: 'emp@acme.io' },
+      );
+      expect(screen.getByPlaceholderText('123456')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('123456'), { target: { value: '654321' } });
+    fireEvent.change(screen.getByPlaceholderText(/At least 8 chars/i), {
+      target: { value: 'NewPass@123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Reset Password/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/verify-otp'), {
+        email: 'emp@acme.io',
+        otp: '654321',
+        new_password: 'NewPass@123',
+      });
     });
   });
 });

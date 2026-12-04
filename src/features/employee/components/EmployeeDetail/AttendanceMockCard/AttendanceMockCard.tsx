@@ -114,7 +114,7 @@ export const HoursLoggedMockCard: React.FC<HoursLoggedCardProps> = ({ employeeId
       const date = new Date(weekStart);
       date.setDate(weekStart.getDate() + idx);
       const rec = byDate.get(dateKey(date));
-      const minutes = rec ? rec.worked_minutes : 0;
+      const minutes = rec ? (rec.worked_minutes ?? 0) : 0;
       const isWeekend = idx === 0 || idx === 6;
       return { day, minutes, isWeekend };
     });

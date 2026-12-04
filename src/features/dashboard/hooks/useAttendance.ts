@@ -153,7 +153,7 @@ export const useAttendance = () => {
   const isDayCompleted = Boolean(
     !today?.live_session && today?.check_out_time && today?.allow_multiple_checkins === false,
   );
-  const requiresGps = !(today?.geo_fencing_enabled === false || today?.allow_remote_in === true);
+  const requiresGps = Boolean(today?.geo_fencing_enabled === true && !today?.allow_remote_in);
 
   const handlePreCheck = useCallback(async () => {
     if (inFlightRef.current) return;

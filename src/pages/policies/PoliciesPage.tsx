@@ -147,21 +147,26 @@ const PoliciesPage = () => {
     });
   };
 
-  const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasActivateAccess } = useModuleAccess(
+  const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasActivateAccess } = useModuleAccess([
     ModuleCode.ORG_POLICIES,
-  );
+    ModuleCode.EMP_POLICY,
+  ]);
 
   if (!isLoading && groups.length === 0) {
     return (
       <>
         <NoDataFound
           title="No Policies Added Yet"
-          description="Set up your first policy to ensure your team is aligned with the company's guidelines."
+          description={
+            hasCreateAccess
+              ? "Set up your first policy to ensure your team is aligned with the company's guidelines."
+              : 'Company policies will appear here once published by HR.'
+          }
           noDataImage={no_department}
           noDataImageAlt="No Policies Found"
-          buttonText="Add New Policy"
-          onButtonClick={() => setCreateOpen(true)}
-          showButtonIcon
+          buttonText={hasCreateAccess ? 'Add New Policy' : undefined}
+          onButtonClick={hasCreateAccess ? () => setCreateOpen(true) : undefined}
+          showButtonIcon={hasCreateAccess}
         />
         <CreatePolicyDialog
           open={createOpen}
@@ -225,9 +230,7 @@ const PoliciesPage = () => {
                 <PolicyAccordionItem
                   key={policy.id}
                   policy={policy}
-                  // Opens the view dialog — a read action, available to
-                  // anyone who can see this list. Write actions (Edit/
-                  // Deactivate) are gated further down, inside the dialog.
+                  canEdit={hasEditAccess}
                   onEdit={(p) => {
                     setSelectedPolicyId(p.id);
                     setViewPolicy(p);

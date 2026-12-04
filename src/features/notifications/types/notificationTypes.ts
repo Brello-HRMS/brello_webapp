@@ -21,6 +21,8 @@ export interface Notification {
   avatar?: string; // employee photo URL
   iconVariant?: NotificationIconVariant;
   requiresAction?: boolean;
+  ctaUrl?: string;
+  ctaLabel?: string;
 }
 
 export interface NotificationGroup {

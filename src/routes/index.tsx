@@ -4,6 +4,7 @@ import { getCookie } from '../utils/cookieUtils';
 import { MainLayout } from '../components/layout/MainLayout';
 import { AuthLayout } from '../features/auth/components/AuthLayout/AuthLayout';
 import { Login } from '../features/auth/components/Login/Login';
+import { ForgotPasswordForm } from '../features/auth/components/ForgotPassword/ForgotPasswordForm';
 import { RegisterForm } from '../features/auth/components/Register/RegisterForm';
 import { LeadForm } from '../features/auth/components/Lead/LeadForm';
 import { WelcomeScreen } from '../features/auth/components/Welcome/WelcomeScreen';
@@ -47,6 +48,7 @@ const router = createBrowserRouter([
     loader: publicLoader,
     children: [
       { path: 'login', element: <Login /> },
+      { path: 'forgot-password', element: <ForgotPasswordForm /> },
       { path: 'register', element: <RegisterForm /> },
       { path: 'otp', element: <OtpForm /> },
       { path: 'lead', element: <LeadForm /> },

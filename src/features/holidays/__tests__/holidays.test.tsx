@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { apiClient } from '../../../lib/axios';
 import HolidaysPage from '../../../pages/holidays/HolidaysPage';
+import EmployeeHolidaysPage from '../../../pages/holidays/EmployeeHolidaysPage';
 
 vi.mock('../../../lib/axios', () => ({
   apiClient: {
@@ -80,5 +81,64 @@ describe('HolidaysPage Calendar Edit', () => {
         { name: 'India Updated 2026', year: 2026 },
       );
     });
+  });
+
+  it('renders EmployeeHolidaysPage upcoming and full schedule and filters by search/type', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      data: {
+        upcoming: [
+          {
+            id: 'h-1',
+            name: 'Independence Day',
+            date: '2026-08-15',
+            day: 'Saturday',
+            type: 'NATIONAL',
+          },
+        ],
+        all: [
+          {
+            id: 'h-1',
+            name: 'Independence Day',
+            date: '2026-08-15',
+            day: 'Saturday',
+            type: 'NATIONAL',
+          },
+          {
+            id: 'h-2',
+            name: 'Foundation Day',
+            date: '2026-10-02',
+            day: 'Friday',
+            type: 'OPTIONAL',
+          },
+        ],
+      },
+      timestamp: '2026-01-01',
+    } as never);
+
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <EmployeeHolidaysPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Independence Day').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Foundation Day')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Search holidays/i), {
+      target: { value: 'Foundation' },
+    });
+
+    const tableRows = screen.getAllByRole('row');
+    expect(tableRows).toHaveLength(2);
+    expect(screen.getByText('Foundation Day')).toBeInTheDocument();
   });
 });

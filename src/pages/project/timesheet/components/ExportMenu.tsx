@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx';
 
 import { Popover } from '../../../../components/common/Popover/Popover';
 import { Button } from '../../../../components/common/Button/Button';
+import { showToast } from '../../../../features/ToastFeature/ShowToast';
 
 import type { TimesheetEntryData, ProjectData } from './ProjectHoursTable';
 
@@ -26,7 +27,7 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
 
   const triggerExport = (dataToExport: TimesheetEntryData[], filename: string) => {
     if (dataToExport.length === 0) {
-      alert('No timesheet entries found for this export selection.');
+      showToast('No timesheet entries found for this export selection.', 'info');
       return;
     }
 

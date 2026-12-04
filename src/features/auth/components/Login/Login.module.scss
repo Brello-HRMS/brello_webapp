@@ -20,3 +20,28 @@
   font-size: 0.875rem;
   margin-top: -0.5rem;
 }
+
+.helperRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.75rem;
+}
+
+.modeSwitch {
+  display: flex;
+  justify-content: center;
+}
+
+.linkBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-primary-1, #2563eb);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

@@ -103,11 +103,17 @@ export interface AttendanceHistoryItem {
   check_in: string | null;
   check_out: string | null;
   worked_hours: string; // HH:mm
-  worked_minutes: number;
+  worked_minutes?: number;
   attendance_mode: string;
   attendance_status: string;
   shift: string | null;
   remote_reason: string | null;
+  office_name?: string | null;
+  check_in_location?: string | null;
+  check_out_location?: string | null;
+  notes?: string | null;
+  auto_checkout_session_id?: string | null;
+  auto_checkout_at?: string | null;
 }
 
 export interface AttendanceHistoryResponse {
@@ -210,5 +216,93 @@ export const getAdminDailyPreview = (date: string): Promise<AdminDailyPreviewRes
   (
     apiClient.get(`${BASE}/admin/daily-preview`, { params: { date, limit: 1 } }) as Promise<
       ApiEnvelope<AdminDailyPreviewResponse>
+    >
+  ).then((res) => res.data);
+
+// --- Employee Self-Service Attendance History, Week, Team & Corrections ---
+export interface MyWeekDay {
+  date: string;
+  day_label: string;
+  status: string;
+  worked_hours: string | null;
+  check_in: string | null;
+  check_out: string | null;
+  is_today: boolean;
+  is_weekend: boolean;
+}
+
+export interface MyWeekSummaryResponse {
+  days: MyWeekDay[];
+  present_count: number;
+  workday_count: number;
+}
+
+export interface TeamAttendanceMember {
+  id: string;
+  name: string;
+  department: string | null;
+  designation: string | null;
+  avatar: string | null;
+  time?: string | null;
+  status: string;
+}
+
+export interface TeamAttendanceTodayResponse {
+  loggedIn: TeamAttendanceMember[];
+  notLoggedIn: TeamAttendanceMember[];
+}
+
+export interface AttendanceCorrectionItem {
+  id: string;
+  attendance_record_id: string;
+  attendance_session_id: string;
+  employee_id: string;
+  requested_check_out_at: string;
+  auto_checkout_at: string;
+  auto_worked_minutes: number;
+  employee_reason: string;
+  approval_status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reviewer_notes?: string | null;
+  created_at: string;
+}
+
+export const getMyAttendanceHistory = (
+  params?: AttendanceHistoryParams,
+): Promise<AttendanceHistoryResponse> =>
+  (
+    apiClient.get(`${BASE}/me/history`, { params }) as Promise<
+      ApiEnvelope<AttendanceHistoryResponse>
+    >
+  ).then((res) => res.data);
+
+export const getMyWeekSummary = (): Promise<MyWeekSummaryResponse> =>
+  (apiClient.get(`${BASE}/me/week`) as Promise<ApiEnvelope<MyWeekSummaryResponse>>).then(
+    (res) => res.data,
+  );
+
+export const getMyTeamToday = (): Promise<TeamAttendanceTodayResponse> =>
+  (
+    apiClient.get(`${BASE}/me/team/today`) as Promise<ApiEnvelope<TeamAttendanceTodayResponse>>
+  ).then((res) => res.data);
+
+export const getMyCorrectionRequests = (params?: {
+  page?: number;
+  limit?: number;
+  approval_status?: string;
+}): Promise<{ data: AttendanceCorrectionItem[]; total: number }> =>
+  (
+    apiClient.get(`${BASE}/me/correction-requests`, { params }) as Promise<
+      ApiEnvelope<{ data: AttendanceCorrectionItem[]; total: number }>
+    >
+  ).then((res) => res.data);
+
+export const submitCorrectionRequest = (payload: {
+  attendance_session_id: string;
+  requested_check_out_at: string;
+  employee_reason: string;
+}): Promise<AttendanceCorrectionItem> =>
+  (
+    apiClient.post(`${BASE}/me/correction-requests`, payload) as Promise<
+      ApiEnvelope<AttendanceCorrectionItem>
     >
   ).then((res) => res.data);

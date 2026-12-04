@@ -244,6 +244,48 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
               </div>
             )}
 
+            {payslip.adjustments && payslip.adjustments.length > 0 && (
+              <div
+                style={{
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '10px',
+                  padding: '14px',
+                }}
+              >
+                <h4 style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 700 }}>
+                  Adjustments
+                </h4>
+                {payslip.adjustments.map((adj, idx) => (
+                  <div
+                    key={`${adj.type}-${idx}`}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: '13px',
+                      padding: '5px 0',
+                      borderBottom:
+                        idx < payslip.adjustments.length - 1 ? '1px solid #f2f4f7' : 'none',
+                    }}
+                  >
+                    <span>
+                      {String(adj.type).toUpperCase()}
+                      {adj.reason ? ` — ${adj.reason}` : ''}
+                    </span>
+                    <span
+                      style={{
+                        fontWeight: 600,
+                        color:
+                          String(adj.type).toLowerCase() === 'deduction' ? '#b91c1c' : '#15803d',
+                      }}
+                    >
+                      {String(adj.type).toLowerCase() === 'deduction' ? '-' : '+'}
+                      {formatINR(adj.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div
               style={{
                 display: 'flex',

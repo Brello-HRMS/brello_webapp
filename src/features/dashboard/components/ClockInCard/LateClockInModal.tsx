@@ -212,7 +212,9 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
 
         <div className={styles.managerNotice}>
           <Lock size={14} />
-          Your reason will be shared with your reporting manager for approval.
+          {isRemote
+            ? 'Your reason will be shared with your reporting manager for approval.'
+            : 'Your reason will be recorded on your attendance log.'}
         </div>
       </div>
     </Dialog>

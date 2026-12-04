@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Users } from 'lucide-react';
 
 import { Button } from '../../../../components/common';
@@ -13,6 +14,7 @@ const Initials: React.FC<{ name: string }> = ({ name }) => {
 };
 
 export const EmployeeDailyAttendanceCard: React.FC = () => {
+  const navigate = useNavigate();
   const { peers, loading, error } = usePeersToday();
 
   return (
@@ -27,7 +29,12 @@ export const EmployeeDailyAttendanceCard: React.FC = () => {
             <div className={styles.subtitle}>{peers.length} present today</div>
           </div>
         </div>
-        <Button variant="ghost" size="sm" className={styles.viewAllBtn}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={styles.viewAllBtn}
+          onClick={() => navigate('/attendance/me')}
+        >
           View All
         </Button>
       </div>
@@ -55,7 +62,7 @@ export const EmployeeDailyAttendanceCard: React.FC = () => {
 
       {!loading && !error && peers.length > 0 && (
         <div className={`${styles.list} ${peers.length > 5 ? styles.listScrollable : ''}`}>
-          {peers.slice(0, 5).map((emp) => (
+          {peers.map((emp) => (
             <div key={emp.id} className={styles.item}>
               <Initials name={emp.name} />
               <div className={styles.info}>

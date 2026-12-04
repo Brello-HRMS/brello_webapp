@@ -9,7 +9,7 @@ import {
   NoDataFound,
   PageHeader,
 } from '../../components/common';
-import { useAllProjects } from '../../features/project/hooks/useAllProjects';
+import { useAllProjects, useMyProjects } from '../../features/project/hooks/useAllProjects';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { ModuleCode } from '../../enum/modules';
@@ -37,7 +37,12 @@ const STATUS_OPTIONS = [
   { label: 'Completed', value: ProjectStatus.COMPLETED },
 ];
 
-const ProjectPage = () => {
+interface ProjectPageProps {
+  mode?: 'admin' | 'employee';
+}
+
+const ProjectPage = ({ mode = 'admin' }: ProjectPageProps) => {
+  const isEmployeeMode = mode === 'employee';
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const [searchQuery, setSearchQuery] = useState('');
   const [viewType, setViewType] = useState<ViewType>('table');
@@ -49,7 +54,9 @@ const ProjectPage = () => {
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
 
   const navigate = useNavigate();
-  const { hasExportAccess } = useModuleAccess(ModuleCode.PROJECT_PROJECTS);
+  const { hasExportAccess } = useModuleAccess(
+    isEmployeeMode ? ModuleCode.EMP_PROJECT : ModuleCode.PROJECT_PROJECTS,
+  );
 
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
@@ -65,9 +72,19 @@ const ProjectPage = () => {
     };
   }, [selectedSort, selectedStatus, pagination, debouncedSearchQuery]);
 
-  const { data: response, isLoading } = useAllProjects(queryParams);
+  const allQuery = useAllProjects(queryParams, { enabled: !isEmployeeMode });
+  const myQuery = useMyProjects(queryParams, isEmployeeMode);
+  const isLoading = isEmployeeMode ? myQuery.isLoading : allQuery.isLoading;
 
-  const projectList = useMemo(() => response?.data?.data || [], [response]);
+  const projectList = useMemo(() => {
+    if (isEmployeeMode) {
+      const raw = myQuery.data?.data;
+      if (Array.isArray(raw)) return raw;
+      return [];
+    }
+    return Array.isArray(allQuery.data?.data?.data) ? allQuery.data.data.data : [];
+  }, [isEmployeeMode, myQuery.data, allQuery.data]);
+  const pageCount = isEmployeeMode ? 1 : allQuery.data?.data?.meta?.totalPages || 0;
 
   const excelExportData = useMemo(() => {
     const dataToExport = isMultiSelectActive
@@ -87,17 +104,25 @@ const ProjectPage = () => {
 
   const handleView = useCallback(
     (project: Project) => {
-      navigate(`/project/clients/${project.client_id}/projects/${project.id}`);
+      navigate(
+        isEmployeeMode
+          ? `/project/me/${project.id}`
+          : `/project/clients/${project.client_id}/projects/${project.id}`,
+      );
     },
-    [navigate],
+    [navigate, isEmployeeMode],
   );
 
   // Main empty state
   if (!isLoading && projectList.length === 0 && !debouncedSearchQuery && selectedStatus === 'ALL') {
     return (
       <NoDataFound
-        title="No Projects Added Yet"
-        description="Projects will appear here once they are created under clients."
+        title={isEmployeeMode ? 'No Assigned Projects Yet' : 'No Projects Added Yet'}
+        description={
+          isEmployeeMode
+            ? 'Projects assigned to you will appear here.'
+            : 'Projects will appear here once they are created under clients.'
+        }
         noDataImage={no_project}
         noDataImageAlt="No Project Found"
       />
@@ -107,8 +132,12 @@ const ProjectPage = () => {
   return (
     <div className={` ${isLoading ? styles.loading : ''}`}>
       <PageHeader
-        title="Project Management"
-        subtitle="List of all projects under the organization."
+        title={isEmployeeMode ? 'My Projects' : 'Project Management'}
+        subtitle={
+          isEmployeeMode
+            ? 'Projects you are assigned to.'
+            : 'List of all projects under the organization.'
+        }
         actions={
           hasExportAccess && (
             <ExcelExport
@@ -160,8 +189,8 @@ const ProjectPage = () => {
         data={projectList}
         pagination={pagination}
         onPaginationChange={setPagination}
-        manualPagination={true}
-        pageCount={response?.data?.meta?.totalPages || 0}
+        manualPagination={!isEmployeeMode}
+        pageCount={pageCount}
         enableRowSelection={isMultiSelectActive}
         rowSelection={selectedIds}
         onRowSelectionChange={setSelectedIds}

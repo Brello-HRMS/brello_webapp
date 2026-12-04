@@ -53,6 +53,8 @@ export function mapNotification(raw: RawNotification): Notification {
     type: EVENT_TYPE_MAP[eventType] ?? NotificationType.EMPLOYEE,
     iconVariant: ICON_VARIANT_MAP[eventType],
     requiresAction: (raw.metadata?.requires_action as boolean) ?? false,
+    ctaUrl: (raw.metadata?.ctaUrl as string | undefined) || undefined,
+    ctaLabel: (raw.metadata?.ctaLabel as string | undefined) || undefined,
   };
 }
 

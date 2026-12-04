@@ -9,6 +9,7 @@ import { TextArea } from '../../../../components/ui/TextArea/TextArea';
 import { DatePicker } from '../../../../components/ui/DatePicker/DatePicker';
 import { Button } from '../../../../components/common/Button/Button';
 import { uploadDocumentUrl, uploadDocumentData } from '../../../../api/documents';
+import { getAuthUser } from '../../../../utils/authUtils';
 import {
   addReimbursementSchema,
   type AddReimbursementFormData,
@@ -106,11 +107,13 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
     await Promise.all(
       valid.map(async (file) => {
         try {
+          const currentUserId = getAuthUser()?.id;
           const urlRes = await uploadDocumentUrl({
             folderType: 'REIMBURSEMENT_DOCUMENT',
             originalName: file.name,
             mimeType: file.type,
             size: file.size,
+            ...(currentUserId ? { employeeId: currentUserId } : {}),
           });
           await uploadDocumentData(urlRes.data.documentId, file);
           setUploadedFiles((prev) => [
@@ -133,7 +136,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
   };
 
   const onSubmit: SubmitHandler<AddReimbursementFormData> = async (data) => {
-    if (uploadedFiles.length === 0 && !isEditing) {
+    if (uploadedFiles.length === 0) {
       setAttachmentError('At least one attachment is required.');
       return;
     }

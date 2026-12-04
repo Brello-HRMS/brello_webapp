@@ -1,29 +1,51 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Plus, Loader2 } from 'lucide-react';
 
-import { PageHeader, DataTable, Button, NoDataFound, WarningModal } from '../../components/common';
+import {
+  PageHeader,
+  DataTable,
+  Button,
+  NoDataFound,
+  WarningModal,
+  Select,
+} from '../../components/common';
 import {
   useMyReimbursements,
   useDeleteReimbursement,
 } from '../../features/reimbursement/hooks/useReimbursement';
 import { employeeReimbursementColumns } from '../../features/reimbursement/columns/employeeReimbursementColumns';
 import { AddReimbursementModal } from '../../features/reimbursement/components/AddReimbursementModal/AddReimbursementModal';
+import { ReimbursementStatus } from '../../features/reimbursement/types/reimbursementTypes';
 import noDepartmentImage from '../../assets/svg/department/no_department_found.svg';
 
 import styles from './EmployeeReimbursementPage.module.scss';
 
-import type { Reimbursement } from '../../features/reimbursement/types/reimbursementTypes';
+import type {
+  Reimbursement,
+  ReimbursementStatusString,
+} from '../../features/reimbursement/types/reimbursementTypes';
 
 const EmployeeReimbursementPage: React.FC = () => {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [paidFilter, setPaidFilter] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingReimbursement, setEditingReimbursement] = useState<Reimbursement | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedReimbursement, setSelectedReimbursement] = useState<Reimbursement | null>(null);
 
   const queryParams = useMemo(
-    () => ({ page: pagination.pageIndex + 1, limit: pagination.pageSize }),
-    [pagination],
+    () => ({
+      page: pagination.pageIndex + 1,
+      limit: pagination.pageSize,
+      ...(statusFilter ? { status: statusFilter as ReimbursementStatusString } : {}),
+      ...(paidFilter === 'paid'
+        ? { is_paid: true }
+        : paidFilter === 'unpaid'
+          ? { is_paid: false }
+          : {}),
+    }),
+    [pagination, statusFilter, paidFilter],
   );
 
   const { items, isLoading, pagination: meta } = useMyReimbursements(queryParams);
@@ -93,8 +115,42 @@ const EmployeeReimbursementPage: React.FC = () => {
       <PageHeader
         title="Reimbursements"
         subtitle="Submit and track your expense requests"
-        actions={items.length > 0 ? addButton : undefined}
+        actions={items.length > 0 || statusFilter || paidFilter ? addButton : undefined}
       />
+
+      <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        <div style={{ minWidth: '180px' }}>
+          <Select
+            label="Status"
+            value={statusFilter}
+            onChange={(val) => {
+              setStatusFilter(String(val));
+              setPagination((p) => ({ ...p, pageIndex: 0 }));
+            }}
+            options={[
+              { value: '', label: 'All Statuses' },
+              { value: ReimbursementStatus.PENDING, label: 'Pending' },
+              { value: ReimbursementStatus.APPROVED, label: 'Approved' },
+              { value: ReimbursementStatus.REJECTED, label: 'Rejected' },
+            ]}
+          />
+        </div>
+        <div style={{ minWidth: '160px' }}>
+          <Select
+            label="Payout"
+            value={paidFilter}
+            onChange={(val) => {
+              setPaidFilter(String(val));
+              setPagination((p) => ({ ...p, pageIndex: 0 }));
+            }}
+            options={[
+              { value: '', label: 'All Payouts' },
+              { value: 'paid', label: 'Paid' },
+              { value: 'unpaid', label: 'Unpaid' },
+            ]}
+          />
+        </div>
+      </div>
 
       {items.length === 0 ? (
         <NoDataFound

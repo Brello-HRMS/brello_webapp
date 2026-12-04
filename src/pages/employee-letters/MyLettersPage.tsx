@@ -45,10 +45,21 @@ const MyLettersPage = () => {
 
   if (!isLoading && letterList.length === 0) {
     return (
-      <NoDataFound
-        title="No Letters Yet"
-        description="You don't have any letters issued to you yet. Once your organization generates a letter for you, it will appear here."
-      />
+      <div className={styles.container}>
+        <PageHeader
+          title="My Letters"
+          titleExtra={
+            <span className={styles.pageIcon}>
+              <FileCheck2 size={20} />
+            </span>
+          }
+          subtitle="View and download letters issued to you."
+        />
+        <NoDataFound
+          title="No Letters Yet"
+          description="You don't have any letters issued to you yet. Once your organization generates a letter for you, it will appear here."
+        />
+      </div>
     );
   }
 

@@ -478,4 +478,39 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
 
     expect((searchInput as HTMLInputElement).value).toBe('');
   });
+
+  it('renders ProjectPage in employee mode using GET /projects/my and navigates to /project/me/:id', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/permissions')) {
+        return okResponse([{ module_code: ModuleCode.EMP_PROJECT, action_code: ActionCode.VIEW }]);
+      }
+      if (url.includes('/projects/my-projects')) {
+        return okResponse([sampleProject]);
+      }
+      return okResponse(sampleProject);
+    });
+
+    const Wrapper = makeWrapper('/project/me');
+    render(
+      <Wrapper>
+        <Routes>
+          <Route path="/project/me" element={<ProjectPage mode="employee" />} />
+          <Route path="/project/me/:projectId" element={<div>Employee Project Detail</div>} />
+        </Routes>
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledWith(
+        expect.stringContaining('/projects/my-projects'),
+        expect.any(Object),
+      );
+      expect(screen.getByText('Brello Core Rebuild')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTitle('View'));
+    await waitFor(() => {
+      expect(screen.getByText('Employee Project Detail')).toBeInTheDocument();
+    });
+  });
 });

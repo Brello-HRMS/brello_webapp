@@ -5,6 +5,7 @@ import { PageHeader, DataTable, Button, NoDataFound, WarningModal } from '../../
 import noDepartmentImage from '../../assets/svg/department/no_department_found.svg';
 import {
   useCancelLeaveRequest,
+  useDeleteLeaveRequest,
   useMyLeaveRequests,
   useSubmitLeaveRequest,
 } from '../../features/leave/hooks/useLeaveRequest';
@@ -40,6 +41,7 @@ const EmployeeLeavePage: React.FC = () => {
   const { data: balanceData, isLoading: isBalanceLoading } = useMyLeaveBalance();
   const { mutateAsync: submitRequest } = useSubmitLeaveRequest();
   const { mutateAsync: cancelRequest } = useCancelLeaveRequest();
+  const { mutateAsync: deleteRequest } = useDeleteLeaveRequest();
 
   const handleAdd = useCallback(() => {
     setIsModalOpen(true);
@@ -72,12 +74,11 @@ const EmployeeLeavePage: React.FC = () => {
 
   const handleConfirmDelete = useCallback(async () => {
     if (selectedRequest) {
-      // In a real app we might have a delete endpoint, but for now we'll just cancel it
-      await cancelRequest({ id: selectedRequest.id, reason: 'Deleted draft' });
+      await deleteRequest(selectedRequest.id);
       setShowDeleteModal(false);
       setSelectedRequest(null);
     }
-  }, [cancelRequest, selectedRequest]);
+  }, [deleteRequest, selectedRequest]);
 
   const columns = useMemo(
     () =>

@@ -42,6 +42,10 @@ import {
   Flag,
   History,
   CircleDollarSign,
+  User,
+  ClipboardList,
+  PartyPopper,
+  FileSignature,
   Circle,
   type LucideIcon,
 } from 'lucide-react';
@@ -90,6 +94,10 @@ export const iconMap: Record<string, LucideIcon> = {
   Flag,
   History,
   CircleDollarSign,
+  User,
+  ClipboardList,
+  PartyPopper,
+  FileSignature,
 };
 
 export const getIconComponent = (iconName: string | null): LucideIcon => {

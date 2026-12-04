@@ -407,3 +407,10 @@ export const getMyPayslipPdfUrl = async (itemId: string): Promise<{ url: string 
   );
   return response.data;
 };
+
+export const getMySalaryStructure = async (): Promise<EmployeeSalaryStructure | null> => {
+  const response = await apiClient.get<unknown, ApiResponse<EmployeeSalaryStructure | null>>(
+    `${BASE_URL}/me/salary`,
+  );
+  return response.data;
+};

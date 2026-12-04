@@ -8,6 +8,7 @@ import { apiClient } from '../../../lib/axios';
 import * as attendanceFeatureApi from '../api/attendanceApi';
 import * as attendanceRootApi from '../../../api/attendance';
 import DailyPreviewPage from '../../../pages/attendance/DailyPreviewPage';
+import MyAttendancePage from '../../../pages/attendance/MyAttendancePage';
 import AttendanceSetupPage from '../../../pages/attendance/setup/AttendanceSetupPage';
 import AddManualEntryModal from '../../../components/attendance/AddManualEntryModal';
 import { showToast } from '../../ToastFeature/ShowToast';
@@ -373,6 +374,114 @@ describe('Attendance Feature API, Hooks & Pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /3\. Rules/i }));
     await waitFor(() => {
       expect(screen.getByText('Standard Rule')).toBeInTheDocument();
+    });
+  });
+
+  it('renders MyAttendancePage week summary, history, and correction request modal', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/attendance/me/today')) {
+        return okResponse({
+          success: true,
+          data: {
+            attendance_id: null,
+            attendance_session_id: null,
+            date: '2026-06-15',
+            attendance_mode: null,
+            attendance_status: 'NOT_CHECKED_IN',
+            check_in_time: null,
+            check_out_time: null,
+            worked_duration_live: '00:00:00',
+            live_session: false,
+            geo_fencing_enabled: false,
+            shift: { shift_name: 'General Shift', start_time: '09:00', end_time: '18:00' },
+            office: { office_name: 'HQ' },
+          },
+        });
+      }
+      if (url.includes('/attendance/me/week')) {
+        return okResponse({
+          success: true,
+          data: {
+            present_count: 3,
+            workday_count: 5,
+            days: [
+              {
+                date: '2026-06-15',
+                day_label: 'M',
+                status: 'PRESENT',
+                worked_hours: '08:15',
+                check_in: '09:00 AM',
+                check_out: '05:15 PM',
+                is_today: true,
+                is_weekend: false,
+              },
+            ],
+          },
+        });
+      }
+      if (url.includes('/attendance/me/history')) {
+        return okResponse({
+          success: true,
+          data: {
+            items: [
+              {
+                attendance_id: 'att-1',
+                date: '2026-06-14',
+                check_in: '09:05 AM',
+                check_out: '11:59 PM',
+                worked_hours: '14:54',
+                attendance_mode: 'OFFICE_IN',
+                attendance_status: 'PRESENT',
+                shift: 'General Shift',
+                remote_reason: null,
+                office_name: 'HQ',
+                check_in_location: 'HQ',
+                auto_checkout_session_id: 'ses-auto-1',
+                auto_checkout_at: '2026-06-14T18:29:00.000Z',
+              },
+            ],
+            pagination: { page: 1, limit: 15, total: 1 },
+          },
+        });
+      }
+      if (url.includes('/attendance/me/correction-requests')) {
+        return okResponse({ success: true, data: { data: [], total: 0 } });
+      }
+      if (url.includes('/attendance/me/team/today')) {
+        return okResponse({ success: true, data: { loggedIn: [], notLoggedIn: [] } });
+      }
+      return okResponse({ success: true, data: {} });
+    });
+    vi.mocked(apiClient.post).mockResolvedValue(
+      okResponse({ success: true, data: { id: 'cor-1' } }),
+    );
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <MyAttendancePage />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/3 \/ 5 workdays present/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Request Correction/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Request Correction/i }));
+    fireEvent.change(screen.getByLabelText(/Reason/i), {
+      target: { value: 'Left the office at 6:15 PM cleanly' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit Request/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/attendance/me/correction-requests'),
+        expect.objectContaining({
+          attendance_session_id: 'ses-auto-1',
+          employee_reason: 'Left the office at 6:15 PM cleanly',
+        }),
+      );
     });
   });
 });

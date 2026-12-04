@@ -326,8 +326,9 @@ test.describe('Leave E2E Flows', () => {
     expect(createdRequests[0]).toMatchObject({
       leave_type_id: 'lt-casual',
       reason: 'Family function out of town',
+      submit: true,
     });
-    await expect(page.getByText('Leave request draft created')).toBeVisible();
+    await expect(page.getByText('Leave request submitted for approval')).toBeVisible();
     await expect(dialog).toBeHidden();
   });
 

@@ -23,6 +23,10 @@ export const getAllProjects = async (params?: GetProjectsParams): Promise<GetPro
   return apiClient.get(`${envVars.BRELLO_BASE_API}/projects`, { params });
 };
 
+export const getMyProjects = async (params?: GetProjectsParams): Promise<{ data: Project[] }> => {
+  return apiClient.get(`${envVars.BRELLO_BASE_API}/projects/my-projects`, { params });
+};
+
 export const getProject = async (projectId: string): Promise<GetProjectResponse> => {
   return apiClient.get(`${envVars.BRELLO_BASE_API}/projects/${projectId}`);
 };

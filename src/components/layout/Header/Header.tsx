@@ -6,6 +6,7 @@ import {
   Globe,
   LogOut,
   Settings,
+  User as UserIcon,
 } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
 import { useLocation, useNavigate, matchPath } from 'react-router-dom';
@@ -19,7 +20,7 @@ import profileAvatar from '../../../assets/image/dummy_profile.png';
 import { Popover } from '../../common/Popover';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useLogout } from '../../../features/auth/api/useLogout';
-import { getAuthUser } from '../../../utils/authUtils';
+import { getAuthUser, isAdminApp } from '../../../utils/authUtils';
 import { useEmployeeDetail } from '../../../features/employee/hooks/useEmployeeDetail';
 
 import { AppSwitcher } from './AppSwitcher';
@@ -29,7 +30,7 @@ const ALL_ROUTES = [...adminRoutes, ...employeeRoutes]
   .map((r) => r.path)
   .filter(Boolean) as string[];
 
-const MODULE_ROOTS: Record<string, string> = {
+const ADMIN_MODULE_ROOTS: Record<string, string> = {
   organisation: '/organisation/profile',
   'letter-management': '/letter-management/issued-letters',
   employee: '/employee/directory',
@@ -44,6 +45,19 @@ const MODULE_ROOTS: Record<string, string> = {
   integration: '/integration/email',
   'offer-management': '/offer-management/candidate',
   'company-structure': '/company-structure',
+};
+
+const EMPLOYEE_MODULE_ROOTS: Record<string, string> = {
+  employee: '/profile',
+  attendance: '/attendance/me',
+  project: '/project/me',
+  payroll: '/payslips/me',
+  reimbursement: '/reimbursement/me',
+  announcements: '/announcements/me',
+  leave: '/leave/me',
+  letters: '/letters/me',
+  support: '/support/feedback',
+  'company-structure': '/team',
 };
 
 const isValidPath = (pathToCheck: string) => {
@@ -77,9 +91,11 @@ export const Header: React.FC<HeaderProps> = () => {
       ? `${authUser.first_name || ''} ${authUser.last_name || ''}`.trim()
       : 'User';
 
-  const designation = employeeDetails?.profile?.designation || 'Employee';
+  const designation =
+    employeeDetails?.designation?.title || employeeDetails?.profile?.designation || 'Employee';
 
   const avatarUrl = employeeDetails?.avatar || profileAvatar;
+  const moduleRoots = isAdminApp() ? ADMIN_MODULE_ROOTS : EMPLOYEE_MODULE_ROOTS;
 
   const { breadcrumbs, backPath, hasBack } = useMemo(() => {
     const segments = location.pathname.split('/').filter(Boolean);
@@ -101,8 +117,8 @@ export const Header: React.FC<HeaderProps> = () => {
         let isClickable = isValidPath(cumulativePath);
 
         // Fallback for module roots that aren't valid explicit routes
-        if (!isClickable && index === 0 && MODULE_ROOTS[segment]) {
-          cumulativePath = MODULE_ROOTS[segment];
+        if (!isClickable && index === 0 && moduleRoots[segment]) {
+          cumulativePath = moduleRoots[segment];
           isClickable = true;
         }
 
@@ -126,7 +142,7 @@ export const Header: React.FC<HeaderProps> = () => {
       backPath,
       hasBack,
     };
-  }, [location.pathname]);
+  }, [location.pathname, moduleRoots]);
 
   // Prefer real browser history so Back returns the user to wherever they
   // actually came from (e.g. dashboard, global search, a deep link). Only when
@@ -150,12 +166,23 @@ export const Header: React.FC<HeaderProps> = () => {
   const showSettings = useMediaQuery('(min-width: 701px)');
 
   const profileActionItems = [
+    {
+      icon: <UserIcon size={16} />,
+      title: 'My Profile',
+      action: () => {
+        setIsProfileOpen(false);
+        navigate('/profile');
+      },
+    },
     ...(!showNotification
       ? [
           {
             icon: <Bell size={16} />,
             title: 'Notification',
-            action: () => setIsProfileOpen(false),
+            action: () => {
+              setIsProfileOpen(false);
+              setIsNotificationOpen(true);
+            },
           },
         ]
       : []),
@@ -164,7 +191,10 @@ export const Header: React.FC<HeaderProps> = () => {
           {
             icon: <Settings size={16} />,
             title: 'Setting',
-            action: () => setIsProfileOpen(false),
+            action: () => {
+              setIsProfileOpen(false);
+              navigate('/profile');
+            },
           },
         ]
       : []),
@@ -258,7 +288,11 @@ export const Header: React.FC<HeaderProps> = () => {
             {isDesktop && (
               <>
                 {showSettings && (
-                  <button className={`icon-button ${styles.settingsButton}`} aria-label="Settings">
+                  <button
+                    className={`icon-button ${styles.settingsButton}`}
+                    aria-label="Settings"
+                    onClick={() => navigate('/profile')}
+                  >
                     <Settings size={20} />
                   </button>
                 )}

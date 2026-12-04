@@ -43,3 +43,11 @@ export const updateTimesheet = async (
 export const deleteTimesheet = async (id: string): Promise<{ success: boolean }> => {
   return apiClient.delete(`${envVars.BRELLO_BASE_API}/timesheet/${id}`);
 };
+
+export const submitTimesheetEntries = async (data: {
+  ids?: string[];
+  from_date?: string;
+  to_date?: string;
+}): Promise<{ submitted_count: number; ids: string[]; submission_status: string }> => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/timesheet/submit`, data);
+};

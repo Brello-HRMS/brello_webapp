@@ -16,6 +16,9 @@ interface TimesheetHeaderProps {
   startDate?: string;
   endDate?: string;
   onAddClick?: () => void;
+  onSubmitDrafts?: () => void;
+  draftCount?: number;
+  isSubmitting?: boolean;
 }
 
 export const TimesheetHeader: React.FC<TimesheetHeaderProps> = ({
@@ -25,6 +28,9 @@ export const TimesheetHeader: React.FC<TimesheetHeaderProps> = ({
   startDate,
   endDate,
   onAddClick,
+  onSubmitDrafts,
+  draftCount = 0,
+  isSubmitting = false,
 }) => {
   return (
     <PageHeader
@@ -39,6 +45,16 @@ export const TimesheetHeader: React.FC<TimesheetHeaderProps> = ({
             startDate={startDate}
             endDate={endDate}
           />
+          {onSubmitDrafts && draftCount > 0 && (
+            <Button onClick={onSubmitDrafts} variant="secondary" isLoading={isSubmitting}>
+              Submit Drafts ({draftCount})
+            </Button>
+          )}
+          {onSubmitDrafts && draftCount > 0 && (
+            <Button onClick={onSubmitDrafts} variant="secondary" isLoading={isSubmitting}>
+              Submit Drafts ({draftCount})
+            </Button>
+          )}
           {onAddClick && (
             <Button onClick={onAddClick} variant="primary" className="flex items-center gap-2">
               <Plus size={16} />

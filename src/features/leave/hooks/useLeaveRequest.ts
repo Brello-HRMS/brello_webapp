@@ -2,8 +2,22 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 
 import { leaveRequestApi } from '../api/leaveRequestApi';
+import { LEAVE_BALANCES_KEYS } from '../../../hooks/useLeaveBalances';
 
 import type { CreateLeaveRequestPayload } from '../types/leaveRequestTypes';
+
+const extractErrorMessage = (error: unknown, fallback: string): string => {
+  const err = error as {
+    message?: string;
+    data?: { message?: string | string[] };
+    response?: { data?: { message?: string | string[] } };
+  };
+  const nested = err?.data?.message ?? err?.response?.data?.message;
+  if (Array.isArray(nested) && nested.length > 0) return nested[0];
+  if (typeof nested === 'string' && nested.trim()) return nested;
+  if (typeof err?.message === 'string' && err.message.trim()) return err.message;
+  return fallback;
+};
 
 export const LEAVE_REQUEST_KEYS = {
   all: ['leave-requests'] as const,
@@ -31,15 +45,17 @@ export const useCreateLeaveRequest = () => {
       const response = await leaveRequestApi.createDraft(payload);
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: LEAVE_REQUEST_KEYS.all });
-      toast.success('Leave request draft created');
+      queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.all });
+      toast.success(
+        variables.submit === false
+          ? 'Leave request draft saved'
+          : 'Leave request submitted for approval',
+      );
     },
     onError: (error: unknown) => {
-      const msg =
-        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Failed to create leave request';
-      toast.error(msg);
+      toast.error(extractErrorMessage(error, 'Failed to create leave request'));
     },
   });
 };
@@ -54,13 +70,11 @@ export const useSubmitLeaveRequest = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: LEAVE_REQUEST_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.all });
       toast.success('Leave request submitted for approval');
     },
     onError: (error: unknown) => {
-      const msg =
-        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Failed to submit leave request';
-      toast.error(msg);
+      toast.error(extractErrorMessage(error, 'Failed to submit leave request'));
     },
   });
 };
@@ -75,13 +89,30 @@ export const useCancelLeaveRequest = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: LEAVE_REQUEST_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.all });
       toast.success('Leave request cancelled');
     },
     onError: (error: unknown) => {
-      const msg =
-        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Failed to cancel leave request';
-      toast.error(msg);
+      toast.error(extractErrorMessage(error, 'Failed to cancel leave request'));
+    },
+  });
+};
+
+export const useDeleteLeaveRequest = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await leaveRequestApi.deleteMine(id);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: LEAVE_REQUEST_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.all });
+      toast.success('Leave draft deleted');
+    },
+    onError: (error: unknown) => {
+      toast.error(extractErrorMessage(error, 'Failed to delete leave draft'));
     },
   });
 };

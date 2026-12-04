@@ -27,7 +27,11 @@ export const leaveRequestApi = {
 
   cancelMine: async (id: string, reason: string) => {
     return apiClient.post<LeaveRequestResponse>(`/leave-requests/${id}/cancel`, {
-      employee_reason: reason,
+      reason,
     });
+  },
+
+  deleteMine: async (id: string) => {
+    return apiClient.delete(`/leave-requests/${id}`);
   },
 };

@@ -67,3 +67,22 @@ export const switchApp = async (data: { appId: string }): Promise<SwitchAppRespo
 export const getAvailableApps = async (): Promise<{ success: boolean; data: Apps[] }> => {
   return apiClient.get(`${envVars.BRELLO_BASE_API}/auth/apps`);
 };
+
+export const updatePassword = async (data: {
+  old_password: string;
+  new_password: string;
+}): Promise<void> => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/auth/update-password`, data);
+};
+
+export const forgotPassword = async (data: { email: string }): Promise<void> => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/auth/forgot-password`, data);
+};
+
+export const resetPasswordWithOtp = async (data: {
+  email: string;
+  otp: string;
+  new_password: string;
+}): Promise<void> => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/auth/verify-otp`, data);
+};

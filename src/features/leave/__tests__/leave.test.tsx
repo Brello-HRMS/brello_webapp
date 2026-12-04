@@ -242,7 +242,7 @@ describe('Leave Feature API, Components & Pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Request' }));
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith('/leave-requests/req-pending/cancel', {
-        employee_reason: 'Cancelled by employee',
+        reason: 'Cancelled by employee',
       });
     });
     expect(toast.success).toHaveBeenCalledWith('Leave request cancelled');
@@ -284,10 +284,10 @@ describe('Leave Feature API, Components & Pages', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Apply Leave/i }));
     await waitFor(() => {
-      expect(
-        screen.getAllByText('Invalid input: expected string, received undefined').length,
-      ).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText('Leave type is required')).toBeInTheDocument();
       expect(screen.getByText('Start date is required')).toBeInTheDocument();
+      expect(screen.getByText('End date is required')).toBeInTheDocument();
+      expect(screen.getByText('Reason must be at least 5 characters')).toBeInTheDocument();
     });
 
     const selects = screen.getAllByRole('combobox');
@@ -302,11 +302,11 @@ describe('Leave Feature API, Components & Pages', () => {
 
     fireEvent.click(screen.getByRole('checkbox'));
     await waitFor(() => {
-      expect(screen.getByText('Morning')).toBeInTheDocument();
+      expect(screen.getByText('First Half (Morning)')).toBeInTheDocument();
     });
 
     const updatedSelects = screen.getAllByRole('combobox');
-    fireEvent.change(updatedSelects[1], { target: { value: 'MORNING' } });
+    fireEvent.change(updatedSelects[1], { target: { value: 'FIRST_HALF' } });
 
     const reasonInput = document.querySelector('textarea') as HTMLTextAreaElement;
     fireEvent.change(reasonInput, { target: { value: 'Personal errand' } });
@@ -320,11 +320,11 @@ describe('Leave Feature API, Components & Pages', () => {
           leave_type_id: 'lt-casual',
           reason: 'Personal errand',
           is_half_day: true,
-          half_day_session: 'MORNING',
+          half_day_slot: 'FIRST_HALF',
         }),
       );
     });
-    expect(toast.success).toHaveBeenCalledWith('Leave request draft created');
+    expect(toast.success).toHaveBeenCalledWith('Leave request submitted for approval');
     expect(onClose).toHaveBeenCalled();
   });
 

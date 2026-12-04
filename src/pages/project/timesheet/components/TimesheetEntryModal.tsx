@@ -7,6 +7,7 @@ import { Select } from '../../../../components/ui/Select/Select';
 import { DatePicker } from '../../../../components/ui/DatePicker/DatePicker';
 import { TimePicker } from '../../../../components/common/TimePicker/TimePicker';
 import { TextArea } from '../../../../components/ui/TextArea/TextArea';
+import { getAuthUser } from '../../../../utils/authUtils';
 import styles from '../TimesheetPage.module.scss';
 
 import type { ProjectData, TimesheetEntryData } from './ProjectHoursTable';
@@ -73,6 +74,15 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
   }, [entry, isOpen, projects, preselectedSlot]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  const currentUser = getAuthUser();
+  const employeeDisplayName = currentUser
+    ? `${currentUser.first_name ?? ''} ${currentUser.last_name ?? ''}`.trim() || currentUser.email
+    : 'You';
+  const isEntryLocked =
+    entry?.status === 'SUBMITTED' ||
+    entry?.status === 'PENDING_APPROVAL' ||
+    entry?.status === 'APPROVED';
+
   // Recalculate hours dynamically on render
   const totalHours = React.useMemo(() => {
     if (!startTime || !endTime) return 0;
@@ -81,11 +91,10 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
     const [endH, endM] = endTime.split(':').map(Number);
 
     const startMinutes = startH * 60 + startM;
-    let endMinutes = endH * 60 + endM;
+    const endMinutes = endH * 60 + endM;
 
-    if (endMinutes < startMinutes) {
-      // Allow night shift spanning across midnight
-      endMinutes += 24 * 60;
+    if (endMinutes <= startMinutes) {
+      return 0;
     }
 
     return (endMinutes - startMinutes) / 60;
@@ -93,6 +102,7 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isEntryLocked) return;
 
     const validationErrors: Record<string, string> = {};
     if (!projectId) {
@@ -110,8 +120,12 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
     if (!description.trim()) {
       validationErrors.description = 'Work description is required.';
     }
-    if (startTime === endTime) {
-      validationErrors.endTime = 'Start and end time cannot be identical.';
+    if (startTime && endTime) {
+      const [startH, startM] = startTime.split(':').map(Number);
+      const [endH, endM] = endTime.split(':').map(Number);
+      if (endH * 60 + endM <= startH * 60 + startM) {
+        validationErrors.endTime = 'End time must be strictly after start time.';
+      }
     }
 
     if (Object.keys(validationErrors).length > 0) {
@@ -126,7 +140,7 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
       startTime,
       endTime,
       description: description.trim(),
-      notes: notes.trim() || undefined,
+      notes: notes.trim(),
     });
   };
 
@@ -137,7 +151,7 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
 
   const actions = (
     <>
-      {entry && onDelete && (
+      {entry && onDelete && !isEntryLocked && (
         <Button
           type="button"
           variant="danger"
@@ -148,11 +162,13 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
         </Button>
       )}
       <Button type="button" variant="outline" onClick={onClose}>
-        Cancel
+        {isEntryLocked ? 'Close' : 'Cancel'}
       </Button>
-      <Button type="submit" variant="primary" form="timesheet-form">
-        {entry ? 'Update Log' : 'Save Log'}
-      </Button>
+      {!isEntryLocked && (
+        <Button type="submit" variant="primary" form="timesheet-form">
+          {entry ? 'Update Log' : 'Save Log'}
+        </Button>
+      )}
     </>
   );
 
@@ -160,7 +176,13 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
     <Dialog
       open={isOpen}
       onClose={onClose}
-      title={entry ? 'Edit Timesheet Entry' : 'Add Timesheet Entry'}
+      title={
+        isEntryLocked
+          ? `Timesheet Entry (${entry?.status})`
+          : entry
+            ? 'Edit Timesheet Entry'
+            : 'Add Timesheet Entry'
+      }
       maxWidth="500px"
       position="right"
       actions={actions}
@@ -170,7 +192,7 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
         <div className={styles.formRow}>
           <Input
             label="Employee"
-            value="Jane Doe (You)"
+            value={employeeDisplayName}
             disabled
             className={styles.readOnlyInput}
           />

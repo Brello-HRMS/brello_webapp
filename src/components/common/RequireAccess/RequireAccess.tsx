@@ -9,8 +9,8 @@ import styles from './RequireAccess.module.scss';
 import type { ReactNode } from 'react';
 
 interface RequireAccessProps {
-  /** The module that must have 'view' access for the children to render. */
-  module: ModuleCode;
+  /** The module (or list of acceptable modules) that must have 'view' access for the children to render. */
+  module: ModuleCode | ModuleCode[];
   children: ReactNode;
 }
 

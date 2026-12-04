@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import moment from 'moment';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, RotateCcw, Briefcase, Clock, Calendar as CalendarIcon } from 'lucide-react';
 
 import { Input } from '../../../components/ui/Input/Input';
@@ -8,6 +9,7 @@ import { DatePicker } from '../../../components/ui/DatePicker/DatePicker';
 import { Button } from '../../../components/common/Button/Button';
 import { WarningModal } from '../../../components/common/WarningModal/WarningModal';
 import { showToast } from '../../../features/ToastFeature/ShowToast';
+import { submitTimesheetEntries } from '../../../features/project/api/timesheet';
 import { useTimesheetDashboard } from '../../../features/project/hooks/useTimesheetDashboard';
 import { useTimesheetProjects } from '../../../features/project/hooks/useTimesheetProjects';
 import { useTimesheetCalendar } from '../../../features/project/hooks/useTimesheetCalendar';
@@ -76,12 +78,25 @@ export const TimesheetPage: React.FC = () => {
   );
 
   // API Mutations
+  const queryClient = useQueryClient();
   const { mutate: createTimesheet } = useCreateTimesheet();
   const { mutate: updateTimesheet } = useUpdateTimesheet();
   const { mutate: deleteTimesheet } = useDeleteTimesheet();
-  const { hasCreateAccess, hasEditAccess, hasDeleteAccess } = useModuleAccess(
+  const { mutate: submitDrafts, isPending: isSubmittingDrafts } = useMutation({
+    mutationFn: (ids: string[]) => submitTimesheetEntries({ ids }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['timesheet'] });
+      showToast(`Submitted ${res?.submitted_count ?? 'timesheet'} entries for approval`, 'success');
+    },
+    onError: (err: unknown) => {
+      const msg = (err as { message?: string })?.message || 'Failed to submit timesheet entries';
+      showToast(msg, 'error');
+    },
+  });
+  const { hasCreateAccess, hasEditAccess, hasDeleteAccess } = useModuleAccess([
     ModuleCode.PROJECT_TIMESHEET,
-  );
+    ModuleCode.EMP_TIMESHEET,
+  ]);
 
   // Map Projects
   const projects = useMemo<ProjectData[]>(() => {
@@ -139,6 +154,14 @@ export const TimesheetPage: React.FC = () => {
     });
   }, [entries, searchQuery, projectFilter, startDateFilter, endDateFilter]);
 
+  const draftIds = useMemo(
+    () =>
+      filteredEntries
+        .filter((e) => e.status === 'DRAFT' || e.status === 'REJECTED')
+        .map((e) => e.id),
+    [filteredEntries],
+  );
+
   const handleAddClick = () => {
     if (!hasCreateAccess) return;
     setSelectedEntry(null);
@@ -147,7 +170,11 @@ export const TimesheetPage: React.FC = () => {
   };
 
   const handleEventClick = (entry: TimesheetEntryData) => {
-    if (!hasEditAccess) return;
+    const isLocked =
+      entry.status === 'SUBMITTED' ||
+      entry.status === 'PENDING_APPROVAL' ||
+      entry.status === 'APPROVED';
+    if (!hasEditAccess && !isLocked) return;
     setSelectedEntry(entry);
     setPreselectedSlot(null);
     setIsModalOpen(true);
@@ -155,11 +182,14 @@ export const TimesheetPage: React.FC = () => {
 
   const handleSelectSlot = ({ start, end }: { start: Date; end: Date }) => {
     if (!hasCreateAccess) return;
+    const rawStart = moment(start).format('HH:mm');
+    const rawEnd = moment(end).format('HH:mm');
+    const isMonthAllDay = rawStart === rawEnd || rawEnd <= rawStart;
     setSelectedEntry(null);
     setPreselectedSlot({
       date: moment(start).format('YYYY-MM-DD'),
-      startTime: moment(start).format('HH:mm'),
-      endTime: moment(end).format('HH:mm'),
+      startTime: isMonthAllDay ? '09:00' : rawStart,
+      endTime: isMonthAllDay ? '17:00' : rawEnd,
     });
     setIsModalOpen(true);
   };
@@ -184,7 +214,7 @@ export const TimesheetPage: React.FC = () => {
       start_time: formData.startTime,
       end_time: formData.endTime,
       task_description: formData.description,
-      note: formData.notes || undefined,
+      note: formData.notes ?? '',
     };
 
     if (formData.id) {
@@ -249,6 +279,11 @@ export const TimesheetPage: React.FC = () => {
         startDate={startDateFilter || undefined}
         endDate={endDateFilter || undefined}
         onAddClick={hasCreateAccess ? handleAddClick : undefined}
+        onSubmitDrafts={
+          hasCreateAccess && draftIds.length > 0 ? () => submitDrafts(draftIds) : undefined
+        }
+        draftCount={draftIds.length}
+        isSubmitting={isSubmittingDrafts}
       />
 
       {/* Filter panel */}

@@ -14,7 +14,7 @@ export type ModuleAccessResult = AccessMap & { isLoading: boolean };
 // Single shared cache key — all module checks share one API call
 export const PERMISSIONS_QUERY_KEY = ['permissions'] as const;
 
-export const useModuleAccess = (moduleCode: ModuleCode): ModuleAccessResult => {
+export const useModuleAccess = (moduleCode: ModuleCode | ModuleCode[]): ModuleAccessResult => {
   const { data, isPending } = useQuery({
     queryKey: PERMISSIONS_QUERY_KEY,
     queryFn: checkModuleAccess,
@@ -28,11 +28,14 @@ export const useModuleAccess = (moduleCode: ModuleCode): ModuleAccessResult => {
       return acc;
     }, {} as AccessMap);
 
-    if (!data?.data) return { ...accessMap, isLoading: isPending };
+    if (!Array.isArray(data?.data)) return { ...accessMap, isLoading: isPending };
 
+    const codes = Array.isArray(moduleCode) ? moduleCode : [moduleCode];
     for (const item of data.data) {
-      if (item.module_code === moduleCode && item.action_code) {
-        const key = `has${capitalize(item.action_code)}Access` as keyof AccessMap;
+      if (codes.includes(item.module_code as ModuleCode) && item.action_code) {
+        const normalizedAction =
+          item.action_code.toLowerCase() === 'update' ? 'edit' : item.action_code.toLowerCase();
+        const key = `has${capitalize(normalizedAction)}Access` as keyof AccessMap;
         if (key in accessMap) {
           accessMap[key] = true;
         }

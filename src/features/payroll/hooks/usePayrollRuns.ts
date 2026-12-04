@@ -221,3 +221,10 @@ export const useMyPayslipDetail = (itemId: string | null) => {
     enabled: !!itemId,
   });
 };
+
+export const useMySalaryStructure = () => {
+  return useQuery({
+    queryKey: ['payroll', 'my-salary'],
+    queryFn: () => payrollApi.getMySalaryStructure(),
+  });
+};

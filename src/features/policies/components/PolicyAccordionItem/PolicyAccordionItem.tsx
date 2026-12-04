@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, MoreVertical, Edit2, Trash2 } from 'lucide-react';
+import { History, MoreVertical, Edit2, Eye, Trash2 } from 'lucide-react';
 
 import { Popover } from '../../../../components/common';
 
@@ -9,12 +9,14 @@ import type { Policy } from '../../types/policyType';
 
 interface PolicyAccordionItemProps {
   policy: Policy;
+  canEdit?: boolean;
   onEdit?: (policy: Policy) => void;
   onDelete?: (policy: Policy) => void;
 }
 
 export const PolicyAccordionItem: React.FC<PolicyAccordionItemProps> = ({
   policy,
+  canEdit = true,
   onEdit,
   onDelete,
 }) => {
@@ -22,8 +24,8 @@ export const PolicyAccordionItem: React.FC<PolicyAccordionItemProps> = ({
 
   const menuItems = [
     onEdit && {
-      icon: <Edit2 size={16} />,
-      title: 'Edit',
+      icon: canEdit ? <Edit2 size={16} /> : <Eye size={16} />,
+      title: canEdit ? 'Edit' : 'View',
       action: () => {
         onEdit(policy);
         setIsPopoverOpen(false);

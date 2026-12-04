@@ -14,16 +14,22 @@ export const useHolidays = () => {
     queryFn: () => getHolidays(currentYear),
   });
 
+  const parseLocalDate = (dateStr: string) => {
+    const clean = dateStr.slice(0, 10);
+    const [y, m, d] = clean.split('-').map(Number);
+    return { year: y, month: m - 1, day: d };
+  };
+
   const holidays: Holiday[] = (data?.all ?? [])
     .filter((h) => {
-      const d = new Date(h.date);
-      return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+      const parsed = parseLocalDate(h.date);
+      return parsed.year === currentYear && parsed.month === currentMonth;
     })
     .map((h) => ({
       id: h.id,
       name: h.name,
       dayOfWeek: h.day,
-      date: new Date(h.date).getDate(),
+      date: parseLocalDate(h.date).day,
     }));
 
   return {

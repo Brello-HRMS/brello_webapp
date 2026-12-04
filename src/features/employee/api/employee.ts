@@ -24,6 +24,57 @@ export const getEmployeeById = async (id: string): Promise<GetEmployeeDetailResp
   return apiClient.get(`${envVars.BRELLO_BASE_API}/employees/${id}`);
 };
 
+export const getMyProfile = async (): Promise<GetEmployeeDetailResponse> => {
+  return apiClient.get(`${envVars.BRELLO_BASE_API}/employees/me`);
+};
+
+export const updateMyPersonalDetails = async (data: any) => {
+  return apiClient.patch(`${envVars.BRELLO_BASE_API}/employees/me/personal`, data);
+};
+
+export const uploadMyPhoto = async (
+  file: File,
+): Promise<{ success: boolean; data: { avatar: string | null }; timestamp?: string }> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/employees/me/photo`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+};
+
+export const addMyEmergencyContact = async (data: {
+  name: string;
+  email?: string;
+  phone: string;
+  relation: string;
+}) => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/employees/me/emergency-contact`, data);
+};
+
+export const linkMyDocuments = async (data: { documents: any[] }) => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/employees/me/documents`, data);
+};
+
+export const deleteMyDocument = async (docId: string) => {
+  return apiClient.delete(`${envVars.BRELLO_BASE_API}/employees/me/documents/${docId}`);
+};
+
+export const addMyEducation = async (data: EducationDto) => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/employees/me/education`, data);
+};
+
+export const deleteMyEducation = async (eduId: string) => {
+  return apiClient.delete(`${envVars.BRELLO_BASE_API}/employees/me/education/${eduId}`);
+};
+
+export const addMyExperience = async (data: ExperienceDto) => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/employees/me/experience`, data);
+};
+
+export const deleteMyExperience = async (expId: string) => {
+  return apiClient.delete(`${envVars.BRELLO_BASE_API}/employees/me/experience/${expId}`);
+};
+
 export const createEmployee = async (data: CreateEmployeeDto) => {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/employees`, data);
 };

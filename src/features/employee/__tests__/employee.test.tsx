@@ -12,6 +12,7 @@ import { AddEmployeeModal } from '../components/AddEmployeeModal/AddEmployeeModa
 import { InitiateOffboardingModal } from '../components/EmployeeDetail/OffboardingModals/InitiateOffboardingModal';
 import EmployeeDirectoryPage from '../../../pages/Employee/Directory/EmployeeDirectoryPage';
 import EmployeeProfilePage from '../../../pages/Employee/Profile/EmployeeProfilePage';
+import MyProfilePage from '../../../pages/employee-profile/MyProfilePage';
 import { ModuleCode } from '../../../enum/modules';
 import { ExitType } from '../types/offboardingType';
 import { Status } from '../../../types/common';
@@ -393,6 +394,93 @@ describe('Employee Feature API, Components & Pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /Back to Directory/i }));
     await waitFor(() => {
       expect(screen.getByText('Directory Target')).toBeInTheDocument();
+    });
+  });
+
+  it('renders MyProfilePage and supports personal details edit and password update', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      okResponse({
+        success: true,
+        data: {
+          id: 'emp-1',
+          firstName: 'Asha',
+          lastName: 'Rao',
+          email: 'asha@brello.io',
+          phone: '+919876543210',
+          status: 'ACTIVE',
+          reportsTo: null,
+          department: { id: 'd-1', name: 'Engineering' },
+          designation: { id: 'des-1', title: 'Software Engineer' },
+          avatar: null,
+          profile: {
+            employeeId: 'EMP-001',
+            type: 'FULL_TIME',
+            dob: '1996-05-01',
+            gender: 'FEMALE',
+            joiningDate: '2024-01-15',
+            noticePeriod: 60,
+            currentSalary: '1200000',
+            workModel: 'HYBRID',
+            address: 'Bengaluru',
+          },
+          education: [],
+          experience: [],
+          assets: [],
+          documents: [],
+          bankInfo: null,
+          govInfo: null,
+          emergencyContact: [],
+        },
+      }),
+    );
+    vi.mocked(apiClient.patch).mockResolvedValue(okResponse({ success: true }));
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true }));
+
+    const Wrapper = makeWrapper('/profile');
+    render(
+      <Wrapper>
+        <MyProfilePage />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Asha Rao')).toBeInTheDocument();
+      expect(screen.getByText(/Software Engineer/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit Details/i }));
+    fireEvent.change(screen.getByLabelText(/Present Address/i), {
+      target: { value: 'HSR Layout, Bengaluru' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
+
+    await waitFor(() => {
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        expect.stringContaining('/employees/me/personal'),
+        expect.objectContaining({ presentAddress: 'HSR Layout, Bengaluru' }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /Security/i }));
+    fireEvent.change(screen.getByLabelText(/Current Password/i), {
+      target: { value: 'OldPass@123' },
+    });
+    fireEvent.change(screen.getByLabelText(/^New Password$/i), {
+      target: { value: 'NewPass@123' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm New Password/i), {
+      target: { value: 'NewPass@123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Update Password/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/auth/update-password'),
+        {
+          old_password: 'OldPass@123',
+          new_password: 'NewPass@123',
+        },
+      );
     });
   });
 });

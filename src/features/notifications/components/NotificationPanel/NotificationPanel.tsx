@@ -1,5 +1,6 @@
 import { BookCheck, Settings } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { Dialog } from '../../../../components/common/Dialog/Dialog';
 import { useMarkAllAsRead, useMarkAsRead, useNotifications } from '../../hooks/useNotifications';
@@ -72,8 +73,27 @@ function groupByDate(
 }
 
 export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, onClose }) => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<NotificationTab>('all');
   const [showSettings, setShowSettings] = useState(false);
+
+  const handleNotificationNavigate = (ctaUrl: string) => {
+    onClose();
+    if (ctaUrl.startsWith('http://') || ctaUrl.startsWith('https://')) {
+      try {
+        const parsed = new URL(ctaUrl);
+        if (parsed.origin === window.location.origin) {
+          navigate(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+        } else {
+          navigate(`${parsed.pathname}${parsed.search}`);
+        }
+        return;
+      } catch {
+        // Fallback to raw path navigation
+      }
+    }
+    navigate(ctaUrl);
+  };
 
   const { data: notifications = [], isLoading } = useNotifications();
   const { mutate: markRead } = useMarkAsRead();
@@ -210,6 +230,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
                   key={notification.id}
                   notification={notification}
                   onMarkRead={markRead}
+                  onNavigate={handleNotificationNavigate}
                 />
               ))}
             </section>
