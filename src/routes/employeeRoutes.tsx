@@ -1,22 +1,29 @@
-import EmployeeReimbursementPage from '../pages/reimbursement/EmployeeReimbursementPage';
-import EmployeeAnnouncementPage from '../pages/announcement/EmployeeAnnouncementPage';
-import MyLettersPage from '../pages/employee-letters/MyLettersPage';
-import MyPayslipsPage from '../pages/employee-payslips/MyPayslipsPage';
-import EmployeeLeavePage from '../pages/leave/EmployeeLeavePage';
-import MyTeamPage from '../pages/company-structure/MyTeamPage';
-import MyProfilePage from '../pages/employee-profile/MyProfilePage';
-import MyAttendancePage from '../pages/attendance/MyAttendancePage';
-import EmployeeHolidaysPage from '../pages/holidays/EmployeeHolidaysPage';
-import PoliciesPage from '../pages/policies/PoliciesPage';
-import FeedbackPage from '../pages/feedback/FeedbackPage';
+import { lazy } from 'react';
+
 import { FeedbackType } from '../features/feedback/types/feedbackTypes';
 import { RequireAccess } from '../components/common';
 import { ModuleCode } from '../enum/modules';
-import TimesheetPage from '../pages/project/timesheet/TimesheetPage';
-import ProjectPage from '../pages/project/ProjectPage';
-import ProjectDetailPage from '../pages/project/ProjectDetailPage';
 
 import type { RouteObject } from 'react-router-dom';
+
+const EmployeeReimbursementPage = lazy(
+  () => import('../pages/reimbursement/EmployeeReimbursementPage'),
+);
+const EmployeeAnnouncementPage = lazy(
+  () => import('../pages/announcement/EmployeeAnnouncementPage'),
+);
+const MyLettersPage = lazy(() => import('../pages/employee-letters/MyLettersPage'));
+const MyPayslipsPage = lazy(() => import('../pages/employee-payslips/MyPayslipsPage'));
+const EmployeeLeavePage = lazy(() => import('../pages/leave/EmployeeLeavePage'));
+const MyTeamPage = lazy(() => import('../pages/company-structure/MyTeamPage'));
+const MyProfilePage = lazy(() => import('../pages/employee-profile/MyProfilePage'));
+const MyAttendancePage = lazy(() => import('../pages/attendance/MyAttendancePage'));
+const EmployeeHolidaysPage = lazy(() => import('../pages/holidays/EmployeeHolidaysPage'));
+const PoliciesPage = lazy(() => import('../pages/policies/PoliciesPage'));
+const FeedbackPage = lazy(() => import('../pages/feedback/FeedbackPage'));
+const TimesheetPage = lazy(() => import('../pages/project/timesheet/TimesheetPage'));
+const ProjectPage = lazy(() => import('../pages/project/ProjectPage'));
+const ProjectDetailPage = lazy(() => import('../pages/project/ProjectDetailPage'));
 
 export const employeeRoutes: RouteObject[] = [
   {

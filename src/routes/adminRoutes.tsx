@@ -1,58 +1,64 @@
+import { lazy } from 'react';
 import { redirect, Navigate } from 'react-router-dom';
 
 import { getCookie } from '../utils/cookieUtils';
 import { isAdminApp } from '../utils/authUtils';
 import { RequireAccess } from '../components/common';
 import { ModuleCode } from '../enum/modules';
-import HomePage from '../pages/HomePage';
-import DailyPreviewPage from '../pages/attendance/DailyPreviewPage';
-import DepartmentPage from '../pages/department/DepartmentPage';
-import DepartmentDetailPage from '../pages/department/DepartmentDetailPage';
-import ClientPage from '../pages/client/ClientPage';
-import ClientDetailPage from '../pages/client/ClientDetailPage';
-import DesignationPage from '../pages/designation/DesignationPage';
-import DesignationDetailPage from '../pages/designation/DesignationDetailPage';
-import ProjectPage from '../pages/project/ProjectPage';
-import ProjectDetailPage from '../pages/project/ProjectDetailPage';
-import PoliciesPage from '../pages/policies/PoliciesPage';
-import HolidaysPage from '../pages/holidays/HolidaysPage';
-import HolidayCalendarView from '../pages/holidays/HolidayCalendarView';
-import EmployeeDirectoryPage from '../pages/Employee/Directory/EmployeeDirectoryPage';
-import EmployeeProfileAdminPage from '../pages/Employee/Profile/EmployeeProfilePage';
-import PayrollConfigPage from '../pages/payroll/PayrollConfigPage';
-import PayrollEmployeesPage from '../pages/payroll/PayrollEmployeesPage';
-import PayrollEmployeeDetailPage from '../pages/payroll/PayrollEmployeeDetailPage';
-import PayrollRunsPage from '../pages/payroll/PayrollRunsPage';
-import PayrollRunDetailPage from '../pages/payroll/PayrollRunDetailPage';
-import RolesPage from '../pages/access/RolesPage';
-import UsersPage from '../pages/access/UsersPage';
-import PermissionsPage from '../pages/access/PermissionsPage';
-import ReimbursementPage from '../pages/reimbursement/ReimbursementPage';
-import LeaveConfigPage from '../pages/leave/LeaveConfigPage';
-import AnnouncementPage from '../pages/announcement/AnnouncementPage';
-import AttendanceSetupPage from '../pages/attendance/setup/AttendanceSetupPage';
-import LeaveManagementPage from '../pages/attendance/LeaveManagementPage';
-import LeaveRequestsPage from '../pages/attendance/LeaveRequestsPage';
-import BillingPlanPage from '../pages/billing/BillingPlanPage';
-import BillingInvoicePage from '../pages/billing/BillingInvoicePage';
-import FeedbackPage from '../pages/feedback/FeedbackPage';
 import { FeedbackType } from '../features/feedback/types/feedbackTypes';
-import AuditPage from '../pages/audit/AuditPage';
-import OrganizationProfilePage from '../pages/organization/OrganizationProfilePage';
-import TimesheetPage from '../pages/project/timesheet/TimesheetPage';
-import EmailIntegrationPage from '../pages/integration/EmailIntegrationPage';
-import IssuedLettersPage from '../pages/letter-management/IssuedLettersPage';
-import LetterSetupPage from '../pages/letter-management/LetterSetupPage';
-import TemplateEditorPage from '../pages/letter-management/TemplateEditorPage';
-import OfferCandidatesPage from '../pages/offer-management/OfferCandidatesPage';
-import OfferCreatePage from '../pages/offer-management/OfferCreatePage';
-import OfferDetailPage from '../pages/offer-management/OfferDetailPage';
-import OfferApprovalsPage from '../pages/offer-management/OfferApprovalsPage';
-import OfferAnalyticsPage from '../pages/offer-management/OfferAnalyticsPage';
-import OfferSettingsPage from '../pages/offer-management/OfferSettingsPage';
-import CompanyStructurePage from '../pages/company-structure/CompanyStructurePage';
 
 import type { RouteObject } from 'react-router-dom';
+
+const HomePage = lazy(() => import('../pages/HomePage'));
+const DailyPreviewPage = lazy(() => import('../pages/attendance/DailyPreviewPage'));
+const DepartmentPage = lazy(() => import('../pages/department/DepartmentPage'));
+const DepartmentDetailPage = lazy(() => import('../pages/department/DepartmentDetailPage'));
+const ClientPage = lazy(() => import('../pages/client/ClientPage'));
+const ClientDetailPage = lazy(() => import('../pages/client/ClientDetailPage'));
+const DesignationPage = lazy(() => import('../pages/designation/DesignationPage'));
+const DesignationDetailPage = lazy(() => import('../pages/designation/DesignationDetailPage'));
+const ProjectPage = lazy(() => import('../pages/project/ProjectPage'));
+const ProjectDetailPage = lazy(() => import('../pages/project/ProjectDetailPage'));
+const PoliciesPage = lazy(() => import('../pages/policies/PoliciesPage'));
+const HolidaysPage = lazy(() => import('../pages/holidays/HolidaysPage'));
+const HolidayCalendarView = lazy(() => import('../pages/holidays/HolidayCalendarView'));
+const EmployeeDirectoryPage = lazy(
+  () => import('../pages/Employee/Directory/EmployeeDirectoryPage'),
+);
+const EmployeeProfileAdminPage = lazy(
+  () => import('../pages/Employee/Profile/EmployeeProfilePage'),
+);
+const PayrollConfigPage = lazy(() => import('../pages/payroll/PayrollConfigPage'));
+const PayrollEmployeesPage = lazy(() => import('../pages/payroll/PayrollEmployeesPage'));
+const PayrollEmployeeDetailPage = lazy(() => import('../pages/payroll/PayrollEmployeeDetailPage'));
+const PayrollRunsPage = lazy(() => import('../pages/payroll/PayrollRunsPage'));
+const PayrollRunDetailPage = lazy(() => import('../pages/payroll/PayrollRunDetailPage'));
+const RolesPage = lazy(() => import('../pages/access/RolesPage'));
+const UsersPage = lazy(() => import('../pages/access/UsersPage'));
+const PermissionsPage = lazy(() => import('../pages/access/PermissionsPage'));
+const ReimbursementPage = lazy(() => import('../pages/reimbursement/ReimbursementPage'));
+const LeaveConfigPage = lazy(() => import('../pages/leave/LeaveConfigPage'));
+const AnnouncementPage = lazy(() => import('../pages/announcement/AnnouncementPage'));
+const AttendanceSetupPage = lazy(() => import('../pages/attendance/setup/AttendanceSetupPage'));
+const LeaveManagementPage = lazy(() => import('../pages/attendance/LeaveManagementPage'));
+const LeaveRequestsPage = lazy(() => import('../pages/attendance/LeaveRequestsPage'));
+const BillingPlanPage = lazy(() => import('../pages/billing/BillingPlanPage'));
+const BillingInvoicePage = lazy(() => import('../pages/billing/BillingInvoicePage'));
+const FeedbackPage = lazy(() => import('../pages/feedback/FeedbackPage'));
+const AuditPage = lazy(() => import('../pages/audit/AuditPage'));
+const OrganizationProfilePage = lazy(() => import('../pages/organization/OrganizationProfilePage'));
+const TimesheetPage = lazy(() => import('../pages/project/timesheet/TimesheetPage'));
+const EmailIntegrationPage = lazy(() => import('../pages/integration/EmailIntegrationPage'));
+const IssuedLettersPage = lazy(() => import('../pages/letter-management/IssuedLettersPage'));
+const LetterSetupPage = lazy(() => import('../pages/letter-management/LetterSetupPage'));
+const TemplateEditorPage = lazy(() => import('../pages/letter-management/TemplateEditorPage'));
+const OfferCandidatesPage = lazy(() => import('../pages/offer-management/OfferCandidatesPage'));
+const OfferCreatePage = lazy(() => import('../pages/offer-management/OfferCreatePage'));
+const OfferDetailPage = lazy(() => import('../pages/offer-management/OfferDetailPage'));
+const OfferApprovalsPage = lazy(() => import('../pages/offer-management/OfferApprovalsPage'));
+const OfferAnalyticsPage = lazy(() => import('../pages/offer-management/OfferAnalyticsPage'));
+const OfferSettingsPage = lazy(() => import('../pages/offer-management/OfferSettingsPage'));
+const CompanyStructurePage = lazy(() => import('../pages/company-structure/CompanyStructurePage'));
 
 export const adminRoutes: RouteObject[] = [
   { path: '/dashboard', element: <HomePage /> },

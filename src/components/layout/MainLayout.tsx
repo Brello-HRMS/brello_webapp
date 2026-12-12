@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 
 import { Sidebar } from '../../features/sidebar/Sidebar';
@@ -97,7 +97,15 @@ export const MainLayout = () => {
         )}
         <main className={styles.main}>
           <SetupGuard>
-            <Outlet />
+            <Suspense
+              fallback={
+                <div style={{ padding: '24px', color: '#6b7280', fontSize: '14px' }}>
+                  Loading...
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </SetupGuard>
         </main>
       </div>

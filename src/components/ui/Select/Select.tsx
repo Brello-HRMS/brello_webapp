@@ -36,7 +36,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             {...props}
             ref={ref}
             className={`${styles.select} ${className || ''}`}
-            defaultValue={props.defaultValue ?? ''}
+            {...(props.value === undefined ? { defaultValue: props.defaultValue ?? '' } : {})}
           >
             {placeholder && (
               <option value="" disabled>
