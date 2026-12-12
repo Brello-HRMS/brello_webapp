@@ -1,7 +1,13 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 
-import { PageHeader, DataTable, ListControls, PermissionGate } from '../../components/common';
+import {
+  PageHeader,
+  DataTable,
+  ListControls,
+  PermissionGate,
+  WarningModal,
+} from '../../components/common';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { ModuleCode, ActionCode } from '../../enum/modules';
@@ -23,6 +29,8 @@ const RolesPage: React.FC = () => {
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [roleToDelete, setRoleToDelete] = useState<Role | null>(null);
+  const [isDeletingRole, setIsDeletingRole] = useState(false);
 
   const { hasEditAccess, hasDeleteAccess } = useModuleAccess(ModuleCode.ACCESS_ROLES);
 
@@ -53,14 +61,20 @@ const RolesPage: React.FC = () => {
     setIsDrawerOpen(true);
   }, []);
 
-  const handleDelete = useCallback(
-    async (role: Role) => {
-      if (window.confirm(`Are you sure you want to delete the role "${role.name}"?`)) {
-        await deleteRole(role.id);
-      }
-    },
-    [deleteRole],
-  );
+  const handleDelete = useCallback((role: Role) => {
+    setRoleToDelete(role);
+  }, []);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!roleToDelete) return;
+    try {
+      setIsDeletingRole(true);
+      await deleteRole(roleToDelete.id);
+      setRoleToDelete(null);
+    } finally {
+      setIsDeletingRole(false);
+    }
+  }, [deleteRole, roleToDelete]);
 
   // Only wire callbacks when the user has the matching permission so
   // TableActions hides the button entirely when access is absent.
@@ -132,6 +146,21 @@ const RolesPage: React.FC = () => {
         onSubmit={handleDrawerSubmit}
         initialData={selectedRole}
         isLoading={isCreating || isUpdating}
+      />
+
+      <WarningModal
+        isOpen={Boolean(roleToDelete)}
+        onClose={() => setRoleToDelete(null)}
+        title="Delete Role"
+        description={
+          roleToDelete
+            ? `Are you sure you want to delete the role "${roleToDelete.name}"? This action cannot be undone.`
+            : ''
+        }
+        actionLabel="Delete"
+        actionVariant="danger"
+        onAction={handleConfirmDelete}
+        isActionLoading={isDeletingRole}
       />
     </div>
   );

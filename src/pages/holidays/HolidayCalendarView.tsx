@@ -13,6 +13,7 @@ import moment from 'moment';
 
 import { Button } from '../../components/common/Button/Button';
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
+import { WarningModal } from '../../components/common/WarningModal/WarningModal';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import {
   useCalendarHolidays,
@@ -35,6 +36,8 @@ const HolidayCalendarView: React.FC = () => {
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isDeleteCalendarOpen, setIsDeleteCalendarOpen] = useState(false);
+  const [holidayToDelete, setHolidayToDelete] = useState<Holiday | null>(null);
 
   const { data: calendarsResponse } = useCalendars();
   const calendar = calendarsResponse?.data.find((c: CalendarType) => c.id === id);
@@ -51,11 +54,24 @@ const HolidayCalendarView: React.FC = () => {
   };
 
   const handleDeleteCalendar = () => {
-    if (window.confirm('Are you sure you want to delete this calendar?')) {
-      deleteCalendarMutation.mutate(id!, {
-        onSuccess: () => navigate('/attendance/holidays'),
-      });
-    }
+    setIsDeleteCalendarOpen(true);
+  };
+
+  const handleConfirmDeleteCalendar = () => {
+    if (!id) return;
+    deleteCalendarMutation.mutate(id, {
+      onSuccess: () => {
+        setIsDeleteCalendarOpen(false);
+        navigate('/attendance/holidays');
+      },
+    });
+  };
+
+  const handleConfirmDeleteHoliday = () => {
+    if (!holidayToDelete) return;
+    deleteHolidayMutation.mutate(holidayToDelete.id, {
+      onSuccess: () => setHolidayToDelete(null),
+    });
   };
 
   const events = (holidays || []).map((h: Holiday) => ({
@@ -86,11 +102,7 @@ const HolidayCalendarView: React.FC = () => {
         return (
           <button
             className={styles.deleteHolidayBtn}
-            onClick={() => {
-              if (window.confirm(`Are you sure you want to delete "${holiday.name}"?`)) {
-                deleteHolidayMutation.mutate(holiday.id);
-              }
-            }}
+            onClick={() => setHolidayToDelete(holiday)}
             title="Delete Holiday"
           >
             <Trash2 size={16} />
@@ -264,6 +276,30 @@ const HolidayCalendarView: React.FC = () => {
         open={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         calendarId={id || ''}
+      />
+
+      <WarningModal
+        isOpen={isDeleteCalendarOpen}
+        onClose={() => setIsDeleteCalendarOpen(false)}
+        title="Delete Holiday Calendar"
+        description="Are you sure you want to delete this calendar? All holidays in this calendar will be removed."
+        actionLabel="Delete"
+        actionVariant="danger"
+        onAction={handleConfirmDeleteCalendar}
+        isActionLoading={deleteCalendarMutation.isPending}
+      />
+
+      <WarningModal
+        isOpen={Boolean(holidayToDelete)}
+        onClose={() => setHolidayToDelete(null)}
+        title="Delete Holiday"
+        description={
+          holidayToDelete ? `Are you sure you want to delete "${holidayToDelete.name}"?` : ''
+        }
+        actionLabel="Delete"
+        actionVariant="danger"
+        onAction={handleConfirmDeleteHoliday}
+        isActionLoading={deleteHolidayMutation.isPending}
       />
     </div>
   );

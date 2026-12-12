@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/common/Button/Button';
 import { NoDataFound } from '../../components/common/NoDataFound/NoDataFound';
+import { WarningModal } from '../../components/common/WarningModal/WarningModal';
 import {
   useCalendars,
   useActivateCalendar,
@@ -20,6 +21,7 @@ import type { Calendar } from '../../features/holidays/types';
 const HolidaysPage: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingCalendar, setEditingCalendar] = useState<Calendar | null>(null);
+  const [calendarToDelete, setCalendarToDelete] = useState<string | null>(null);
   const { data: calendarsResponse, isLoading } = useCalendars();
   const activateCalendarMutation = useActivateCalendar();
   const deleteCalendarMutation = useDeleteCalendar();
@@ -37,9 +39,14 @@ const HolidaysPage: React.FC = () => {
   };
 
   const handleDeleteCalendar = (id: string) => {
-    if (window.confirm('Are you sure you want to delete this calendar?')) {
-      deleteCalendarMutation.mutate(id);
-    }
+    setCalendarToDelete(id);
+  };
+
+  const handleConfirmDeleteCalendar = () => {
+    if (!calendarToDelete) return;
+    deleteCalendarMutation.mutate(calendarToDelete, {
+      onSuccess: () => setCalendarToDelete(null),
+    });
   };
 
   const handleActivateCalendar = (id: string) => {
@@ -98,6 +105,17 @@ const HolidaysPage: React.FC = () => {
           setIsAddModalOpen(false);
           setEditingCalendar(null);
         }}
+      />
+
+      <WarningModal
+        isOpen={Boolean(calendarToDelete)}
+        onClose={() => setCalendarToDelete(null)}
+        title="Delete Holiday Calendar"
+        description="Are you sure you want to delete this calendar? All holidays in this calendar will be removed."
+        actionLabel="Delete"
+        actionVariant="danger"
+        onAction={handleConfirmDeleteCalendar}
+        isActionLoading={deleteCalendarMutation.isPending}
       />
     </div>
   );

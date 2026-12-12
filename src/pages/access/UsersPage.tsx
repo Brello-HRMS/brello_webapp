@@ -1,7 +1,13 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 
-import { PageHeader, DataTable, ListControls, PermissionGate } from '../../components/common';
+import {
+  PageHeader,
+  DataTable,
+  ListControls,
+  PermissionGate,
+  WarningModal,
+} from '../../components/common';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { ModuleCode, ActionCode } from '../../enum/modules';
@@ -23,6 +29,7 @@ const UsersPage: React.FC = () => {
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<AccessUser | null>(null);
+  const [userToRemove, setUserToRemove] = useState<AccessUser | null>(null);
   const [sortValue, setSortValue] = useState('urm.created_at:DESC');
   const [selectedRole, setSelectedRole] = useState('');
 
@@ -59,23 +66,32 @@ const UsersPage: React.FC = () => {
     };
   }, [pagination, debouncedSearchQuery, sortValue, selectedRole]);
 
-  const { users, meta, isLoading, assignRoles, updateRoles, removeUser, isAssigning, isUpdating } =
-    useAccessUsers(params);
+  const {
+    users,
+    meta,
+    isLoading,
+    assignRoles,
+    updateRoles,
+    removeUser,
+    isAssigning,
+    isUpdating,
+    isRemoving,
+  } = useAccessUsers(params);
 
   const handleEdit = useCallback((user: AccessUser) => {
     setSelectedUser(user);
     setIsDialogOpen(true);
   }, []);
 
-  const handleDelete = useCallback(
-    async (user: AccessUser) => {
-      const fullName = `${user.firstName} ${user.lastName}`.trim();
-      if (window.confirm(`Are you sure you want to remove "${fullName}" from access control?`)) {
-        await removeUser(user);
-      }
-    },
-    [removeUser],
-  );
+  const handleDelete = useCallback((user: AccessUser) => {
+    setUserToRemove(user);
+  }, []);
+
+  const handleConfirmRemove = useCallback(async () => {
+    if (!userToRemove) return;
+    await removeUser(userToRemove);
+    setUserToRemove(null);
+  }, [removeUser, userToRemove]);
 
   // Pass callbacks only when the user has the matching permission so
   // TableActions hides the button entirely when access is absent.
@@ -155,6 +171,21 @@ const UsersPage: React.FC = () => {
         onSubmit={handleDialogSubmit}
         initialData={selectedUser}
         isLoading={isAssigning || isUpdating}
+      />
+
+      <WarningModal
+        isOpen={Boolean(userToRemove)}
+        onClose={() => setUserToRemove(null)}
+        title="Remove User Access"
+        description={
+          userToRemove
+            ? `Are you sure you want to remove "${`${userToRemove.firstName} ${userToRemove.lastName}`.trim()}" from access control?`
+            : ''
+        }
+        actionLabel="Remove"
+        actionVariant="danger"
+        onAction={handleConfirmRemove}
+        isActionLoading={isRemoving}
       />
     </div>
   );

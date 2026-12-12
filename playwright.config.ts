@@ -7,7 +7,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     headless: true,
-    channel: 'chrome',
+    channel: process.env.CI ? undefined : 'chrome',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
