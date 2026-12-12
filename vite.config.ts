@@ -20,12 +20,14 @@ export default defineConfig({
           if (id.includes('@tanstack/react-query') || id.includes('@tanstack/react-table')) {
             return 'vendor-tanstack';
           }
-          if (
-            id.includes('md-editor-rt') ||
-            id.includes('react-quill') ||
-            id.includes('codemirror')
-          ) {
-            return 'vendor-editors';
+          if (id.includes('md-editor-rt')) {
+            return 'vendor-md-editor';
+          }
+          if (id.includes('codemirror') || id.includes('@lezer')) {
+            return 'vendor-codemirror';
+          }
+          if (id.includes('react-quill') || id.includes('/quill/') || id.includes('parchment')) {
+            return 'vendor-quill';
           }
           if (
             id.includes('react-big-calendar') ||
