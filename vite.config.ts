@@ -23,8 +23,14 @@ export default defineConfig({
           if (id.includes('md-editor-rt')) {
             return 'vendor-md-editor';
           }
-          if (id.includes('codemirror') || id.includes('@lezer')) {
-            return 'vendor-codemirror';
+          if (id.includes('@codemirror/lang-')) {
+            return 'vendor-codemirror-langs';
+          }
+          if (id.includes('@lezer')) {
+            return 'vendor-lezer';
+          }
+          if (id.includes('codemirror')) {
+            return 'vendor-codemirror-core';
           }
           if (id.includes('react-quill') || id.includes('/quill/') || id.includes('parchment')) {
             return 'vendor-quill';
@@ -36,8 +42,8 @@ export default defineConfig({
           ) {
             return 'vendor-calendar-maps';
           }
-          if (id.includes('/xlsx/')) {
-            return 'vendor-xlsx';
+          if (id.includes('/exceljs/')) {
+            return 'vendor-excel';
           }
           if (
             id.includes('lucide-react') ||

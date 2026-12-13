@@ -1,27 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Loader2,
-  Download,
-  CreditCard,
-  FileText,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  Mail,
-  Building2,
-} from 'lucide-react';
+import { Loader2, Download, FileText, ChevronLeft, ChevronRight, Building2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { z } from 'zod';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/ui/Button/Button';
-import { Input } from '../../components/ui/Input/Input';
-import { Modal } from '../../components/common/Modal/Modal';
 import { PaymentSuccessModal } from '../../features/billing/components/PaymentSuccessModal/PaymentSuccessModal';
-import { EMAIL_REGEX, GSTIN_REGEX } from '../../utils/validation';
+import { InvoiceDetailModal } from '../../features/billing/components/InvoiceDetailModal/InvoiceDetailModal';
+import { BillingProfileModal } from '../../features/billing/components/BillingProfileModal/BillingProfileModal';
 import {
   SUBSCRIPTION_KEY,
   PLANS_KEY,
@@ -33,8 +19,6 @@ import {
   useCreatePaymentLink,
   useInvoicePdfUrl,
   useSendInvoiceEmail,
-  useBillingProfile,
-  useUpsertBillingProfile,
 } from '../../features/billing/hooks';
 import { verifyPaymentLink } from '../../features/billing/api';
 import { openPaymentLinkInSameTab } from '../../features/billing/hooks/useRazorpay';
@@ -103,36 +87,6 @@ const ALL_STATUSES = Object.values(InvoiceStatus);
 const PAGE_LIMIT = 10;
 const inFlightVerifyCallbacks = new Map<string, Promise<VerifyPaymentResponse>>();
 
-const billingProfileSchema = z.object({
-  legal_business_name: z
-    .string()
-    .trim()
-    .max(150, 'Business name must be at most 150 characters')
-    .optional(),
-  gst_number: z
-    .string()
-    .trim()
-    .transform((v) => v.toUpperCase())
-    .refine(
-      (v) => !v || GSTIN_REGEX.test(v),
-      'Enter a valid 15-character GSTIN (e.g. 29ABCDE1234F1Z5)',
-    )
-    .optional(),
-  billing_email: z
-    .string()
-    .trim()
-    .refine((v) => !v || EMAIL_REGEX.test(v), 'Enter a valid billing email')
-    .optional(),
-  billing_address: z.string().trim().max(300, 'Address must be at most 300 characters').optional(),
-  state: z.string().trim().max(100, 'State must be at most 100 characters').optional(),
-  pincode: z
-    .string()
-    .trim()
-    .refine((v) => !v || /^\d{6}$/.test(v), 'Enter a valid 6-digit pincode')
-    .optional(),
-  country: z.string().trim().max(100, 'Country is too long').optional(),
-});
-
 // ── Component ─────────────────────────────────────────────────────────────────
 
 const BillingInvoicePage: React.FC = () => {
@@ -190,26 +144,6 @@ const BillingInvoicePage: React.FC = () => {
   const { mutate: createLink, isPending: isCreatingLink } = useCreatePaymentLink();
   const { mutate: fetchPdf, isPending: isDownloadingPdf } = useInvoicePdfUrl();
   const { mutate: sendEmail, isPending: isSendingEmail } = useSendInvoiceEmail();
-  const { data: profileRes, isLoading: isProfileLoading } = useBillingProfile(profileModalOpen);
-  const { mutate: saveProfile, isPending: isSavingProfile } = useUpsertBillingProfile();
-
-  const {
-    register: registerProfile,
-    handleSubmit: handleProfileSubmit,
-    reset: resetProfile,
-    formState: { errors: profileErrors },
-  } = useForm<z.infer<typeof billingProfileSchema>>({
-    resolver: zodResolver(billingProfileSchema),
-    values: {
-      legal_business_name: profileRes?.data?.legal_business_name ?? '',
-      gst_number: profileRes?.data?.gst_number ?? '',
-      billing_address: profileRes?.data?.billing_address ?? '',
-      state: profileRes?.data?.state ?? '',
-      country: profileRes?.data?.country ?? '',
-      pincode: profileRes?.data?.pincode ?? '',
-      billing_email: profileRes?.data?.billing_email ?? '',
-    },
-  });
 
   const isPaymentInFlight = isCreatingLink || isVerifyingLink;
   const latestPaidInvoice = invoices.find((inv) => inv.invoice_status === InvoiceStatus.PAID);
@@ -366,27 +300,13 @@ const BillingInvoicePage: React.FC = () => {
 
   // ── Main View ──────────────────────────────────────────────────────────────
 
-  const modalDue = modalInvoice ? getDueLabel(modalInvoice.due_date) : null;
-  const modalCanPay = !!modalInvoice && isPayableStatus(modalInvoice.invoice_status);
-  const showModalDueBadge =
-    !!modalInvoice &&
-    modalInvoice.invoice_status !== InvoiceStatus.PAID &&
-    modalInvoice.invoice_status !== InvoiceStatus.CANCELLED;
-
   return (
     <div className={styles.page}>
       <PageHeader
         title="Invoices"
         subtitle="View your billing history, pay open invoices, and download receipts."
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              resetProfile();
-              setProfileModalOpen(true);
-            }}
-          >
+          <Button variant="outline" size="sm" onClick={() => setProfileModalOpen(true)}>
             <Building2 size={14} />
             Billing Profile
           </Button>
@@ -615,250 +535,29 @@ const BillingInvoicePage: React.FC = () => {
       </div>
 
       {/* ── Invoice Detail Modal (on click or ?id=...) ──────────────────────── */}
-      <Modal
-        isOpen={!!modalInvoice}
+      <InvoiceDetailModal
+        invoice={modalInvoice}
         onClose={handleCloseModal}
-        showCloseIcon={false}
-        className={styles.invoiceModal}
-      >
-        {modalInvoice && (
-          <div className={styles.modalBody} data-testid="invoice-detail-modal">
-            <div className={styles.modalHeader}>
-              <div className={styles.modalHeaderLeft}>
-                <h3 className={styles.modalTitle} data-testid="selected-invoice-meta">
-                  Invoice {modalInvoice.invoice_number}
-                </h3>
-                <p className={styles.modalSub}>
-                  {modalInvoice.plan_name_snapshot} ({modalInvoice.billing_cycle})
-                </p>
-              </div>
-              <div className={styles.modalHeaderRight}>
-                <span
-                  className={`${styles.statusBadge} ${STATUS_CLASS[modalInvoice.invoice_status]}`}
-                >
-                  {STATUS_LABELS[modalInvoice.invoice_status]}
-                </span>
-                <button
-                  type="button"
-                  className={styles.modalCloseBtn}
-                  onClick={handleCloseModal}
-                  aria-label="Close modal"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            </div>
-
-            <div className={styles.modalMetaGrid}>
-              <div className={styles.modalMetaItem}>
-                <span className={styles.metaLabel}>Invoice Date</span>
-                <span className={styles.metaValue}>{fmtDate(modalInvoice.invoice_date)}</span>
-              </div>
-              <div className={styles.modalMetaItem}>
-                <span className={styles.metaLabel}>
-                  {modalInvoice.paid_at ? 'Paid Date' : 'Due Date'}
-                </span>
-                <span className={styles.metaValue}>
-                  {fmtDate(modalInvoice.paid_at ?? modalInvoice.due_date)}
-                </span>
-                {showModalDueBadge && modalDue && (
-                  <span className={`${styles.dueBadge} ${styles[`due_${modalDue.variant}`]}`}>
-                    {modalDue.label}
-                  </span>
-                )}
-              </div>
-              <div className={styles.modalMetaItem}>
-                <span className={styles.metaLabel}>Employees</span>
-                <span className={styles.metaValue}>{modalInvoice.employee_count_snapshot}</span>
-              </div>
-            </div>
-
-            <div className={styles.breakdownWrap}>
-              <table className={styles.breakdownTable}>
-                <thead>
-                  <tr>
-                    <th className={styles.thDesc}>Description</th>
-                    <th className={styles.thNum}>Qty</th>
-                    <th className={styles.thNum}>Unit Price</th>
-                    <th className={styles.thNum}>Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(modalInvoice.line_items ?? []).map((item) => (
-                    <tr key={item.id}>
-                      <td className={styles.tdDesc}>{item.line_description}</td>
-                      <td className={styles.tdNum}>{item.quantity}</td>
-                      <td className={styles.tdNum}>{fmtCurrency(item.unit_price)}</td>
-                      <td className={styles.tdNum}>{fmtCurrency(item.amount)}</td>
-                    </tr>
-                  ))}
-
-                  {(!modalInvoice.line_items || modalInvoice.line_items.length === 0) && (
-                    <tr>
-                      <td className={styles.tdDesc}>
-                        {modalInvoice.plan_name_snapshot} Plan Users
-                      </td>
-                      <td className={styles.tdNum}>{modalInvoice.employee_count_snapshot}</td>
-                      <td className={styles.tdNum}>
-                        {fmtCurrency(modalInvoice.price_per_employee)}
-                      </td>
-                      <td className={styles.tdNum}>{fmtCurrency(modalInvoice.subtotal)}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className={styles.taxBox}>
-              <div className={styles.taxRow}>
-                <span>Subtotal</span>
-                <span>{fmtCurrency(modalInvoice.subtotal)}</span>
-              </div>
-              <div className={styles.taxRow}>
-                <span>GST ({modalInvoice.gst_rate}%)</span>
-                <span>{fmtCurrency(modalInvoice.gst_amount)}</span>
-              </div>
-              <div className={styles.taxTotalRow}>
-                <span>Total</span>
-                <span>{fmtCurrency(modalInvoice.total)}</span>
-              </div>
-            </div>
-
-            <div className={styles.modalFooter}>
-              <Button
-                variant="outline"
-                size="md"
-                onClick={() => sendEmail({ invoiceId: modalInvoice.id })}
-                isLoading={isSendingEmail}
-                disabled={isSendingEmail}
-              >
-                <Mail size={16} />
-                Send Email
-              </Button>
-              <Button
-                variant="outline"
-                size="md"
-                onClick={() => handleDownloadPdf(modalInvoice.id)}
-                isLoading={isDownloadingPdf && downloadingId === modalInvoice.id}
-                disabled={isDownloadingPdf && downloadingId === modalInvoice.id}
-              >
-                <Download size={16} />
-                Download Pdf
-              </Button>
-
-              {modalCanPay && (
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={() => handlePayInvoice(modalInvoice)}
-                  isLoading={isCreatingLink && payingInvoiceId === modalInvoice.id}
-                  disabled={isPaymentInFlight}
-                >
-                  <CreditCard size={16} />
-                  {isCreatingLink && payingInvoiceId === modalInvoice.id
-                    ? 'Redirecting…'
-                    : 'Pay Now'}
-                </Button>
-              )}
-            </div>
-          </div>
+        onSendEmail={(invoiceId) => sendEmail({ invoiceId })}
+        onDownloadPdf={handleDownloadPdf}
+        onPayInvoice={handlePayInvoice}
+        isSendingEmail={isSendingEmail}
+        isDownloading={Boolean(
+          modalInvoice && isDownloadingPdf && downloadingId === modalInvoice.id,
         )}
-      </Modal>
+        isPaying={Boolean(modalInvoice && isCreatingLink && payingInvoiceId === modalInvoice.id)}
+        isPaymentInFlight={isPaymentInFlight}
+        styles={styles}
+        fmtDate={fmtDate}
+        fmtCurrency={fmtCurrency}
+        getDueLabel={getDueLabel}
+        isPayableStatus={isPayableStatus}
+        statusLabels={STATUS_LABELS}
+        statusClass={STATUS_CLASS}
+      />
 
       {/* ── Billing Profile Modal ──────────────────────────────────────────── */}
-      <Modal
-        isOpen={profileModalOpen}
-        onClose={() => {
-          resetProfile();
-          setProfileModalOpen(false);
-        }}
-        showCloseIcon={true}
-      >
-        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>Billing Profile</h3>
-          {isProfileLoading ? (
-            <div style={{ padding: '24px', textAlign: 'center' }}>Loading billing profile…</div>
-          ) : (
-            <form
-              noValidate
-              onSubmit={handleProfileSubmit((data) => {
-                saveProfile(
-                  {
-                    legal_business_name: data.legal_business_name || undefined,
-                    gst_number: data.gst_number || undefined,
-                    billing_email: data.billing_email || undefined,
-                    billing_address: data.billing_address || undefined,
-                    state: data.state || undefined,
-                    pincode: data.pincode || undefined,
-                    country: data.country || undefined,
-                  },
-                  {
-                    onSuccess: () => setProfileModalOpen(false),
-                  },
-                );
-              })}
-              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
-            >
-              <Input
-                label="Legal Business Name"
-                {...registerProfile('legal_business_name')}
-                error={profileErrors.legal_business_name?.message}
-              />
-              <Input
-                label="GSTIN"
-                {...registerProfile('gst_number')}
-                error={profileErrors.gst_number?.message}
-              />
-              <Input
-                label="Billing Email"
-                type="email"
-                {...registerProfile('billing_email')}
-                error={profileErrors.billing_email?.message}
-              />
-              <Input
-                label="Billing Address"
-                {...registerProfile('billing_address')}
-                error={profileErrors.billing_address?.message}
-              />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <Input
-                  label="State"
-                  {...registerProfile('state')}
-                  error={profileErrors.state?.message}
-                />
-                <Input
-                  label="Pincode"
-                  {...registerProfile('pincode')}
-                  error={profileErrors.pincode?.message}
-                />
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '8px',
-                  marginTop: '8px',
-                }}
-              >
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isSavingProfile}
-                  onClick={() => {
-                    resetProfile();
-                    setProfileModalOpen(false);
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" isLoading={isSavingProfile}>
-                  Save Profile
-                </Button>
-              </div>
-            </form>
-          )}
-        </div>
-      </Modal>
+      <BillingProfileModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
 
       {/* ── Payment Success Modal ──────────────────────────────────────────── */}
       {successData && (

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
-import * as XLSX from 'xlsx';
 
+import { exportRowsToExcel } from '../../../utils/excelExport';
 import { Button } from '../Button/Button';
 
 import styles from './ExcelExport.module.scss';
@@ -41,15 +41,7 @@ export const ExcelExport = <T extends Record<string, unknown>>({
 
       if (!exportData || exportData.length === 0) return;
 
-      // Create worksheet from data
-      const worksheet = XLSX.utils.json_to_sheet(exportData);
-
-      // Create workbook and append worksheet
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
-
-      // Generate buffer and trigger download
-      XLSX.writeFile(workbook, filename);
+      await exportRowsToExcel(exportData, filename, sheetName);
     } catch {
       // Failed to export
     } finally {

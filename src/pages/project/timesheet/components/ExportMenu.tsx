@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Download, FileSpreadsheet } from 'lucide-react';
-import * as XLSX from 'xlsx';
 
+import { exportRowsToExcel } from '../../../../utils/excelExport';
 import { Popover } from '../../../../components/common/Popover/Popover';
 import { Button } from '../../../../components/common/Button/Button';
 import { showToast } from '../../../../features/ToastFeature/ShowToast';
@@ -25,7 +25,7 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const triggerExport = (dataToExport: TimesheetEntryData[], filename: string) => {
+  const triggerExport = async (dataToExport: TimesheetEntryData[], filename: string) => {
     if (dataToExport.length === 0) {
       showToast('No timesheet entries found for this export selection.', 'info');
       return;
@@ -41,10 +41,11 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
       Status: e.status,
     }));
 
-    const worksheet = XLSX.utils.json_to_sheet(formattedData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Timesheet');
-    XLSX.writeFile(workbook, filename);
+    try {
+      await exportRowsToExcel(formattedData, filename, 'Timesheet');
+    } catch {
+      showToast('Failed to export timesheet.', 'error');
+    }
   };
 
   const getFilteredProjectEntries = () => {
