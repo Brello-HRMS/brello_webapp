@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 
 import { Sidebar } from '../../features/sidebar/Sidebar';
 import { SearchModal } from '../../features/search/components/SearchModal/SearchModal';
+import { AssistantDrawer } from '../../features/assistant/components/AssistantDrawer';
 import { useSearchStore } from '../../features/search/store/search.store';
 import { SetupGuard } from '../common/SetupGuard/SetupGuard';
 import { useNotificationStream } from '../../hooks/useNotificationStream';
@@ -110,6 +111,7 @@ export const MainLayout = () => {
         </main>
       </div>
       <SearchModal />
+      <AssistantDrawer />
     </div>
   );
 };
