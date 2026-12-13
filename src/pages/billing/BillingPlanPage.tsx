@@ -242,6 +242,8 @@ const BillingPlanPage: React.FC = () => {
           <Button
             variant="primary"
             size="sm"
+            disabled={!!changingPlanId}
+            isLoading={!!changingPlanId}
             onClick={() => {
               if (pendingInvoice) {
                 navigate(`/billing/invoice?id=${pendingInvoice.id}`);

@@ -10,6 +10,7 @@ import { LogoUpload } from '../LogoUpload/LogoUpload';
 import { uploadDocumentData, uploadDocumentUrl } from '../../../../api/documents';
 import { showToast } from '../../../ToastFeature/ShowToast';
 import { resolveAssetUrl } from '../../../../utils/assetUrl';
+import { EMAIL_REGEX, PHONE_E164_OR_LOCAL_REGEX } from '../../../../utils/validation';
 import { useAddClient } from '../../hooks/useAddClient';
 import { useUpdateClient } from '../../hooks/useUpdateClient';
 import { Status } from '../../../../types/common';
@@ -25,11 +26,18 @@ interface AddClientModalProps {
 }
 
 const clientSchema = z.object({
-  name: z.string().min(1, 'Client name is required'),
-  poc_name: z.string().min(1, 'POC name is required'),
-  poc_email: z.string().email('Invalid email address'),
-  poc_phone: z.string().min(1, 'POC phone is required'),
-  address: z.string().min(1, 'Address is required'),
+  name: z.string().trim().min(1, 'Client name is required').max(150, 'Too long'),
+  poc_name: z.string().trim().min(1, 'POC name is required').max(100, 'Too long'),
+  poc_email: z.string().trim().regex(EMAIL_REGEX, 'Invalid email address'),
+  poc_phone: z
+    .string()
+    .trim()
+    .min(1, 'POC phone is required')
+    .refine(
+      (v) => PHONE_E164_OR_LOCAL_REGEX.test(v.replace(/[\s()-]/g, '')),
+      'Enter a valid phone number (7-15 digits)',
+    ),
+  address: z.string().trim().min(1, 'Address is required').max(300, 'Too long'),
   isActive: z.boolean(),
 });
 

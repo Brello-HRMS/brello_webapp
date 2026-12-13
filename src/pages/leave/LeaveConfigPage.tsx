@@ -74,7 +74,11 @@ const LeaveConfigPage: React.FC = () => {
   }, [config, methods]);
 
   const onSubmit = async (data: LeaveConfigFormValues) => {
-    await saveConfig({ configId, data });
+    try {
+      await saveConfig({ configId, data });
+    } catch {
+      // Mutation hook shows error toast
+    }
   };
 
   const onInvalid = (errors: FieldErrors<LeaveConfigFormValues>) => {
@@ -84,7 +88,9 @@ const LeaveConfigPage: React.FC = () => {
       if (element) {
         element.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
+      return;
     }
+    toast.error('Please fix validation errors before saving');
   };
 
   if (isLoading) {

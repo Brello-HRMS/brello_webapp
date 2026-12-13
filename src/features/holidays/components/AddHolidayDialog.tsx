@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { z } from 'zod';
 
 import { Dialog } from '../../../components/common/Dialog/Dialog';
 import { Button } from '../../../components/common/Button/Button';
@@ -6,6 +7,7 @@ import { Input } from '../../../components/ui/Input/Input';
 import { Select } from '../../../components/ui/Select/Select';
 import { DatePicker } from '../../../components/ui/DatePicker/DatePicker';
 import { useAddHoliday } from '../hooks/useHolidays';
+import { zodErrorsToFieldMap } from '../../../utils/validation';
 
 import styles from './AddHolidayDialog.module.scss';
 
@@ -13,6 +15,7 @@ interface AddHolidayDialogProps {
   open: boolean;
   onClose: () => void;
   calendarId: string;
+  calendarYear?: number;
 }
 
 const CATEGORY_COLORS = [
@@ -27,12 +30,27 @@ export const AddHolidayDialog: React.FC<AddHolidayDialogProps> = ({
   open,
   onClose,
   calendarId,
+  calendarYear,
 }) => {
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
   const [type, setType] = useState<'PUBLIC' | 'OPTIONAL' | 'COMPANY'>('PUBLIC');
   const [color, setColor] = useState(CATEGORY_COLORS[0]);
   const [description, setDescription] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const holidaySchema = z.object({
+    name: z.string().trim().min(1, 'Holiday name is required').max(100, 'Too long'),
+    date: z
+      .string()
+      .trim()
+      .min(1, 'Date is required')
+      .refine(
+        (d) => !calendarYear || d.startsWith(String(calendarYear)),
+        `Date must fall within the ${calendarYear} calendar year`,
+      ),
+    type: z.enum(['PUBLIC', 'OPTIONAL', 'COMPANY']),
+  });
 
   const addHolidayMutation = useAddHoliday(calendarId, {
     onSuccess: () => {
@@ -43,17 +61,24 @@ export const AddHolidayDialog: React.FC<AddHolidayDialogProps> = ({
       setType('PUBLIC');
       setColor(CATEGORY_COLORS[0]);
       setDescription('');
+      setErrors({});
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const parsed = holidaySchema.safeParse({ name, date, type });
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
     addHolidayMutation.mutate({
-      name,
-      date,
-      type,
+      name: parsed.data.name,
+      date: parsed.data.date,
+      type: parsed.data.type,
       color,
-      description,
+      description: description.trim(),
     });
   };
 
@@ -66,29 +91,43 @@ export const AddHolidayDialog: React.FC<AddHolidayDialogProps> = ({
       position="right"
       actions={
         <div className={styles.actions}>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={addHolidayMutation.isPending}>
             Cancel
           </Button>
           <Button
             variant="primary"
             onClick={handleSubmit}
             isLoading={addHolidayMutation.isPending}
-            disabled={!name || !date}
+            disabled={addHolidayMutation.isPending || !name.trim() || !date}
           >
             Save Holiday
           </Button>
         </div>
       }
     >
-      <form className={styles.form} onSubmit={handleSubmit}>
+      <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <Input
           label="Holiday Name"
           placeholder="e.g. Christmas Day"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
+          }}
+          error={errors.name}
           required
         />
-        <DatePicker label="Select Date" value={date} onChange={setDate} required inline />
+        <DatePicker
+          label="Select Date"
+          value={date}
+          onChange={(v) => {
+            setDate(v);
+            if (errors.date) setErrors((prev) => ({ ...prev, date: '' }));
+          }}
+          error={errors.date}
+          required
+          inline
+        />
         <Select
           label="Holiday Type"
           options={[

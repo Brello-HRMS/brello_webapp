@@ -10,6 +10,10 @@ import {
   requestOfferChanges,
 } from '../../features/offer-management/api/offerPortal.api';
 import { resolveAssetUrl } from '../../utils/assetUrl';
+import {
+  portalNegotiateSchema,
+  portalRejectSchema,
+} from '../../features/offer-management/validation/offerSchemas';
 
 import { OnboardingDocumentUpload } from './OnboardingDocumentUpload';
 import styles from './OfferPortalPage.module.scss';
@@ -116,7 +120,7 @@ const OfferPortalPage = () => {
   });
 
   const { mutate: doReject, isPending: isRejecting } = useMutation({
-    mutationFn: () => rejectOffer(token!, rejectReason),
+    mutationFn: (reason: string) => rejectOffer(token!, reason),
     onMutate: () => setActionError(null),
     onSuccess: () => {
       setDoneOutcome('rejected');
@@ -127,11 +131,8 @@ const OfferPortalPage = () => {
   });
 
   const { mutate: doNegotiate, isPending: isNegotiating } = useMutation({
-    mutationFn: () =>
-      requestOfferChanges(token!, {
-        expected_salary: expectedSalary ? parseFloat(expectedSalary) : undefined,
-        comments: negotiateComment,
-      }),
+    mutationFn: (payload: { expected_salary?: number; comments: string }) =>
+      requestOfferChanges(token!, payload),
     onMutate: () => setActionError(null),
     onSuccess: () => {
       setDoneOutcome('negotiated');
@@ -140,6 +141,32 @@ const OfferPortalPage = () => {
     onError: (err) =>
       setActionError(getMutationError(err, 'Failed to submit change request. Please try again.')),
   });
+
+  const handleRejectSubmit = () => {
+    const parsed = portalRejectSchema.safeParse({ reason: rejectReason });
+    if (!parsed.success) {
+      setActionError(parsed.error.issues[0]?.message || 'Please share a reason for declining');
+      return;
+    }
+    doReject(parsed.data.reason);
+  };
+
+  const handleNegotiateSubmit = () => {
+    const parsed = portalNegotiateSchema.safeParse({
+      expected_salary: expectedSalary,
+      comments: negotiateComment,
+    });
+    if (!parsed.success) {
+      setActionError(parsed.error.issues[0]?.message || 'Please check your change request inputs');
+      return;
+    }
+    doNegotiate({
+      expected_salary: parsed.data.expected_salary
+        ? parseFloat(parsed.data.expected_salary)
+        : undefined,
+      comments: parsed.data.comments,
+    });
+  };
 
   if (isLoading) {
     return (
@@ -453,6 +480,7 @@ const OfferPortalPage = () => {
                         <button
                           className={`${styles.btn} ${styles.btnGhost}`}
                           onClick={() => setView('offer')}
+                          disabled={isAccepting}
                         >
                           Cancel
                         </button>
@@ -481,12 +509,13 @@ const OfferPortalPage = () => {
                         <button
                           className={`${styles.btn} ${styles.btnGhost}`}
                           onClick={() => setView('offer')}
+                          disabled={isRejecting}
                         >
                           Cancel
                         </button>
                         <button
                           className={`${styles.btn} ${styles.btnDanger}`}
-                          onClick={() => doReject()}
+                          onClick={handleRejectSubmit}
                           disabled={!rejectReason.trim() || isRejecting}
                         >
                           {isRejecting ? 'Submitting...' : 'Confirm Decline'}
@@ -503,6 +532,7 @@ const OfferPortalPage = () => {
                       <input
                         className={styles.textInput}
                         type="number"
+                        min={1}
                         placeholder="e.g. 900000"
                         value={expectedSalary}
                         onChange={(e) => setExpectedSalary(e.target.value)}
@@ -518,12 +548,13 @@ const OfferPortalPage = () => {
                         <button
                           className={`${styles.btn} ${styles.btnGhost}`}
                           onClick={() => setView('offer')}
+                          disabled={isNegotiating}
                         >
                           Cancel
                         </button>
                         <button
                           className={`${styles.btn} ${styles.btnSecondary}`}
-                          onClick={() => doNegotiate()}
+                          onClick={handleNegotiateSubmit}
                           disabled={!negotiateComment.trim() || isNegotiating}
                         >
                           {isNegotiating ? 'Submitting...' : 'Send Request'}

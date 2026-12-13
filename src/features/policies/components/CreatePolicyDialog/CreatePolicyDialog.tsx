@@ -20,6 +20,8 @@ import { PolicyTypeSelect } from '../PolicyTypeSelect/PolicyTypeSelect';
 import { usePolicyTypes } from '../../hooks/usePolicyTypes';
 import { useCreatePolicyType } from '../../hooks/useCreatePolicyType';
 import { useUpdatePolicyType } from '../../hooks/useUpdatePolicyType';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
+import { policyStep1Schema, policyStep2Schema } from '../../validation/policySchemas';
 
 import styles from './CreatePolicyDialog.module.scss';
 
@@ -28,7 +30,8 @@ import type { PolicyFormData } from '../../types/policyType';
 interface CreatePolicyDialogProps {
   open: boolean;
   onClose: () => void;
-  onSuccess: (policy: PolicyFormData) => void;
+  onSuccess: (policy: PolicyFormData) => Promise<void> | void;
+  isSaving?: boolean;
 }
 
 // Icon picker — matches Figma "Policy icon" grid (icon + background color)
@@ -60,13 +63,16 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
   open,
   onClose,
   onSuccess,
+  isSaving = false,
 }) => {
   const [step, setStep] = useState<1 | 2>(1);
   const [formData, setFormData] = useState<PolicyFormData>(initialForm);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const resetForm = () => {
     setStep(1);
     setFormData(initialForm);
+    setErrors({});
   };
 
   const { data: policyTypes = [] } = usePolicyTypes();
@@ -82,6 +88,9 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
 
   const handleField = (field: keyof PolicyFormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: '' }));
+    }
   };
 
   const handleAddCategory = (name: string) => {
@@ -104,12 +113,43 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
     updatePolicyTypeMutation({ id, params: { name: newName } });
   };
 
-  const handleSaveAndPublish = () => {
-    onSuccess(formData);
-    resetForm();
+  const handleContinueStep1 = () => {
+    const parsed = policyStep1Schema.safeParse({
+      title: formData.title,
+      description: formData.description,
+      policyType: formData.policyType,
+    });
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
+    setFormData((prev) => ({
+      ...prev,
+      title: parsed.data.title,
+      description: parsed.data.description,
+      policyType: parsed.data.policyType,
+    }));
+    setStep(2);
+  };
+
+  const handleSaveAndPublish = async () => {
+    const parsed = policyStep2Schema.safeParse({ content: formData.content });
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
+    try {
+      await onSuccess({ ...formData, content: parsed.data.content });
+      resetForm();
+    } catch {
+      // Mutation hook reports API error; keep modal state intact
+    }
   };
 
   const handleClose = () => {
+    if (isSaving) return;
     resetForm();
     onClose();
   };
@@ -122,8 +162,8 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
       <Button
         variant="primary"
         type="button"
-        onClick={() => setStep(2)}
-        disabled={!formData.title || !formData.policyType}
+        onClick={handleContinueStep1}
+        disabled={!formData.title.trim() || !formData.policyType}
       >
         Continue to content
       </Button>
@@ -132,10 +172,16 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
 
   const step2Actions = (
     <div className={styles.actions}>
-      <Button variant="secondary" type="button" onClick={() => setStep(1)}>
+      <Button variant="secondary" type="button" onClick={() => setStep(1)} disabled={isSaving}>
         Back
       </Button>
-      <Button variant="primary" type="button" onClick={handleSaveAndPublish}>
+      <Button
+        variant="primary"
+        type="button"
+        onClick={handleSaveAndPublish}
+        isLoading={isSaving}
+        disabled={isSaving}
+      >
         Save &amp; Publish
       </Button>
     </div>
@@ -163,6 +209,7 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
               name="title"
               value={formData.title}
               onChange={(e) => handleField('title', e.target.value)}
+              error={errors.title}
               required
             />
           </div>
@@ -180,6 +227,11 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
               onChange={(e) => handleField('description', e.target.value)}
               rows={4}
             />
+            {errors.description && (
+              <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
+                {errors.description}
+              </span>
+            )}
           </div>
 
           {/* Policy Type — Notion-style dropdown */}
@@ -195,6 +247,11 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
               onRenameCategory={handleRenameCategory}
               placeholder="Select policy type"
             />
+            {errors.policyType && (
+              <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
+                {errors.policyType}
+              </span>
+            )}
           </div>
 
           {/* Policy Icon — lucide icons in colored squares */}
@@ -235,6 +292,18 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
             placeholder="Start writing your policy content here..."
             height="100%"
           />
+          {errors.content && (
+            <span
+              style={{
+                color: 'var(--color-error, #ef4444)',
+                fontSize: '12px',
+                marginTop: '6px',
+                display: 'block',
+              }}
+            >
+              {errors.content}
+            </span>
+          )}
           <p className={styles.editorHint}>Visible to employees after saving</p>
         </div>
       )}

@@ -282,10 +282,12 @@ const ClientDetailPage = () => {
         title="Delete Project?"
         description={`Are you sure you want to delete the "${selectedProject?.name}" project? This action cannot be undone.`}
         actionLabel="Delete"
+        isActionLoading={isDeleting}
         onAction={handleConfirmDelete}
       />
 
       <AddProjectModal
+        key={isAddModalOpen ? (editingProject?.id ?? 'new') : 'closed'}
         isOpen={isAddModalOpen}
         onClose={handleCloseModal}
         clientId={id || ''}

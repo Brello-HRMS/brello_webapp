@@ -151,6 +151,7 @@ export const ClockInCard: React.FC = () => {
           onClose={() => setIsPreCheckModalOpen(false)}
           onSubmit={confirmCheckIn}
           preCheckData={preCheckData}
+          isLoading={actionLoading}
         />
       )}
     </div>

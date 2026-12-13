@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useForm, useFieldArray, Controller, type Control } from 'react-hook-form';
+import {
+  useForm,
+  useFieldArray,
+  Controller,
+  type Control,
+  type FieldErrors,
+} from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusCircle, Trash2 } from 'lucide-react';
 
 import { Button, PageHeader, ToggleButton } from '../../components/common';
@@ -7,6 +14,8 @@ import {
   useOfferSettings,
   useUpdateOfferSettings,
 } from '../../features/offer-management/hooks/useOffers';
+import { offerSettingsSchema } from '../../features/offer-management/validation/offerSchemas';
+import { showToast } from '../../features/ToastFeature/ShowToast';
 
 import styles from './OfferSettingsPage.module.scss';
 
@@ -20,7 +29,15 @@ const OfferSettingsPage = () => {
   const settings = response?.data;
   const { mutate: updateSettings, isPending } = useUpdateOfferSettings();
 
-  const { register, handleSubmit, reset, control } = useForm<UpdateOfferSettingsParams>();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    formState: { errors },
+  } = useForm<UpdateOfferSettingsParams>({
+    resolver: zodResolver(offerSettingsSchema) as never,
+  });
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -43,6 +60,23 @@ const OfferSettingsPage = () => {
 
   const onSubmit = (data: UpdateOfferSettingsParams) => {
     updateSettings(data);
+  };
+
+  const onInvalid = (formErrors: FieldErrors<UpdateOfferSettingsParams>) => {
+    if (formErrors.offer_prefix || formErrors.offer_expiry_days) {
+      setActiveTab('general');
+      showToast(
+        formErrors.offer_prefix?.message ||
+          formErrors.offer_expiry_days?.message ||
+          'Please check General settings',
+        'error',
+      );
+      return;
+    }
+    if (formErrors.required_onboarding_documents) {
+      setActiveTab('documents');
+      showToast('Please ensure every onboarding document has a valid name', 'error');
+    }
   };
 
   if (isLoading) return <div className={styles.loading}>Loading settings...</div>;
@@ -94,7 +128,11 @@ const OfferSettingsPage = () => {
         </button>
       </div>
 
-      <form id="offer-settings-form" onSubmit={handleSubmit(onSubmit)} className={styles.form}>
+      <form
+        id="offer-settings-form"
+        onSubmit={handleSubmit(onSubmit, onInvalid)}
+        className={styles.form}
+      >
         <div className={styles.card}>
           {activeTab === 'general' && (
             <div className={styles.tabContent}>
@@ -112,6 +150,11 @@ const OfferSettingsPage = () => {
                       {...register('offer_prefix')}
                       placeholder="OFF"
                     />
+                    {errors.offer_prefix && (
+                      <span style={{ color: '#ef4444', fontSize: '12px' }}>
+                        {errors.offer_prefix.message}
+                      </span>
+                    )}
                   </div>
                   <div className={styles.field}>
                     <label className={styles.label}>
@@ -121,9 +164,15 @@ const OfferSettingsPage = () => {
                       className={styles.input}
                       type="number"
                       min={1}
+                      max={365}
                       {...register('offer_expiry_days', { valueAsNumber: true })}
                       placeholder="7"
                     />
+                    {errors.offer_expiry_days && (
+                      <span style={{ color: '#ef4444', fontSize: '12px' }}>
+                        {errors.offer_expiry_days.message}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -188,6 +237,11 @@ const OfferSettingsPage = () => {
                           placeholder="Document Name (e.g. Aadhaar Card)"
                           required
                         />
+                        {errors.required_onboarding_documents?.[index]?.name && (
+                          <span style={{ color: '#ef4444', fontSize: '12px' }}>
+                            {errors.required_onboarding_documents[index]?.name?.message}
+                          </span>
+                        )}
                       </div>
                       <div className={styles.field} style={{ flex: 2 }}>
                         <input

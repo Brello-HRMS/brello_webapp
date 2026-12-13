@@ -49,7 +49,7 @@ const DepartmentDetailPage = () => {
     isError: isEmployeesError,
     refetch: refetchEmployees,
   } = useEmployees({ departmentId: id, limit: 1000 });
-  const { mutate: unmapUsers } = useUnmapEmployee();
+  const { mutate: unmapUsers, isPending: isUnmapping } = useUnmapEmployee();
 
   useEffect(() => {
     if (!isDepartmentLoading && department && department.status === Status.INACTIVE) {
@@ -157,6 +157,7 @@ const DepartmentDetailPage = () => {
         title="Remove Selected Employees?"
         description={`Are you sure want to unmap the ${Object.keys(rowSelection).length} selected employees from this department?`}
         actionLabel="Remove"
+        isActionLoading={isUnmapping}
         onAction={() => {
           const selectedIds = Object.keys(rowSelection).filter((k) => rowSelection[k]);
           if (selectedIds.length === 0) return;

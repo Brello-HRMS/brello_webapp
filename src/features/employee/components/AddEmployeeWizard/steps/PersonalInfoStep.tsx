@@ -10,6 +10,12 @@ import { DatePicker } from '../../../../../components/ui/DatePicker/DatePicker';
 import { Button } from '../../../../../components/common';
 import { showToast } from '../../../../ToastFeature/ShowToast';
 import { resolveAssetUrl } from '../../../../../utils/assetUrl';
+import {
+  EMAIL_REGEX,
+  getLocalTodayIso,
+  PHONE_E164_OR_LOCAL_REGEX,
+  validateFileUpload,
+} from '../../../../../utils/validation';
 import { uploadEmployeePhoto } from '../../../api/employee';
 import { useWizard } from '../WizardContext';
 import { useEmployeeWizard } from '../../../hooks/useEmployeeWizard';
@@ -17,13 +23,30 @@ import { useEmployeeWizard } from '../../../hooks/useEmployeeWizard';
 import styles from './PersonalInfoStep.module.scss';
 
 const schema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Invalid email address').min(1, 'Email is required'),
-  phone: z.string().optional(),
-  dob: z.string().optional(),
-  address: z.string().optional(),
-  emergencyContact: z.string().optional(),
+  firstName: z.string().trim().min(1, 'First name is required').max(100, 'Too long'),
+  lastName: z.string().trim().min(1, 'Last name is required').max(100, 'Too long'),
+  email: z.string().trim().min(1, 'Email is required').regex(EMAIL_REGEX, 'Invalid email address'),
+  phone: z
+    .string()
+    .trim()
+    .refine(
+      (v) => !v || PHONE_E164_OR_LOCAL_REGEX.test(v.replace(/[\s()-]/g, '')),
+      'Enter a valid phone number (7-15 digits)',
+    )
+    .optional(),
+  dob: z
+    .string()
+    .refine((v) => !v || v <= getLocalTodayIso(), 'Date of birth cannot be in the future')
+    .optional(),
+  address: z.string().trim().max(300, 'Address must be at most 300 characters').optional(),
+  emergencyContact: z
+    .string()
+    .trim()
+    .refine(
+      (v) => !v || PHONE_E164_OR_LOCAL_REGEX.test(v.replace(/[\s()-]/g, '')),
+      'Enter a valid emergency contact number',
+    )
+    .optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -157,12 +180,14 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({ onClose }) =
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Photo must be smaller than 5MB', 'error');
-      return;
-    }
-    if (!file.type.startsWith('image/')) {
-      showToast('Selected file is not an image', 'error');
+    const fileError = validateFileUpload(file, {
+      maxSizeBytes: 5 * 1024 * 1024,
+      allowedMimePrefixes: ['image/'],
+      label: 'Photo',
+    });
+    if (fileError) {
+      showToast(fileError, 'error');
+      e.target.value = '';
       return;
     }
     setPhotoFile(file);

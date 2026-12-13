@@ -4,6 +4,8 @@ import { Dialog, Button, Select, TimePicker } from '../common';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { useEmployees } from '../../features/employee/hooks/useEmployees';
 import { useManualEntry } from '../../features/attendance/hooks/useAttendance';
+import { zodErrorsToFieldMap } from '../../utils/validation';
+import { manualEntrySchema } from '../../features/attendance/validation/attendanceSchemas';
 
 import styles from './AddManualEntryModal.module.scss';
 
@@ -40,11 +42,11 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
   const [checkOut, setCheckOut] = useState('17:35');
   const [notes, setNotes] = useState('');
 
-  // Validation states
   const [employeeError, setEmployeeError] = useState('');
   const [dateError, setDateError] = useState('');
   const [checkInError, setCheckInError] = useState('');
   const [checkOutError, setCheckOutError] = useState('');
+  const [remoteReasonError, setRemoteReasonError] = useState('');
 
   const { data: employeesResponse, isLoading: isEmployeesLoading } = useEmployees({ limit: 1000 });
   const employeeOptions =
@@ -70,6 +72,7 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
         setDateError('');
         setCheckInError('');
         setCheckOutError('');
+        setRemoteReasonError('');
       }, 0);
       return () => clearTimeout(timer);
     }
@@ -84,63 +87,49 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
       const [outH, outM] = checkOut.split(':').map(Number);
       const inMinutes = inH * 60 + inM;
       const outMinutes = outH * 60 + outM;
-      return outMinutes < inMinutes;
+      return outMinutes <= inMinutes;
     })();
 
-  const effectiveCheckOutError = isTimeError
-    ? 'End time cannot be earlier than start time'
-    : checkOutError;
+  const effectiveCheckOutError = isTimeError ? 'End time must be after start time' : checkOutError;
 
   const handleSave = () => {
-    let hasError = false;
+    const parsed = manualEntrySchema.safeParse({
+      employee_id: employee,
+      date,
+      check_in: checkIn,
+      check_out: checkOut,
+      attendance_mode: attendanceMode,
+      remote_reason: remoteReason,
+      notes,
+    });
 
-    if (!employee) {
-      setEmployeeError('Employee is required');
-      hasError = true;
-    } else {
-      setEmployeeError('');
-    }
-
-    if (!date) {
-      setDateError('Date is required');
-      hasError = true;
-    } else {
-      setDateError('');
-    }
-
-    if (!checkIn) {
-      setCheckInError('Check-in time is required');
-      hasError = true;
-    } else {
-      setCheckInError('');
-    }
-
-    if (!checkOut) {
-      setCheckOutError('Check-out time is required');
-      hasError = true;
-    } else {
-      setCheckOutError('');
-    }
-
-    if (isTimeError) {
-      setCheckOutError('End time cannot be earlier than start time');
-      hasError = true;
-    }
-
-    if (hasError) {
+    if (!parsed.success) {
+      const fieldErrors = zodErrorsToFieldMap(parsed.error);
+      setEmployeeError(fieldErrors.employee_id || '');
+      setDateError(fieldErrors.date || '');
+      setCheckInError(fieldErrors.check_in || '');
+      setCheckOutError(fieldErrors.check_out || '');
+      setRemoteReasonError(fieldErrors.remote_reason || '');
       showToast('Please correct validation errors', 'error');
       return;
     }
 
+    setEmployeeError('');
+    setDateError('');
+    setCheckInError('');
+    setCheckOutError('');
+    setRemoteReasonError('');
+
     addManualEntry(
       {
-        employee_id: employee,
-        date,
-        check_in: checkIn,
-        check_out: checkOut,
-        attendance_mode: attendanceMode,
-        remote_reason: attendanceMode === 'REMOTE_IN' ? remoteReason.trim() || null : null,
-        notes: notes.trim(),
+        employee_id: parsed.data.employee_id,
+        date: parsed.data.date,
+        check_in: parsed.data.check_in,
+        check_out: parsed.data.check_out,
+        attendance_mode: parsed.data.attendance_mode,
+        remote_reason:
+          parsed.data.attendance_mode === 'REMOTE_IN' ? parsed.data.remote_reason || null : null,
+        notes: parsed.data.notes ?? '',
       },
       {
         onSuccess: () => {
@@ -252,15 +241,21 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
 
         {attendanceMode === 'REMOTE_IN' && (
           <div className={styles.formGroup}>
-            <label>Remote Reason</label>
-            <div className={styles.inputWrapper}>
+            <label>
+              Remote Reason<span className={styles.required}>*</span>
+            </label>
+            <div className={`${styles.inputWrapper} ${remoteReasonError ? styles.hasError : ''}`}>
               <textarea
                 rows={2}
                 placeholder="Enter reason for remote work..."
                 value={remoteReason}
-                onChange={(e) => setRemoteReason(e.target.value)}
+                onChange={(e) => {
+                  setRemoteReason(e.target.value);
+                  if (remoteReasonError) setRemoteReasonError('');
+                }}
               />
             </div>
+            {remoteReasonError && <span className={styles.errorMessage}>{remoteReasonError}</span>}
           </div>
         )}
 

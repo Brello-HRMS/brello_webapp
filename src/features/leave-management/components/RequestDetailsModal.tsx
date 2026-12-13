@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { z } from 'zod';
 
 import { Dialog, Button } from '../../../components/common';
 import styles from '../styles/RequestDetailsModal.module.scss';
@@ -8,6 +9,12 @@ import {
   useRejectLeaveRequest,
 } from '../../../hooks/useLeaveRequests';
 import { LeaveRequestStatus } from '../../../types/leaveRequest';
+
+const rejectionReasonSchema = z
+  .string()
+  .trim()
+  .min(1, 'Please provide a rejection reason')
+  .max(500, 'Reason must be at most 500 characters');
 
 interface RequestDetailsModalProps {
   isOpen: boolean;
@@ -21,6 +28,7 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
   requestId,
 }) => {
   const [comment, setComment] = useState('');
+  const [commentError, setCommentError] = useState('');
   const { data: request, isLoading: isFetching } = useLeaveRequestDetails(
     requestId || '',
     !!requestId && isOpen,
@@ -33,9 +41,22 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
   const handleAction = (action: 'approve' | 'reject') => {
     if (!requestId) return;
     if (action === 'approve') {
-      approveRequest({ id: requestId, comment }, { onSuccess: () => onClose() });
+      setCommentError('');
+      approveRequest(
+        { id: requestId, comment: comment.trim() || undefined },
+        { onSuccess: () => onClose() },
+      );
     } else {
-      rejectRequest({ id: requestId, rejection_reason: comment }, { onSuccess: () => onClose() });
+      const parsed = rejectionReasonSchema.safeParse(comment);
+      if (!parsed.success) {
+        setCommentError(parsed.error.issues[0]?.message || 'Please provide a rejection reason');
+        return;
+      }
+      setCommentError('');
+      rejectRequest(
+        { id: requestId, rejection_reason: parsed.data },
+        { onSuccess: () => onClose() },
+      );
     }
   };
 
@@ -121,12 +142,26 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
 
           {request.status === LeaveRequestStatus.PENDING && (
             <div className={styles.reviewNotes}>
-              <label>Review Notes</label>
+              <label>Review Notes (required to reject)</label>
               <textarea
                 placeholder="Add a comment or note for the employee..."
                 value={comment}
-                onChange={(e) => setComment(e.target.value)}
+                onChange={(e) => {
+                  setComment(e.target.value);
+                  if (commentError) setCommentError('');
+                }}
               />
+              {commentError && (
+                <span
+                  style={{
+                    color: 'var(--color-error, #ef4444)',
+                    fontSize: '12px',
+                    marginTop: '4px',
+                  }}
+                >
+                  {commentError}
+                </span>
+              )}
             </div>
           )}
         </div>

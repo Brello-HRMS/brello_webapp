@@ -39,9 +39,12 @@ export const ComponentGrid: React.FC<ComponentGridProps> = ({
             {isEditing ? (
               <input
                 type="number"
+                min={0}
                 className={`${styles.editInput} ${is_residual ? styles.readOnlyInput : ''}`}
                 value={valueToShow}
-                onChange={(e) => onOverrideChange(component_name, Number(e.target.value))}
+                onChange={(e) =>
+                  onOverrideChange(component_name, Math.max(0, Number(e.target.value)))
+                }
                 disabled={is_residual}
                 title={is_residual ? 'Auto-calculated based on CTC' : ''}
               />

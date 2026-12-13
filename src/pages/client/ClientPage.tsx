@@ -58,7 +58,7 @@ const ClientPage = () => {
   const [isMultiSelectActive, setIsMultiSelectActive] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
 
-  const { mutate: deleteClient } = useDeleteClient();
+  const { mutate: deleteClient, isPending: isDeletingClient } = useDeleteClient();
   const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasExportAccess } = useModuleAccess(
     ModuleCode.PROJECT_CLIENTS,
   );
@@ -242,10 +242,12 @@ const ClientPage = () => {
         title="Delete Client?"
         description={`Are you sure you want to delete the ${selectedClient?.name} client? This action cannot be undone.`}
         actionLabel="Delete"
+        isActionLoading={isDeletingClient}
         onAction={handleDeleteClient}
       />
 
       <AddClientModal
+        key={isAddClientOpen ? (editingClient?.id ?? 'new') : 'closed'}
         open={isAddClientOpen}
         onClose={() => {
           setIsAddClientOpen(false);

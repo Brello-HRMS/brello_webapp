@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Code, Tv, Users, Gamepad2, Headphones, Layers, FileText, Banknote } from 'lucide-react';
+import { z } from 'zod';
 
 import { Dialog, Button } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { useCreateDesignation } from '../../hooks/useCreateDesignation';
 import { useUpdateDesignation } from '../../hooks/useUpdateDesignation';
 import { Status } from '../../../../types/common';
@@ -31,6 +33,20 @@ const departmentIcons: Record<string, React.ReactNode> = {
   banknote: <Banknote size={20} />,
 };
 
+const designationSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Designation name is required')
+    .max(100, 'Designation name must be at most 100 characters'),
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Designation code is required')
+    .max(20, 'Designation code must be at most 20 characters'),
+  department_id: z.string().trim().min(1, 'Department is required'),
+});
+
 const initialFormState = {
   code: '',
   title: '',
@@ -45,6 +61,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
   designation,
 }) => {
   const [formData, setFormData] = useState(initialFormState);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { mutate: createDesig, isPending: isCreating } = useCreateDesignation();
   const { mutate: updateDesig, isPending: isUpdating } = useUpdateDesignation();
@@ -55,6 +72,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
   useEffect(() => {
     if (open) {
       const handleOpen = () => {
+        setErrors({});
         if (designation) {
           setFormData({
             code: designation.code,
@@ -76,6 +94,9 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
   };
 
   const handleToggleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,11 +106,22 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const payload: CreateDesignationParams = {
-      code: formData.code,
+    const parsed = designationSchema.safeParse({
       title: formData.title,
-      status: formData.isActive ? Status.ACTIVE : Status.INACTIVE,
+      code: formData.code.toUpperCase(),
       department_id: formData.department_id,
+    });
+
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+
+    const payload: CreateDesignationParams = {
+      code: parsed.data.code,
+      title: parsed.data.title,
+      status: formData.isActive ? Status.ACTIVE : Status.INACTIVE,
+      department_id: parsed.data.department_id,
     };
 
     if (isEdit && designation) {
@@ -153,13 +185,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
       maxWidth="500px"
       position="right"
     >
-      <form
-        className={styles.formContainer}
-        onSubmit={(e) => {
-          e.preventDefault();
-          onClose();
-        }}
-      >
+      <form className={styles.formContainer} onSubmit={handleSubmit} noValidate>
         <div className={styles.formGroup}>
           <Input
             label="Designation Name*"
@@ -168,6 +194,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
             name="title"
             value={formData.title}
             onChange={handleInputChange}
+            error={errors.title}
           />
         </div>
 
@@ -179,6 +206,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
             name="code"
             value={formData.code}
             onChange={handleInputChange}
+            error={errors.code}
           />
         </div>
 
@@ -191,6 +219,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
             value={formData.department_id}
             onChange={handleInputChange}
             options={departmentOptions}
+            error={errors.department_id}
           />
         </div>
 

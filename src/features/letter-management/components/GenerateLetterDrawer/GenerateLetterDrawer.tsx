@@ -125,11 +125,21 @@ export const GenerateLetterDrawer: React.FC<GenerateLetterDrawerProps> = ({ isOp
     return (
       <>
         {step > 1 ? (
-          <Button variant="secondary" onClick={handleBack} style={{ flex: 1 }}>
+          <Button
+            variant="secondary"
+            onClick={handleBack}
+            disabled={reviewStatus.isGenerating}
+            style={{ flex: 1 }}
+          >
             Back
           </Button>
         ) : (
-          <Button variant="secondary" onClick={handleClose} style={{ flex: 1 }}>
+          <Button
+            variant="secondary"
+            onClick={handleClose}
+            disabled={reviewStatus.isGenerating}
+            style={{ flex: 1 }}
+          >
             Cancel
           </Button>
         )}

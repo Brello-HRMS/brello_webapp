@@ -12,12 +12,14 @@ import {
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { z } from 'zod';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/ui/Button/Button';
 import { Input } from '../../components/ui/Input/Input';
 import { Modal } from '../../components/common/Modal/Modal';
 import { PaymentSuccessModal } from '../../features/billing/components/PaymentSuccessModal/PaymentSuccessModal';
+import { EMAIL_REGEX, GSTIN_REGEX, zodErrorsToFieldMap } from '../../utils/validation';
 import {
   SUBSCRIPTION_KEY,
   PLANS_KEY,
@@ -100,6 +102,36 @@ const ALL_STATUSES = Object.values(InvoiceStatus);
 const PAGE_LIMIT = 10;
 const inFlightVerifyCallbacks = new Map<string, Promise<VerifyPaymentResponse>>();
 
+const billingProfileSchema = z.object({
+  legal_business_name: z
+    .string()
+    .trim()
+    .max(150, 'Business name must be at most 150 characters')
+    .optional(),
+  gst_number: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine(
+      (v) => !v || GSTIN_REGEX.test(v),
+      'Enter a valid 15-character GSTIN (e.g. 29ABCDE1234F1Z5)',
+    )
+    .optional(),
+  billing_email: z
+    .string()
+    .trim()
+    .refine((v) => !v || EMAIL_REGEX.test(v), 'Enter a valid billing email')
+    .optional(),
+  billing_address: z.string().trim().max(300, 'Address must be at most 300 characters').optional(),
+  state: z.string().trim().max(100, 'State must be at most 100 characters').optional(),
+  pincode: z
+    .string()
+    .trim()
+    .refine((v) => !v || /^\d{6}$/.test(v), 'Enter a valid 6-digit pincode')
+    .optional(),
+  country: z.string().trim().max(100, 'Country is too long').optional(),
+});
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 const BillingInvoicePage: React.FC = () => {
@@ -117,6 +149,7 @@ const BillingInvoicePage: React.FC = () => {
   const [successData, setSuccessData] = useState<VerifyPaymentData | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileForm, setProfileForm] = useState<UpsertBillingProfileRequest>({});
+  const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const handledCallbackRef = useRef<Set<string>>(new Set());
 
   const razorpayLinkId = searchParams.get('razorpay_payment_link_id') || '';
@@ -729,7 +762,10 @@ const BillingInvoicePage: React.FC = () => {
       {/* ── Billing Profile Modal ──────────────────────────────────────────── */}
       <Modal
         isOpen={profileModalOpen}
-        onClose={() => setProfileModalOpen(false)}
+        onClose={() => {
+          setProfileErrors({});
+          setProfileModalOpen(false);
+        }}
         showCloseIcon={true}
       >
         <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -738,47 +774,93 @@ const BillingInvoicePage: React.FC = () => {
             <div style={{ padding: '24px', textAlign: 'center' }}>Loading billing profile…</div>
           ) : (
             <form
+              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
-                saveProfile(resolvedProfile, {
-                  onSuccess: () => setProfileModalOpen(false),
-                });
+                const parsed = billingProfileSchema.safeParse(resolvedProfile);
+                if (!parsed.success) {
+                  setProfileErrors(zodErrorsToFieldMap(parsed.error));
+                  return;
+                }
+                setProfileErrors({});
+                saveProfile(
+                  {
+                    ...resolvedProfile,
+                    legal_business_name: parsed.data.legal_business_name || undefined,
+                    gst_number: parsed.data.gst_number || undefined,
+                    billing_email: parsed.data.billing_email || undefined,
+                    billing_address: parsed.data.billing_address || undefined,
+                    state: parsed.data.state || undefined,
+                    pincode: parsed.data.pincode || undefined,
+                    country: parsed.data.country || undefined,
+                  },
+                  {
+                    onSuccess: () => setProfileModalOpen(false),
+                  },
+                );
               }}
               style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
             >
               <Input
                 label="Legal Business Name"
                 value={resolvedProfile.legal_business_name ?? ''}
-                onChange={(e) =>
-                  setProfileForm((f) => ({ ...f, legal_business_name: e.target.value }))
-                }
+                onChange={(e) => {
+                  setProfileForm((f) => ({ ...f, legal_business_name: e.target.value }));
+                  if (profileErrors.legal_business_name)
+                    setProfileErrors((prev) => ({ ...prev, legal_business_name: '' }));
+                }}
+                error={profileErrors.legal_business_name}
               />
               <Input
                 label="GSTIN"
                 value={resolvedProfile.gst_number ?? ''}
-                onChange={(e) => setProfileForm((f) => ({ ...f, gst_number: e.target.value }))}
+                onChange={(e) => {
+                  setProfileForm((f) => ({ ...f, gst_number: e.target.value }));
+                  if (profileErrors.gst_number)
+                    setProfileErrors((prev) => ({ ...prev, gst_number: '' }));
+                }}
+                error={profileErrors.gst_number}
               />
               <Input
                 label="Billing Email"
                 type="email"
                 value={resolvedProfile.billing_email ?? ''}
-                onChange={(e) => setProfileForm((f) => ({ ...f, billing_email: e.target.value }))}
+                onChange={(e) => {
+                  setProfileForm((f) => ({ ...f, billing_email: e.target.value }));
+                  if (profileErrors.billing_email)
+                    setProfileErrors((prev) => ({ ...prev, billing_email: '' }));
+                }}
+                error={profileErrors.billing_email}
               />
               <Input
                 label="Billing Address"
                 value={resolvedProfile.billing_address ?? ''}
-                onChange={(e) => setProfileForm((f) => ({ ...f, billing_address: e.target.value }))}
+                onChange={(e) => {
+                  setProfileForm((f) => ({ ...f, billing_address: e.target.value }));
+                  if (profileErrors.billing_address)
+                    setProfileErrors((prev) => ({ ...prev, billing_address: '' }));
+                }}
+                error={profileErrors.billing_address}
               />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <Input
                   label="State"
                   value={resolvedProfile.state ?? ''}
-                  onChange={(e) => setProfileForm((f) => ({ ...f, state: e.target.value }))}
+                  onChange={(e) => {
+                    setProfileForm((f) => ({ ...f, state: e.target.value }));
+                    if (profileErrors.state) setProfileErrors((prev) => ({ ...prev, state: '' }));
+                  }}
+                  error={profileErrors.state}
                 />
                 <Input
                   label="Pincode"
                   value={resolvedProfile.pincode ?? ''}
-                  onChange={(e) => setProfileForm((f) => ({ ...f, pincode: e.target.value }))}
+                  onChange={(e) => {
+                    setProfileForm((f) => ({ ...f, pincode: e.target.value }));
+                    if (profileErrors.pincode)
+                      setProfileErrors((prev) => ({ ...prev, pincode: '' }));
+                  }}
+                  error={profileErrors.pincode}
                 />
               </div>
               <div
@@ -789,7 +871,15 @@ const BillingInvoicePage: React.FC = () => {
                   marginTop: '8px',
                 }}
               >
-                <Button type="button" variant="outline" onClick={() => setProfileModalOpen(false)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSavingProfile}
+                  onClick={() => {
+                    setProfileErrors({});
+                    setProfileModalOpen(false);
+                  }}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" variant="primary" isLoading={isSavingProfile}>

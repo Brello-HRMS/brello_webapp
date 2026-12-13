@@ -12,6 +12,8 @@ import { useRules } from '../hooks/useRules';
 import { useShifts } from '../hooks/useShifts';
 import { useWeeklyOffs } from '../hooks/useWeeklyOffs';
 import { Status, type ApiError } from '../../../../types/common';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
+import { createRuleSchema } from '../../validation/attendanceSchemas';
 
 import styles from './CreateShiftModal.module.scss';
 
@@ -46,6 +48,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
   const [form, setForm] = useState<ICreateRuleForm>(() => getInitialForm(initialData));
   const [localStatus, setLocalStatus] = useState<string>(initialData?.status ?? Status.ACTIVE);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { createRule, isCreating, updateRule, isUpdating, changeRuleStatus, isChangingStatus } =
     useRules();
@@ -60,10 +63,18 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
 
   const handleChange = <K extends keyof ICreateRuleForm>(key: K, value: ICreateRuleForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (errors[key]) {
+      setErrors((prev) => ({ ...prev, [key]: '' }));
+    }
   };
 
   const handleSubmit = async () => {
-    if (!form.name || !form.shift_id || !form.weekly_off_id) return;
+    const parsed = createRuleSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
 
     if (isEditing && initialData && localStatus !== initialData.status) {
       try {
@@ -77,9 +88,9 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
 
     try {
       if (isEditing && initialData) {
-        await updateRule({ id: initialData.id, data: form });
+        await updateRule({ id: initialData.id, data: parsed.data });
       } else {
-        await createRule(form);
+        await createRule(parsed.data);
       }
       onClose();
     } catch {
@@ -114,6 +125,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
             placeholder="e.g., Developer Shift"
             value={form.name}
             onChange={(e) => handleChange('name', e.target.value)}
+            error={errors.name}
             required
           />
         </div>
@@ -123,6 +135,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
             options={shiftOptions}
             value={form.shift_id}
             onChange={(v) => handleChange('shift_id', v as string)}
+            error={errors.shift_id}
             required
           />
         </div>
@@ -132,6 +145,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
             options={weeklyOffOptions}
             value={form.weekly_off_id}
             onChange={(v) => handleChange('weekly_off_id', v as string)}
+            error={errors.weekly_off_id}
             required
           />
         </div>
@@ -145,6 +159,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
             type="number"
             value={form.overtime_after_hours}
             onChange={(e) => handleChange('overtime_after_hours', Number(e.target.value))}
+            error={errors.overtime_after_hours}
             required
           />
           <Input
@@ -152,6 +167,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
             type="number"
             value={form.overtime_multiplier}
             onChange={(e) => handleChange('overtime_multiplier', Number(e.target.value))}
+            error={errors.overtime_multiplier}
             required
           />
         </div>
@@ -191,6 +207,15 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
               }
               showRadius
             />
+            {(errors.geo_fence ||
+              errors['geo_fence.office_name'] ||
+              errors['geo_fence.radius_meters']) && (
+              <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '8px' }}>
+                {errors.geo_fence ||
+                  errors['geo_fence.office_name'] ||
+                  errors['geo_fence.radius_meters']}
+              </p>
+            )}
           </div>
         )}
 

@@ -7,6 +7,8 @@ import { useEmployeeWizard } from '../../../hooks/useEmployeeWizard';
 import { getUploadUrl } from '../../../api/employee';
 import { uploadDocumentData } from '../../../../../api/documents';
 import { getEnterpriseId, getOrganizationId } from '../../../../../utils/authUtils';
+import { validateFileUpload } from '../../../../../utils/validation';
+import { showToast } from '../../../../ToastFeature/ShowToast';
 
 import styles from './DocumentsStep.module.scss';
 
@@ -41,7 +43,17 @@ export const DocumentsStep: React.FC<DocumentsStepProps> = ({ onClose }) => {
 
   const handleFileUpload = async (category: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file || !employeeId) return;
+
+    const fileError = validateFileUpload(file, {
+      maxSizeBytes: 10 * 1024 * 1024,
+      label: 'Document',
+    });
+    if (fileError) {
+      showToast(fileError, 'error');
+      return;
+    }
 
     // Set loading state
     setFiles((prev) => ({
@@ -120,7 +132,8 @@ export const DocumentsStep: React.FC<DocumentsStepProps> = ({ onClose }) => {
     );
   };
 
-  const isPending = linkDocumentsMutation.isPending;
+  const isUploadingAny = Object.values(files).some((f) => f?.uploading);
+  const isPending = linkDocumentsMutation.isPending || isUploadingAny;
 
   const renderUploadBox = (category: string) => {
     const file = files[category];

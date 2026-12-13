@@ -168,7 +168,11 @@ export default function OfferApprovalsPage() {
               rows={4}
             />
             <div className={styles.modalActions}>
-              <Button variant="ghost" onClick={closeRejectModal}>
+              <Button
+                variant="ghost"
+                onClick={closeRejectModal}
+                disabled={rejectMutation.isPending}
+              >
                 Cancel
               </Button>
               <Button

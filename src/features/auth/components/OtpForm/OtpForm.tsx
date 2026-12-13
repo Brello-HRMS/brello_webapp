@@ -65,7 +65,7 @@ export const OtpForm: React.FC = () => {
   };
 
   const handleChange = (element: HTMLInputElement, index: number) => {
-    if (isNaN(Number(element.value))) return false;
+    if (!/^\d?$/.test(element.value)) return false;
 
     setOtp([...otp.map((d, idx) => (idx === index ? element.value : d))]);
 
@@ -84,8 +84,9 @@ export const OtpForm: React.FC = () => {
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const pastedData = e.clipboardData.getData('text/plain').slice(0, 6).split('');
-    if (pastedData.some((char) => isNaN(Number(char)))) return;
+    const pastedText = e.clipboardData.getData('text/plain').trim().slice(0, 6);
+    if (!/^\d+$/.test(pastedText)) return;
+    const pastedData = pastedText.split('');
 
     const newOtp = [...otp];
     pastedData.forEach((char, index) => {
@@ -100,7 +101,7 @@ export const OtpForm: React.FC = () => {
   };
 
   const submitOtp = (otpCode: string) => {
-    if (!email) return;
+    if (!email || isPending || isLoginPending) return;
     if (resource === 'login') {
       verifyLoginOtp(
         { email, otp: otpCode, device_fingerprint: 'admin_panel' },
@@ -135,8 +136,9 @@ export const OtpForm: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isPending || isLoginPending) return;
     const otpCode = otp.join('');
-    if (otpCode.length === 6 && !otp.includes('')) {
+    if (/^\d{6}$/.test(otpCode)) {
       submitOtp(otpCode);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

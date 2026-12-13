@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Code, Tv, Users, Gamepad2, Headphones, Layers, FileText, Banknote } from 'lucide-react';
+import { z } from 'zod';
 
 import { Dialog, Button } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { useCreateDepartment } from '../../hooks/useCreateDepartment';
 import { useUpdateDepartment } from '../../hooks/useUpdateDepartment';
 import { Status } from '../../../../types/common';
@@ -28,6 +30,21 @@ const icons = [
 
 import type { Department } from '../../types/departmentType';
 
+const departmentSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Department name is required')
+    .max(100, 'Department name must be at most 100 characters'),
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Department code is required')
+    .max(20, 'Department code must be at most 20 characters'),
+  description: z.string().trim().max(500, 'Description must be at most 500 characters').optional(),
+  icon: z.string().min(1, 'Please select a department icon'),
+});
+
 const initialFormState = {
   name: '',
   code: '',
@@ -42,6 +59,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
 }) => {
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   const [formData, setFormData] = useState(initialFormState);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { mutate: createDept, isPending: isCreating } = useCreateDepartment();
   const { mutate: updateDept, isPending: isUpdating } = useUpdateDepartment();
@@ -49,12 +67,10 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
   const isPending = isCreating || isUpdating;
   const isEdit = !!department;
 
-  // Name and code are mandatory — keep the submit button disabled until both are filled.
-  const isFormValid = formData.name.trim() !== '' && formData.code.trim() !== '';
-
   useEffect(() => {
     if (open) {
       const handleOpen = () => {
+        setErrors({});
         if (department) {
           setFormData({
             name: department.name,
@@ -75,6 +91,9 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
   };
 
   const handleToggleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -84,11 +103,23 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const payload = {
+    const parsed = departmentSchema.safeParse({
       name: formData.name,
       code: formData.code.toUpperCase(),
       description: formData.description,
-      icon: selectedIcon ?? undefined,
+      icon: selectedIcon ?? '',
+    });
+
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+
+    const payload = {
+      name: parsed.data.name,
+      code: parsed.data.code,
+      description: parsed.data.description ?? '',
+      icon: parsed.data.icon,
       status: formData.isActive ? Status.ACTIVE : Status.INACTIVE,
     };
 
@@ -127,7 +158,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
         type="submit"
         className={styles.saveAction}
         isLoading={isPending}
-        disabled={isPending || !isFormValid}
+        disabled={isPending}
       >
         {isEdit ? 'Save changes' : 'Create department'}
       </Button>
@@ -143,13 +174,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
       maxWidth="500px"
       position="right"
     >
-      <form
-        className={styles.formContainer}
-        onSubmit={(e) => {
-          e.preventDefault();
-          onClose();
-        }}
-      >
+      <form className={styles.formContainer} onSubmit={handleSubmit} noValidate>
         <div className={styles.formGroup}>
           <Input
             label="Department Name"
@@ -158,6 +183,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
             name="name"
             value={formData.name}
             onChange={handleInputChange}
+            error={errors.name}
           />
         </div>
 
@@ -170,6 +196,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
             name="code"
             value={formData.code.toUpperCase()}
             onChange={handleInputChange}
+            error={errors.code}
           />
         </div>
 
@@ -180,6 +207,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
             name="description"
             value={formData.description}
             onChange={handleInputChange}
+            error={errors.description}
           />
         </div>
 
@@ -207,12 +235,29 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
                 key={icon.id}
                 type="button"
                 className={`${styles.iconButton} ${selectedIcon === icon.id ? styles.selected : ''}`}
-                onClick={() => setSelectedIcon(icon.id)}
+                onClick={() => {
+                  setSelectedIcon(icon.id);
+                  if (errors.icon) {
+                    setErrors((prev) => ({ ...prev, icon: '' }));
+                  }
+                }}
               >
                 {icon.component}
               </button>
             ))}
           </div>
+          {errors.icon && (
+            <span
+              style={{
+                color: 'var(--color-error, #ef4444)',
+                fontSize: '12px',
+                marginTop: '4px',
+                display: 'block',
+              }}
+            >
+              {errors.icon}
+            </span>
+          )}
         </div>
       </form>
     </Dialog>

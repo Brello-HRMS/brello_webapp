@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Clock, MapPin, AlertCircle, Lock, LogIn } from 'lucide-react';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import L from 'leaflet';
+import { z } from 'zod';
 
 import 'leaflet/dist/leaflet.css';
 import { Button, Dialog } from '../../../../components/common';
@@ -23,7 +24,12 @@ interface LateClockInModalProps {
   onClose: () => void;
   onSubmit: (reason: string) => void;
   preCheckData: PreCheckResponse;
+  isLoading?: boolean;
 }
+
+const lateReasonSchema = z.object({
+  reason: z.string().trim().min(1, 'Please provide a reason').max(500, 'Reason is too long'),
+});
 
 const REASON_OPTIONS = [
   'Traffic/Transport Issues',
@@ -38,9 +44,11 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
   onClose,
   onSubmit,
   preCheckData,
+  isLoading = false,
 }) => {
   const [selectedReason, setSelectedReason] = useState<string>('');
   const [otherReason, setOtherReason] = useState<string>('');
+  const [reasonError, setReasonError] = useState<string>('');
 
   if (!isOpen) return null;
 
@@ -69,21 +77,28 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
 
   const handleSubmit = () => {
     const finalReason = selectedReason === 'Other' ? otherReason : selectedReason;
-    if (!finalReason.trim()) return;
-    onSubmit(finalReason);
+    const parsed = lateReasonSchema.safeParse({ reason: finalReason });
+    if (!parsed.success) {
+      setReasonError(parsed.error.issues[0]?.message || 'Please provide a reason');
+      return;
+    }
+    setReasonError('');
+    onSubmit(parsed.data.reason);
   };
 
-  const isSubmitDisabled = !selectedReason || (selectedReason === 'Other' && !otherReason.trim());
+  const isSubmitDisabled =
+    isLoading || !selectedReason || (selectedReason === 'Other' && !otherReason.trim());
 
   const actions = (
     <>
-      <Button variant="secondary" onClick={onClose} style={{ flex: 1 }}>
+      <Button variant="secondary" onClick={onClose} disabled={isLoading} style={{ flex: 1 }}>
         Cancel
       </Button>
       <Button
         variant="primary"
         onClick={handleSubmit}
         style={{ flex: 1 }}
+        isLoading={isLoading}
         disabled={isSubmitDisabled}
       >
         <LogIn size={16} />
@@ -201,12 +216,22 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
           </div>
 
           {selectedReason === 'Other' && (
-            <textarea
-              placeholder="Please provide your reason..."
-              rows={3}
-              value={otherReason}
-              onChange={(e) => setOtherReason(e.target.value)}
-            />
+            <>
+              <textarea
+                placeholder="Please provide your reason..."
+                rows={3}
+                value={otherReason}
+                onChange={(e) => {
+                  setOtherReason(e.target.value);
+                  if (reasonError) setReasonError('');
+                }}
+              />
+              {reasonError && (
+                <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
+                  {reasonError}
+                </span>
+              )}
+            </>
           )}
         </div>
 

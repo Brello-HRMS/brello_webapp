@@ -83,6 +83,7 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
     key: string;
     days: number | null;
     notes: string[];
+    hasErrors: boolean;
   } | null>(null);
 
   const {
@@ -158,12 +159,18 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
             ? payload.computed_days_breakdown.billable_days
             : null;
         const notes: string[] = [...(payload?.warnings ?? [])];
-        for (const err of payload?.errors ?? []) {
+        const serverErrors = payload?.errors ?? [];
+        for (const err of serverErrors) {
           notes.push(
             typeof err === 'string' ? err : err.message || err.code || 'Invalid leave range',
           );
         }
-        setValidationResult({ key: validationKey, days, notes });
+        setValidationResult({
+          key: validationKey,
+          days,
+          notes,
+          hasErrors: serverErrors.length > 0,
+        });
       })
       .catch(() => {
         if (!cancelled) {
@@ -180,8 +187,10 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
     canValidate && validationResult?.key === validationKey ? validationResult : null;
   const validatedDays = activeValidation?.days ?? null;
   const validationNotes = activeValidation?.notes ?? [];
+  const hasValidationError = Boolean(activeValidation?.hasErrors);
 
   const submitWithMode = async (data: ApplyLeaveFormValues, submit: boolean) => {
+    if (submit && hasValidationError) return;
     try {
       await createLeaveRequest({
         ...data,
@@ -209,7 +218,13 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
 
   const dialogActions = (
     <>
-      <Button variant="secondary" onClick={onClose} type="button" style={{ flex: 1 }}>
+      <Button
+        variant="secondary"
+        onClick={onClose}
+        type="button"
+        disabled={isPending}
+        style={{ flex: 1 }}
+      >
         Cancel
       </Button>
       <Button
@@ -226,6 +241,7 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
         type="submit"
         form="apply-leave-form"
         isLoading={isPending}
+        disabled={hasValidationError}
         style={{ flex: 1 }}
       >
         Apply Leave

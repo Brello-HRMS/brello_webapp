@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
@@ -12,6 +14,7 @@ import { Button } from '../../../../components/ui/Button/Button';
 import { Select } from '../../../../components/common/Select/Select';
 import { apiClient } from '../../../../lib/axios';
 import { envVars } from '../../../../utils/envVars';
+import { EMAIL_REGEX } from '../../../../utils/validation';
 
 import styles from './RegisterForm.module.scss';
 
@@ -23,15 +26,36 @@ type PublicPlan = {
   description?: string | null;
 };
 
-type RegisterFormData = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  password: string;
-  confirmPassword: string;
-  agreeToTerms: boolean;
-};
+const registerSchema = z
+  .object({
+    firstName: z.string().trim().min(1, 'First name is required').max(100, 'Too long'),
+    lastName: z.string().trim().min(1, 'Last name is required').max(100, 'Too long'),
+    email: z
+      .string()
+      .trim()
+      .min(1, 'Email is required')
+      .regex(EMAIL_REGEX, 'Invalid email address'),
+    phone: z
+      .string()
+      .trim()
+      .min(1, 'Phone is required')
+      .regex(/^[0-9]{10}$/, 'Phone number must be exactly 10 digits'),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/,
+        'Must include uppercase, lowercase, number, and special character',
+      ),
+    confirmPassword: z.string().min(1, 'Please confirm password'),
+    agreeToTerms: z.boolean().refine((val) => val === true, 'You must agree to the terms'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+type RegisterFormData = z.infer<typeof registerSchema>;
 
 export const RegisterForm: React.FC = () => {
   const navigate = useNavigate();
@@ -88,8 +112,18 @@ export const RegisterForm: React.FC = () => {
     register,
     handleSubmit,
     formState: { errors },
-    getValues,
-  } = useForm<RegisterFormData>();
+  } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      password: '',
+      confirmPassword: '',
+      agreeToTerms: false,
+    },
+  });
 
   const onSubmit = (data: RegisterFormData) => {
     if (!activePlanId) return;
@@ -133,74 +167,36 @@ export const RegisterForm: React.FC = () => {
         />
       )}
       <div className={elementsStyles.row}>
-        <Input
-          label="First Name *"
-          {...register('firstName', { required: 'First name is required' })}
-          error={errors.firstName?.message}
-        />
-        <Input
-          label="Last Name *"
-          {...register('lastName', { required: 'Last name is required' })}
-          error={errors.lastName?.message}
-        />
+        <Input label="First Name *" {...register('firstName')} error={errors.firstName?.message} />
+        <Input label="Last Name *" {...register('lastName')} error={errors.lastName?.message} />
       </div>
 
       <div className={elementsStyles.row}>
         <Input
           label="Work Email *"
-          {...register('email', {
-            required: 'Email is required',
-            pattern: {
-              value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-              message: 'Invalid email address',
-            },
-          })}
+          {...register('email')}
           type="email"
           error={errors.email?.message}
         />
-        <PhoneInput
-          label="Phone number *"
-          {...register('phone', {
-            required: 'Phone is required',
-            pattern: {
-              value: /^[0-9]{10}$/,
-              message: 'Phone number must be exactly 10 digits',
-            },
-          })}
-          error={errors.phone?.message}
-        />
+        <PhoneInput label="Phone number *" {...register('phone')} error={errors.phone?.message} />
       </div>
 
       <Input
         label="Password *"
-        {...register('password', {
-          required: 'Password is required',
-          minLength: { value: 8, message: 'Password must be at least 8 characters' },
-          pattern: {
-            value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
-            message: 'Must include uppercase, lowercase, number, and special character (@$!%*?&)',
-          },
-        })}
+        {...register('password')}
         type="password"
         error={errors.password?.message}
       />
 
       <Input
         label="Confirm Password *"
-        {...register('confirmPassword', {
-          required: 'Please confirm password',
-          validate: (value) => value === getValues('password') || 'Passwords do not match',
-        })}
+        {...register('confirmPassword')}
         type="password"
         error={errors.confirmPassword?.message}
       />
 
       <div className={elementsStyles.checkboxGroup}>
-        <input
-          type="checkbox"
-          id="terms"
-          {...register('agreeToTerms', { required: 'You must agree to the terms' })}
-        />
+        <input type="checkbox" id="terms" {...register('agreeToTerms')} />
         <label htmlFor="terms">
           I agree to the <strong>Terms & Conditions</strong> and <strong>Privacy Policy</strong>.
         </label>

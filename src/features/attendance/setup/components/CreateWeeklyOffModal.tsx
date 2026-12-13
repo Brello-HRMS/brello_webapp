@@ -4,6 +4,8 @@ import { Dialog, Button, ToggleButton } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
 import { useWeeklyOffs } from '../hooks/useWeeklyOffs';
 import { Status, type ApiError } from '../../../../types/common';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
+import { weeklyOffSchema } from '../../validation/attendanceSchemas';
 
 import styles from './CreateWeeklyOffModal.module.scss';
 
@@ -81,15 +83,18 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
 
   const [localStatus, setLocalStatus] = useState<string>(initialData?.status ?? Status.ACTIVE);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const toggleDay = (id: string) => {
     setWorkingDays((prev) => (prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id]));
+    if (errors.working_days) setErrors((prev) => ({ ...prev, working_days: '' }));
   };
 
   const toggleSaturdayWeek = (week: number) => {
     setSaturdayOffWeeks((prev) =>
       prev.includes(week) ? prev.filter((w) => w !== week) : [...prev, week].sort((a, b) => a - b),
     );
+    if (errors.saturday_off_weeks) setErrors((prev) => ({ ...prev, saturday_off_weeks: '' }));
   };
 
   const getSaturdayDayButtonClass = () => {
@@ -129,7 +134,17 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (!name.trim()) return;
+    const parsed = weeklyOffSchema.safeParse({
+      name,
+      working_days: workingDays,
+      saturday_rule: saturdayRule,
+      saturday_off_weeks: saturdayOffWeeks,
+    });
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
 
     if (isEditing && initialData && localStatus !== initialData.status) {
       try {
@@ -143,10 +158,11 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
 
     try {
       const payload: ICreateWeeklyOffForm = {
-        name: name.trim(),
-        working_days: workingDays,
-        saturday_rule: saturdayRule,
-        saturday_off_weeks: saturdayRule === 'CUSTOM' ? saturdayOffWeeks : undefined,
+        name: parsed.data.name,
+        working_days: parsed.data.working_days,
+        saturday_rule: parsed.data.saturday_rule,
+        saturday_off_weeks:
+          parsed.data.saturday_rule === 'CUSTOM' ? parsed.data.saturday_off_weeks : undefined,
       };
       if (isEditing && initialData) {
         await updateWeeklyOff({ id: initialData.id, data: payload });
@@ -184,7 +200,11 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
           label="Pattern Name*"
           placeholder="e.g., Standard Weekend"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
+          }}
+          error={errors.name}
           required
         />
       </div>
@@ -193,6 +213,11 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
         <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary-500)' }}>
           Active Working Days*
         </div>
+        {errors.working_days && (
+          <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '4px' }}>
+            {errors.working_days}
+          </p>
+        )}
         <div className={styles.daysContainer}>
           {DAYS.map((day) => (
             <button
@@ -261,6 +286,11 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
                 );
               })}
             </div>
+            {errors.saturday_off_weeks && (
+              <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '6px' }}>
+                {errors.saturday_off_weeks}
+              </p>
+            )}
           </div>
         )}
       </div>

@@ -72,24 +72,29 @@ export const EditReimbursementDrawer: React.FC<EditReimbursementDrawerProps> = (
     const statusChanged = data.status !== reimbursement.reimb_status;
     const paidChanged = data.is_paid && !reimbursement.is_paid;
 
-    if (
-      statusChanged &&
-      (data.status === ReimbursementStatus.APPROVED || data.status === ReimbursementStatus.REJECTED)
-    ) {
-      await updateStatus({
-        id: reimbursement.id,
-        data: {
-          status: data.status as ReimbursementStatus.APPROVED | ReimbursementStatus.REJECTED,
-          rejection_reason: data.rejection_reason,
-        },
-      });
-    }
+    try {
+      if (
+        statusChanged &&
+        (data.status === ReimbursementStatus.APPROVED ||
+          data.status === ReimbursementStatus.REJECTED)
+      ) {
+        await updateStatus({
+          id: reimbursement.id,
+          data: {
+            status: data.status as ReimbursementStatus.APPROVED | ReimbursementStatus.REJECTED,
+            rejection_reason: data.rejection_reason,
+          },
+        });
+      }
 
-    if (paidChanged) {
-      await markPaid(reimbursement.id);
-    }
+      if (paidChanged) {
+        await markPaid(reimbursement.id);
+      }
 
-    onClose();
+      onClose();
+    } catch {
+      // Mutation hook shows error toast; keep drawer open
+    }
   };
 
   const employee = reimbursement?.employee;

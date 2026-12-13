@@ -7,6 +7,8 @@ import { Button } from '../../../../components/ui/Button/Button';
 import { useIndustryTypes } from '../../../auth/api/useIndustryTypes';
 import { useUpdateOrgProfile } from '../../hooks';
 import { getOrganizationId } from '../../../../utils/authUtils';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
+import { orgCompanySchema } from '../../validation/orgProfileSchemas';
 
 import styles from './OrgCompanyCard.module.scss';
 
@@ -26,6 +28,7 @@ interface FormState {
 
 export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState<FormState>({
     name: profile.name,
     registration_no: profile.registration_no,
@@ -44,6 +47,7 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
   ];
 
   const handleEdit = () => {
+    setErrors({});
     setForm({
       name: profile.name,
       registration_no: profile.registration_no,
@@ -55,15 +59,21 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
   };
 
   const handleSave = () => {
+    const parsed = orgCompanySchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
     updateProfile(
       {
         profileId: profile.id,
         payload: {
-          name: form.name,
-          registration_no: form.registration_no,
-          gst_no: form.gst_no || undefined,
-          domain: form.domain || undefined,
-          industry_type_id: form.industry_type_id || null,
+          name: parsed.data.name,
+          registration_no: parsed.data.registration_no,
+          gst_no: parsed.data.gst_no || undefined,
+          domain: parsed.data.domain || undefined,
+          industry_type_id: parsed.data.industry_type_id || null,
         },
       },
       { onSuccess: () => setIsEditing(false) },
@@ -102,23 +112,39 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
           <Input
             label="Legal Name *"
             value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, name: e.target.value }));
+              if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
+            }}
+            error={errors.name}
           />
           <Input
             label="Registration No *"
             value={form.registration_no}
-            onChange={(e) => setForm((f) => ({ ...f, registration_no: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, registration_no: e.target.value }));
+              if (errors.registration_no) setErrors((prev) => ({ ...prev, registration_no: '' }));
+            }}
+            error={errors.registration_no}
           />
           <Input
             label="GST Number"
             value={form.gst_no}
-            onChange={(e) => setForm((f) => ({ ...f, gst_no: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, gst_no: e.target.value }));
+              if (errors.gst_no) setErrors((prev) => ({ ...prev, gst_no: '' }));
+            }}
+            error={errors.gst_no}
           />
           <Input
             label="Website"
             value={form.domain}
             placeholder="https://example.com"
-            onChange={(e) => setForm((f) => ({ ...f, domain: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, domain: e.target.value }));
+              if (errors.domain) setErrors((prev) => ({ ...prev, domain: '' }));
+            }}
+            error={errors.domain}
           />
           <Select
             label="Industry"
@@ -138,7 +164,7 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
             <Button
               size="sm"
               onClick={handleSave}
-              disabled={isPending || !form.name || !form.registration_no}
+              disabled={isPending || !form.name.trim() || !form.registration_no.trim()}
             >
               <Check size={14} /> {isPending ? 'Saving…' : 'Save'}
             </Button>

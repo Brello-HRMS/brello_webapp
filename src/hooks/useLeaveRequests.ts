@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { showToast } from '../features/ToastFeature/ShowToast';
 import {
   getLeaveRequests,
   getPendingApprovals,
@@ -9,6 +10,12 @@ import {
 } from '../api/leaveRequests';
 
 import type { LeaveRequestQuery } from '../types/leaveRequest';
+
+const getErrMsg = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data
+    ?.message ||
+  (err as { message?: string })?.message ||
+  fallback;
 
 export const useLeaveRequests = (query?: LeaveRequestQuery) => {
   return useQuery({
@@ -42,6 +49,9 @@ export const useApproveLeaveRequest = () => {
       queryClient.invalidateQueries({ queryKey: ['leaveRequests'] });
       queryClient.invalidateQueries({ queryKey: ['leaveBalances'] });
     },
+    onError: (err) => {
+      showToast(getErrMsg(err, 'Failed to approve leave request'), 'error');
+    },
   });
 };
 
@@ -54,6 +64,9 @@ export const useRejectLeaveRequest = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leaveRequests'] });
       queryClient.invalidateQueries({ queryKey: ['leaveBalances'] });
+    },
+    onError: (err) => {
+      showToast(getErrMsg(err, 'Failed to reject leave request'), 'error');
     },
   });
 };

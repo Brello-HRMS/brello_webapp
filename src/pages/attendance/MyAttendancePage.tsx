@@ -16,6 +16,7 @@ import {
 import { useAttendance } from '../../features/dashboard/hooks/useAttendance';
 import { LateClockInModal } from '../../features/dashboard/components/ClockInCard/LateClockInModal';
 import { showToast } from '../../features/ToastFeature/ShowToast';
+import { correctionRequestSchema } from '../../features/attendance/validation/attendanceSchemas';
 
 import styles from './MyAttendancePage.module.scss';
 
@@ -138,18 +139,18 @@ const MyAttendancePage: React.FC = () => {
   const handleCorrectionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!correctionTarget?.auto_checkout_session_id) return;
-    if (!requestedCheckOut) {
-      showToast('Please select the actual checkout date and time', 'error');
-      return;
-    }
-    if (correctionReason.trim().length < 10) {
-      showToast('Please provide a reason of at least 10 characters', 'error');
+    const parsed = correctionRequestSchema.safeParse({
+      requestedCheckOut,
+      correctionReason,
+    });
+    if (!parsed.success) {
+      showToast(parsed.error.issues[0]?.message || 'Please check correction details', 'error');
       return;
     }
     submitCorrectionMutation.mutate({
       attendance_session_id: correctionTarget.auto_checkout_session_id,
-      requested_check_out_at: new Date(requestedCheckOut).toISOString(),
-      employee_reason: correctionReason.trim(),
+      requested_check_out_at: new Date(parsed.data.requestedCheckOut).toISOString(),
+      employee_reason: parsed.data.correctionReason,
     });
   };
 
@@ -483,6 +484,7 @@ const MyAttendancePage: React.FC = () => {
           onClose={() => setIsPreCheckModalOpen(false)}
           onSubmit={confirmCheckIn}
           preCheckData={preCheckData}
+          isLoading={actionLoading}
         />
       )}
 
@@ -517,7 +519,12 @@ const MyAttendancePage: React.FC = () => {
             />
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <Button type="button" variant="outline" onClick={() => setCorrectionTarget(null)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCorrectionTarget(null)}
+              disabled={submitCorrectionMutation.isPending}
+            >
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={submitCorrectionMutation.isPending}>

@@ -93,9 +93,9 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
 
   // API Mutations
   const queryClient = useQueryClient();
-  const { mutate: createTimesheet } = useCreateTimesheet();
-  const { mutate: updateTimesheet } = useUpdateTimesheet();
-  const { mutate: deleteTimesheet } = useDeleteTimesheet();
+  const { mutate: createTimesheet, isPending: isCreatingTimesheet } = useCreateTimesheet();
+  const { mutate: updateTimesheet, isPending: isUpdatingTimesheet } = useUpdateTimesheet();
+  const { mutate: deleteTimesheet, isPending: isDeletingTimesheet } = useDeleteTimesheet();
   const { mutate: submitDrafts, isPending: isSubmittingDrafts } = useMutation({
     mutationFn: (ids: string[]) => submitTimesheetEntries({ ids }),
     onSuccess: (res) => {
@@ -373,7 +373,13 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
           <DatePicker
             label="From Date"
             value={startDateFilter}
-            onChange={(date) => setStartDateFilter(date)}
+            onChange={(date) => {
+              if (endDateFilter && date && date > endDateFilter) {
+                showToast('"From Date" must be on or before "To Date"', 'error');
+                return;
+              }
+              setStartDateFilter(date);
+            }}
           />
         </div>
 
@@ -382,7 +388,13 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
           <DatePicker
             label="To Date"
             value={endDateFilter}
-            onChange={(date) => setEndDateFilter(date)}
+            onChange={(date) => {
+              if (startDateFilter && date && date < startDateFilter) {
+                showToast('"To Date" must be on or after "From Date"', 'error');
+                return;
+              }
+              setEndDateFilter(date);
+            }}
           />
         </div>
 
@@ -654,6 +666,8 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
         entry={selectedEntry}
         projects={projects}
         preselectedSlot={preselectedSlot}
+        isSaving={isCreatingTimesheet || isUpdatingTimesheet}
+        isDeleting={isDeletingTimesheet}
       />
 
       {/* Delete Confirmation Modal */}
@@ -663,6 +677,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
         title="Delete Timesheet Entry?"
         description="Are you sure you want to delete this timesheet entry? This action cannot be undone."
         actionLabel="Delete"
+        isActionLoading={isDeletingTimesheet}
         onAction={handleConfirmDelete}
       />
     </div>

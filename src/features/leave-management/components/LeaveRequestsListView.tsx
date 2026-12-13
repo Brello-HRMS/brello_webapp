@@ -3,11 +3,7 @@ import React, { useState } from 'react';
 
 import { Button } from '../../../components/common/Button/Button';
 import { DataTable } from '../../../components/common/DataTable/DataTable';
-import {
-  useLeaveRequests,
-  useApproveLeaveRequest,
-  useRejectLeaveRequest,
-} from '../../../hooks/useLeaveRequests';
+import { useLeaveRequests, useApproveLeaveRequest } from '../../../hooks/useLeaveRequests';
 import styles from '../styles/LeaveRequestsListView.module.scss';
 import { type LeaveRequestItem, LeaveRequestStatus } from '../../../types/leaveRequest';
 
@@ -28,7 +24,6 @@ export const LeaveRequestsListView: React.FC = () => {
   });
 
   const { mutate: approveRequest } = useApproveLeaveRequest();
-  const { mutate: rejectRequest } = useRejectLeaveRequest();
 
   const requests = response?.data || [];
   const totalItems = response?.pagination?.total || 0;
@@ -42,7 +37,8 @@ export const LeaveRequestsListView: React.FC = () => {
     if (action === 'Approve') {
       approveRequest({ id, comment: 'Approved from list view' });
     } else {
-      rejectRequest({ id, rejection_reason: 'Rejected from list view' });
+      // Require an explicit rejection reason via the review drawer
+      handleDrill(id);
     }
   };
 

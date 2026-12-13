@@ -64,20 +64,32 @@ const AnnouncementPage: React.FC = () => {
 
   const handleConfirmPublish = useCallback(async () => {
     if (!publishTarget) return;
-    await publishAnnouncement(publishTarget.id);
-    setPublishTarget(null);
+    try {
+      await publishAnnouncement(publishTarget.id);
+      setPublishTarget(null);
+    } catch {
+      // Mutation hook shows error toast; keep modal open
+    }
   }, [publishAnnouncement, publishTarget]);
 
   const handleConfirmArchive = useCallback(async () => {
     if (!archiveTarget) return;
-    await archiveAnnouncement(archiveTarget.id);
-    setArchiveTarget(null);
+    try {
+      await archiveAnnouncement(archiveTarget.id);
+      setArchiveTarget(null);
+    } catch {
+      // Mutation hook shows error toast; keep modal open
+    }
   }, [archiveAnnouncement, archiveTarget]);
 
   const handleConfirmDelete = useCallback(async () => {
     if (!deleteTarget) return;
-    await deleteAnnouncement(deleteTarget.id);
-    setDeleteTarget(null);
+    try {
+      await deleteAnnouncement(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {
+      // Mutation hook shows error toast; keep modal open
+    }
   }, [deleteAnnouncement, deleteTarget]);
 
   const { hasCreateAccess, hasEditAccess, hasDeleteAccess } = useModuleAccess(
@@ -147,6 +159,7 @@ const AnnouncementPage: React.FC = () => {
         title="Publish announcement?"
         description={`"${publishTarget?.title}" will be published immediately and sent to targeted employees.`}
         actionLabel={isPublishing ? 'Publishing...' : 'Publish'}
+        isActionLoading={isPublishing}
         onAction={handleConfirmPublish}
       />
 
@@ -156,6 +169,7 @@ const AnnouncementPage: React.FC = () => {
         title="Archive announcement?"
         description={`"${archiveTarget?.title}" will be archived and hidden from employees.`}
         actionLabel={isArchiving ? 'Archiving...' : 'Archive'}
+        isActionLoading={isArchiving}
         onAction={handleConfirmArchive}
       />
 
@@ -165,6 +179,7 @@ const AnnouncementPage: React.FC = () => {
         title="Delete announcement?"
         description={`Are you sure you want to delete "${deleteTarget?.title}"? This action cannot be undone.`}
         actionLabel={isDeleting ? 'Deleting...' : 'Delete'}
+        isActionLoading={isDeleting}
         onAction={handleConfirmDelete}
       />
     </div>

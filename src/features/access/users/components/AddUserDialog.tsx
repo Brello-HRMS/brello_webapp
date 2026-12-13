@@ -58,13 +58,18 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit({ userId, roleIds: roleIds as string[] });
-    onClose();
+    if (!userId || roleIds.length === 0) return;
+    try {
+      await onSubmit({ userId, roleIds: roleIds as string[] });
+      onClose();
+    } catch {
+      // Error toast is handled by mutation hook
+    }
   };
 
   const actions = (
     <>
-      <Button variant="secondary" onClick={onClose} style={{ flex: 1 }}>
+      <Button variant="secondary" onClick={onClose} disabled={isLoading} style={{ flex: 1 }}>
         Cancel
       </Button>
       <Button

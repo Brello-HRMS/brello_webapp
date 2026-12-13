@@ -339,6 +339,9 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
                 );
               })}
             </div>
+            {errors.department_ids && (
+              <span className={styles.errorText}>{errors.department_ids.message}</span>
+            )}
           </div>
         )}
 
@@ -382,6 +385,9 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
                 );
               })}
             </div>
+            {errors.employee_ids && (
+              <span className={styles.errorText}>{errors.employee_ids.message}</span>
+            )}
           </div>
         )}
 
@@ -390,6 +396,7 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
             label="Location IDs / Names (comma-separated)"
             placeholder="e.g., Bengaluru, Mumbai"
             value={selectedLocationIds.join(', ')}
+            error={errors.location_ids?.message}
             onChange={(e) =>
               setValue(
                 'location_ids',

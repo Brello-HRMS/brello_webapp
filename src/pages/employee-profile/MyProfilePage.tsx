@@ -20,6 +20,14 @@ import { uploadDocumentData, uploadDocumentUrl } from '../../api/documents';
 import { useUpdatePassword } from '../../features/auth/api/useLogin';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { resolveAssetUrl } from '../../utils/assetUrl';
+import { validateFileUpload } from '../../utils/validation';
+import {
+  educationEntrySchema,
+  emergencyContactSchema,
+  experienceEntrySchema,
+  passwordChangeSchema,
+  personalDetailsSchema,
+} from '../../features/employee/validation/myProfileSchemas';
 
 import styles from './MyProfilePage.module.scss';
 
@@ -172,18 +180,21 @@ const MyProfilePage: React.FC = () => {
 
   const handleSavePersonal = async (e: React.FormEvent) => {
     e.preventDefault();
+    const parsed = personalDetailsSchema.safeParse(personalForm);
+    if (!parsed.success) {
+      showToast(parsed.error.issues[0]?.message || 'Please check your personal details', 'error');
+      return;
+    }
     try {
       setSavingPersonal(true);
       const payload: Record<string, string> = {};
-      if (personalForm.phone.trim()) payload.phone = personalForm.phone.trim();
-      if (personalForm.dob) payload.dob = personalForm.dob;
-      if (personalForm.gender) payload.gender = personalForm.gender;
-      if (personalForm.maritalStatus) payload.maritalStatus = personalForm.maritalStatus;
-      if (personalForm.bloodGroup) payload.bloodGroup = personalForm.bloodGroup;
-      if (personalForm.presentAddress.trim())
-        payload.presentAddress = personalForm.presentAddress.trim();
-      if (personalForm.permanentAddress.trim())
-        payload.permanentAddress = personalForm.permanentAddress.trim();
+      if (parsed.data.phone) payload.phone = parsed.data.phone;
+      if (parsed.data.dob) payload.dob = parsed.data.dob;
+      if (parsed.data.gender) payload.gender = parsed.data.gender;
+      if (parsed.data.maritalStatus) payload.maritalStatus = parsed.data.maritalStatus;
+      if (parsed.data.bloodGroup) payload.bloodGroup = parsed.data.bloodGroup;
+      if (parsed.data.presentAddress) payload.presentAddress = parsed.data.presentAddress;
+      if (parsed.data.permanentAddress) payload.permanentAddress = parsed.data.permanentAddress;
 
       await updateMyPersonalDetails(payload);
       await refreshProfile();
@@ -200,6 +211,15 @@ const MyProfilePage: React.FC = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    const fileError = validateFileUpload(file, {
+      maxSizeBytes: 5 * 1024 * 1024,
+      allowedMimePrefixes: ['image/'],
+      label: 'Profile photo',
+    });
+    if (fileError) {
+      showToast(fileError, 'error');
+      return;
+    }
     try {
       setUploadingPhoto(true);
       await uploadMyPhoto(file);
@@ -214,17 +234,18 @@ const MyProfilePage: React.FC = () => {
 
   const handleAddEmergencyContact = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!emergencyForm.name.trim() || !emergencyForm.phone.trim()) {
-      showToast('Name and phone are required', 'error');
+    const parsed = emergencyContactSchema.safeParse(emergencyForm);
+    if (!parsed.success) {
+      showToast(parsed.error.issues[0]?.message || 'Name and phone are required', 'error');
       return;
     }
     try {
       setAddingEmergency(true);
       await addMyEmergencyContact({
-        name: emergencyForm.name.trim(),
-        relation: emergencyForm.relation,
-        phone: emergencyForm.phone.trim(),
-        email: emergencyForm.email.trim() || undefined,
+        name: parsed.data.name,
+        relation: parsed.data.relation,
+        phone: parsed.data.phone,
+        email: parsed.data.email || undefined,
       });
       await refreshProfile();
       setEmergencyForm({ name: '', relation: 'FATHER', phone: '', email: '' });
@@ -240,6 +261,14 @@ const MyProfilePage: React.FC = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    const fileError = validateFileUpload(file, {
+      maxSizeBytes: 10 * 1024 * 1024,
+      label: 'Document',
+    });
+    if (fileError) {
+      showToast(fileError, 'error');
+      return;
+    }
     try {
       setUploadingDoc(true);
       const urlRes = await uploadDocumentUrl({
@@ -281,18 +310,22 @@ const MyProfilePage: React.FC = () => {
 
   const handleAddEducation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!eduForm.schoolName.trim() || !eduForm.degree.trim() || !eduForm.fieldOfStudy.trim()) {
-      showToast('School, degree, and field of study are required', 'error');
+    const parsed = educationEntrySchema.safeParse(eduForm);
+    if (!parsed.success) {
+      showToast(
+        parsed.error.issues[0]?.message || 'School, degree, and field of study are required',
+        'error',
+      );
       return;
     }
     try {
       setAddingEdu(true);
       await addMyEducation({
-        schoolName: eduForm.schoolName.trim(),
-        degree: eduForm.degree.trim(),
-        fieldOfStudy: eduForm.fieldOfStudy.trim(),
-        completionDate: eduForm.completionDate || new Date().toISOString().slice(0, 10),
-        completionYear: eduForm.completionYear || String(new Date().getFullYear()),
+        schoolName: parsed.data.schoolName,
+        degree: parsed.data.degree,
+        fieldOfStudy: parsed.data.fieldOfStudy,
+        completionDate: parsed.data.completionDate || new Date().toISOString().slice(0, 10),
+        completionYear: parsed.data.completionYear || String(new Date().getFullYear()),
       });
       setEduForm({
         schoolName: '',
@@ -312,18 +345,22 @@ const MyProfilePage: React.FC = () => {
 
   const handleAddExperience = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!expForm.company.trim() || !expForm.designation.trim() || !expForm.fromDate) {
-      showToast('Company, designation, and start date are required', 'error');
+    const parsed = experienceEntrySchema.safeParse(expForm);
+    if (!parsed.success) {
+      showToast(
+        parsed.error.issues[0]?.message || 'Company, designation, and start date are required',
+        'error',
+      );
       return;
     }
     try {
       setAddingExp(true);
       await addMyExperience({
-        company: expForm.company.trim(),
-        designation: expForm.designation.trim(),
-        fromDate: expForm.fromDate,
-        isCurrent: expForm.isCurrent,
-        description: expForm.description.trim() || undefined,
+        company: parsed.data.company,
+        designation: parsed.data.designation,
+        fromDate: parsed.data.fromDate,
+        isCurrent: parsed.data.isCurrent,
+        description: parsed.data.description || undefined,
       });
       setExpForm({
         company: '',
@@ -344,21 +381,14 @@ const MyProfilePage: React.FC = () => {
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError(null);
-    if (!passwordForm.old_password) {
-      setPasswordError('Current password is required.');
-      return;
-    }
-    if (passwordForm.new_password.length < 8) {
-      setPasswordError('New password must be at least 8 characters long.');
-      return;
-    }
-    if (passwordForm.new_password !== passwordForm.confirm_password) {
-      setPasswordError('New passwords do not match.');
+    const parsed = passwordChangeSchema.safeParse(passwordForm);
+    if (!parsed.success) {
+      setPasswordError(parsed.error.issues[0]?.message || 'Invalid password input.');
       return;
     }
     updatePasswordMutation.mutate({
-      old_password: passwordForm.old_password,
-      new_password: passwordForm.new_password,
+      old_password: parsed.data.old_password,
+      new_password: parsed.data.new_password,
     });
   };
 

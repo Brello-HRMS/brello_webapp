@@ -112,6 +112,7 @@ const WeeklyOffsTab = ({
       <DataTable columns={columns} data={weeklyOffs} rowIdField="id" />
 
       <CreateWeeklyOffModal
+        key={isModalOpen ? (editingWeeklyOff?.id ?? 'new') : 'closed'}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         initialData={editingWeeklyOff}

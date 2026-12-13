@@ -141,35 +141,39 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
       return;
     }
 
-    if (isEditing && editingReimbursement) {
-      const existingIds = editingReimbursement.attachments.map((a) => a.document_id);
-      const currentIds = uploadedFiles.map((f) => f.documentId);
-      const addIds = currentIds.filter((id) => !existingIds.includes(id));
-      const removeIds = existingIds.filter((id) => !currentIds.includes(id));
+    try {
+      if (isEditing && editingReimbursement) {
+        const existingIds = editingReimbursement.attachments.map((a) => a.document_id);
+        const currentIds = uploadedFiles.map((f) => f.documentId);
+        const addIds = currentIds.filter((id) => !existingIds.includes(id));
+        const removeIds = existingIds.filter((id) => !currentIds.includes(id));
 
-      await updateReimbursement({
-        id: editingReimbursement.id,
-        data: {
+        await updateReimbursement({
+          id: editingReimbursement.id,
+          data: {
+            title: data.title,
+            expense_description: data.expense_description,
+            expense_date: data.expense_date,
+            amount: Number(data.amount),
+            add_document_ids: addIds,
+            remove_document_ids: removeIds,
+            version: editingReimbursement.version,
+          },
+        });
+      } else {
+        await createReimbursement({
           title: data.title,
           expense_description: data.expense_description,
           expense_date: data.expense_date,
           amount: Number(data.amount),
-          add_document_ids: addIds,
-          remove_document_ids: removeIds,
-          version: editingReimbursement.version,
-        },
-      });
-    } else {
-      await createReimbursement({
-        title: data.title,
-        expense_description: data.expense_description,
-        expense_date: data.expense_date,
-        amount: Number(data.amount),
-        document_ids: uploadedFiles.map((f) => f.documentId),
-      });
-    }
+          document_ids: uploadedFiles.map((f) => f.documentId),
+        });
+      }
 
-    onClose();
+      onClose();
+    } catch {
+      // Mutation hook shows error toast; keep modal open
+    }
   };
 
   return (

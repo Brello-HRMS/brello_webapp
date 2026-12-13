@@ -201,6 +201,7 @@ export const LeaveBalanceView: React.FC = () => {
       </div>
 
       <EmployeeBalanceModal
+        key={isModalOpen ? (selectedEmployee?.employee_id ?? 'open') : 'closed'}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         employee={selectedEmployee}

@@ -9,6 +9,7 @@ import {
   useDryRun,
 } from '../../features/payroll/hooks/useEmployeePayroll';
 import { useSalaryTemplates } from '../../features/payroll/hooks/usePayrollConfig';
+import { assignSalarySchema } from '../../features/payroll/validation/payrollSchema';
 import { getInitials } from '../../utils/stringUtils';
 import { formatINR } from '../../utils/numberUtils';
 
@@ -95,24 +96,34 @@ const PayrollEmployeeDetailPage: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (!employeeId || !templateId || !ctc || !effectiveFrom) {
-      toast.error('Fill in all required fields.');
+    if (!employeeId) return;
+    const parsed = assignSalarySchema.safeParse({ templateId, ctc, effectiveFrom });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message || 'Fill in all required fields.');
+      return;
+    }
+    if (isExceedingCtc) {
+      toast.error('Earnings cannot exceed Annual CTC.');
       return;
     }
 
-    await assignSalary({
-      user_id: employeeId,
-      template_id: templateId,
-      ctc: Number(ctc),
-      effective_from: effectiveFrom,
-      component_ids: selectedComponentIds.length > 0 ? selectedComponentIds : undefined,
-      overrides: Object.keys(overrides).length > 0 ? overrides : undefined,
-    });
+    try {
+      await assignSalary({
+        user_id: employeeId,
+        template_id: templateId,
+        ctc: Number(ctc),
+        effective_from: effectiveFrom,
+        component_ids: selectedComponentIds.length > 0 ? selectedComponentIds : undefined,
+        overrides: Object.keys(overrides).length > 0 ? overrides : undefined,
+      });
 
-    setIsEditing(false);
-    setPreviewComponents(null);
-    setOverrides({});
-    refetch();
+      setIsEditing(false);
+      setPreviewComponents(null);
+      setOverrides({});
+      refetch();
+    } catch {
+      // Hook renders API error toast
+    }
   };
 
   const handleCancelEdit = () => {

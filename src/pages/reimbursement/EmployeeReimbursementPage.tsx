@@ -49,7 +49,7 @@ const EmployeeReimbursementPage: React.FC = () => {
   );
 
   const { items, isLoading, pagination: meta } = useMyReimbursements(queryParams);
-  const { deleteReimbursement } = useDeleteReimbursement();
+  const { deleteReimbursement, isDeleting } = useDeleteReimbursement();
 
   const handleAdd = useCallback(() => {
     setEditingReimbursement(null);
@@ -68,9 +68,13 @@ const EmployeeReimbursementPage: React.FC = () => {
 
   const handleConfirmDelete = useCallback(async () => {
     if (selectedReimbursement) {
-      await deleteReimbursement(selectedReimbursement.id);
-      setShowDeleteModal(false);
-      setSelectedReimbursement(null);
+      try {
+        await deleteReimbursement(selectedReimbursement.id);
+        setShowDeleteModal(false);
+        setSelectedReimbursement(null);
+      } catch {
+        // Hook renders error toast
+      }
     }
   }, [deleteReimbursement, selectedReimbursement]);
 
@@ -185,6 +189,7 @@ const EmployeeReimbursementPage: React.FC = () => {
         title="Delete Reimbursement?"
         description={`Are you sure you want to delete the reimbursement "${selectedReimbursement?.title}"? This action cannot be undone.`}
         actionLabel="Delete"
+        isActionLoading={isDeleting}
         onAction={handleConfirmDelete}
       />
     </div>

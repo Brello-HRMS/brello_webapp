@@ -19,23 +19,33 @@ const UAN_REGEX = /^\d{12}$/;
 
 const schema = z.object({
   taxRegime: z.string().min(1, 'Tax regime is required'),
-  pan: z.string().min(1, 'PAN is required').regex(PAN_REGEX, 'Enter a valid PAN (e.g. ABCDE1234F)'),
+  pan: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine((v) => v.length > 0, 'PAN is required')
+    .refine((v) => PAN_REGEX.test(v), 'Enter a valid PAN (e.g. ABCDE1234F)'),
   uan: z
     .string()
+    .trim()
     .optional()
     .refine((val) => !val || UAN_REGEX.test(val), 'UAN must be 12 digits'),
   accountNumber: z
     .string()
+    .trim()
     .min(1, 'Account number is required')
     .regex(ACCOUNT_NUMBER_REGEX, 'Account number must be 9-18 digits'),
   bankName: z
     .string()
+    .trim()
     .min(1, 'Bank name is required')
     .regex(BANK_NAME_REGEX, 'Enter a valid bank name'),
   ifscCode: z
     .string()
-    .min(1, 'IFSC code is required')
-    .regex(IFSC_REGEX, 'Enter a valid IFSC code (e.g. ABCD0123456)'),
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine((v) => v.length > 0, 'IFSC code is required')
+    .refine((v) => IFSC_REGEX.test(v), 'Enter a valid IFSC code (e.g. ABCD0123456)'),
 });
 
 type FormData = z.infer<typeof schema>;

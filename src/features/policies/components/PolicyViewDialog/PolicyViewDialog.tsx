@@ -3,6 +3,8 @@ import { FilePen } from 'lucide-react';
 
 import { Dialog, Button, MarkdownEditor } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
+import { policyEditSchema } from '../../validation/policySchemas';
 
 import styles from './PolicyViewDialog.module.scss';
 
@@ -12,9 +14,10 @@ interface PolicyViewDialogProps {
   open: boolean;
   policy: Policy | null;
   onClose: () => void;
-  onEdit?: (policy: Policy) => void;
+  onEdit?: (policy: Policy) => Promise<void> | void;
   onDeactivate?: (policy: Policy) => void;
   isDeactivating?: boolean;
+  isUpdating?: boolean;
   isLoading?: boolean;
 }
 
@@ -25,28 +28,54 @@ export const PolicyViewDialog: React.FC<PolicyViewDialogProps> = ({
   onEdit,
   onDeactivate,
   isDeactivating,
+  isUpdating = false,
   isLoading,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(policy?.title || '');
   const [editContent, setEditContent] = useState(policy?.content || '');
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   if (!policy && !isLoading) return null;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!policy || !onEdit) return;
-    onEdit({ ...policy, title: editTitle, content: editContent });
-    setIsEditing(false);
+    const parsed = policyEditSchema.safeParse({ title: editTitle, content: editContent });
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
+    try {
+      await onEdit({ ...policy, title: parsed.data.title, content: parsed.data.content });
+      setIsEditing(false);
+    } catch {
+      // Hook shows error toast; keep edit mode open
+    }
   };
 
   const actions = (
     <div className={styles.actions}>
       {isEditing ? (
         <>
-          <Button variant="secondary" type="button" onClick={() => setIsEditing(false)}>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => {
+              setErrors({});
+              setIsEditing(false);
+            }}
+            disabled={isUpdating}
+          >
             Cancel
           </Button>
-          <Button variant="primary" type="button" onClick={handleSave}>
+          <Button
+            variant="primary"
+            type="button"
+            onClick={handleSave}
+            isLoading={isUpdating}
+            disabled={isUpdating}
+          >
             Save Changes
           </Button>
         </>
@@ -107,13 +136,35 @@ export const PolicyViewDialog: React.FC<PolicyViewDialogProps> = ({
               <label>Policy Title</label>
               <Input
                 value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
+                onChange={(e) => {
+                  setEditTitle(e.target.value);
+                  if (errors.title) setErrors((prev) => ({ ...prev, title: '' }));
+                }}
                 placeholder="e.g. Remote Work Policy"
+                error={errors.title}
               />
             </div>
 
             <div className={styles.editorContainer}>
-              <MarkdownEditor value={editContent} onChange={setEditContent} />
+              <MarkdownEditor
+                value={editContent}
+                onChange={(val) => {
+                  setEditContent(val);
+                  if (errors.content) setErrors((prev) => ({ ...prev, content: '' }));
+                }}
+              />
+              {errors.content && (
+                <span
+                  style={{
+                    color: 'var(--color-error, #ef4444)',
+                    fontSize: '12px',
+                    marginTop: '6px',
+                    display: 'block',
+                  }}
+                >
+                  {errors.content}
+                </span>
+              )}
             </div>
           </div>
         ) : policy?.content ? (

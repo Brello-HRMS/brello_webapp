@@ -63,8 +63,8 @@ const DepartmentPage = () => {
   const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasExportAccess, hasActivateAccess } =
     useModuleAccess(ModuleCode.ORG_DEPARTMENTS);
 
-  const { mutate: deleteDept } = useDeleteDepartment();
-  const { mutate: updateDept } = useUpdateDepartment();
+  const { mutate: deleteDept, isPending: isDeletingDept } = useDeleteDepartment();
+  const { mutate: updateDept, isPending: isUpdatingDept } = useUpdateDepartment();
   const navigate = useNavigate();
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
@@ -310,6 +310,7 @@ const DepartmentPage = () => {
         description={`Deactivate the ${selectedDepartment?.name} department? It will no longer be available for new employee assignments.`}
         actionLabel={selectedDepartment?.status === Status.ACTIVE ? 'Deactivate' : 'Activate'}
         onAction={handleDeactivate}
+        isActionLoading={isUpdatingDept}
       />
 
       <AlertModal
@@ -337,6 +338,7 @@ const DepartmentPage = () => {
         description={`Are you sure you want to delete the ${selectedDepartment?.name} department? This action cannot be undone.`}
         actionLabel="Delete"
         onAction={handleDeleteDept}
+        isActionLoading={isDeletingDept}
       />
 
       <AddDepartmentModal

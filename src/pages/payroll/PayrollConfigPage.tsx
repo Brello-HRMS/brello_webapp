@@ -19,6 +19,10 @@ import {
   useSalaryComponents,
   useSalaryTemplates,
 } from '../../features/payroll/hooks/usePayrollConfig';
+import {
+  payrollCycleSchema,
+  statutoryPfSchema,
+} from '../../features/payroll/validation/payrollSchema';
 
 import type {
   PayrollCycleConfig,
@@ -44,13 +48,24 @@ const PayrollConfigPage: React.FC = () => {
     isUpdating: isPfUpdating,
   } = usePfConfig();
 
-  const { components, isLoading: isComponentsLoading, createComponent } = useSalaryComponents();
+  const {
+    components,
+    isLoading: isComponentsLoading,
+    createComponent,
+    isCreating: isCreatingComponent,
+    updateComponent,
+    isUpdating: isUpdatingComponent,
+    deleteComponent,
+    isDeleting: isDeletingComponent,
+  } = useSalaryComponents();
 
   const {
     templates,
     isLoading: isTemplatesLoading,
     createTemplate,
+    isCreating: isCreatingTemplate,
     updateTemplate,
+    isUpdating: isUpdatingTemplate,
     deleteTemplate,
     isDeleting: isDeletingTemplate,
   } = useSalaryTemplates();
@@ -84,34 +99,47 @@ const PayrollConfigPage: React.FC = () => {
 
   const handleSaveAll = async () => {
     if (localCycleConfig) {
-      const settingsPayload: PayrollCycleConfig = {
-        financial_start_month: localCycleConfig.financial_start_month,
-        payout_type: localCycleConfig.payout_type,
-        payout_date: localCycleConfig.payout_date,
-        payout_day_shift: localCycleConfig.payout_day_shift,
-        consider_holidays: localCycleConfig.consider_holidays,
-        attendance_cutoff_type: localCycleConfig.attendance_cutoff_type,
-        attendance_cutoff_value: localCycleConfig.attendance_cutoff_value,
-      };
-      await updateSettings(settingsPayload);
+      const cycleParsed = payrollCycleSchema.safeParse(localCycleConfig);
+      if (!cycleParsed.success) {
+        toast.error(cycleParsed.error.issues[0]?.message || 'Invalid payroll cycle settings');
+        return;
+      }
     }
     if (localPfConfig) {
-      const pfPayload: StatutoryPFConfig = {
-        employee_contribution: localPfConfig.employee_contribution,
-        employer_contribution: localPfConfig.employer_contribution,
-        minimum_salary_threshold: localPfConfig.minimum_salary_threshold,
-        is_enabled: localPfConfig.is_enabled,
-        effective_from: localPfConfig.effective_from,
-      };
-      await updatePfConfig(pfPayload);
+      const pfParsed = statutoryPfSchema.safeParse(localPfConfig);
+      if (!pfParsed.success) {
+        toast.error(pfParsed.error.issues[0]?.message || 'Invalid statutory PF configuration');
+        return;
+      }
+    }
+
+    try {
+      if (localCycleConfig) {
+        const settingsPayload: PayrollCycleConfig = {
+          financial_start_month: localCycleConfig.financial_start_month,
+          payout_type: localCycleConfig.payout_type,
+          payout_date: localCycleConfig.payout_date,
+          payout_day_shift: localCycleConfig.payout_day_shift,
+          consider_holidays: localCycleConfig.consider_holidays,
+          attendance_cutoff_type: localCycleConfig.attendance_cutoff_type,
+          attendance_cutoff_value: localCycleConfig.attendance_cutoff_value,
+        };
+        await updateSettings(settingsPayload);
+      }
+      if (localPfConfig) {
+        const pfPayload: StatutoryPFConfig = {
+          employee_contribution: localPfConfig.employee_contribution,
+          employer_contribution: localPfConfig.employer_contribution,
+          minimum_salary_threshold: localPfConfig.minimum_salary_threshold,
+          is_enabled: localPfConfig.is_enabled,
+          effective_from: localPfConfig.effective_from,
+        };
+        await updatePfConfig(pfPayload);
+      }
+    } catch {
+      // Mutation hooks display error toast
     }
   };
-
-  const {
-    updateComponent,
-    deleteComponent,
-    isDeleting: isDeletingComponent,
-  } = useSalaryComponents();
 
   const handleDeleteComponent = (component: SalaryComponent) => {
     // UUID-based dependency check
@@ -299,6 +327,7 @@ const PayrollConfigPage: React.FC = () => {
         onSave={handleAddComponent}
         initialData={editingComponent}
         availableComponents={components}
+        isSaving={isCreatingComponent || isUpdatingComponent}
       />
 
       <CreateSalaryTemplateModal
@@ -311,6 +340,7 @@ const PayrollConfigPage: React.FC = () => {
         onSave={handleCreateTemplate}
         availableComponents={components}
         initialData={editingTemplate}
+        isSaving={isCreatingTemplate || isUpdatingTemplate}
       />
 
       <WarningModal

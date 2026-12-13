@@ -130,7 +130,7 @@ export const LeaveTypesCard: React.FC = () => {
           </div>
 
           <div className={styles.addBtnWrapper}>
-            <Button variant="secondary" onClick={handleAddLeaveType}>
+            <Button type="button" variant="secondary" onClick={handleAddLeaveType}>
               <Plus size={16} />
               Add leave type
             </Button>

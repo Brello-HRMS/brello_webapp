@@ -7,17 +7,22 @@ import * as z from 'zod';
 import { Input } from '../../../../../components/ui/Input/Input';
 import { DatePicker } from '../../../../../components/ui/DatePicker/DatePicker';
 import { Button } from '../../../../../components/common';
+import { YEAR_4_DIGIT_REGEX } from '../../../../../utils/validation';
 import { useWizard } from '../WizardContext';
 import { useEmployeeWizard } from '../../../hooks/useEmployeeWizard';
 
 import styles from './EducationStep.module.scss';
 
 const schema = z.object({
-  schoolName: z.string().min(1, 'School/University is required'),
-  degree: z.string().min(1, 'Degree is required'),
-  fieldOfStudy: z.string().min(1, 'Field of study is required'),
-  completionDate: z.string().min(1, 'Completion date is required'),
-  completionYear: z.string().min(1, 'Completion year is required'),
+  schoolName: z.string().trim().min(1, 'School/University is required').max(150, 'Too long'),
+  degree: z.string().trim().min(1, 'Degree is required').max(100, 'Too long'),
+  fieldOfStudy: z.string().trim().min(1, 'Field of study is required').max(100, 'Too long'),
+  completionDate: z.string().trim().min(1, 'Completion date is required'),
+  completionYear: z
+    .string()
+    .trim()
+    .min(1, 'Completion year is required')
+    .regex(YEAR_4_DIGIT_REGEX, 'Enter a valid 4-digit year (e.g. 2022)'),
 });
 
 type EducationFormData = z.infer<typeof schema>;

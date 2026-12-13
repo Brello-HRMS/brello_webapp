@@ -15,17 +15,24 @@ import styles from './ExperienceStep.module.scss';
 
 const schema = z
   .object({
-    company: z.string().min(1, 'Company name is required'),
-    designation: z.string().min(1, 'Designation is required'),
+    company: z.string().trim().min(1, 'Company name is required').max(150, 'Too long'),
+    designation: z.string().trim().min(1, 'Designation is required').max(100, 'Too long'),
     fromDate: z.string().min(1, 'From date is required'),
     toDate: z.string().optional(),
     isCurrent: z.boolean(),
-    description: z.string().optional(),
+    description: z.string().trim().max(1000, 'Description is too long').optional(),
   })
   .refine((data) => data.isCurrent || (data.toDate && data.toDate.trim().length > 0), {
     message: 'To date is required if not currently working here',
     path: ['toDate'],
-  });
+  })
+  .refine(
+    (data) => data.isCurrent || !data.toDate || !data.fromDate || data.toDate >= data.fromDate,
+    {
+      message: 'To date must be on or after From date',
+      path: ['toDate'],
+    },
+  );
 
 type ExperienceFormData = z.infer<typeof schema>;
 

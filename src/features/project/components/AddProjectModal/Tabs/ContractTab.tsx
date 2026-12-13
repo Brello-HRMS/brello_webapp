@@ -16,6 +16,7 @@ import {
   useDeleteDocument,
 } from '../../../../../hooks/useDocuments';
 import { getEnterpriseId, getOrganizationId } from '../../../../../utils/authUtils';
+import { validateFileUpload } from '../../../../../utils/validation';
 import styles from '../../AddProjectModal.module.scss';
 import { showToast } from '../../../../ToastFeature/ShowToast';
 import { useProjectContracts, useDeleteProjectContract } from '../../../hooks/useProjectContracts';
@@ -51,9 +52,21 @@ export const ContractTab: React.FC<ContractTabProps> = ({ projectId, fields, app
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files.length > 0) {
+      const fileList = Array.from(files);
+      for (const file of fileList) {
+        const fileError = validateFileUpload(file, {
+          maxSizeBytes: 10 * 1024 * 1024,
+          label: 'Contract file',
+        });
+        if (fileError) {
+          showToast(fileError, 'error');
+          if (fileInputRef.current) fileInputRef.current.value = '';
+          return;
+        }
+      }
       setIsUploading(true);
       try {
-        for (const file of Array.from(files)) {
+        for (const file of fileList) {
           const urlRes = await getUploadUrl({
             folderType: 'ORGANIZATION_DOCUMENT',
             originalName: file.name,

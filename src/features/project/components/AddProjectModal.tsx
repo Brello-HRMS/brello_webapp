@@ -106,15 +106,23 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
     }
   };
 
+  const isPending = isEditMode ? updateProject.isPending : createProject.isPending;
+
   const actions = (
     <div className={styles.modalFooter}>
-      <Button variant="secondary" onClick={onClose} type="button" className={styles.cancelAction}>
+      <Button
+        variant="secondary"
+        onClick={onClose}
+        type="button"
+        disabled={isPending}
+        className={styles.cancelAction}
+      >
         Cancel
       </Button>
       <Button
         variant="primary"
-        onClick={handleSubmit(onSubmit)}
-        isLoading={isEditMode ? updateProject.isPending : createProject.isPending}
+        onClick={handleSubmit(onSubmit, () => setActiveTab('basic'))}
+        isLoading={isPending}
         className={styles.saveAction}
       >
         {isEditMode ? 'Save changes' : 'Create project'}

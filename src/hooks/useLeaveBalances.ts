@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { showToast } from '../features/ToastFeature/ShowToast';
 import {
   getMyLeaveBalance,
   getEmployeeLeaveBalance,
@@ -90,6 +91,10 @@ export const useInitializeBalance = () => {
         queryKey: LEAVE_BALANCES_KEYS.employeeBalance(variables.employee_id, variables.leave_year),
       });
     },
+    onError: (err: unknown) => {
+      const msg = (err as { message?: string })?.message || 'Failed to initialize leave balance';
+      showToast(msg, 'error');
+    },
   });
 };
 
@@ -101,6 +106,11 @@ export const useBulkInitializeBalance = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.lists() });
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.details() });
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { message?: string })?.message || 'Failed to bulk initialize leave balances';
+      showToast(msg, 'error');
     },
   });
 };
@@ -116,6 +126,10 @@ export const useAdjustBalance = () => {
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.lists() });
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.ledgers() });
     },
+    onError: (err: unknown) => {
+      const msg = (err as { message?: string })?.message || 'Failed to adjust leave balance';
+      showToast(msg, 'error');
+    },
   });
 };
 
@@ -127,6 +141,10 @@ export const useRecomputeBalance = () => {
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.detail(id) });
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.lists() });
+    },
+    onError: (err: unknown) => {
+      const msg = (err as { message?: string })?.message || 'Failed to recompute leave balance';
+      showToast(msg, 'error');
     },
   });
 };
@@ -141,6 +159,10 @@ export const useUpdateLeaveBalance = () => {
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.detail(id) });
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.lists() });
       queryClient.invalidateQueries({ queryKey: LEAVE_BALANCES_KEYS.ledgers() });
+    },
+    onError: (err: unknown) => {
+      const msg = (err as { message?: string })?.message || 'Failed to update leave balance';
+      showToast(msg, 'error');
     },
   });
 };

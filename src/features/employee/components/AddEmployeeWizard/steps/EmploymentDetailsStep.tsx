@@ -15,16 +15,24 @@ import { WorkLocation } from '../../../types/employeeType';
 
 import styles from './EmploymentDetailsStep.module.scss';
 
-const schema = z.object({
-  departmentId: z.string().min(1, 'Department is required'),
-  designationId: z.string().min(1, 'Designation is required'),
-  reportsTo: z.string().min(1, 'Reporting manager is required'),
-  employmentDate: z.string().min(1, 'Employment date is required'),
-  joiningDate: z.string().min(1, 'Date of joining is required'),
-  workLocation: z.string().optional(),
-  probationPeriod: z.string().optional(),
-  notes: z.string().optional(),
-});
+const schema = z
+  .object({
+    departmentId: z.string().min(1, 'Department is required'),
+    designationId: z.string().min(1, 'Designation is required'),
+    reportsTo: z.string().min(1, 'Reporting manager is required'),
+    employmentDate: z.string().min(1, 'Employment date is required'),
+    joiningDate: z.string().min(1, 'Date of joining is required'),
+    workLocation: z.string().optional(),
+    probationPeriod: z.string().optional(),
+    notes: z.string().trim().max(500, 'Notes must be at most 500 characters').optional(),
+  })
+  .refine(
+    (data) => !data.employmentDate || !data.joiningDate || data.joiningDate >= data.employmentDate,
+    {
+      message: 'Date of joining must be on or after employment date',
+      path: ['joiningDate'],
+    },
+  );
 
 type FormData = z.infer<typeof schema>;
 
@@ -234,9 +242,7 @@ export const EmploymentDetailsStep: React.FC<EmploymentDetailsStepProps> = ({ on
       </div>
 
       <div className={styles.formGroup}>
-        <label className={styles.label}>
-          Notes (Optional)<span className={styles.asterisk}>*</span>
-        </label>
+        <label className={styles.label}>Notes (Optional)</label>
         <textarea className={styles.textarea} placeholder="Add notes" {...register('notes')} />
         {errors.notes && <span className={styles.errorMessage}>{errors.notes.message}</span>}
       </div>

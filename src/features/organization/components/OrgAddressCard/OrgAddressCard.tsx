@@ -5,6 +5,8 @@ import { Input } from '../../../../components/ui/Input/Input';
 import { Button } from '../../../../components/ui/Button/Button';
 import { useUpdateOrgProfile } from '../../hooks';
 import { getOrganizationId } from '../../../../utils/authUtils';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
+import { orgAddressSchema } from '../../validation/orgProfileSchemas';
 
 import styles from './OrgAddressCard.module.scss';
 
@@ -35,6 +37,7 @@ const formatAddress = (profile: OrganizationProfile): string => {
 
 export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState<FormState>({
     address: profile.address ?? '',
     city: profile.city ?? '',
@@ -47,6 +50,7 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
   const { mutate: updateProfile, isPending } = useUpdateOrgProfile(orgId);
 
   const handleEdit = () => {
+    setErrors({});
     setForm({
       address: profile.address ?? '',
       city: profile.city ?? '',
@@ -58,15 +62,21 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
   };
 
   const handleSave = () => {
+    const parsed = orgAddressSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
     updateProfile(
       {
         profileId: profile.id,
         payload: {
-          address: form.address || undefined,
-          city: form.city || undefined,
-          state: form.state || undefined,
-          zip_code: form.zip_code || undefined,
-          country: form.country || undefined,
+          address: parsed.data.address || undefined,
+          city: parsed.data.city || undefined,
+          state: parsed.data.state || undefined,
+          zip_code: parsed.data.zip_code || undefined,
+          country: parsed.data.country || undefined,
         },
       },
       { onSuccess: () => setIsEditing(false) },
@@ -89,30 +99,50 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
           <Input
             label="Street Address"
             value={form.address}
-            onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, address: e.target.value }));
+              if (errors.address) setErrors((prev) => ({ ...prev, address: '' }));
+            }}
+            error={errors.address}
           />
           <div className={styles.row2}>
             <Input
               label="City"
               value={form.city}
-              onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, city: e.target.value }));
+                if (errors.city) setErrors((prev) => ({ ...prev, city: '' }));
+              }}
+              error={errors.city}
             />
             <Input
               label="State"
               value={form.state}
-              onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, state: e.target.value }));
+                if (errors.state) setErrors((prev) => ({ ...prev, state: '' }));
+              }}
+              error={errors.state}
             />
           </div>
           <div className={styles.row2}>
             <Input
               label="ZIP Code"
               value={form.zip_code}
-              onChange={(e) => setForm((f) => ({ ...f, zip_code: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, zip_code: e.target.value }));
+                if (errors.zip_code) setErrors((prev) => ({ ...prev, zip_code: '' }));
+              }}
+              error={errors.zip_code}
             />
             <Input
               label="Country"
               value={form.country}
-              onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, country: e.target.value }));
+                if (errors.country) setErrors((prev) => ({ ...prev, country: '' }));
+              }}
+              error={errors.country}
             />
           </div>
           <div className={styles.actions}>

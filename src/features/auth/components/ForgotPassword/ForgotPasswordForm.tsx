@@ -1,12 +1,36 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { z } from 'zod';
 
 import { AuthFormWrapper } from '../AuthFormWrapper/AuthFormWrapper';
 import { Input } from '../../../../components/ui/Input/Input';
 import { Button } from '../../../../components/common/Button/Button';
 import { useForgotPassword, useResetPasswordWithOtp } from '../../api/useLogin';
 import { showToast } from '../../../ToastFeature/ShowToast';
+import { EMAIL_REGEX, zodErrorsToFieldMap } from '../../../../utils/validation';
 import styles from '../Login/Login.module.scss';
+
+const forgotEmailSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Please enter your email address')
+    .regex(EMAIL_REGEX, 'Enter a valid email address'),
+});
+
+const forgotResetSchema = z.object({
+  email: z.string().trim().regex(EMAIL_REGEX, 'Enter a valid email address'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Please enter the 6-digit OTP'),
+  newPassword: z
+    .string()
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/,
+      'Password must be at least 8 characters and include uppercase, lowercase, number, and special character',
+    ),
+});
 
 export const ForgotPasswordForm: React.FC = () => {
   const navigate = useNavigate();
@@ -14,6 +38,7 @@ export const ForgotPasswordForm: React.FC = () => {
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const { mutate: sendResetOtp, isPending: isSendingOtp } = useForgotPassword({
     onSuccess: () => {
@@ -34,26 +59,32 @@ export const ForgotPasswordForm: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (step === 'email') {
-      if (!email.trim()) {
-        showToast('Please enter your email address', 'error');
+      const parsed = forgotEmailSchema.safeParse({ email });
+      if (!parsed.success) {
+        const mapped = zodErrorsToFieldMap(parsed.error);
+        setFieldErrors(mapped);
+        showToast(mapped.email || 'Please enter your email address', 'error');
         return;
       }
-      sendResetOtp({ email: email.trim() });
+      setFieldErrors({});
+      sendResetOtp({ email: parsed.data.email });
       return;
     }
 
-    if (otp.trim().length !== 6) {
-      showToast('Please enter the 6-digit OTP', 'error');
+    const parsed = forgotResetSchema.safeParse({ email, otp, newPassword });
+    if (!parsed.success) {
+      const mapped = zodErrorsToFieldMap(parsed.error);
+      setFieldErrors(mapped);
+      const firstMsg = parsed.error.issues[0]?.message || 'Please check your inputs';
+      showToast(firstMsg, 'error');
       return;
     }
-    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(newPassword)) {
-      showToast(
-        'Password must be at least 8 characters and include uppercase, lowercase, number, and special character (@$!%*?&)',
-        'error',
-      );
-      return;
-    }
-    resetPassword({ email: email.trim(), otp: otp.trim(), new_password: newPassword });
+    setFieldErrors({});
+    resetPassword({
+      email: parsed.data.email,
+      otp: parsed.data.otp,
+      new_password: parsed.data.newPassword,
+    });
   };
 
   return (
@@ -74,7 +105,11 @@ export const ForgotPasswordForm: React.FC = () => {
             placeholder="example@company.com"
             value={email}
             disabled={step === 'reset'}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+            }}
+            error={fieldErrors.email}
           />
 
           {step === 'reset' && (
@@ -85,14 +120,23 @@ export const ForgotPasswordForm: React.FC = () => {
                 placeholder="123456"
                 maxLength={6}
                 value={otp}
-                onChange={(e) => setOtp(e.target.value)}
+                onChange={(e) => {
+                  setOtp(e.target.value.replace(/\D/g, ''));
+                  if (fieldErrors.otp) setFieldErrors((prev) => ({ ...prev, otp: '' }));
+                }}
+                error={fieldErrors.otp}
               />
               <Input
                 label="New Password"
                 type="password"
                 placeholder="At least 8 chars (A-Z, a-z, 0-9, symbol)"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  if (fieldErrors.newPassword)
+                    setFieldErrors((prev) => ({ ...prev, newPassword: '' }));
+                }}
+                error={fieldErrors.newPassword}
               />
             </>
           )}

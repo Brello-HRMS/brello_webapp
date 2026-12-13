@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Upload, X } from 'lucide-react';
 
+import { validateFileUpload } from '../../../../utils/validation';
+import { showToast } from '../../../ToastFeature/ShowToast';
+
 import styles from './LogoUpload.module.scss';
 
 interface LogoUploadProps {
@@ -14,6 +17,16 @@ export const LogoUpload: React.FC<LogoUploadProps> = ({ onLogoChange, initialLog
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
     if (file) {
+      const fileError = validateFileUpload(file, {
+        maxSizeBytes: 5 * 1024 * 1024,
+        allowedMimePrefixes: ['image/'],
+        label: 'Client logo',
+      });
+      if (fileError) {
+        showToast(fileError, 'error');
+        e.target.value = '';
+        return;
+      }
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
       onLogoChange?.(file);

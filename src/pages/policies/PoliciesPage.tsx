@@ -55,8 +55,12 @@ const SORT_OPTIONS = [
 const PoliciesPage = () => {
   const { data: groups = [], isLoading } = useGroupedPolicies();
   const { mutate: deletePolicyMutation, isPending: isDeleting } = useDeletePolicy();
-  const { mutate: createPolicyMutation } = useCreatePolicy();
-  const { mutate: updatePolicyMutation, isPending: isUpdating } = useUpdatePolicy();
+  const { mutateAsync: createPolicyMutationAsync, isPending: isCreating } = useCreatePolicy();
+  const {
+    mutateAsync: updatePolicyMutationAsync,
+    mutate: updatePolicyMutation,
+    isPending: isUpdating,
+  } = useUpdatePolicy();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<string>('newest');
@@ -98,24 +102,17 @@ const PoliciesPage = () => {
     return result;
   }, [groups, searchQuery, sortBy]);
 
-  const handleCreateSuccess = (data: PolicyFormData) => {
-    // Map form data → API payload
-    createPolicyMutation(
-      {
-        title: data.title,
-        description: data.description,
-        type_id: data.policyType,
-        content: data.content,
-        status: 'ACTIVE',
-      },
-      {
-        onSuccess: (res) => {
-          const created = (res as unknown as { data?: Policy })?.data ?? (res as unknown as Policy);
-          setCreateOpen(false);
-          setCreatedPolicy(created?.id ? created : data);
-        },
-      },
-    );
+  const handleCreateSuccess = async (data: PolicyFormData) => {
+    const res = await createPolicyMutationAsync({
+      title: data.title,
+      description: data.description,
+      type_id: data.policyType,
+      content: data.content,
+      status: 'ACTIVE',
+    });
+    const created = (res as unknown as { data?: Policy })?.data ?? (res as unknown as Policy);
+    setCreateOpen(false);
+    setCreatedPolicy(created?.id ? created : data);
   };
 
   const handleViewFromModal = () => {
@@ -270,6 +267,7 @@ const PoliciesPage = () => {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onSuccess={handleCreateSuccess}
+        isSaving={isCreating}
       />
 
       {/* Policy Created Success Modal */}
@@ -297,8 +295,8 @@ const PoliciesPage = () => {
         }}
         onEdit={
           hasEditAccess
-            ? (updatedPolicy) => {
-                updatePolicyMutation({
+            ? async (updatedPolicy) => {
+                await updatePolicyMutationAsync({
                   id: updatedPolicy.id,
                   params: {
                     title: updatedPolicy.title,
@@ -310,6 +308,7 @@ const PoliciesPage = () => {
         }
         onDeactivate={hasActivateAccess ? handleDeactivate : undefined}
         isDeactivating={isUpdating}
+        isUpdating={isUpdating}
         isLoading={isLoadingDetails}
       />
 

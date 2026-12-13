@@ -22,9 +22,10 @@ import type {
 interface CreateSalaryTemplateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: CreateTemplateFormData) => void;
+  onSave: (data: CreateTemplateFormData) => Promise<void> | void;
   availableComponents: SalaryComponent[];
   initialData?: SalaryTemplate | null;
+  isSaving?: boolean;
 }
 
 export const CreateSalaryTemplateModal: React.FC<CreateSalaryTemplateModalProps> = ({
@@ -33,6 +34,7 @@ export const CreateSalaryTemplateModal: React.FC<CreateSalaryTemplateModalProps>
   onSave,
   availableComponents,
   initialData,
+  isSaving = false,
 }) => {
   const salaryTemplateSchema = useMemo(
     () => getSalaryTemplateSchema(availableComponents),
@@ -129,9 +131,13 @@ export const CreateSalaryTemplateModal: React.FC<CreateSalaryTemplateModalProps>
     clearErrors('componentIds');
   };
 
-  const onSubmit: SubmitHandler<CreateTemplateFormData> = (data) => {
-    onSave(data);
-    onClose();
+  const onSubmit: SubmitHandler<CreateTemplateFormData> = async (data) => {
+    try {
+      await onSave(data);
+      onClose();
+    } catch {
+      // Mutation hook displays error toast; keep modal open
+    }
   };
 
   const handleClose = () => {
@@ -159,10 +165,10 @@ export const CreateSalaryTemplateModal: React.FC<CreateSalaryTemplateModalProps>
       actions={
         <div className={styles.footer}>
           <div className={styles.footerActions}>
-            <Button variant="secondary" onClick={handleClose}>
+            <Button variant="secondary" onClick={handleClose} disabled={isSaving}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={handleSubmit(onSubmit)}>
+            <Button variant="primary" onClick={handleSubmit(onSubmit)} isLoading={isSaving}>
               {initialData ? 'Update Template' : 'Create Template'}
             </Button>
           </div>

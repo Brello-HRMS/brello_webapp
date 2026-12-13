@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useForm, Controller, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye } from 'lucide-react';
+import { toast } from 'react-toastify';
 
 import { assignSalarySchema } from '../../validation/payrollSchema';
 import { useAssignSalary, useDryRun } from '../../hooks/useEmployeePayroll';
@@ -123,23 +124,34 @@ export const AssignSalaryModal: React.FC<AssignSalaryModalProps> = ({
 
   const handlePreview = async () => {
     const values = getValues();
-    if (!values.templateId || !values.ctc) return;
-    await runDryRun({
-      template_id: values.templateId,
-      ctc: Number(values.ctc),
-    });
+    if (!values.templateId || !Number.isFinite(Number(values.ctc)) || Number(values.ctc) <= 0) {
+      toast.error('Select a salary template and enter a positive Annual CTC.');
+      return;
+    }
+    try {
+      await runDryRun({
+        template_id: values.templateId,
+        ctc: Number(values.ctc),
+      });
+    } catch {
+      toast.error('Failed to calculate salary preview');
+    }
   };
 
   const onSubmit: SubmitHandler<AssignSalaryFormData> = async (data) => {
     if (!employee) return;
-    await assignSalary({
-      user_id: employee.id,
-      template_id: data.templateId,
-      ctc: Number(data.ctc),
-      effective_from: data.effectiveFrom,
-    });
-    onSaved?.();
-    onClose();
+    try {
+      await assignSalary({
+        user_id: employee.id,
+        template_id: data.templateId,
+        ctc: Number(data.ctc),
+        effective_from: data.effectiveFrom,
+      });
+      onSaved?.();
+      onClose();
+    } catch {
+      // Mutation hook handles error toast; keep modal open
+    }
   };
 
   const employeeName = employee?.name ?? '';
@@ -153,7 +165,7 @@ export const AssignSalaryModal: React.FC<AssignSalaryModalProps> = ({
       position="right"
       actions={
         <div className={styles.footer}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isAssigning}>
             Cancel
           </Button>
           <Button variant="primary" onClick={handleSubmit(onSubmit)} disabled={isAssigning}>
@@ -196,6 +208,7 @@ export const AssignSalaryModal: React.FC<AssignSalaryModalProps> = ({
               required
               value={field.value}
               onChange={field.onChange}
+              error={errors.effectiveFrom?.message}
             />
           )}
         />

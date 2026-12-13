@@ -30,6 +30,8 @@ import {
 } from '../../features/offer-management/hooks/useOffers';
 import { useOfferCandidate } from '../../features/offer-management/hooks/useOfferCandidates';
 import { ModuleCode, ActionCode } from '../../enum/modules';
+import { showToast } from '../../features/ToastFeature/ShowToast';
+import { extendExpirySchema } from '../../features/offer-management/validation/offerSchemas';
 
 import styles from './OfferDetailPage.module.scss';
 
@@ -64,7 +66,7 @@ const OfferDetailPage = () => {
 
   const { mutate: sendOffer, isPending: isSending } = useSendOffer();
   const { mutate: withdrawOffer, isPending: isWithdrawing } = useWithdrawOffer();
-  const { mutate: extendExpiry } = useExtendOfferExpiry();
+  const { mutate: extendExpiry, isPending: isExtending } = useExtendOfferExpiry();
   const [withdrawReason, setWithdrawReason] = useState('');
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [showExtendModal, setShowExtendModal] = useState(false);
@@ -401,19 +403,29 @@ const OfferDetailPage = () => {
               }}
             />
             <div className={styles.modalActions}>
-              <Button variant="ghost" onClick={() => setShowExtendModal(false)}>
+              <Button
+                variant="ghost"
+                onClick={() => setShowExtendModal(false)}
+                disabled={isExtending}
+              >
                 Cancel
               </Button>
               <Button
                 variant="primary"
+                disabled={isExtending}
                 onClick={() => {
+                  const parsed = extendExpirySchema.safeParse(extendDays);
+                  if (!parsed.success) {
+                    showToast(parsed.error.issues[0]?.message || 'Enter 1-60 days', 'error');
+                    return;
+                  }
                   extendExpiry(
-                    { id: offer.id, params: { extra_days: extendDays } },
+                    { id: offer.id, params: { extra_days: parsed.data } },
                     { onSuccess: () => setShowExtendModal(false) },
                   );
                 }}
               >
-                Confirm
+                {isExtending ? 'Extending...' : 'Confirm'}
               </Button>
             </div>
           </div>
@@ -433,14 +445,19 @@ const OfferDetailPage = () => {
               onChange={(e) => setWithdrawReason(e.target.value)}
             />
             <div className={styles.modalActions}>
-              <Button variant="ghost" onClick={() => setShowWithdrawModal(false)}>
+              <Button
+                variant="ghost"
+                onClick={() => setShowWithdrawModal(false)}
+                disabled={isWithdrawing}
+              >
                 Cancel
               </Button>
               <Button
                 variant="danger"
                 onClick={() => {
+                  if (!withdrawReason.trim()) return;
                   withdrawOffer(
-                    { id: offer.id, params: { reason: withdrawReason } },
+                    { id: offer.id, params: { reason: withdrawReason.trim() } },
                     { onSuccess: () => setShowWithdrawModal(false) },
                   );
                 }}

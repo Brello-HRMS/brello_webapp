@@ -40,8 +40,8 @@ const EmployeeLeavePage: React.FC = () => {
   const { data, isLoading } = useMyLeaveRequests(queryParams);
   const { data: balanceData, isLoading: isBalanceLoading } = useMyLeaveBalance();
   const { mutateAsync: submitRequest } = useSubmitLeaveRequest();
-  const { mutateAsync: cancelRequest } = useCancelLeaveRequest();
-  const { mutateAsync: deleteRequest } = useDeleteLeaveRequest();
+  const { mutateAsync: cancelRequest, isPending: isCancelling } = useCancelLeaveRequest();
+  const { mutateAsync: deleteRequest, isPending: isDeleting } = useDeleteLeaveRequest();
 
   const handleAdd = useCallback(() => {
     setIsModalOpen(true);
@@ -66,17 +66,25 @@ const EmployeeLeavePage: React.FC = () => {
 
   const handleConfirmCancel = useCallback(async () => {
     if (selectedRequest) {
-      await cancelRequest({ id: selectedRequest.id, reason: 'Cancelled by employee' });
-      setShowCancelModal(false);
-      setSelectedRequest(null);
+      try {
+        await cancelRequest({ id: selectedRequest.id, reason: 'Cancelled by employee' });
+        setShowCancelModal(false);
+        setSelectedRequest(null);
+      } catch {
+        // Error toast handled by mutation hook
+      }
     }
   }, [cancelRequest, selectedRequest]);
 
   const handleConfirmDelete = useCallback(async () => {
     if (selectedRequest) {
-      await deleteRequest(selectedRequest.id);
-      setShowDeleteModal(false);
-      setSelectedRequest(null);
+      try {
+        await deleteRequest(selectedRequest.id);
+        setShowDeleteModal(false);
+        setSelectedRequest(null);
+      } catch {
+        // Error toast handled by mutation hook
+      }
     }
   }, [deleteRequest, selectedRequest]);
 
@@ -174,6 +182,7 @@ const EmployeeLeavePage: React.FC = () => {
         title="Cancel Request?"
         description="Are you sure you want to cancel this leave request?"
         actionLabel="Cancel Request"
+        isActionLoading={isCancelling}
         onAction={handleConfirmCancel}
       />
 
@@ -183,6 +192,7 @@ const EmployeeLeavePage: React.FC = () => {
         title="Delete Draft?"
         description="Are you sure you want to delete this draft leave request? This action cannot be undone."
         actionLabel="Delete"
+        isActionLoading={isDeleting}
         onAction={handleConfirmDelete}
       />
     </div>

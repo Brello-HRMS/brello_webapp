@@ -12,6 +12,8 @@ import { Input } from '../../../../components/ui/Input/Input';
 import { Select } from '../../../../components/common/Select/Select';
 import { persistAuthResponse } from '../../../../utils/cookieUtils';
 import { getAuthUser } from '../../../../utils/authUtils';
+import { validateFileUpload } from '../../../../utils/validation';
+import { showToast } from '../../../ToastFeature/ShowToast';
 
 import styles from './LeadForm.module.scss';
 
@@ -60,8 +62,20 @@ export const LeadForm: React.FC = () => {
   // Preview the selected logo. Object URLs are revoked on change/unmount to avoid leaks.
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    logoRegister.onChange(e); // keep react-hook-form in sync
     const file = e.target.files?.[0];
+    if (file) {
+      const fileError = validateFileUpload(file, {
+        maxSizeBytes: 5 * 1024 * 1024,
+        allowedMimePrefixes: ['image/'],
+        label: 'Company logo',
+      });
+      if (fileError) {
+        showToast(fileError, 'error');
+        e.target.value = '';
+        return;
+      }
+    }
+    logoRegister.onChange(e); // keep react-hook-form in sync
     setLogoPreview(file ? URL.createObjectURL(file) : null);
   };
   useEffect(() => {
@@ -73,8 +87,8 @@ export const LeadForm: React.FC = () => {
   const onSubmit = (data: LeadFormData) => {
     if (!userId) return;
     setupCompany({
-      name: data.companyName,
-      subdomain: data.workspaceURL,
+      name: data.companyName.trim(),
+      subdomain: data.workspaceURL.trim(),
       business_type_id: data.industry,
       user_id: userId,
     });
@@ -131,7 +145,9 @@ export const LeadForm: React.FC = () => {
           id="companyName"
           type="text"
           placeholder="Company name"
-          {...register('companyName', { required: 'Please enter your company name' })}
+          {...register('companyName', {
+            validate: (v) => v.trim().length > 0 || 'Please enter your company name',
+          })}
           error={errors.companyName?.message}
         />
 

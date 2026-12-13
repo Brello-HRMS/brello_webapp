@@ -20,6 +20,10 @@ import { Button } from '../../components/common/Button/Button';
 import { Modal } from '../../components/common/Modal/Modal';
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import * as payrollApi from '../../features/payroll/api/payrollApi';
+import {
+  disburseRunSchema,
+  runAdjustmentSchema,
+} from '../../features/payroll/validation/payrollSchema';
 import { PayslipPreviewModal } from '../../features/payroll/components/PayslipPreviewModal/PayslipPreviewModal';
 import {
   useAddRunItemAdjustment,
@@ -168,25 +172,43 @@ const PayrollRunDetailPage: React.FC = () => {
   };
 
   const handleAddAdjustment = async () => {
-    const parsed = Number(adjAmount);
-    if (!adjustingItem || !adjAmount || !Number.isFinite(parsed) || parsed <= 0) {
-      toast.error('Enter a positive adjustment amount');
+    if (!adjustingItem) return;
+    const parsed = runAdjustmentSchema.safeParse({
+      adjustment_type: adjType,
+      amount: adjAmount ? Number(adjAmount) : NaN,
+      reason: adjReason,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message || 'Enter a positive adjustment amount');
       return;
     }
-    await addAdjustment.mutateAsync({
-      adjustment_type: adjType,
-      amount: parsed,
-      reason: adjReason.trim() || undefined,
-    });
-    setAdjAmount('');
-    setAdjReason('');
+    try {
+      await addAdjustment.mutateAsync({
+        adjustment_type: parsed.data.adjustment_type,
+        amount: parsed.data.amount,
+        reason: parsed.data.reason || undefined,
+      });
+      setAdjAmount('');
+      setAdjReason('');
+    } catch {
+      // Mutation hook shows error toast
+    }
   };
 
   const handleDisburse = async () => {
     if (disburseRun.isPending || !run || run.is_disbursed) return;
-    await disburseRun.mutateAsync({ reference: disburseRef.trim() || undefined });
-    setDisburseRef('');
-    setIsDisburseOpen(false);
+    const parsed = disburseRunSchema.safeParse({ reference: disburseRef });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message || 'Invalid reference');
+      return;
+    }
+    try {
+      await disburseRun.mutateAsync({ reference: parsed.data.reference || undefined });
+      setDisburseRef('');
+      setIsDisburseOpen(false);
+    } catch {
+      // Mutation hook shows error toast
+    }
   };
 
   if (isRunLoading || !run) {
@@ -523,7 +545,11 @@ const PayrollRunDetailPage: React.FC = () => {
             />
           </div>
           <div className={styles.modalFooter}>
-            <Button variant="outline" onClick={() => setIsDisburseOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setIsDisburseOpen(false)}
+              disabled={disburseRun.isPending}
+            >
               Cancel
             </Button>
             <Button isLoading={disburseRun.isPending} onClick={handleDisburse}>

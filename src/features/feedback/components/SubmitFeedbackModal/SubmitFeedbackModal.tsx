@@ -151,18 +151,31 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
   };
 
   const onSubmit: SubmitHandler<SubmitFeedbackFormData> = async (data) => {
+    if (uploadedFiles.some((f) => f.uploading)) {
+      toast.error('Please wait for all attachments to finish uploading.');
+      return;
+    }
+    if (uploadedFiles.some((f) => f.error)) {
+      toast.error('Please remove failed attachments before submitting.');
+      return;
+    }
+
     const completedAttachments = uploadedFiles
       .filter((f) => !f.uploading && !f.error)
       .map((f) => ({ document_id: f.documentId, name: f.name, mime_type: f.mimeType }));
 
-    await createTicket({
-      type: data.type,
-      category: data.category,
-      title: data.title,
-      ticket_description: data.ticket_description,
-      attachments: completedAttachments.length ? completedAttachments : undefined,
-    });
-    onClose();
+    try {
+      await createTicket({
+        type: data.type,
+        category: data.category,
+        title: data.title,
+        ticket_description: data.ticket_description,
+        attachments: completedAttachments.length ? completedAttachments : undefined,
+      });
+      onClose();
+    } catch {
+      // Hook renders error toast; keep modal open
+    }
   };
 
   const isUploading = uploadedFiles.some((f) => f.uploading);

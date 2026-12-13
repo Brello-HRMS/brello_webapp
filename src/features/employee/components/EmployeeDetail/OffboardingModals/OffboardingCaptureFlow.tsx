@@ -107,6 +107,7 @@ export const OffboardingCaptureFlow: React.FC<Props> = ({
       <Button
         variant="secondary"
         onClick={step === 1 ? onClose : () => setStep(1)}
+        disabled={isPending}
         className={styles.btn}
       >
         {step === 1 ? 'Cancel' : 'Back'}

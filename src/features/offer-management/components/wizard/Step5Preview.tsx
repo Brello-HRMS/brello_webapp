@@ -166,22 +166,26 @@ export const Step5Preview = ({
         </label>
       </div>
 
-      {!details.position && (
+      {!details.position?.trim() && (
         <div className={styles.warning}>
           <AlertCircle size={14} />
-          Position is not filled — the offer will be sent without a role title.
+          Position is required before sending the offer.
         </div>
       )}
 
       <div className={styles.footer}>
-        <Button variant="ghost" type="button" onClick={onBack}>
+        <Button variant="ghost" type="button" onClick={onBack} disabled={isSaving || isSending}>
           ← Back
         </Button>
-        <Button variant="outline" onClick={onSaveDraft} disabled={isSaving}>
+        <Button variant="outline" onClick={onSaveDraft} disabled={isSaving || isSending}>
           <FileText size={15} />
           {isSaving ? 'Saving...' : 'Save as Draft'}
         </Button>
-        <Button variant="primary" onClick={onSend} disabled={!sendConfirmed || isSending}>
+        <Button
+          variant="primary"
+          onClick={onSend}
+          disabled={!sendConfirmed || !details.position?.trim() || isSaving || isSending}
+        >
           <Send size={15} />
           {isSending ? 'Sending...' : 'Send Offer'}
         </Button>

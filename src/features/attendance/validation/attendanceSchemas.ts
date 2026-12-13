@@ -1,0 +1,103 @@
+import { z } from 'zod';
+
+import { getLocalTodayIso } from '../../../utils/validation';
+
+const parseTimeToMinutes = (t: string): number => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+
+export const createRuleSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Rule name is required').max(100, 'Rule name is too long'),
+    shift_id: z.string().trim().min(1, 'Shift is required'),
+    weekly_off_id: z.string().trim().min(1, 'Weekly off pattern is required'),
+    overtime_after_hours: z
+      .number({ message: 'Enter valid hours' })
+      .min(0, 'Cannot be negative')
+      .max(24, 'Cannot exceed 24 hours'),
+    overtime_multiplier: z
+      .number({ message: 'Enter valid multiplier' })
+      .min(1, 'Multiplier must be at least 1')
+      .max(10, 'Multiplier cannot exceed 10'),
+    require_geo_fencing: z.boolean(),
+    allow_multiple_checkins: z.boolean().optional(),
+    geo_fence: z
+      .object({
+        office_name: z.string().trim().min(1, 'Office location name is required'),
+        latitude: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude'),
+        longitude: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude'),
+        radius_meters: z.number().min(10, 'Radius must be at least 10m'),
+      })
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.require_geo_fencing && !data.geo_fence) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['geo_fence'],
+        message: 'Please select an office location on the map when geo-fencing is enabled',
+      });
+    }
+  });
+
+export const weeklyOffSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Pattern name is required').max(100, 'Pattern name is too long'),
+    working_days: z.array(z.string()).min(1, 'Select at least one working day'),
+    saturday_rule: z.enum(['ALL_WORKING', 'ALL_OFF', 'ODD_OFF', 'EVEN_OFF', 'CUSTOM']),
+    saturday_off_weeks: z.array(z.number()),
+  })
+  .superRefine((data, ctx) => {
+    if (data.saturday_rule === 'CUSTOM' && data.saturday_off_weeks.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['saturday_off_weeks'],
+        message: 'Select at least one off Saturday week for custom schedule',
+      });
+    }
+  });
+
+export const manualEntrySchema = z
+  .object({
+    employee_id: z.string().trim().min(1, 'Employee is required'),
+    date: z
+      .string()
+      .trim()
+      .min(1, 'Date is required')
+      .refine((d) => d <= getLocalTodayIso(), 'Future dates are not allowed'),
+    check_in: z.string().trim().min(1, 'Check-in time is required'),
+    check_out: z.string().trim().min(1, 'Check-out time is required'),
+    attendance_mode: z.enum(['OFFICE_IN', 'REMOTE_IN']),
+    remote_reason: z.string().trim().optional(),
+    notes: z.string().trim().max(500, 'Notes must be at most 500 characters').optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.check_in &&
+      data.check_out &&
+      parseTimeToMinutes(data.check_out) <= parseTimeToMinutes(data.check_in)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['check_out'],
+        message: 'End time must be after start time',
+      });
+    }
+    if (data.attendance_mode === 'REMOTE_IN' && !data.remote_reason) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['remote_reason'],
+        message: 'Remote reason is required for remote attendance',
+      });
+    }
+  });
+
+export const correctionRequestSchema = z.object({
+  requestedCheckOut: z.string().trim().min(1, 'Please select the actual checkout date and time'),
+  correctionReason: z
+    .string()
+    .trim()
+    .min(10, 'Please provide a reason of at least 10 characters')
+    .max(500, 'Reason must be at most 500 characters'),
+});

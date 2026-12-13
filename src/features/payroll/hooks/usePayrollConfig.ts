@@ -1,6 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'react-toastify';
 
 import * as payrollApi from '../api/payrollApi';
+
+const getErrMsg = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data
+    ?.message ||
+  (err as { message?: string })?.message ||
+  fallback;
 
 import type {
   PayrollCycleConfig,
@@ -22,6 +29,7 @@ export const usePayrollSettings = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'settings'] });
     },
+    onError: (err) => toast.error(getErrMsg(err, 'Failed to save payroll settings')),
   });
 
   return {
@@ -46,6 +54,7 @@ export const usePfConfig = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'pf-config'] });
     },
+    onError: (err) => toast.error(getErrMsg(err, 'Failed to save PF configuration')),
   });
 
   return {
@@ -70,6 +79,7 @@ export const useSalaryComponents = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'components'] });
     },
+    onError: (err) => toast.error(getErrMsg(err, 'Failed to create salary component')),
   });
 
   const updateComponentMutation = useMutation({
@@ -78,6 +88,7 @@ export const useSalaryComponents = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'components'] });
     },
+    onError: (err) => toast.error(getErrMsg(err, 'Failed to update salary component')),
   });
 
   const deleteComponentMutation = useMutation({
@@ -85,6 +96,7 @@ export const useSalaryComponents = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'components'] });
     },
+    onError: (err) => toast.error(getErrMsg(err, 'Failed to delete salary component')),
   });
 
   return {
@@ -113,6 +125,7 @@ export const useSalaryTemplates = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'templates'] });
     },
+    onError: (err) => toast.error(getErrMsg(err, 'Failed to create salary template')),
   });
 
   const updateTemplateMutation = useMutation({
@@ -121,6 +134,7 @@ export const useSalaryTemplates = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'templates'] });
     },
+    onError: (err) => toast.error(getErrMsg(err, 'Failed to update salary template')),
   });
 
   const deleteTemplateMutation = useMutation({
@@ -128,6 +142,7 @@ export const useSalaryTemplates = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'templates'] });
     },
+    onError: (err) => toast.error(getErrMsg(err, 'Failed to delete salary template')),
   });
 
   return {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import moment from 'moment';
+import { z } from 'zod';
 
 import { Dialog, Button } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
@@ -8,9 +9,28 @@ import { DatePicker } from '../../../../components/ui/DatePicker/DatePicker';
 import { TimePicker } from '../../../../components/common/TimePicker/TimePicker';
 import { TextArea } from '../../../../components/ui/TextArea/TextArea';
 import { getAuthUser } from '../../../../utils/authUtils';
+import { TIME_24H_REGEX, zodErrorsToFieldMap } from '../../../../utils/validation';
 import styles from '../TimesheetPage.module.scss';
 
 import type { ProjectData, TimesheetEntryData } from './ProjectHoursTable';
+
+const timesheetEntrySchema = z
+  .object({
+    project: z.string().trim().min(1, 'Project is required.'),
+    date: z.string().trim().min(1, 'Date is required.'),
+    startTime: z.string().trim().regex(TIME_24H_REGEX, 'Start time is required.'),
+    endTime: z.string().trim().regex(TIME_24H_REGEX, 'End time is required.'),
+    description: z.string().trim().min(1, 'Work description is required.').max(1000, 'Too long'),
+    notes: z.string().trim().max(500, 'Notes must be at most 500 characters').optional(),
+  })
+  .refine(
+    (data) => {
+      const [startH, startM] = data.startTime.split(':').map(Number);
+      const [endH, endM] = data.endTime.split(':').map(Number);
+      return endH * 60 + endM > startH * 60 + startM;
+    },
+    { message: 'End time must be strictly after start time.', path: ['endTime'] },
+  );
 
 interface TimesheetEntryModalProps {
   isOpen: boolean;
@@ -25,6 +45,8 @@ interface TimesheetEntryModalProps {
   entry?: TimesheetEntryData | null;
   projects: ProjectData[];
   preselectedSlot?: { date: string; startTime: string; endTime: string } | null;
+  isSaving?: boolean;
+  isDeleting?: boolean;
 }
 
 export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
@@ -35,6 +57,8 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
   entry,
   projects,
   preselectedSlot,
+  isSaving = false,
+  isDeleting = false,
 }) => {
   const [projectId, setProjectId] = useState('');
   const [date, setDate] = useState(() => moment().format('YYYY-MM-DD'));
@@ -102,45 +126,31 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isEntryLocked) return;
+    if (isEntryLocked || isSaving) return;
 
-    const validationErrors: Record<string, string> = {};
-    if (!projectId) {
-      validationErrors.project = 'Project is required.';
-    }
-    if (!date) {
-      validationErrors.date = 'Date is required.';
-    }
-    if (!startTime) {
-      validationErrors.startTime = 'Start time is required.';
-    }
-    if (!endTime) {
-      validationErrors.endTime = 'End time is required.';
-    }
-    if (!description.trim()) {
-      validationErrors.description = 'Work description is required.';
-    }
-    if (startTime && endTime) {
-      const [startH, startM] = startTime.split(':').map(Number);
-      const [endH, endM] = endTime.split(':').map(Number);
-      if (endH * 60 + endM <= startH * 60 + startM) {
-        validationErrors.endTime = 'End time must be strictly after start time.';
-      }
-    }
-
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
-      return;
-    }
-
-    onSave({
-      id: entry?.id,
-      projectId,
+    const parsed = timesheetEntrySchema.safeParse({
+      project: projectId,
       date,
       startTime,
       endTime,
-      description: description.trim(),
-      notes: notes.trim(),
+      description,
+      notes,
+    });
+
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+
+    setErrors({});
+    onSave({
+      id: entry?.id,
+      projectId: parsed.data.project,
+      date: parsed.data.date,
+      startTime: parsed.data.startTime,
+      endTime: parsed.data.endTime,
+      description: parsed.data.description,
+      notes: parsed.data.notes ?? '',
     });
   };
 
@@ -149,6 +159,8 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
     label: p.name,
   }));
 
+  const isBusy = isSaving || isDeleting;
+
   const actions = (
     <>
       {entry && onDelete && !isEntryLocked && (
@@ -156,16 +168,24 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
           type="button"
           variant="danger"
           onClick={() => onDelete(entry.id)}
+          isLoading={isDeleting}
+          disabled={isBusy}
           style={{ marginRight: 'auto' }}
         >
           Delete Log
         </Button>
       )}
-      <Button type="button" variant="outline" onClick={onClose}>
+      <Button type="button" variant="outline" onClick={onClose} disabled={isBusy}>
         {isEntryLocked ? 'Close' : 'Cancel'}
       </Button>
       {!isEntryLocked && (
-        <Button type="submit" variant="primary" form="timesheet-form">
+        <Button
+          type="submit"
+          variant="primary"
+          form="timesheet-form"
+          isLoading={isSaving}
+          disabled={isBusy}
+        >
           {entry ? 'Update Log' : 'Save Log'}
         </Button>
       )}

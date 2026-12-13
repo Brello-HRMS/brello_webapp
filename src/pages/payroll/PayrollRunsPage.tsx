@@ -4,6 +4,7 @@ import { Calendar, Eye, Loader2, Plus, Trash2, Users } from 'lucide-react';
 
 import { Button } from '../../components/common/Button/Button';
 import { Modal } from '../../components/common/Modal/Modal';
+import { WarningModal } from '../../components/common/WarningModal/WarningModal';
 import { NoDataFound } from '../../components/common/NoDataFound/NoDataFound';
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import {
@@ -53,6 +54,7 @@ const PayrollRunsPage: React.FC = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newMonth, setNewMonth] = useState<FinancialMonth>(MONTHS[new Date().getMonth()].value);
   const [newYear, setNewYear] = useState<number>(currentYear);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const { data: runs = [], isLoading } = usePayrollRuns({
     status: statusFilter,
@@ -62,9 +64,23 @@ const PayrollRunsPage: React.FC = () => {
   const deleteRun = useDeletePayrollRun();
 
   const handleCreate = async () => {
-    const created = await createRun.mutateAsync({ month: newMonth, year: newYear });
-    setIsCreateOpen(false);
-    navigate(`/payroll/runs/${created.id}`);
+    try {
+      const created = await createRun.mutateAsync({ month: newMonth, year: newYear });
+      setIsCreateOpen(false);
+      navigate(`/payroll/runs/${created.id}`);
+    } catch {
+      // Mutation hook shows error toast
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
+    try {
+      await deleteRun.mutateAsync(deleteTargetId);
+      setDeleteTargetId(null);
+    } catch {
+      // Mutation hook shows error toast
+    }
   };
 
   return (
@@ -179,7 +195,7 @@ const PayrollRunsPage: React.FC = () => {
                           variant="ghost"
                           aria-label={`Delete ${run.month} ${run.year}`}
                           isLoading={deleteRun.isPending}
-                          onClick={() => deleteRun.mutate(run.id)}
+                          onClick={() => setDeleteTargetId(run.id)}
                         >
                           <Trash2 size={14} />
                         </Button>
@@ -225,7 +241,11 @@ const PayrollRunsPage: React.FC = () => {
             </select>
           </div>
           <div className={styles.modalFooter}>
-            <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setIsCreateOpen(false)}
+              disabled={createRun.isPending}
+            >
               Cancel
             </Button>
             <Button onClick={handleCreate} isLoading={createRun.isPending}>
@@ -234,6 +254,16 @@ const PayrollRunsPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      <WarningModal
+        isOpen={!!deleteTargetId}
+        onClose={() => setDeleteTargetId(null)}
+        title="Delete Draft Payroll Run?"
+        description="Are you sure you want to delete this draft payroll run? This action cannot be undone."
+        actionLabel="Delete"
+        isActionLoading={deleteRun.isPending}
+        onAction={handleConfirmDelete}
+      />
     </div>
   );
 };

@@ -213,13 +213,32 @@ export const DryRunModal: React.FC<DryRunModalProps> = ({
 
           {showOptional && (
             <div className={styles.optionalFields}>
-              <Input label="Bonus (₹)" type="number" placeholder="0" {...register('bonus')} />
-              <Input label="Loan EMI (₹)" type="number" placeholder="0" {...register('loanEmi')} />
-              <Input label="LWP Days" type="number" placeholder="0" {...register('lwpDays')} />
+              <Input
+                label="Bonus (₹)"
+                type="number"
+                placeholder="0"
+                error={errors.bonus?.message}
+                {...register('bonus')}
+              />
+              <Input
+                label="Loan EMI (₹)"
+                type="number"
+                placeholder="0"
+                error={errors.loanEmi?.message}
+                {...register('loanEmi')}
+              />
+              <Input
+                label="LWP Days"
+                type="number"
+                placeholder="0"
+                error={errors.lwpDays?.message}
+                {...register('lwpDays')}
+              />
               <Input
                 label="Other Deductions (₹)"
                 type="number"
                 placeholder="0"
+                error={errors.otherDeductions?.message}
                 {...register('otherDeductions')}
               />
             </div>

@@ -147,9 +147,7 @@ export const SystemAccessStep: React.FC<SystemAccessStepProps> = ({ onClose }) =
       <div className={styles.section}>
         <h3 className={styles.groupTitle}>ASSET ASSIGNMENT</h3>
         <div className={styles.assetsWrapper}>
-          <label className={styles.inputLabel}>
-            Allocated Equipment<span className={styles.required}>*</span>
-          </label>
+          <label className={styles.inputLabel}>Allocated Equipment</label>
           <div className={styles.chipContainer}>
             {selectedAssets.map((asset) => (
               <div key={asset} className={styles.assetChip}>

@@ -34,9 +34,10 @@ const CALCULATION_TYPE_OPTIONS: SelectOption[] = [
 interface AddComponentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: AddComponentFormData) => void;
+  onSave: (data: AddComponentFormData) => Promise<void> | void;
   initialData?: SalaryComponent | null;
   availableComponents: SalaryComponent[];
+  isSaving?: boolean;
 }
 
 export const AddComponentModal: React.FC<AddComponentModalProps> = ({
@@ -45,6 +46,7 @@ export const AddComponentModal: React.FC<AddComponentModalProps> = ({
   onSave,
   initialData,
   availableComponents,
+  isSaving = false,
 }) => {
   const isEditMode = !!initialData;
   const isDefault = initialData?.is_default ?? false;
@@ -102,9 +104,13 @@ export const AddComponentModal: React.FC<AddComponentModalProps> = ({
     }
   }, [isOpen, initialData, reset]);
 
-  const onSubmit: SubmitHandler<AddComponentFormData> = (data) => {
-    onSave(data);
-    onClose();
+  const onSubmit: SubmitHandler<AddComponentFormData> = async (data) => {
+    try {
+      await onSave(data);
+      onClose();
+    } catch {
+      // Mutation hook shows error toast; keep modal open
+    }
   };
 
   // UUID-based: show CTC as a virtual option + all other components except self
@@ -123,10 +129,10 @@ export const AddComponentModal: React.FC<AddComponentModalProps> = ({
       maxWidth="480px"
       actions={
         <div className={styles.footer}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isSaving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleSubmit(onSubmit)}>
+          <Button variant="primary" onClick={handleSubmit(onSubmit)} isLoading={isSaving}>
             Save
           </Button>
         </div>

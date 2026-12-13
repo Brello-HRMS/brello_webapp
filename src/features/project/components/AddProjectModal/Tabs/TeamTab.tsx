@@ -77,8 +77,9 @@ export const TeamTab: React.FC<TeamTabProps> = ({
   }, [employees, teamMembers]);
 
   const handleAddMember = () => {
-    if (addingMember.user_id && addingMember.role) {
-      appendMember(addingMember);
+    const trimmedRole = addingMember.role.trim();
+    if (addingMember.user_id && trimmedRole) {
+      appendMember({ ...addingMember, role: trimmedRole });
       setAddingMember({ user_id: '', role: '', is_lead: false });
       setShowAddMember(false);
     }
@@ -105,6 +106,12 @@ export const TeamTab: React.FC<TeamTabProps> = ({
           const existingLeadIndex = teamMembers.findIndex((f) => f.is_lead);
           if (existingLeadIndex !== -1) {
             removeMember(existingLeadIndex);
+          }
+
+          // Remove any non-lead duplicate row if this user was previously listed as a member
+          const existingIndex = teamMembers.findIndex((f) => f.user_id === newLeadId);
+          if (existingIndex !== -1 && existingIndex !== existingLeadIndex) {
+            removeMember(existingIndex);
           }
 
           // Add new lead to the team list
@@ -198,7 +205,7 @@ export const TeamTab: React.FC<TeamTabProps> = ({
           <Button
             variant="primary"
             onClick={handleAddMember}
-            disabled={!addingMember.user_id || !addingMember.role}
+            disabled={!addingMember.user_id || !addingMember.role.trim()}
             type="button"
           >
             Confirm

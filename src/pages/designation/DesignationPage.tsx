@@ -68,8 +68,8 @@ const DesignationPage = () => {
     ModuleCode.ORG_DESIGNATIONS,
   );
 
-  const { mutate: deleteDesig } = useDeleteDesignation();
-  const { mutate: updateDesig } = useUpdateDesignation();
+  const { mutate: deleteDesig, isPending: isDeletingDesig } = useDeleteDesignation();
+  const { mutate: updateDesig, isPending: isUpdatingDesig } = useUpdateDesignation();
 
   const navigate = useNavigate();
 
@@ -359,6 +359,7 @@ const DesignationPage = () => {
         description={`Deactivate the ${selectedDesignation?.title} designation? It will no longer be available for new employee assignments.`}
         actionLabel={selectedDesignation?.status === Status.ACTIVE ? 'Deactivate' : 'Activate'}
         onAction={handleDeactivate}
+        isActionLoading={isUpdatingDesig}
       />
 
       <AlertModal
@@ -385,6 +386,7 @@ const DesignationPage = () => {
         description={`Are you sure you want to delete the ${selectedDesignation?.title} designation? This action cannot be undone.`}
         actionLabel="Delete"
         onAction={handleDeleteDesig}
+        isActionLoading={isDeletingDesig}
       />
 
       <AddDesignationModal

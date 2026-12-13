@@ -7,6 +7,7 @@ import { Dialog, Button, ToggleButton } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
 import { signatorySchema } from '../../validation/letterSchemas';
 import { useCreateSignatory, useUpdateSignatory } from '../../hooks/useSignatories';
+import { validateFileUpload } from '../../../../utils/validation';
 
 import styles from './SignatoryFormModal.module.scss';
 
@@ -73,11 +74,20 @@ export const SignatoryFormModal: React.FC<SignatoryFormModalProps> = ({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
-    if (file) {
-      setSignatureFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
-      setFileError(null);
+    if (!file) return;
+    const err = validateFileUpload(file, {
+      maxSizeBytes: 5 * 1024 * 1024,
+      allowedMimePrefixes: ['image/'],
+      label: 'Signature image',
+    });
+    if (err) {
+      setFileError(err);
+      e.target.value = '';
+      return;
     }
+    setSignatureFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+    setFileError(null);
   };
 
   const handleRemoveFile = () => {

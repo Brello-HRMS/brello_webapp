@@ -5,6 +5,8 @@ import { Input } from '../../../../components/ui/Input/Input';
 import { Button } from '../../../../components/ui/Button/Button';
 import { useUpdateOrgProfile } from '../../hooks';
 import { getOrganizationId } from '../../../../utils/authUtils';
+import { zodErrorsToFieldMap } from '../../../../utils/validation';
+import { orgContactSchema } from '../../validation/orgProfileSchemas';
 
 import styles from './OrgContactCard.module.scss';
 
@@ -21,19 +23,27 @@ interface FormState {
 
 export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState<FormState>({ email: profile.email, phone: profile.phone });
 
   const orgId = getOrganizationId() ?? '';
   const { mutate: updateProfile, isPending } = useUpdateOrgProfile(orgId);
 
   const handleEdit = () => {
+    setErrors({});
     setForm({ email: profile.email, phone: profile.phone });
     setIsEditing(true);
   };
 
   const handleSave = () => {
+    const parsed = orgContactSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(zodErrorsToFieldMap(parsed.error));
+      return;
+    }
+    setErrors({});
     updateProfile(
-      { profileId: profile.id, payload: { email: form.email, phone: form.phone } },
+      { profileId: profile.id, payload: { email: parsed.data.email, phone: parsed.data.phone } },
       { onSuccess: () => setIsEditing(false) },
     );
   };
@@ -55,14 +65,22 @@ export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
             label="Official Email *"
             type="email"
             value={form.email}
-            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, email: e.target.value }));
+              if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+            }}
+            error={errors.email}
           />
           <Input
             label="Phone *"
             type="tel"
             value={form.phone}
             placeholder="+91XXXXXXXXXX"
-            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, phone: e.target.value }));
+              if (errors.phone) setErrors((prev) => ({ ...prev, phone: '' }));
+            }}
+            error={errors.phone}
           />
           <div className={styles.actions}>
             <Button
@@ -76,7 +94,7 @@ export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
             <Button
               size="sm"
               onClick={handleSave}
-              disabled={isPending || !form.email || !form.phone}
+              disabled={isPending || !form.email.trim() || !form.phone.trim()}
             >
               <Check size={14} /> {isPending ? 'Saving…' : 'Save'}
             </Button>

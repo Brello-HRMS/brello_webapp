@@ -276,6 +276,7 @@ const HolidayCalendarView: React.FC = () => {
         open={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         calendarId={id || ''}
+        calendarYear={calendar?.year}
       />
 
       <WarningModal

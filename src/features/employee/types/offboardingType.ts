@@ -11,7 +11,7 @@ export const initiateOffboardingSchema = z.object({
   exit_type: z.nativeEnum(ExitType, {
     error: 'Please select a valid exit type',
   }),
-  reason: z.string().min(1, 'Reason is required'),
+  reason: z.string().trim().min(1, 'Reason is required').max(1000, 'Reason is too long'),
   last_working_day: z.string().min(1, 'Last working day is required'),
   notice_period: z.number().optional(),
   handover_to_user_id: z.string().uuid().optional(),

@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import { Edit2, Check, X } from 'lucide-react';
+import { z } from 'zod';
 
 import { Dialog } from '../../../components/common/Dialog/Dialog';
 import { useUpdateLeaveBalance } from '../../../hooks/useLeaveBalances';
 import styles from '../styles/EmployeeBalanceModal.module.scss';
 
 import type { BalanceView, ListBalanceItem } from '../../../api/leaveBalances';
+
+const allocatedDaysSchema = z
+  .number({ message: 'Enter a valid number' })
+  .min(0, 'Allocated days cannot be negative')
+  .max(365, 'Allocated days cannot exceed 365');
 
 interface EmployeeBalanceModalProps {
   isOpen: boolean;
@@ -20,6 +26,7 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<number>(0);
+  const [editError, setEditError] = useState<string>('');
   const [reason] = useState('Administrative update');
 
   const { mutate: updateBalance, isPending } = useUpdateLeaveBalance();
@@ -27,8 +34,14 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
   if (!employee) return null;
 
   const handleUpdate = (balanceId: string) => {
+    const parsed = allocatedDaysSchema.safeParse(editValue);
+    if (!parsed.success) {
+      setEditError(parsed.error.issues[0]?.message || 'Enter valid days (0-365)');
+      return;
+    }
+    setEditError('');
     updateBalance(
-      { id: balanceId, data: { allocated_days: editValue, reason } },
+      { id: balanceId, data: { allocated_days: parsed.data, reason } },
       {
         onSuccess: () => setEditingId(null),
       },
@@ -82,8 +95,13 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                   <div className={styles.editInputSmall}>
                     <input
                       type="number"
+                      min={0}
+                      max={365}
                       value={editValue}
-                      onChange={(e) => setEditValue(Number(e.target.value))}
+                      onChange={(e) => {
+                        setEditValue(Number(e.target.value));
+                        if (editError) setEditError('');
+                      }}
                       step="0.5"
                       autoFocus
                     />
@@ -92,7 +110,14 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                       className={styles.saveIcon}
                       onClick={() => b.id && !isPending && handleUpdate(b.id)}
                     />
-                    <X size={14} className={styles.cancelIcon} onClick={() => setEditingId(null)} />
+                    <X
+                      size={14}
+                      className={styles.cancelIcon}
+                      onClick={() => {
+                        setEditError('');
+                        setEditingId(null);
+                      }}
+                    />
                   </div>
                 ) : (
                   !b.is_unlimited &&
@@ -108,6 +133,17 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                   )
                 )}
               </div>
+              {editingId === b.id && editError && (
+                <div
+                  style={{
+                    color: 'var(--color-error, #ef4444)',
+                    fontSize: '11px',
+                    marginBottom: '4px',
+                  }}
+                >
+                  {editError}
+                </div>
+              )}
               <div className={`${styles.cardValue} ${getLeaveTypeCode(b).toLowerCase()}`}>
                 {String(Math.floor(b.available_days || 0)).padStart(2, '0')} Days
               </div>

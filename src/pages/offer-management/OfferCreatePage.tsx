@@ -15,6 +15,7 @@ import {
   useUpdateOffer,
 } from '../../features/offer-management/hooks/useOffers';
 import { useOfferCandidate } from '../../features/offer-management/hooks/useOfferCandidates';
+import { showToast } from '../../features/ToastFeature/ShowToast';
 
 import type {
   OfferWizardState,
@@ -173,6 +174,10 @@ const OfferCreatePage = () => {
   );
 
   const handleSaveDraft = useCallback(() => {
+    if (!state.candidate_id && !savedOfferId) {
+      showToast('Please select a candidate before saving', 'error');
+      return;
+    }
     if (savedOfferId) {
       updateOffer(
         { id: savedOfferId, params: buildUpdatePayload() },
@@ -199,6 +204,14 @@ const OfferCreatePage = () => {
   }, [state, savedOfferId, createOffer, updateOffer, buildUpdatePayload, afterMutation]);
 
   const handleSend = useCallback(() => {
+    if (!state.candidate_id && !savedOfferId) {
+      showToast('Please select a candidate before sending', 'error');
+      return;
+    }
+    if (!state.details.position?.trim()) {
+      showToast('Position / Role is required before sending', 'error');
+      return;
+    }
     const doSend = (offerId: string) => {
       sendOffer({ id: offerId }, { onSuccess: () => afterMutation(offerId) });
     };

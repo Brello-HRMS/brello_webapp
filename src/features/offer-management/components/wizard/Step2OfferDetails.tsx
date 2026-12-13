@@ -1,10 +1,12 @@
 import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Button } from '../../../../components/common';
 import { Select } from '../../../../components/common/Select/Select';
 import { Input } from '../../../../components/ui/Input/Input';
 import { DatePicker } from '../../../../components/ui/DatePicker/DatePicker';
 import { useLetterTemplates } from '../../../letter-management/hooks/useLetterTemplates';
+import { offerStep2Schema } from '../../validation/offerSchemas';
 
 import styles from './WizardStep.module.scss';
 
@@ -46,7 +48,8 @@ export const Step2OfferDetails = ({ defaultValues, templateId, onBack, onNext }:
     control,
     formState: { errors },
   } = useForm<FormValues>({
-    defaultValues: { ...defaultValues, template_id: templateId },
+    resolver: zodResolver(offerStep2Schema) as never,
+    defaultValues: { ...defaultValues, template_id: templateId ?? '' },
     mode: 'onSubmit',
   });
 
@@ -62,7 +65,6 @@ export const Step2OfferDetails = ({ defaultValues, templateId, onBack, onNext }:
           <Controller
             name="template_id"
             control={control}
-            rules={{ required: 'Offer template is required' }}
             render={({ field }) => (
               <Select
                 label="Offer Template"
@@ -84,14 +86,13 @@ export const Step2OfferDetails = ({ defaultValues, templateId, onBack, onNext }:
             required
             placeholder="Software Engineer"
             error={errors.position?.message}
-            {...register('position', { required: 'Position is required' })}
+            {...register('position')}
           />
         </div>
         <div className={styles.field}>
           <Controller
             name="employment_type"
             control={control}
-            rules={{ required: 'Employment type is required' }}
             render={({ field }) => (
               <Select
                 label="Employment Type"
@@ -112,7 +113,6 @@ export const Step2OfferDetails = ({ defaultValues, templateId, onBack, onNext }:
           <Controller
             name="joining_date"
             control={control}
-            rules={{ required: 'Joining date is required' }}
             render={({ field }) => (
               <DatePicker
                 label="Joining Date"
@@ -128,7 +128,6 @@ export const Step2OfferDetails = ({ defaultValues, templateId, onBack, onNext }:
           <Controller
             name="work_mode"
             control={control}
-            rules={{ required: 'Work mode is required' }}
             render={({ field }) => (
               <Select
                 label="Work Mode"
@@ -160,10 +159,7 @@ export const Step2OfferDetails = ({ defaultValues, templateId, onBack, onNext }:
             min={0}
             placeholder="90"
             error={errors.probation_days?.message}
-            {...register('probation_days', {
-              valueAsNumber: true,
-              min: { value: 0, message: 'Probation period cannot be negative' },
-            })}
+            {...register('probation_days', { valueAsNumber: true })}
           />
         </div>
       </div>
@@ -176,10 +172,7 @@ export const Step2OfferDetails = ({ defaultValues, templateId, onBack, onNext }:
             min={0}
             placeholder="30"
             error={errors.notice_period_days?.message}
-            {...register('notice_period_days', {
-              valueAsNumber: true,
-              min: { value: 0, message: 'Notice period cannot be negative' },
-            })}
+            {...register('notice_period_days', { valueAsNumber: true })}
           />
         </div>
       </div>

@@ -3,6 +3,7 @@ import { UploadCloud, CheckCircle, Loader2 } from 'lucide-react';
 
 import { uploadOnboardingDocument } from '../../features/offer-management/api/offerPortal.api';
 import { showToast } from '../../features/ToastFeature/ShowToast';
+import { validateFileUpload } from '../../utils/validation';
 
 import styles from './OfferPortalPage.module.scss';
 
@@ -22,6 +23,16 @@ export const OnboardingDocumentUpload = ({
   const [uploadingName, setUploadingName] = useState<string | null>(null);
 
   const handleUpload = async (docName: string, file: File) => {
+    const fileError = validateFileUpload(file, {
+      maxSizeBytes: 10 * 1024 * 1024,
+      allowedMimePrefixes: ['image/'],
+      allowedExactMimes: ['application/pdf'],
+      label: docName,
+    });
+    if (fileError) {
+      showToast(fileError, 'error');
+      return;
+    }
     setUploadingName(docName);
     try {
       await uploadOnboardingDocument(token, docName, file);
@@ -108,10 +119,13 @@ export const OnboardingDocumentUpload = ({
                     {isUploading ? 'Uploading...' : 'Choose File'}
                     <input
                       type="file"
+                      accept="application/pdf,image/*"
                       style={{ display: 'none' }}
                       disabled={isUploading}
                       onChange={(e) => {
-                        if (e.target.files?.[0]) handleUpload(reqDoc.name, e.target.files[0]);
+                        const selected = e.target.files?.[0];
+                        e.target.value = '';
+                        if (selected) handleUpload(reqDoc.name, selected);
                       }}
                     />
                   </label>

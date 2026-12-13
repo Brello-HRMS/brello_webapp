@@ -1,7 +1,9 @@
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Dialog, Button } from '../../../../components/common';
 import { useCreateOfferCandidate } from '../../hooks/useOfferCandidates';
+import { addCandidateSchema } from '../../validation/offerSchemas';
 
 import styles from './AddCandidateModal.module.scss';
 
@@ -20,10 +22,33 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<CreateOfferCandidateParams>();
+  } = useForm<CreateOfferCandidateParams>({
+    resolver: zodResolver(addCandidateSchema) as never,
+    defaultValues: {
+      first_name: '',
+      last_name: '',
+      email: '',
+      phone: '',
+      applied_for: '',
+      current_company: '',
+    },
+  });
 
   const onSubmit = (data: CreateOfferCandidateParams) => {
-    createCandidate(data, {
+    const payload: CreateOfferCandidateParams = {
+      ...data,
+      first_name: data.first_name.trim(),
+      last_name: data.last_name.trim(),
+      email: data.email.trim(),
+      phone: data.phone?.trim() || undefined,
+      applied_for: data.applied_for?.trim() || undefined,
+      current_company: data.current_company?.trim() || undefined,
+      experience_years:
+        data.experience_years !== undefined && !Number.isNaN(data.experience_years)
+          ? data.experience_years
+          : undefined,
+    };
+    createCandidate(payload, {
       onSuccess: () => {
         reset();
         onClose();
@@ -62,7 +87,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
             <label className={styles.label}>First Name *</label>
             <input
               className={`${styles.input} ${errors.first_name ? styles.error : ''}`}
-              {...register('first_name', { required: 'First name is required' })}
+              {...register('first_name')}
               placeholder="John"
             />
             {errors.first_name && (
@@ -73,7 +98,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
             <label className={styles.label}>Last Name *</label>
             <input
               className={`${styles.input} ${errors.last_name ? styles.error : ''}`}
-              {...register('last_name', { required: 'Last name is required' })}
+              {...register('last_name')}
               placeholder="Doe"
             />
             {errors.last_name && (
@@ -87,7 +112,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
           <input
             className={`${styles.input} ${errors.email ? styles.error : ''}`}
             type="email"
-            {...register('email', { required: 'Email is required' })}
+            {...register('email')}
             placeholder="john.doe@example.com"
           />
           {errors.email && <span className={styles.errorMsg}>{errors.email.message}</span>}
@@ -97,6 +122,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
           <div className={styles.field}>
             <label className={styles.label}>Phone</label>
             <input className={styles.input} {...register('phone')} placeholder="+91 9876543210" />
+            {errors.phone && <span className={styles.errorMsg}>{errors.phone.message}</span>}
           </div>
           <div className={styles.field}>
             <label className={styles.label}>Applied For</label>
@@ -128,6 +154,9 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
               {...register('experience_years', { valueAsNumber: true })}
               placeholder="3"
             />
+            {errors.experience_years && (
+              <span className={styles.errorMsg}>{errors.experience_years.message}</span>
+            )}
           </div>
         </div>
       </form>

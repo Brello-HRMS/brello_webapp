@@ -1,10 +1,13 @@
 import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye } from 'lucide-react';
 
 import { Button } from '../../../../components/common';
 import { Select } from '../../../../components/common/Select/Select';
 import { useSalaryTemplates } from '../../../payroll/hooks/usePayrollConfig';
 import { useDryRun } from '../../../payroll/hooks/useEmployeePayroll';
+import { showToast } from '../../../ToastFeature/ShowToast';
+import { offerStep3Schema } from '../../validation/offerSchemas';
 
 import styles from './WizardStep.module.scss';
 
@@ -132,6 +135,7 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
     getValues,
     formState: { errors },
   } = useForm<OfferCompensationParams>({
+    resolver: zodResolver(offerStep3Schema) as never,
     defaultValues: {
       ...defaultValues,
       salary_structure_id: defaultValues.salary_structure_id ?? '',
@@ -145,11 +149,22 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
 
   const handlePreview = async () => {
     const values = getValues();
-    if (!values.salary_structure_id || !values.ctc_annual) return;
-    await runDryRun({
-      template_id: values.salary_structure_id,
-      ctc: Number(values.ctc_annual),
-    });
+    const parsed = offerStep3Schema.safeParse(values);
+    if (!parsed.success) {
+      showToast(
+        parsed.error.issues[0]?.message || 'Select a salary template and enter a positive CTC',
+        'error',
+      );
+      return;
+    }
+    try {
+      await runDryRun({
+        template_id: parsed.data.salary_structure_id,
+        ctc: parsed.data.ctc_annual,
+      });
+    } catch {
+      showToast('Failed to preview salary breakdown', 'error');
+    }
   };
 
   const onSubmit = (data: OfferCompensationParams) => {
@@ -185,7 +200,6 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
           <Controller
             name="salary_structure_id"
             control={control}
-            rules={{ required: 'Please select a salary template' }}
             render={({ field }) => (
               <Select
                 label="Salary Template"
@@ -209,11 +223,7 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
             type="number"
             min={1}
             step={1000}
-            {...register('ctc_annual', {
-              valueAsNumber: true,
-              required: 'Annual CTC is required',
-              min: { value: 1, message: 'Annual CTC must be greater than 0' },
-            })}
+            {...register('ctc_annual', { valueAsNumber: true })}
             placeholder="800000"
           />
           {errors.ctc_annual && (

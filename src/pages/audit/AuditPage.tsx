@@ -1,7 +1,9 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
+import { z } from 'zod';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
+import { showToast } from '../../features/ToastFeature/ShowToast';
 import { DataTable } from '../../components/common/DataTable';
 import { Select, type SelectOption } from '../../components/common/Select/Select';
 import { Input } from '../../components/ui/Input/Input';
@@ -20,6 +22,15 @@ import type { AuditLog } from '../../features/audit/types/audit.types';
 import type { AuditLogModule } from '../../features/audit/enums/audit-log-module.enum';
 import type { AuditAction } from '../../features/audit/enums/audit-action.enum';
 
+const auditDateRangeSchema = z
+  .object({
+    dateFrom: z.string(),
+    dateTo: z.string(),
+  })
+  .refine((d) => !d.dateFrom || !d.dateTo || d.dateFrom <= d.dateTo, {
+    message: '"From" date must be on or before "To" date',
+  });
+
 const AuditPage: React.FC = () => {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
   const [moduleFilter, setModuleFilter] = useState('');
@@ -30,6 +41,22 @@ const AuditPage: React.FC = () => {
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
 
   const resetPage = useCallback(() => setPagination((p) => ({ ...p, pageIndex: 0 })), []);
+
+  const handleDateChange = useCallback(
+    (which: 'from' | 'to', value: string) => {
+      const nextFrom = which === 'from' ? value : dateFrom;
+      const nextTo = which === 'to' ? value : dateTo;
+      const parsed = auditDateRangeSchema.safeParse({ dateFrom: nextFrom, dateTo: nextTo });
+      if (!parsed.success) {
+        showToast(parsed.error.issues[0]?.message || 'Invalid date range', 'error');
+        return;
+      }
+      if (which === 'from') setDateFrom(value);
+      else setDateTo(value);
+      resetPage();
+    },
+    [dateFrom, dateTo, resetPage],
+  );
 
   const queryParams = useMemo(
     () => ({
@@ -143,20 +170,14 @@ const AuditPage: React.FC = () => {
           <DatePicker
             placeholder="From date"
             value={dateFrom}
-            onChange={(v) => {
-              setDateFrom(v);
-              resetPage();
-            }}
+            onChange={(v) => handleDateChange('from', v)}
           />
         </div>
         <div className={styles.filterDate}>
           <DatePicker
             placeholder="To date"
             value={dateTo}
-            onChange={(v) => {
-              setDateTo(v);
-              resetPage();
-            }}
+            onChange={(v) => handleDateChange('to', v)}
           />
         </div>
       </div>
