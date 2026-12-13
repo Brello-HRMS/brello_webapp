@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Code, Tv, Users, Gamepad2, Headphones, Layers, FileText, Banknote } from 'lucide-react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { Dialog, Button } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { useCreateDepartment } from '../../hooks/useCreateDepartment';
 import { useUpdateDepartment } from '../../hooks/useUpdateDepartment';
 import { Status } from '../../../../types/common';
@@ -43,12 +44,16 @@ const departmentSchema = z.object({
     .max(20, 'Department code must be at most 20 characters'),
   description: z.string().trim().max(500, 'Description must be at most 500 characters').optional(),
   icon: z.string().min(1, 'Please select a department icon'),
+  isActive: z.boolean(),
 });
 
-const initialFormState = {
+type DepartmentFormValues = z.infer<typeof departmentSchema>;
+
+const initialFormValues: DepartmentFormValues = {
   name: '',
   code: '',
   description: '',
+  icon: '',
   isActive: true,
 };
 
@@ -57,70 +62,51 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
   onClose,
   department,
 }) => {
-  const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
-  const [formData, setFormData] = useState(initialFormState);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
   const { mutate: createDept, isPending: isCreating } = useCreateDepartment();
   const { mutate: updateDept, isPending: isUpdating } = useUpdateDepartment();
 
   const isPending = isCreating || isUpdating;
   const isEdit = !!department;
 
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<DepartmentFormValues>({
+    resolver: zodResolver(departmentSchema),
+    defaultValues: initialFormValues,
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const selectedIcon = watch('icon');
+
   useEffect(() => {
     if (open) {
-      const handleOpen = () => {
-        setErrors({});
-        if (department) {
-          setFormData({
-            name: department.name,
-            code: department.code,
-            description: department.description || '',
-            isActive: department.status === Status.ACTIVE,
-          });
-          setSelectedIcon(department.icon || null);
-        } else {
-          setFormData(initialFormState);
-          setSelectedIcon(null);
-        }
-      };
-      handleOpen();
+      if (department) {
+        reset({
+          name: department.name,
+          code: department.code,
+          description: department.description || '',
+          icon: department.icon || '',
+          isActive: department.status === Status.ACTIVE,
+        });
+      } else {
+        reset(initialFormValues);
+      }
     }
-  }, [open, department]);
+  }, [open, department, reset]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
-    }
-  };
-
-  const handleToggleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData((prev) => ({ ...prev, isActive: e.target.checked }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const parsed = departmentSchema.safeParse({
-      name: formData.name,
-      code: formData.code.toUpperCase(),
-      description: formData.description,
-      icon: selectedIcon ?? '',
-    });
-
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-
+  const onSubmit = (data: DepartmentFormValues) => {
     const payload = {
-      name: parsed.data.name,
-      code: parsed.data.code,
-      description: parsed.data.description ?? '',
-      icon: parsed.data.icon,
-      status: formData.isActive ? Status.ACTIVE : Status.INACTIVE,
+      name: data.name,
+      code: data.code.toUpperCase(),
+      description: data.description ?? '',
+      icon: data.icon,
+      status: data.isActive ? Status.ACTIVE : Status.INACTIVE,
     };
 
     if (isEdit && department) {
@@ -154,7 +140,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
       </Button>
       <Button
         variant="primary"
-        onClick={handleSubmit}
+        onClick={handleSubmit(onSubmit)}
         type="submit"
         className={styles.saveAction}
         isLoading={isPending}
@@ -174,29 +160,32 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
       maxWidth="500px"
       position="right"
     >
-      <form className={styles.formContainer} onSubmit={handleSubmit} noValidate>
+      <form className={styles.formContainer} onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className={styles.formGroup}>
           <Input
             label="Department Name"
             required
             placeholder="e.g., Finance"
-            name="name"
-            value={formData.name}
-            onChange={handleInputChange}
-            error={errors.name}
+            {...register('name')}
+            error={errors.name?.message}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <Input
-            type="text"
-            label="Department Code"
-            required
-            placeholder="e.g., FIN-001"
+          <Controller
             name="code"
-            value={formData.code.toUpperCase()}
-            onChange={handleInputChange}
-            error={errors.code}
+            control={control}
+            render={({ field }) => (
+              <Input
+                type="text"
+                label="Department Code"
+                required
+                placeholder="e.g., FIN-001"
+                value={field.value.toUpperCase()}
+                onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                error={errors.code?.message}
+              />
+            )}
           />
         </div>
 
@@ -204,10 +193,8 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
           <Input
             label="Description"
             placeholder="Enter department description"
-            name="description"
-            value={formData.description}
-            onChange={handleInputChange}
-            error={errors.description}
+            {...register('description')}
+            error={errors.description?.message}
           />
         </div>
 
@@ -219,7 +206,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
           <div className={styles.toggleContainer}>
             <span className={styles.activeText}>Active</span>
             <label className={styles.switch}>
-              <input type="checkbox" checked={formData.isActive} onChange={handleToggleChange} />
+              <input type="checkbox" {...register('isActive')} />
               <span className={styles.slider}></span>
             </label>
           </div>
@@ -235,12 +222,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
                 key={icon.id}
                 type="button"
                 className={`${styles.iconButton} ${selectedIcon === icon.id ? styles.selected : ''}`}
-                onClick={() => {
-                  setSelectedIcon(icon.id);
-                  if (errors.icon) {
-                    setErrors((prev) => ({ ...prev, icon: '' }));
-                  }
-                }}
+                onClick={() => setValue('icon', icon.id, { shouldValidate: true })}
               >
                 {icon.component}
               </button>
@@ -255,7 +237,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
                 display: 'block',
               }}
             >
-              {errors.icon}
+              {errors.icon.message}
             </span>
           )}
         </div>

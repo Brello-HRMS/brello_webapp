@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { FilePen } from 'lucide-react';
 
 import { Dialog, Button, MarkdownEditor } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { policyEditSchema } from '../../validation/policySchemas';
+
+type PolicyEditFormData = z.infer<typeof policyEditSchema>;
 
 import styles from './PolicyViewDialog.module.scss';
 
@@ -32,27 +36,32 @@ export const PolicyViewDialog: React.FC<PolicyViewDialogProps> = ({
   isLoading,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState(policy?.title || '');
-  const [editContent, setEditContent] = useState(policy?.content || '');
-  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<PolicyEditFormData>({
+    resolver: zodResolver(policyEditSchema),
+    defaultValues: {
+      title: policy?.title || '',
+      content: policy?.content || '',
+    },
+  });
 
   if (!policy && !isLoading) return null;
 
-  const handleSave = async () => {
+  const handleSave = handleSubmit(async (data) => {
     if (!policy || !onEdit) return;
-    const parsed = policyEditSchema.safeParse({ title: editTitle, content: editContent });
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-    setErrors({});
     try {
-      await onEdit({ ...policy, title: parsed.data.title, content: parsed.data.content });
+      await onEdit({ ...policy, title: data.title, content: data.content });
       setIsEditing(false);
     } catch {
       // Hook shows error toast; keep edit mode open
     }
-  };
+  });
 
   const actions = (
     <div className={styles.actions}>
@@ -62,7 +71,7 @@ export const PolicyViewDialog: React.FC<PolicyViewDialogProps> = ({
             variant="secondary"
             type="button"
             onClick={() => {
-              setErrors({});
+              reset({ title: policy?.title || '', content: policy?.content || '' });
               setIsEditing(false);
             }}
             disabled={isUpdating}
@@ -97,8 +106,10 @@ export const PolicyViewDialog: React.FC<PolicyViewDialogProps> = ({
               variant="primary"
               type="button"
               onClick={() => {
-                setEditTitle(policy?.title || '');
-                setEditContent(policy?.content || '');
+                reset({
+                  title: policy?.title || '',
+                  content: policy?.content || '',
+                });
                 setIsEditing(true);
               }}
               disabled={isLoading || !policy}
@@ -131,29 +142,25 @@ export const PolicyViewDialog: React.FC<PolicyViewDialogProps> = ({
             <p>Fetching full policy content...</p>
           </div>
         ) : isEditing ? (
-          <div className={styles.editForm}>
+          <form className={styles.editForm} onSubmit={handleSave}>
             <div className={styles.formGroup}>
               <label>Policy Title</label>
               <Input
-                value={editTitle}
-                onChange={(e) => {
-                  setEditTitle(e.target.value);
-                  if (errors.title) setErrors((prev) => ({ ...prev, title: '' }));
-                }}
+                {...register('title')}
                 placeholder="e.g. Remote Work Policy"
-                error={errors.title}
+                error={errors.title?.message}
               />
             </div>
 
             <div className={styles.editorContainer}>
-              <MarkdownEditor
-                value={editContent}
-                onChange={(val) => {
-                  setEditContent(val);
-                  if (errors.content) setErrors((prev) => ({ ...prev, content: '' }));
-                }}
+              <Controller
+                name="content"
+                control={control}
+                render={({ field }) => (
+                  <MarkdownEditor value={field.value} onChange={field.onChange} />
+                )}
               />
-              {errors.content && (
+              {errors.content?.message && (
                 <span
                   style={{
                     color: 'var(--color-error, #ef4444)',
@@ -162,11 +169,11 @@ export const PolicyViewDialog: React.FC<PolicyViewDialogProps> = ({
                     display: 'block',
                   }}
                 >
-                  {errors.content}
+                  {errors.content.message}
                 </span>
               )}
             </div>
-          </div>
+          </form>
         ) : policy?.content ? (
           <div className={styles.richContent}>
             <MarkdownEditor value={policy.content} previewOnly />

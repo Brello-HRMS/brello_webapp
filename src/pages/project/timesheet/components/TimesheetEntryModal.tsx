@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import moment from 'moment';
 import { z } from 'zod';
 
@@ -9,7 +11,7 @@ import { DatePicker } from '../../../../components/ui/DatePicker/DatePicker';
 import { TimePicker } from '../../../../components/common/TimePicker/TimePicker';
 import { TextArea } from '../../../../components/ui/TextArea/TextArea';
 import { getAuthUser } from '../../../../utils/authUtils';
-import { TIME_24H_REGEX, zodErrorsToFieldMap } from '../../../../utils/validation';
+import { TIME_24H_REGEX } from '../../../../utils/validation';
 import styles from '../TimesheetPage.module.scss';
 
 import type { ProjectData, TimesheetEntryData } from './ProjectHoursTable';
@@ -31,6 +33,8 @@ const timesheetEntrySchema = z
     },
     { message: 'End time must be strictly after start time.', path: ['endTime'] },
   );
+
+type TimesheetEntryFormData = z.infer<typeof timesheetEntrySchema>;
 
 interface TimesheetEntryModalProps {
   isOpen: boolean;
@@ -60,43 +64,59 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
   isSaving = false,
   isDeleting = false,
 }) => {
-  const [projectId, setProjectId] = useState('');
-  const [date, setDate] = useState(() => moment().format('YYYY-MM-DD'));
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('17:00');
-  const [description, setDescription] = useState('');
-  const [notes, setNotes] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const {
+    register,
+    control,
+    watch,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<TimesheetEntryFormData>({
+    resolver: zodResolver(timesheetEntrySchema),
+    defaultValues: {
+      project: '',
+      date: moment().format('YYYY-MM-DD'),
+      startTime: '09:00',
+      endTime: '17:00',
+      description: '',
+      notes: '',
+    },
+  });
 
-  /* eslint-disable react-hooks/set-state-in-effect */
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const startTime = watch('startTime');
+  const endTime = watch('endTime');
+
   useEffect(() => {
     if (entry) {
-      setProjectId(entry.projectId);
-      setDate(entry.date);
-      setStartTime(entry.startTime);
-      setEndTime(entry.endTime);
-      setDescription(entry.description);
-      setNotes(entry.notes || '');
-      setErrors({});
+      reset({
+        project: entry.projectId,
+        date: entry.date,
+        startTime: entry.startTime,
+        endTime: entry.endTime,
+        description: entry.description,
+        notes: entry.notes || '',
+      });
     } else if (preselectedSlot) {
-      setProjectId(projects[0]?.id || '');
-      setDate(preselectedSlot.date);
-      setStartTime(preselectedSlot.startTime);
-      setEndTime(preselectedSlot.endTime);
-      setDescription('');
-      setNotes('');
-      setErrors({});
+      reset({
+        project: projects[0]?.id || '',
+        date: preselectedSlot.date,
+        startTime: preselectedSlot.startTime,
+        endTime: preselectedSlot.endTime,
+        description: '',
+        notes: '',
+      });
     } else {
-      setProjectId(projects[0]?.id || '');
-      setDate(moment().format('YYYY-MM-DD'));
-      setStartTime('09:00');
-      setEndTime('17:00');
-      setDescription('');
-      setNotes('');
-      setErrors({});
+      reset({
+        project: projects[0]?.id || '',
+        date: moment().format('YYYY-MM-DD'),
+        startTime: '09:00',
+        endTime: '17:00',
+        description: '',
+        notes: '',
+      });
     }
-  }, [entry, isOpen, projects, preselectedSlot]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }, [entry, isOpen, projects, preselectedSlot, reset]);
 
   const currentUser = getAuthUser();
   const employeeDisplayName = currentUser
@@ -124,35 +144,19 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
     return (endMinutes - startMinutes) / 60;
   }, [startTime, endTime]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = handleSubmit((data) => {
     if (isEntryLocked || isSaving) return;
 
-    const parsed = timesheetEntrySchema.safeParse({
-      project: projectId,
-      date,
-      startTime,
-      endTime,
-      description,
-      notes,
-    });
-
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-
-    setErrors({});
     onSave({
       id: entry?.id,
-      projectId: parsed.data.project,
-      date: parsed.data.date,
-      startTime: parsed.data.startTime,
-      endTime: parsed.data.endTime,
-      description: parsed.data.description,
-      notes: parsed.data.notes ?? '',
+      projectId: data.project,
+      date: data.date,
+      startTime: data.startTime,
+      endTime: data.endTime,
+      description: data.description,
+      notes: data.notes ?? '',
     });
-  };
+  });
 
   const projectOptions = projects.map((p) => ({
     value: p.id,
@@ -207,7 +211,7 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
       position="right"
       actions={actions}
     >
-      <form id="timesheet-form" onSubmit={handleSubmit} className={styles.modalForm}>
+      <form id="timesheet-form" onSubmit={onSubmit} className={styles.modalForm}>
         {/* Employee - Read-only */}
         <div className={styles.formRow}>
           <Input
@@ -220,43 +224,67 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
 
         {/* Project Select */}
         <div className={styles.formRow}>
-          <Select
-            label="Project *"
-            value={projectId}
-            onChange={(e) => setProjectId(e.target.value)}
-            options={projectOptions}
-            placeholder="Select project"
-            error={errors.project}
+          <Controller
+            name="project"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Project *"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                options={projectOptions}
+                placeholder="Select project"
+                error={errors.project?.message}
+              />
+            )}
           />
         </div>
 
         {/* Date Picker */}
         <div className={styles.formRow}>
-          <DatePicker
-            label="Date"
-            required
-            value={date}
-            onChange={(newDate) => setDate(newDate)}
-            error={errors.date}
+          <Controller
+            name="date"
+            control={control}
+            render={({ field }) => (
+              <DatePicker
+                label="Date"
+                required
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.date?.message}
+              />
+            )}
           />
         </div>
 
         {/* Start and End Time Pickers */}
         <div className={styles.formTimeRow}>
           <div className={styles.timePickerCol}>
-            <TimePicker
-              label="Start Time *"
-              value={startTime}
-              onChange={(time) => setStartTime(time)}
-              error={errors.startTime}
+            <Controller
+              name="startTime"
+              control={control}
+              render={({ field }) => (
+                <TimePicker
+                  label="Start Time *"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.startTime?.message}
+                />
+              )}
             />
           </div>
           <div className={styles.timePickerCol}>
-            <TimePicker
-              label="End Time *"
-              value={endTime}
-              onChange={(time) => setEndTime(time)}
-              error={errors.endTime}
+            <Controller
+              name="endTime"
+              control={control}
+              render={({ field }) => (
+                <TimePicker
+                  label="End Time *"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.endTime?.message}
+                />
+              )}
             />
           </div>
         </div>
@@ -276,11 +304,10 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
           <TextArea
             label="Task Description / Work Done *"
             placeholder="Please describe the tasks completed..."
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            {...register('description')}
             required
             rows={4}
-            error={errors.description}
+            error={errors.description?.message}
           />
         </div>
 
@@ -289,8 +316,8 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
           <Input
             label="Notes (Optional)"
             placeholder="Any additional notes or comments..."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            {...register('notes')}
+            error={errors.notes?.message}
           />
         </div>
       </form>

@@ -50,7 +50,8 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
           (child) =>
             child.path !== '/billing/payments' &&
             child.path !== '/admin/billing/history' &&
-            child.label !== 'Payment History',
+            child.label !== 'Payment History' &&
+            !(item.label === 'Employee' && child.label === 'Profile'),
         )
         .map((child) => ({
           label: child.label,
@@ -141,18 +142,8 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
         {!isCollapsed && (
           <button
             aria-label="Toggle Navigation"
+            className={styles.collapseBtn}
             onClick={() => setIsCollapsed(!isCollapsed)}
-            style={{
-              marginLeft: 'auto',
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              color: '#6b7280',
-              padding: '4px',
-              borderRadius: '4px',
-            }}
           >
             <PanelLeftClose size={20} />
           </button>

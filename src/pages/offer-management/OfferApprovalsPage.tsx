@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle, Clock } from 'lucide-react';
 
@@ -26,7 +27,11 @@ export default function OfferApprovalsPage() {
 
   // Reject modal state
   const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
+  const { register, watch, handleSubmit, reset } = useForm<{ comment: string }>({
+    defaultValues: { comment: '' },
+  });
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const rejectReason = watch('comment');
 
   const { data: response, isLoading } = usePendingApprovals();
   const pendingApprovals = useMemo(() => response?.data ?? [], [response]);
@@ -50,21 +55,22 @@ export default function OfferApprovalsPage() {
 
   const openRejectModal = (offerId: string) => {
     setRejectTargetId(offerId);
-    setRejectReason('');
+    reset({ comment: '' });
   };
 
   const closeRejectModal = () => {
     setRejectTargetId(null);
-    setRejectReason('');
+    reset({ comment: '' });
   };
 
-  const confirmReject = () => {
-    if (!rejectTargetId || !rejectReason.trim()) return;
+  const confirmReject = handleSubmit((data) => {
+    const trimmed = data.comment.trim();
+    if (!rejectTargetId || !trimmed) return;
     rejectMutation.mutate(
-      { id: rejectTargetId, comment: rejectReason.trim() },
+      { id: rejectTargetId, comment: trimmed },
       { onSuccess: closeRejectModal },
     );
-  };
+  });
 
   return (
     <div className={`${styles.page} ${isLoading ? styles.loading : ''}`}>
@@ -154,7 +160,7 @@ export default function OfferApprovalsPage() {
       {/* Reject modal */}
       {rejectTargetId && (
         <div className={styles.overlay}>
-          <div className={styles.modal}>
+          <form className={styles.modal} onSubmit={confirmReject}>
             <h3>Reject Offer Step</h3>
             <p>
               Please provide a reason for rejecting this offer. This will be recorded in the audit
@@ -163,12 +169,12 @@ export default function OfferApprovalsPage() {
             <textarea
               className={styles.textarea}
               placeholder="e.g. Compensation exceeds budget approval..."
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
+              {...register('comment')}
               rows={4}
             />
             <div className={styles.modalActions}>
               <Button
+                type="button"
                 variant="ghost"
                 onClick={closeRejectModal}
                 disabled={rejectMutation.isPending}
@@ -176,14 +182,14 @@ export default function OfferApprovalsPage() {
                 Cancel
               </Button>
               <Button
+                type="submit"
                 variant="danger"
-                onClick={confirmReject}
-                disabled={!rejectReason.trim() || rejectMutation.isPending}
+                disabled={!rejectReason?.trim() || rejectMutation.isPending}
               >
                 {rejectMutation.isPending ? 'Rejecting...' : 'Confirm Reject'}
               </Button>
             </div>
-          </div>
+          </form>
         </div>
       )}
     </div>

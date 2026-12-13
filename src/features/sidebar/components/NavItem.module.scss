@@ -14,12 +14,34 @@
   &:hover {
     background-color: var(--color-gray);
     color: var(--color-primary);
+
+    &:not(.locked) .itemIcon {
+      transform: scale(1.14) rotate(-4deg);
+      filter: drop-shadow(0 2px 4px rgba(102, 54, 240, 0.22));
+    }
+
+    &:not(.locked) .chevron {
+      transform: translateY(1px);
+    }
+
+    &:not(.locked) .chevron.open {
+      transform: rotate(180deg) translateY(-1px);
+    }
+  }
+
+  &:active:not(.locked) .itemIcon {
+    transform: scale(0.95);
   }
 
   &.active {
     background-color: var(--color-white);
     color: var(--color-primary);
     box-shadow: var(--shadow-menu-selected);
+
+    .itemIcon {
+      transform: scale(1.08);
+      filter: drop-shadow(0 2px 6px rgba(102, 54, 240, 0.28));
+    }
   }
 }
 
@@ -30,6 +52,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 0.2s ease,
+    filter 0.2s ease;
 }
 
 .itemLabel {

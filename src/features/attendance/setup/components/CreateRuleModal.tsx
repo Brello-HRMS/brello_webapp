@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
   Dialog,
@@ -12,7 +14,6 @@ import { useRules } from '../hooks/useRules';
 import { useShifts } from '../hooks/useShifts';
 import { useWeeklyOffs } from '../hooks/useWeeklyOffs';
 import { Status, type ApiError } from '../../../../types/common';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { createRuleSchema } from '../../validation/attendanceSchemas';
 
 import styles from './CreateShiftModal.module.scss';
@@ -45,10 +46,22 @@ const getInitialForm = (data?: IRule | null): ICreateRuleForm => ({
 
 // Parent should pass key={initialData?.id ?? 'new'} to force remount
 const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, initialData }) => {
-  const [form, setForm] = useState<ICreateRuleForm>(() => getInitialForm(initialData));
   const [localStatus, setLocalStatus] = useState<string>(initialData?.status ?? Status.ACTIVE);
   const [statusError, setStatusError] = useState<string | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const {
+    register,
+    control,
+    watch,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ICreateRuleForm>({
+    resolver: zodResolver(createRuleSchema) as never,
+    defaultValues: getInitialForm(initialData),
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const requireGeoFencing = watch('require_geo_fencing');
 
   const { createRule, isCreating, updateRule, isUpdating, changeRuleStatus, isChangingStatus } =
     useRules();
@@ -61,21 +74,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
   const shiftOptions = shifts.map((s) => ({ label: s.name, value: s.id }));
   const weeklyOffOptions = weeklyOffs.map((w) => ({ label: w.name, value: w.id }));
 
-  const handleChange = <K extends keyof ICreateRuleForm>(key: K, value: ICreateRuleForm[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    if (errors[key]) {
-      setErrors((prev) => ({ ...prev, [key]: '' }));
-    }
-  };
-
-  const handleSubmit = async () => {
-    const parsed = createRuleSchema.safeParse(form);
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-    setErrors({});
-
+  const onSubmit = handleSubmit(async (data) => {
     if (isEditing && initialData && localStatus !== initialData.status) {
       try {
         await changeRuleStatus({ id: initialData.id, status: localStatus });
@@ -88,22 +87,22 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
 
     try {
       if (isEditing && initialData) {
-        await updateRule({ id: initialData.id, data: parsed.data });
+        await updateRule({ id: initialData.id, data });
       } else {
-        await createRule(parsed.data);
+        await createRule(data);
       }
       onClose();
     } catch {
       // error handled in hook
     }
-  };
+  });
 
   const actions = (
     <>
       <Button variant="secondary" onClick={onClose} style={{ flex: 1 }} disabled={isSaving}>
         Cancel
       </Button>
-      <Button variant="primary" onClick={handleSubmit} style={{ flex: 1 }} disabled={isSaving}>
+      <Button variant="primary" onClick={onSubmit} style={{ flex: 1 }} disabled={isSaving}>
         {isSaving ? 'Saving...' : isEditing ? 'Update' : 'Save'}
       </Button>
     </>
@@ -123,30 +122,41 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
           <Input
             label="Rule Name*"
             placeholder="e.g., Developer Shift"
-            value={form.name}
-            onChange={(e) => handleChange('name', e.target.value)}
-            error={errors.name}
+            {...register('name')}
+            error={errors.name?.message}
             required
           />
         </div>
         <div style={{ marginBottom: '16px' }}>
-          <Select
-            label="Select Shift*"
-            options={shiftOptions}
-            value={form.shift_id}
-            onChange={(v) => handleChange('shift_id', v as string)}
-            error={errors.shift_id}
-            required
+          <Controller
+            name="shift_id"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Select Shift*"
+                options={shiftOptions}
+                value={field.value}
+                onChange={(v) => field.onChange(String(v))}
+                error={errors.shift_id?.message}
+                required
+              />
+            )}
           />
         </div>
         <div style={{ marginBottom: '16px' }}>
-          <Select
-            label="Weekly Off Pattern*"
-            options={weeklyOffOptions}
-            value={form.weekly_off_id}
-            onChange={(v) => handleChange('weekly_off_id', v as string)}
-            error={errors.weekly_off_id}
-            required
+          <Controller
+            name="weekly_off_id"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Weekly Off Pattern*"
+                options={weeklyOffOptions}
+                value={field.value}
+                onChange={(v) => field.onChange(String(v))}
+                error={errors.weekly_off_id?.message}
+                required
+              />
+            )}
           />
         </div>
       </div>
@@ -157,17 +167,15 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
           <Input
             label="Overtime After (hrs)*"
             type="number"
-            value={form.overtime_after_hours}
-            onChange={(e) => handleChange('overtime_after_hours', Number(e.target.value))}
-            error={errors.overtime_after_hours}
+            {...register('overtime_after_hours', { valueAsNumber: true })}
+            error={errors.overtime_after_hours?.message}
             required
           />
           <Input
             label="Overtime Multiplier*"
             type="number"
-            value={form.overtime_multiplier}
-            onChange={(e) => handleChange('overtime_multiplier', Number(e.target.value))}
-            error={errors.overtime_multiplier}
+            {...register('overtime_multiplier', { valueAsNumber: true })}
+            error={errors.overtime_multiplier?.message}
             required
           />
         </div>
@@ -177,13 +185,14 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
         <div className={styles.sectionTitle}>CHECK-IN RULES</div>
         <div className={styles.toggleRow}>
           <span className={styles.toggleLabel}>Geo-Fencing Mandatory</span>
-          <ToggleButton
-            checked={form.require_geo_fencing}
-            onChange={(v) => handleChange('require_geo_fencing', v)}
+          <Controller
+            name="require_geo_fencing"
+            control={control}
+            render={({ field }) => <ToggleButton checked={field.value} onChange={field.onChange} />}
           />
         </div>
 
-        {form.require_geo_fencing && (
+        {requireGeoFencing && (
           <div
             style={{
               marginTop: '16px',
@@ -195,25 +204,31 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
             <div style={{ fontSize: '14px', fontWeight: 500, marginBottom: '12px' }}>
               Location Details
             </div>
-            <LocationPickerMap
-              value={form.geo_fence}
-              onChange={(loc) =>
-                handleChange('geo_fence', {
-                  office_name: loc.office_name,
-                  latitude: loc.latitude,
-                  longitude: loc.longitude,
-                  radius_meters: loc.radius_meters,
-                })
-              }
-              showRadius
+            <Controller
+              name="geo_fence"
+              control={control}
+              render={({ field }) => (
+                <LocationPickerMap
+                  value={field.value}
+                  onChange={(loc) =>
+                    field.onChange({
+                      office_name: loc.office_name,
+                      latitude: loc.latitude,
+                      longitude: loc.longitude,
+                      radius_meters: loc.radius_meters,
+                    })
+                  }
+                  showRadius
+                />
+              )}
             />
-            {(errors.geo_fence ||
-              errors['geo_fence.office_name'] ||
-              errors['geo_fence.radius_meters']) && (
+            {(errors.geo_fence?.message ||
+              errors.geo_fence?.office_name?.message ||
+              errors.geo_fence?.radius_meters?.message) && (
               <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '8px' }}>
-                {errors.geo_fence ||
-                  errors['geo_fence.office_name'] ||
-                  errors['geo_fence.radius_meters']}
+                {errors.geo_fence?.message ||
+                  errors.geo_fence?.office_name?.message ||
+                  errors.geo_fence?.radius_meters?.message}
               </p>
             )}
           </div>
@@ -221,9 +236,12 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
 
         <div className={styles.toggleRow} style={{ marginTop: '16px' }}>
           <span className={styles.toggleLabel}>Allow Multiple Check-ins</span>
-          <ToggleButton
-            checked={form.allow_multiple_checkins ?? false}
-            onChange={(v) => handleChange('allow_multiple_checkins', v)}
+          <Controller
+            name="allow_multiple_checkins"
+            control={control}
+            render={({ field }) => (
+              <ToggleButton checked={field.value ?? false} onChange={field.onChange} />
+            )}
           />
         </div>
       </div>

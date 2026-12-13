@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Pencil, X, Check, Mail, Phone } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 import { Input } from '../../../../components/ui/Input/Input';
 import { Button } from '../../../../components/ui/Button/Button';
 import { useUpdateOrgProfile } from '../../hooks';
 import { getOrganizationId } from '../../../../utils/authUtils';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { orgContactSchema } from '../../validation/orgProfileSchemas';
 
 import styles from './OrgContactCard.module.scss';
@@ -16,34 +18,37 @@ interface OrgContactCardProps {
   profile: OrganizationProfile;
 }
 
-interface FormState {
-  email: string;
-  phone: string;
-}
+type FormState = z.infer<typeof orgContactSchema>;
 
 export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState<FormState>({ email: profile.email, phone: profile.phone });
 
   const orgId = getOrganizationId() ?? '';
   const { mutate: updateProfile, isPending } = useUpdateOrgProfile(orgId);
 
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors },
+  } = useForm<FormState>({
+    resolver: zodResolver(orgContactSchema),
+    defaultValues: { email: profile.email, phone: profile.phone },
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const emailValue = watch('email') ?? '';
+  const phoneValue = watch('phone') ?? '';
+
   const handleEdit = () => {
-    setErrors({});
-    setForm({ email: profile.email, phone: profile.phone });
+    reset({ email: profile.email, phone: profile.phone });
     setIsEditing(true);
   };
 
-  const handleSave = () => {
-    const parsed = orgContactSchema.safeParse(form);
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-    setErrors({});
+  const onSave = (data: FormState) => {
     updateProfile(
-      { profileId: profile.id, payload: { email: parsed.data.email, phone: parsed.data.phone } },
+      { profileId: profile.id, payload: { email: data.email, phone: data.phone } },
       { onSuccess: () => setIsEditing(false) },
     );
   };
@@ -60,30 +65,23 @@ export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
       </div>
 
       {isEditing ? (
-        <div className={styles.form}>
+        <form className={styles.form} onSubmit={handleSubmit(onSave)} noValidate>
           <Input
             label="Official Email *"
             type="email"
-            value={form.email}
-            onChange={(e) => {
-              setForm((f) => ({ ...f, email: e.target.value }));
-              if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
-            }}
-            error={errors.email}
+            {...register('email')}
+            error={errors.email?.message}
           />
           <Input
             label="Phone *"
             type="tel"
-            value={form.phone}
             placeholder="+91XXXXXXXXXX"
-            onChange={(e) => {
-              setForm((f) => ({ ...f, phone: e.target.value }));
-              if (errors.phone) setErrors((prev) => ({ ...prev, phone: '' }));
-            }}
-            error={errors.phone}
+            {...register('phone')}
+            error={errors.phone?.message}
           />
           <div className={styles.actions}>
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={() => setIsEditing(false)}
@@ -92,14 +90,14 @@ export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
               <X size={14} /> Cancel
             </Button>
             <Button
+              type="submit"
               size="sm"
-              onClick={handleSave}
-              disabled={isPending || !form.email.trim() || !form.phone.trim()}
+              disabled={isPending || !emailValue.trim() || !phoneValue.trim()}
             >
               <Check size={14} /> {isPending ? 'Saving…' : 'Save'}
             </Button>
           </div>
-        </div>
+        </form>
       ) : (
         <div className={styles.list}>
           <div className={styles.row}>

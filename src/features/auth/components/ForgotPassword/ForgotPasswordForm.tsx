@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useForm, type FieldErrors } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { AuthFormWrapper } from '../AuthFormWrapper/AuthFormWrapper';
@@ -7,7 +9,7 @@ import { Input } from '../../../../components/ui/Input/Input';
 import { Button } from '../../../../components/common/Button/Button';
 import { useForgotPassword, useResetPasswordWithOtp } from '../../api/useLogin';
 import { showToast } from '../../../ToastFeature/ShowToast';
-import { EMAIL_REGEX, zodErrorsToFieldMap } from '../../../../utils/validation';
+import { EMAIL_REGEX } from '../../../../utils/validation';
 import styles from '../Login/Login.module.scss';
 
 const forgotEmailSchema = z.object({
@@ -16,6 +18,8 @@ const forgotEmailSchema = z.object({
     .trim()
     .min(1, 'Please enter your email address')
     .regex(EMAIL_REGEX, 'Enter a valid email address'),
+  otp: z.string().optional(),
+  newPassword: z.string().optional(),
 });
 
 const forgotResetSchema = z.object({
@@ -32,13 +36,28 @@ const forgotResetSchema = z.object({
     ),
 });
 
+type ForgotPasswordFormValues = {
+  email: string;
+  otp: string;
+  newPassword: string;
+};
+
 export const ForgotPasswordForm: React.FC = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState<'email' | 'reset'>('email');
-  const [email, setEmail] = useState('');
-  const [otp, setOtp] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<ForgotPasswordFormValues>({
+    resolver: zodResolver(step === 'email' ? forgotEmailSchema : forgotResetSchema) as never,
+    defaultValues: { email: '', otp: '', newPassword: '' },
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const emailValue = watch('email');
 
   const { mutate: sendResetOtp, isPending: isSendingOtp } = useForgotPassword({
     onSuccess: () => {
@@ -56,35 +75,25 @@ export const ForgotPasswordForm: React.FC = () => {
     onError: (err) => showToast(err.message || 'Failed to reset password', 'error'),
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = (data: ForgotPasswordFormValues) => {
     if (step === 'email') {
-      const parsed = forgotEmailSchema.safeParse({ email });
-      if (!parsed.success) {
-        const mapped = zodErrorsToFieldMap(parsed.error);
-        setFieldErrors(mapped);
-        showToast(mapped.email || 'Please enter your email address', 'error');
-        return;
-      }
-      setFieldErrors({});
-      sendResetOtp({ email: parsed.data.email });
+      sendResetOtp({ email: data.email.trim() });
       return;
     }
-
-    const parsed = forgotResetSchema.safeParse({ email, otp, newPassword });
-    if (!parsed.success) {
-      const mapped = zodErrorsToFieldMap(parsed.error);
-      setFieldErrors(mapped);
-      const firstMsg = parsed.error.issues[0]?.message || 'Please check your inputs';
-      showToast(firstMsg, 'error');
-      return;
-    }
-    setFieldErrors({});
     resetPassword({
-      email: parsed.data.email,
-      otp: parsed.data.otp,
-      new_password: parsed.data.newPassword,
+      email: data.email.trim(),
+      otp: data.otp.trim(),
+      new_password: data.newPassword,
     });
+  };
+
+  const onInvalid = (formErrors: FieldErrors<ForgotPasswordFormValues>) => {
+    const firstMsg =
+      formErrors.email?.message ||
+      formErrors.otp?.message ||
+      formErrors.newPassword?.message ||
+      'Please check your inputs';
+    showToast(firstMsg, 'error');
   };
 
   return (
@@ -94,22 +103,18 @@ export const ForgotPasswordForm: React.FC = () => {
         subtitle={
           step === 'email'
             ? 'Enter your work email and we will send you a 6-digit OTP.'
-            : `Enter the OTP sent to ${email} and choose a new password.`
+            : `Enter the OTP sent to ${emailValue} and choose a new password.`
         }
-        onSubmit={handleSubmit}
+        onSubmit={handleSubmit(onSubmit, onInvalid)}
       >
         <div className={styles.formBody}>
           <Input
             label="Work Email"
             type="email"
             placeholder="example@company.com"
-            value={email}
             disabled={step === 'reset'}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
-            }}
-            error={fieldErrors.email}
+            {...register('email')}
+            error={errors.email?.message}
           />
 
           {step === 'reset' && (
@@ -119,24 +124,19 @@ export const ForgotPasswordForm: React.FC = () => {
                 type="text"
                 placeholder="123456"
                 maxLength={6}
-                value={otp}
-                onChange={(e) => {
-                  setOtp(e.target.value.replace(/\D/g, ''));
-                  if (fieldErrors.otp) setFieldErrors((prev) => ({ ...prev, otp: '' }));
-                }}
-                error={fieldErrors.otp}
+                {...register('otp', {
+                  onChange: (e) => {
+                    e.target.value = e.target.value.replace(/\D/g, '');
+                  },
+                })}
+                error={errors.otp?.message}
               />
               <Input
                 label="New Password"
                 type="password"
                 placeholder="At least 8 chars (A-Z, a-z, 0-9, symbol)"
-                value={newPassword}
-                onChange={(e) => {
-                  setNewPassword(e.target.value);
-                  if (fieldErrors.newPassword)
-                    setFieldErrors((prev) => ({ ...prev, newPassword: '' }));
-                }}
-                error={fieldErrors.newPassword}
+                {...register('newPassword')}
+                error={errors.newPassword?.message}
               />
             </>
           )}

@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Code, Tv, Users, Gamepad2, Headphones, Layers, FileText, Banknote } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { Dialog, Button } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { useCreateDesignation } from '../../hooks/useCreateDesignation';
 import { useUpdateDesignation } from '../../hooks/useUpdateDesignation';
 import { Status } from '../../../../types/common';
@@ -45,12 +46,14 @@ const designationSchema = z.object({
     .min(1, 'Designation code is required')
     .max(20, 'Designation code must be at most 20 characters'),
   department_id: z.string().trim().min(1, 'Department is required'),
+  isActive: z.boolean(),
 });
 
-const initialFormState = {
+type DesignationFormValues = z.infer<typeof designationSchema>;
+
+const initialFormValues: DesignationFormValues = {
   code: '',
   title: '',
-  description: '',
   department_id: '',
   isActive: true,
 };
@@ -60,68 +63,47 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
   onClose,
   designation,
 }) => {
-  const [formData, setFormData] = useState(initialFormState);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
   const { mutate: createDesig, isPending: isCreating } = useCreateDesignation();
   const { mutate: updateDesig, isPending: isUpdating } = useUpdateDesignation();
 
   const isPending = isCreating || isUpdating;
   const isEdit = !!designation;
 
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors },
+  } = useForm<DesignationFormValues>({
+    resolver: zodResolver(designationSchema),
+    defaultValues: initialFormValues,
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const departmentId = watch('department_id');
+
   useEffect(() => {
     if (open) {
-      const handleOpen = () => {
-        setErrors({});
-        if (designation) {
-          setFormData({
-            code: designation.code,
-            title: designation.title,
-            description: designation.description || '',
-            department_id: designation.department_id || '',
-            isActive: designation.status === Status.ACTIVE,
-          });
-        } else {
-          setFormData(initialFormState);
-        }
-      };
-      handleOpen();
+      if (designation) {
+        reset({
+          code: designation.code,
+          title: designation.title,
+          department_id: designation.department_id || '',
+          isActive: designation.status === Status.ACTIVE,
+        });
+      } else {
+        reset(initialFormValues);
+      }
     }
-  }, [open, designation]);
+  }, [open, designation, reset]);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
-    }
-  };
-
-  const handleToggleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData((prev) => ({ ...prev, isActive: e.target.checked }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const parsed = designationSchema.safeParse({
-      title: formData.title,
-      code: formData.code.toUpperCase(),
-      department_id: formData.department_id,
-    });
-
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-
+  const onSubmit = (data: DesignationFormValues) => {
     const payload: CreateDesignationParams = {
-      code: parsed.data.code,
-      title: parsed.data.title,
-      status: formData.isActive ? Status.ACTIVE : Status.INACTIVE,
-      department_id: parsed.data.department_id,
+      code: data.code.toUpperCase(),
+      title: data.title,
+      status: data.isActive ? Status.ACTIVE : Status.INACTIVE,
+      department_id: data.department_id,
     };
 
     if (isEdit && designation) {
@@ -155,7 +137,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
       </Button>
       <Button
         variant="primary"
-        onClick={handleSubmit}
+        onClick={handleSubmit(onSubmit)}
         type="submit"
         className={styles.saveAction}
         isLoading={isPending}
@@ -173,7 +155,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
     })) || [];
 
   const selectedDepartment = response?.data.data.find(
-    (dept: Department) => dept.id === formData.department_id,
+    (dept: Department) => dept.id === departmentId,
   );
 
   return (
@@ -185,16 +167,14 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
       maxWidth="500px"
       position="right"
     >
-      <form className={styles.formContainer} onSubmit={handleSubmit} noValidate>
+      <form className={styles.formContainer} onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className={styles.formGroup}>
           <Input
             label="Designation Name*"
             required
             placeholder="e.g., Senior Developer"
-            name="title"
-            value={formData.title}
-            onChange={handleInputChange}
-            error={errors.title}
+            {...register('title')}
+            error={errors.title?.message}
           />
         </div>
 
@@ -203,10 +183,8 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
             label="Designation Code*"
             required
             placeholder="e.g., SD"
-            name="code"
-            value={formData.code}
-            onChange={handleInputChange}
-            error={errors.code}
+            {...register('code')}
+            error={errors.code?.message}
           />
         </div>
 
@@ -215,11 +193,9 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
             label="Department*"
             required
             placeholder="Select department"
-            name="department_id"
-            value={formData.department_id}
-            onChange={handleInputChange}
+            {...register('department_id')}
             options={departmentOptions}
-            error={errors.department_id}
+            error={errors.department_id?.message}
           />
         </div>
 
@@ -231,7 +207,7 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
           <div className={styles.toggleContainer}>
             <span className={styles.activeText}>Active</span>
             <label className={styles.switch}>
-              <input type="checkbox" checked={formData.isActive} onChange={handleToggleChange} />
+              <input type="checkbox" {...register('isActive')} />
               <span className={styles.slider}></span>
             </label>
           </div>

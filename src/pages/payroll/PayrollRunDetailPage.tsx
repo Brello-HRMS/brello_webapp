@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -73,13 +75,31 @@ const PayrollRunDetailPage: React.FC = () => {
     undefined,
   );
   const [adjustingItem, setAdjustingItem] = useState<PayrollRunItem | null>(null);
-  const [adjType, setAdjType] = useState<AdjustmentType>('bonus');
-  const [adjAmount, setAdjAmount] = useState('');
-  const [adjReason, setAdjReason] = useState('');
   const [isDisburseOpen, setIsDisburseOpen] = useState(false);
-  const [disburseRef, setDisburseRef] = useState('');
   const [payslipItemId, setPayslipItemId] = useState<string | null>(null);
   const [downloadingPdfId, setDownloadingPdfId] = useState<string | null>(null);
+
+  const {
+    register: registerAdj,
+    handleSubmit: handleAdjSubmit,
+    reset: resetAdj,
+  } = useForm<{ adjustment_type: AdjustmentType; amount: number; reason: string }>({
+    resolver: zodResolver(runAdjustmentSchema) as never,
+    defaultValues: {
+      adjustment_type: 'bonus',
+      amount: undefined as unknown as number,
+      reason: '',
+    },
+  });
+
+  const {
+    register: registerDisb,
+    handleSubmit: handleDisbSubmit,
+    reset: resetDisb,
+  } = useForm<{ reference: string }>({
+    resolver: zodResolver(disburseRunSchema) as never,
+    defaultValues: { reference: '' },
+  });
 
   const { data: run, isLoading: isRunLoading } = usePayrollRunDetail(runId);
   const { data: validation } = usePayrollRunValidation(runId);
@@ -171,45 +191,49 @@ const PayrollRunDetailPage: React.FC = () => {
     }
   };
 
-  const handleAddAdjustment = async () => {
-    if (!adjustingItem) return;
-    const parsed = runAdjustmentSchema.safeParse({
-      adjustment_type: adjType,
-      amount: adjAmount ? Number(adjAmount) : NaN,
-      reason: adjReason,
-    });
-    if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message || 'Enter a positive adjustment amount');
-      return;
-    }
-    try {
-      await addAdjustment.mutateAsync({
-        adjustment_type: parsed.data.adjustment_type,
-        amount: parsed.data.amount,
-        reason: parsed.data.reason || undefined,
-      });
-      setAdjAmount('');
-      setAdjReason('');
-    } catch {
-      // Mutation hook shows error toast
-    }
-  };
+  const handleAddAdjustment = handleAdjSubmit(
+    async (data) => {
+      if (!adjustingItem) return;
+      try {
+        await addAdjustment.mutateAsync({
+          adjustment_type: data.adjustment_type,
+          amount: data.amount,
+          reason: data.reason || undefined,
+        });
+        resetAdj({
+          adjustment_type: data.adjustment_type,
+          amount: undefined as unknown as number,
+          reason: '',
+        });
+      } catch {
+        // Mutation hook shows error toast
+      }
+    },
+    (errs) => {
+      const msg =
+        errs.amount?.message ||
+        errs.reason?.message ||
+        errs.adjustment_type?.message ||
+        'Enter a positive adjustment amount';
+      toast.error(msg);
+    },
+  );
 
-  const handleDisburse = async () => {
-    if (disburseRun.isPending || !run || run.is_disbursed) return;
-    const parsed = disburseRunSchema.safeParse({ reference: disburseRef });
-    if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message || 'Invalid reference');
-      return;
-    }
-    try {
-      await disburseRun.mutateAsync({ reference: parsed.data.reference || undefined });
-      setDisburseRef('');
-      setIsDisburseOpen(false);
-    } catch {
-      // Mutation hook shows error toast
-    }
-  };
+  const handleDisburse = handleDisbSubmit(
+    async (data) => {
+      if (disburseRun.isPending || !run || run.is_disbursed) return;
+      try {
+        await disburseRun.mutateAsync({ reference: data.reference || undefined });
+        resetDisb({ reference: '' });
+        setIsDisburseOpen(false);
+      } catch {
+        // Mutation hook shows error toast
+      }
+    },
+    (errs) => {
+      toast.error(errs.reference?.message || 'Invalid reference');
+    },
+  );
 
   if (isRunLoading || !run) {
     return (
@@ -462,7 +486,7 @@ const PayrollRunDetailPage: React.FC = () => {
 
       {/* Adjustments Modal */}
       <Modal isOpen={!!adjustingItem} onClose={() => setAdjustingItem(null)}>
-        <div className={styles.modalBody}>
+        <form className={styles.modalBody} onSubmit={handleAddAdjustment}>
           <h2>
             Adjustments —{' '}
             {[adjustingItem?.user?.first_name, adjustingItem?.user?.last_name]
@@ -471,11 +495,7 @@ const PayrollRunDetailPage: React.FC = () => {
           </h2>
           <div className={styles.fieldRow}>
             <label htmlFor="adj-type">Type</label>
-            <select
-              id="adj-type"
-              value={adjType}
-              onChange={(e) => setAdjType(e.target.value as AdjustmentType)}
-            >
+            <select id="adj-type" {...registerAdj('adjustment_type')}>
               <option value="bonus">Bonus (+)</option>
               <option value="deduction">Deduction (-)</option>
             </select>
@@ -486,8 +506,7 @@ const PayrollRunDetailPage: React.FC = () => {
               id="adj-amount"
               type="number"
               min="1"
-              value={adjAmount}
-              onChange={(e) => setAdjAmount(e.target.value)}
+              {...registerAdj('amount', { valueAsNumber: true })}
               placeholder="e.g. 2500"
             />
           </div>
@@ -496,12 +515,11 @@ const PayrollRunDetailPage: React.FC = () => {
             <input
               id="adj-reason"
               type="text"
-              value={adjReason}
-              onChange={(e) => setAdjReason(e.target.value)}
+              {...registerAdj('reason')}
               placeholder="Optional note"
             />
           </div>
-          <Button isLoading={addAdjustment.isPending} onClick={handleAddAdjustment}>
+          <Button type="submit" isLoading={addAdjustment.isPending}>
             Add Adjustment
           </Button>
 
@@ -514,7 +532,12 @@ const PayrollRunDetailPage: React.FC = () => {
                     {formatINR(Number(adj.amount))}
                     {adj.reason ? ` — ${adj.reason}` : ''}
                   </div>
-                  <Button size="sm" variant="ghost" onClick={() => deleteAdjustment.mutate(adj.id)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => deleteAdjustment.mutate(adj.id)}
+                  >
                     <Trash2 size={14} />
                   </Button>
                 </div>
@@ -523,40 +546,40 @@ const PayrollRunDetailPage: React.FC = () => {
           )}
 
           <div className={styles.modalFooter}>
-            <Button variant="outline" onClick={() => setAdjustingItem(null)}>
+            <Button type="button" variant="outline" onClick={() => setAdjustingItem(null)}>
               Done
             </Button>
           </div>
-        </div>
+        </form>
       </Modal>
 
       {/* Disburse Modal */}
       <Modal isOpen={isDisburseOpen} onClose={() => setIsDisburseOpen(false)}>
-        <div className={styles.modalBody}>
+        <form className={styles.modalBody} onSubmit={handleDisburse}>
           <h2>Record Salary Disbursement</h2>
           <div className={styles.fieldRow}>
             <label htmlFor="disb-ref">Bank / UTR Reference</label>
             <input
               id="disb-ref"
               type="text"
-              value={disburseRef}
-              onChange={(e) => setDisburseRef(e.target.value)}
+              {...registerDisb('reference')}
               placeholder="e.g. UTR-JUN-2026-001"
             />
           </div>
           <div className={styles.modalFooter}>
             <Button
+              type="button"
               variant="outline"
               onClick={() => setIsDisburseOpen(false)}
               disabled={disburseRun.isPending}
             >
               Cancel
             </Button>
-            <Button isLoading={disburseRun.isPending} onClick={handleDisburse}>
+            <Button type="submit" isLoading={disburseRun.isPending}>
               Confirm Disbursement
             </Button>
           </div>
-        </div>
+        </form>
       </Modal>
 
       <PayslipPreviewModal

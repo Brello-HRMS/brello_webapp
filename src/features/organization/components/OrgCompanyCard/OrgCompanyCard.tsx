@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { Pencil, X, Check, Building2, FileText, Hash, Globe } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 import { Input } from '../../../../components/ui/Input/Input';
 import { Select } from '../../../../components/ui/Select/Select';
@@ -7,7 +10,6 @@ import { Button } from '../../../../components/ui/Button/Button';
 import { useIndustryTypes } from '../../../auth/api/useIndustryTypes';
 import { useUpdateOrgProfile } from '../../hooks';
 import { getOrganizationId } from '../../../../utils/authUtils';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { orgCompanySchema } from '../../validation/orgProfileSchemas';
 
 import styles from './OrgCompanyCard.module.scss';
@@ -18,28 +20,35 @@ interface OrgCompanyCardProps {
   profile: OrganizationProfile;
 }
 
-interface FormState {
-  name: string;
-  registration_no: string;
-  gst_no: string;
-  domain: string;
-  industry_type_id: string;
-}
+type FormState = z.infer<typeof orgCompanySchema>;
 
 export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState<FormState>({
-    name: profile.name,
-    registration_no: profile.registration_no,
-    gst_no: profile.gst_no ?? '',
-    domain: profile.domain ?? '',
-    industry_type_id: profile.industry_type_id ?? '',
-  });
 
   const orgId = getOrganizationId() ?? '';
   const { mutate: updateProfile, isPending } = useUpdateOrgProfile(orgId);
   const { data: industryTypesRes } = useIndustryTypes();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors },
+  } = useForm<FormState>({
+    resolver: zodResolver(orgCompanySchema),
+    defaultValues: {
+      name: profile.name,
+      registration_no: profile.registration_no,
+      gst_no: profile.gst_no ?? '',
+      domain: profile.domain ?? '',
+      industry_type_id: profile.industry_type_id ?? '',
+    },
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const nameValue = watch('name') ?? '';
+  const regValue = watch('registration_no') ?? '';
 
   const industryOptions = [
     { value: '', label: 'Select industry' },
@@ -47,8 +56,7 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
   ];
 
   const handleEdit = () => {
-    setErrors({});
-    setForm({
+    reset({
       name: profile.name,
       registration_no: profile.registration_no,
       gst_no: profile.gst_no ?? '',
@@ -58,22 +66,16 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
     setIsEditing(true);
   };
 
-  const handleSave = () => {
-    const parsed = orgCompanySchema.safeParse(form);
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-    setErrors({});
+  const onSave = (data: FormState) => {
     updateProfile(
       {
         profileId: profile.id,
         payload: {
-          name: parsed.data.name,
-          registration_no: parsed.data.registration_no,
-          gst_no: parsed.data.gst_no || undefined,
-          domain: parsed.data.domain || undefined,
-          industry_type_id: parsed.data.industry_type_id || null,
+          name: data.name,
+          registration_no: data.registration_no,
+          gst_no: data.gst_no || undefined,
+          domain: data.domain || undefined,
+          industry_type_id: data.industry_type_id || null,
         },
       },
       { onSuccess: () => setIsEditing(false) },
@@ -108,52 +110,24 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
       </div>
 
       {isEditing ? (
-        <div className={styles.form}>
-          <Input
-            label="Legal Name *"
-            value={form.name}
-            onChange={(e) => {
-              setForm((f) => ({ ...f, name: e.target.value }));
-              if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
-            }}
-            error={errors.name}
-          />
+        <form className={styles.form} onSubmit={handleSubmit(onSave)} noValidate>
+          <Input label="Legal Name *" {...register('name')} error={errors.name?.message} />
           <Input
             label="Registration No *"
-            value={form.registration_no}
-            onChange={(e) => {
-              setForm((f) => ({ ...f, registration_no: e.target.value }));
-              if (errors.registration_no) setErrors((prev) => ({ ...prev, registration_no: '' }));
-            }}
-            error={errors.registration_no}
+            {...register('registration_no')}
+            error={errors.registration_no?.message}
           />
-          <Input
-            label="GST Number"
-            value={form.gst_no}
-            onChange={(e) => {
-              setForm((f) => ({ ...f, gst_no: e.target.value }));
-              if (errors.gst_no) setErrors((prev) => ({ ...prev, gst_no: '' }));
-            }}
-            error={errors.gst_no}
-          />
+          <Input label="GST Number" {...register('gst_no')} error={errors.gst_no?.message} />
           <Input
             label="Website"
-            value={form.domain}
             placeholder="https://example.com"
-            onChange={(e) => {
-              setForm((f) => ({ ...f, domain: e.target.value }));
-              if (errors.domain) setErrors((prev) => ({ ...prev, domain: '' }));
-            }}
-            error={errors.domain}
+            {...register('domain')}
+            error={errors.domain?.message}
           />
-          <Select
-            label="Industry"
-            value={form.industry_type_id}
-            options={industryOptions}
-            onChange={(e) => setForm((f) => ({ ...f, industry_type_id: e.target.value }))}
-          />
+          <Select label="Industry" options={industryOptions} {...register('industry_type_id')} />
           <div className={styles.actions}>
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={() => setIsEditing(false)}
@@ -162,14 +136,14 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
               <X size={14} /> Cancel
             </Button>
             <Button
+              type="submit"
               size="sm"
-              onClick={handleSave}
-              disabled={isPending || !form.name.trim() || !form.registration_no.trim()}
+              disabled={isPending || !nameValue.trim() || !regValue.trim()}
             >
               <Check size={14} /> {isPending ? 'Saving…' : 'Save'}
             </Button>
           </div>
-        </div>
+        </form>
       ) : (
         <div className={styles.list}>
           {rows.map((row) => (

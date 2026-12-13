@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, Eye, Loader2, Plus, Trash2, Users } from 'lucide-react';
 
@@ -52,9 +53,14 @@ const PayrollRunsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<PayrollRunStatus | undefined>(undefined);
   const [yearFilter, setYearFilter] = useState<number>(currentYear);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [newMonth, setNewMonth] = useState<FinancialMonth>(MONTHS[new Date().getMonth()].value);
-  const [newYear, setNewYear] = useState<number>(currentYear);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+
+  const { register, handleSubmit } = useForm<{ month: FinancialMonth; year: number }>({
+    defaultValues: {
+      month: MONTHS[new Date().getMonth()].value,
+      year: currentYear,
+    },
+  });
 
   const { data: runs = [], isLoading } = usePayrollRuns({
     status: statusFilter,
@@ -63,15 +69,15 @@ const PayrollRunsPage: React.FC = () => {
   const createRun = useCreatePayrollRun();
   const deleteRun = useDeletePayrollRun();
 
-  const handleCreate = async () => {
+  const handleCreate = handleSubmit(async (data) => {
     try {
-      const created = await createRun.mutateAsync({ month: newMonth, year: newYear });
+      const created = await createRun.mutateAsync({ month: data.month, year: data.year });
       setIsCreateOpen(false);
       navigate(`/payroll/runs/${created.id}`);
     } catch {
       // Mutation hook shows error toast
     }
-  };
+  });
 
   const handleConfirmDelete = async () => {
     if (!deleteTargetId) return;
@@ -210,15 +216,11 @@ const PayrollRunsPage: React.FC = () => {
       )}
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)}>
-        <div className={styles.modalBody}>
+        <form className={styles.modalBody} onSubmit={handleCreate}>
           <h2>Create Monthly Payroll Run</h2>
           <div className={styles.field}>
             <label htmlFor="run-month">Month</label>
-            <select
-              id="run-month"
-              value={newMonth}
-              onChange={(e) => setNewMonth(e.target.value as FinancialMonth)}
-            >
+            <select id="run-month" {...register('month')}>
               {MONTHS.map((m) => (
                 <option key={m.value} value={m.value}>
                   {m.label}
@@ -228,11 +230,7 @@ const PayrollRunsPage: React.FC = () => {
           </div>
           <div className={styles.field}>
             <label htmlFor="run-year">Year</label>
-            <select
-              id="run-year"
-              value={newYear}
-              onChange={(e) => setNewYear(Number(e.target.value))}
-            >
+            <select id="run-year" {...register('year', { valueAsNumber: true })}>
               {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                 <option key={yr} value={yr}>
                   {yr}
@@ -242,17 +240,18 @@ const PayrollRunsPage: React.FC = () => {
           </div>
           <div className={styles.modalFooter}>
             <Button
+              type="button"
               variant="outline"
               onClick={() => setIsCreateOpen(false)}
               disabled={createRun.isPending}
             >
               Cancel
             </Button>
-            <Button onClick={handleCreate} isLoading={createRun.isPending}>
+            <Button type="submit" isLoading={createRun.isPending}>
               Create Draft Run
             </Button>
           </div>
-        </div>
+        </form>
       </Modal>
 
       <WarningModal

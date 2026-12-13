@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { CheckCircle, XCircle, MessageSquare, FileText, Loader2, Download } from 'lucide-react';
@@ -14,6 +17,9 @@ import {
   portalNegotiateSchema,
   portalRejectSchema,
 } from '../../features/offer-management/validation/offerSchemas';
+
+type PortalNegotiateFormData = z.infer<typeof portalNegotiateSchema>;
+type PortalRejectFormData = z.infer<typeof portalRejectSchema>;
 
 import { OnboardingDocumentUpload } from './OnboardingDocumentUpload';
 import styles from './OfferPortalPage.module.scss';
@@ -49,12 +55,30 @@ type DoneOutcome = 'accepted' | 'rejected' | 'negotiated';
 const OfferPortalPage = () => {
   const { token } = useParams<{ token: string }>();
   const [view, setView] = useState<PortalView>('offer');
-  const [rejectReason, setRejectReason] = useState('');
-  const [negotiateComment, setNegotiateComment] = useState('');
-  const [expectedSalary, setExpectedSalary] = useState('');
   const [doneOutcome, setDoneOutcome] = useState<DoneOutcome>('accepted');
   const [acceptedPdfUrl, setAcceptedPdfUrl] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const {
+    register: registerReject,
+    watch: watchReject,
+    handleSubmit: handleRejectFormSubmit,
+  } = useForm<PortalRejectFormData>({
+    resolver: zodResolver(portalRejectSchema),
+    defaultValues: { reason: '' },
+  });
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const rejectReason = watchReject('reason');
+
+  const {
+    register: registerNegotiate,
+    watch: watchNegotiate,
+    handleSubmit: handleNegotiateFormSubmit,
+  } = useForm<PortalNegotiateFormData>({
+    resolver: zodResolver(portalNegotiateSchema),
+    defaultValues: { expected_salary: '', comments: '' },
+  });
+  const negotiateComment = watchNegotiate('comments');
 
   const handleDownloadPolicy = (policy: OfferPortalPolicy) => {
     const printWindow = window.open('', '_blank');
@@ -142,31 +166,30 @@ const OfferPortalPage = () => {
       setActionError(getMutationError(err, 'Failed to submit change request. Please try again.')),
   });
 
-  const handleRejectSubmit = () => {
-    const parsed = portalRejectSchema.safeParse({ reason: rejectReason });
-    if (!parsed.success) {
-      setActionError(parsed.error.issues[0]?.message || 'Please share a reason for declining');
-      return;
-    }
-    doReject(parsed.data.reason);
-  };
+  const handleRejectSubmit = handleRejectFormSubmit(
+    (data) => {
+      doReject(data.reason);
+    },
+    (errs) => {
+      setActionError(errs.reason?.message || 'Please share a reason for declining');
+    },
+  );
 
-  const handleNegotiateSubmit = () => {
-    const parsed = portalNegotiateSchema.safeParse({
-      expected_salary: expectedSalary,
-      comments: negotiateComment,
-    });
-    if (!parsed.success) {
-      setActionError(parsed.error.issues[0]?.message || 'Please check your change request inputs');
-      return;
-    }
-    doNegotiate({
-      expected_salary: parsed.data.expected_salary
-        ? parseFloat(parsed.data.expected_salary)
-        : undefined,
-      comments: parsed.data.comments,
-    });
-  };
+  const handleNegotiateSubmit = handleNegotiateFormSubmit(
+    (data) => {
+      doNegotiate({
+        expected_salary: data.expected_salary ? parseFloat(data.expected_salary) : undefined,
+        comments: data.comments,
+      });
+    },
+    (errs) => {
+      setActionError(
+        errs.expected_salary?.message ||
+          errs.comments?.message ||
+          'Please check your change request inputs',
+      );
+    },
+  );
 
   if (isLoading) {
     return (
@@ -496,17 +519,17 @@ const OfferPortalPage = () => {
                   )}
 
                   {view === 'reject_form' && (
-                    <div className={styles.responseForm}>
+                    <form className={styles.responseForm} onSubmit={handleRejectSubmit}>
                       <h3>Decline Offer</h3>
                       <p>We're sorry to hear this. Please share your reason so we can improve.</p>
                       <textarea
                         className={styles.textarea}
                         placeholder="e.g. Accepted another offer, compensation mismatch..."
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
+                        {...registerReject('reason')}
                       />
                       <div className={styles.formActions}>
                         <button
+                          type="button"
                           className={`${styles.btn} ${styles.btnGhost}`}
                           onClick={() => setView('offer')}
                           disabled={isRejecting}
@@ -514,18 +537,18 @@ const OfferPortalPage = () => {
                           Cancel
                         </button>
                         <button
+                          type="submit"
                           className={`${styles.btn} ${styles.btnDanger}`}
-                          onClick={handleRejectSubmit}
-                          disabled={!rejectReason.trim() || isRejecting}
+                          disabled={!rejectReason?.trim() || isRejecting}
                         >
                           {isRejecting ? 'Submitting...' : 'Confirm Decline'}
                         </button>
                       </div>
-                    </div>
+                    </form>
                   )}
 
                   {view === 'negotiate_form' && (
-                    <div className={styles.responseForm}>
+                    <form className={styles.responseForm} onSubmit={handleNegotiateSubmit}>
                       <h3>Request Changes</h3>
                       <p>Share your expectations and we'll review your request.</p>
                       <label className={styles.fieldLabel}>Expected Salary (Annual ₹)</label>
@@ -534,18 +557,17 @@ const OfferPortalPage = () => {
                         type="number"
                         min={1}
                         placeholder="e.g. 900000"
-                        value={expectedSalary}
-                        onChange={(e) => setExpectedSalary(e.target.value)}
+                        {...registerNegotiate('expected_salary')}
                       />
                       <label className={styles.fieldLabel}>Comments *</label>
                       <textarea
                         className={styles.textarea}
                         placeholder="Please describe your expectations or concerns..."
-                        value={negotiateComment}
-                        onChange={(e) => setNegotiateComment(e.target.value)}
+                        {...registerNegotiate('comments')}
                       />
                       <div className={styles.formActions}>
                         <button
+                          type="button"
                           className={`${styles.btn} ${styles.btnGhost}`}
                           onClick={() => setView('offer')}
                           disabled={isNegotiating}
@@ -553,14 +575,14 @@ const OfferPortalPage = () => {
                           Cancel
                         </button>
                         <button
+                          type="submit"
                           className={`${styles.btn} ${styles.btnSecondary}`}
-                          onClick={handleNegotiateSubmit}
-                          disabled={!negotiateComment.trim() || isNegotiating}
+                          disabled={!negotiateComment?.trim() || isNegotiating}
                         >
                           {isNegotiating ? 'Submitting...' : 'Send Request'}
                         </button>
                       </div>
-                    </div>
+                    </form>
                   )}
                 </div>
               )}

@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 import { Button, Dialog, Select } from '../../../../components/common';
 import { MultiSelect } from '../../../../components/common/MultiSelect/MultiSelect';
@@ -7,6 +10,13 @@ import { useRoles } from '../../roles/hooks/useRoles';
 
 import type { AccessUser } from '../types';
 import type { Role } from '../../roles/types';
+
+const addUserSchema = z.object({
+  userId: z.string().trim().min(1, 'Employee is required'),
+  roleIds: z.array(z.union([z.string(), z.number()])).min(1, 'Select at least one role'),
+});
+
+type AddUserFormValues = z.infer<typeof addUserSchema>;
 
 interface AddUserDialogProps {
   open: boolean;
@@ -23,28 +33,30 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
   initialData,
   isLoading,
 }) => {
-  const [userId, setUserId] = useState('');
-  const [roleIds, setRoleIds] = useState<(string | number)[]>([]);
-
   const { data: employeesResponse } = useEmployeesDropdown();
   const { roles } = useRoles({ limit: 100 });
 
-  const [prevOpen, setPrevOpen] = useState(open);
-  const [prevInitialData, setPrevInitialData] = useState(initialData);
+  const { control, handleSubmit, reset, watch } = useForm<AddUserFormValues>({
+    resolver: zodResolver(addUserSchema),
+    defaultValues: { userId: '', roleIds: [] },
+  });
 
-  if (open !== prevOpen || initialData !== prevInitialData) {
-    setPrevOpen(open);
-    setPrevInitialData(initialData);
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const userId = watch('userId');
+  const roleIds = watch('roleIds');
+
+  useEffect(() => {
     if (open) {
       if (initialData) {
-        setUserId(initialData.id);
-        setRoleIds(initialData.assignedRoles.map((r) => r.id));
+        reset({
+          userId: initialData.id,
+          roleIds: initialData.assignedRoles.map((r) => r.id),
+        });
       } else {
-        setUserId('');
-        setRoleIds([]);
+        reset({ userId: '', roleIds: [] });
       }
     }
-  }
+  }, [open, initialData, reset]);
 
   const employeeOptions = (employeesResponse?.data || []).map((emp) => ({
     value: emp.id,
@@ -56,11 +68,9 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
     : ((roles as { data?: Role[] })?.data ?? []);
   const roleOptions = roleList.map((role) => ({ value: role.id, label: role.name }));
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userId || roleIds.length === 0) return;
+  const handleFormSubmit = async (data: AddUserFormValues) => {
     try {
-      await onSubmit({ userId, roleIds: roleIds as string[] });
+      await onSubmit({ userId: data.userId, roleIds: data.roleIds as string[] });
       onClose();
     } catch {
       // Error toast is handled by mutation hook
@@ -74,7 +84,7 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
       </Button>
       <Button
         type="submit"
-        onClick={handleSubmit}
+        onClick={handleSubmit(handleFormSubmit)}
         isLoading={isLoading}
         style={{ flex: 1 }}
         disabled={!userId || roleIds.length === 0}
@@ -94,25 +104,38 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
       actions={actions}
     >
       <form
-        onSubmit={handleSubmit}
+        onSubmit={handleSubmit(handleFormSubmit)}
+        noValidate
         style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
       >
-        <Select
-          label="Employee"
-          placeholder="Select Employee"
-          required
-          options={employeeOptions}
-          value={userId}
-          onChange={(val) => setUserId(val as string)}
-          disabled={!!initialData}
+        <Controller
+          name="userId"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Employee"
+              placeholder="Select Employee"
+              required
+              options={employeeOptions}
+              value={field.value}
+              onChange={(val) => field.onChange(String(val))}
+              disabled={!!initialData}
+            />
+          )}
         />
-        <MultiSelect
-          label="Assign Roles"
-          placeholder="Select Roles"
-          required
-          options={roleOptions}
-          value={roleIds}
-          onChange={setRoleIds}
+        <Controller
+          name="roleIds"
+          control={control}
+          render={({ field }) => (
+            <MultiSelect
+              label="Assign Roles"
+              placeholder="Select Roles"
+              required
+              options={roleOptions}
+              value={field.value}
+              onChange={field.onChange}
+            />
+          )}
         />
       </form>
     </Dialog>

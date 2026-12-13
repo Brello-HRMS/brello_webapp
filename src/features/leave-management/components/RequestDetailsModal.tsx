@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { Dialog, Button } from '../../../components/common';
@@ -10,11 +12,15 @@ import {
 } from '../../../hooks/useLeaveRequests';
 import { LeaveRequestStatus } from '../../../types/leaveRequest';
 
-const rejectionReasonSchema = z
-  .string()
-  .trim()
-  .min(1, 'Please provide a rejection reason')
-  .max(500, 'Reason must be at most 500 characters');
+const rejectFormSchema = z.object({
+  comment: z
+    .string()
+    .trim()
+    .min(1, 'Please provide a rejection reason')
+    .max(500, 'Reason must be at most 500 characters'),
+});
+
+type RejectFormData = z.infer<typeof rejectFormSchema>;
 
 interface RequestDetailsModalProps {
   isOpen: boolean;
@@ -27,8 +33,16 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
   onClose,
   requestId,
 }) => {
-  const [comment, setComment] = useState('');
-  const [commentError, setCommentError] = useState('');
+  const {
+    register,
+    getValues,
+    clearErrors,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RejectFormData>({
+    resolver: zodResolver(rejectFormSchema),
+    defaultValues: { comment: '' },
+  });
   const { data: request, isLoading: isFetching } = useLeaveRequestDetails(
     requestId || '',
     !!requestId && isOpen,
@@ -38,27 +52,23 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleAction = (action: 'approve' | 'reject') => {
+  const handleApprove = () => {
     if (!requestId) return;
-    if (action === 'approve') {
-      setCommentError('');
-      approveRequest(
-        { id: requestId, comment: comment.trim() || undefined },
-        { onSuccess: () => onClose() },
-      );
-    } else {
-      const parsed = rejectionReasonSchema.safeParse(comment);
-      if (!parsed.success) {
-        setCommentError(parsed.error.issues[0]?.message || 'Please provide a rejection reason');
-        return;
-      }
-      setCommentError('');
-      rejectRequest(
-        { id: requestId, rejection_reason: parsed.data },
-        { onSuccess: () => onClose() },
-      );
-    }
+    clearErrors('comment');
+    const trimmed = getValues('comment').trim();
+    approveRequest(
+      { id: requestId, comment: trimmed || undefined },
+      { onSuccess: () => onClose() },
+    );
   };
+
+  const handleReject = handleSubmit((data) => {
+    if (!requestId) return;
+    rejectRequest(
+      { id: requestId, rejection_reason: data.comment },
+      { onSuccess: () => onClose() },
+    );
+  });
 
   const isLoading = isApproving || isRejecting;
 
@@ -67,7 +77,7 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
       <div className={styles.modalFooter}>
         <Button
           variant="secondary"
-          onClick={() => handleAction('reject')}
+          onClick={handleReject}
           disabled={isLoading || isFetching}
           className={styles.rejectBtn}
         >
@@ -75,7 +85,7 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
         </Button>
         <Button
           variant="primary"
-          onClick={() => handleAction('approve')}
+          onClick={handleApprove}
           isLoading={isLoading}
           disabled={isFetching}
           className={styles.approveBtn}
@@ -145,13 +155,9 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
               <label>Review Notes (required to reject)</label>
               <textarea
                 placeholder="Add a comment or note for the employee..."
-                value={comment}
-                onChange={(e) => {
-                  setComment(e.target.value);
-                  if (commentError) setCommentError('');
-                }}
+                {...register('comment')}
               />
-              {commentError && (
+              {errors.comment?.message && (
                 <span
                   style={{
                     color: 'var(--color-error, #ef4444)',
@@ -159,7 +165,7 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
                     marginTop: '4px',
                   }}
                 >
-                  {commentError}
+                  {errors.comment.message}
                 </span>
               )}
             </div>

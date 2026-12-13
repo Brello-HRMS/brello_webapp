@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Clock, MapPin, AlertCircle, Lock, LogIn } from 'lucide-react';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import L from 'leaflet';
@@ -27,9 +29,31 @@ interface LateClockInModalProps {
   isLoading?: boolean;
 }
 
-const lateReasonSchema = z.object({
-  reason: z.string().trim().min(1, 'Please provide a reason').max(500, 'Reason is too long'),
-});
+const lateClockInSchema = z
+  .object({
+    selectedReason: z.string().min(1, 'Please provide a reason'),
+    otherReason: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.selectedReason === 'Other') {
+      const trimmed = data.otherReason.trim();
+      if (!trimmed) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['otherReason'],
+          message: 'Please provide a reason',
+        });
+      } else if (trimmed.length > 500) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['otherReason'],
+          message: 'Reason is too long',
+        });
+      }
+    }
+  });
+
+type LateClockInFormData = z.infer<typeof lateClockInSchema>;
 
 const REASON_OPTIONS = [
   'Traffic/Transport Issues',
@@ -46,9 +70,19 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
   preCheckData,
   isLoading = false,
 }) => {
-  const [selectedReason, setSelectedReason] = useState<string>('');
-  const [otherReason, setOtherReason] = useState<string>('');
-  const [reasonError, setReasonError] = useState<string>('');
+  const {
+    register,
+    watch,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LateClockInFormData>({
+    resolver: zodResolver(lateClockInSchema),
+    defaultValues: { selectedReason: '', otherReason: '' },
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const selectedReason = watch('selectedReason');
+  const otherReason = watch('otherReason');
 
   if (!isOpen) return null;
 
@@ -75,16 +109,11 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
   const lateMins = preCheckData.late_minutes % 60;
   const lateByStr = `${lateHours}h ${String(lateMins).padStart(2, '0')}m`;
 
-  const handleSubmit = () => {
-    const finalReason = selectedReason === 'Other' ? otherReason : selectedReason;
-    const parsed = lateReasonSchema.safeParse({ reason: finalReason });
-    if (!parsed.success) {
-      setReasonError(parsed.error.issues[0]?.message || 'Please provide a reason');
-      return;
-    }
-    setReasonError('');
-    onSubmit(parsed.data.reason);
-  };
+  const onFormSubmit = handleSubmit((data) => {
+    const finalReason =
+      data.selectedReason === 'Other' ? data.otherReason.trim() : data.selectedReason;
+    onSubmit(finalReason);
+  });
 
   const isSubmitDisabled =
     isLoading || !selectedReason || (selectedReason === 'Other' && !otherReason.trim());
@@ -96,7 +125,7 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
       </Button>
       <Button
         variant="primary"
-        onClick={handleSubmit}
+        onClick={onFormSubmit}
         style={{ flex: 1 }}
         isLoading={isLoading}
         disabled={isSubmitDisabled}
@@ -203,13 +232,7 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
           <div className={styles.radioGroup}>
             {REASON_OPTIONS.map((opt) => (
               <label key={opt}>
-                <input
-                  type="radio"
-                  name="reason"
-                  value={opt}
-                  checked={selectedReason === opt}
-                  onChange={(e) => setSelectedReason(e.target.value)}
-                />
+                <input type="radio" value={opt} {...register('selectedReason')} />
                 {opt}
               </label>
             ))}
@@ -220,15 +243,11 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
               <textarea
                 placeholder="Please provide your reason..."
                 rows={3}
-                value={otherReason}
-                onChange={(e) => {
-                  setOtherReason(e.target.value);
-                  if (reasonError) setReasonError('');
-                }}
+                {...register('otherReason')}
               />
-              {reasonError && (
+              {errors.otherReason?.message && (
                 <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
-                  {reasonError}
+                  {errors.otherReason.message}
                 </span>
               )}
             </>

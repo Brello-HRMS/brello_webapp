@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Loader2,
   Download,
@@ -19,7 +21,7 @@ import { Button } from '../../components/ui/Button/Button';
 import { Input } from '../../components/ui/Input/Input';
 import { Modal } from '../../components/common/Modal/Modal';
 import { PaymentSuccessModal } from '../../features/billing/components/PaymentSuccessModal/PaymentSuccessModal';
-import { EMAIL_REGEX, GSTIN_REGEX, zodErrorsToFieldMap } from '../../utils/validation';
+import { EMAIL_REGEX, GSTIN_REGEX } from '../../utils/validation';
 import {
   SUBSCRIPTION_KEY,
   PLANS_KEY,
@@ -45,7 +47,6 @@ import styles from './BillingInvoicePage.module.scss';
 import type { ApiError } from '../../types/common';
 import type {
   Invoice,
-  UpsertBillingProfileRequest,
   VerifyPaymentData,
   VerifyPaymentResponse,
 } from '../../features/billing/types';
@@ -148,8 +149,6 @@ const BillingInvoicePage: React.FC = () => {
   const [settledCallbackKey, setSettledCallbackKey] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<VerifyPaymentData | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [profileForm, setProfileForm] = useState<UpsertBillingProfileRequest>({});
-  const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const handledCallbackRef = useRef<Set<string>>(new Set());
 
   const razorpayLinkId = searchParams.get('razorpay_payment_link_id') || '';
@@ -194,16 +193,23 @@ const BillingInvoicePage: React.FC = () => {
   const { data: profileRes, isLoading: isProfileLoading } = useBillingProfile(profileModalOpen);
   const { mutate: saveProfile, isPending: isSavingProfile } = useUpsertBillingProfile();
 
-  const resolvedProfile: UpsertBillingProfileRequest = {
-    legal_business_name:
-      profileForm.legal_business_name ?? profileRes?.data?.legal_business_name ?? '',
-    gst_number: profileForm.gst_number ?? profileRes?.data?.gst_number ?? '',
-    billing_address: profileForm.billing_address ?? profileRes?.data?.billing_address ?? '',
-    state: profileForm.state ?? profileRes?.data?.state ?? '',
-    country: profileForm.country ?? profileRes?.data?.country ?? '',
-    pincode: profileForm.pincode ?? profileRes?.data?.pincode ?? '',
-    billing_email: profileForm.billing_email ?? profileRes?.data?.billing_email ?? '',
-  };
+  const {
+    register: registerProfile,
+    handleSubmit: handleProfileSubmit,
+    reset: resetProfile,
+    formState: { errors: profileErrors },
+  } = useForm<z.infer<typeof billingProfileSchema>>({
+    resolver: zodResolver(billingProfileSchema),
+    values: {
+      legal_business_name: profileRes?.data?.legal_business_name ?? '',
+      gst_number: profileRes?.data?.gst_number ?? '',
+      billing_address: profileRes?.data?.billing_address ?? '',
+      state: profileRes?.data?.state ?? '',
+      country: profileRes?.data?.country ?? '',
+      pincode: profileRes?.data?.pincode ?? '',
+      billing_email: profileRes?.data?.billing_email ?? '',
+    },
+  });
 
   const isPaymentInFlight = isCreatingLink || isVerifyingLink;
   const latestPaidInvoice = invoices.find((inv) => inv.invoice_status === InvoiceStatus.PAID);
@@ -377,7 +383,7 @@ const BillingInvoicePage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => {
-              setProfileForm({});
+              resetProfile();
               setProfileModalOpen(true);
             }}
           >
@@ -763,7 +769,7 @@ const BillingInvoicePage: React.FC = () => {
       <Modal
         isOpen={profileModalOpen}
         onClose={() => {
-          setProfileErrors({});
+          resetProfile();
           setProfileModalOpen(false);
         }}
         showCloseIcon={true}
@@ -775,92 +781,55 @@ const BillingInvoicePage: React.FC = () => {
           ) : (
             <form
               noValidate
-              onSubmit={(e) => {
-                e.preventDefault();
-                const parsed = billingProfileSchema.safeParse(resolvedProfile);
-                if (!parsed.success) {
-                  setProfileErrors(zodErrorsToFieldMap(parsed.error));
-                  return;
-                }
-                setProfileErrors({});
+              onSubmit={handleProfileSubmit((data) => {
                 saveProfile(
                   {
-                    ...resolvedProfile,
-                    legal_business_name: parsed.data.legal_business_name || undefined,
-                    gst_number: parsed.data.gst_number || undefined,
-                    billing_email: parsed.data.billing_email || undefined,
-                    billing_address: parsed.data.billing_address || undefined,
-                    state: parsed.data.state || undefined,
-                    pincode: parsed.data.pincode || undefined,
-                    country: parsed.data.country || undefined,
+                    legal_business_name: data.legal_business_name || undefined,
+                    gst_number: data.gst_number || undefined,
+                    billing_email: data.billing_email || undefined,
+                    billing_address: data.billing_address || undefined,
+                    state: data.state || undefined,
+                    pincode: data.pincode || undefined,
+                    country: data.country || undefined,
                   },
                   {
                     onSuccess: () => setProfileModalOpen(false),
                   },
                 );
-              }}
+              })}
               style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
             >
               <Input
                 label="Legal Business Name"
-                value={resolvedProfile.legal_business_name ?? ''}
-                onChange={(e) => {
-                  setProfileForm((f) => ({ ...f, legal_business_name: e.target.value }));
-                  if (profileErrors.legal_business_name)
-                    setProfileErrors((prev) => ({ ...prev, legal_business_name: '' }));
-                }}
-                error={profileErrors.legal_business_name}
+                {...registerProfile('legal_business_name')}
+                error={profileErrors.legal_business_name?.message}
               />
               <Input
                 label="GSTIN"
-                value={resolvedProfile.gst_number ?? ''}
-                onChange={(e) => {
-                  setProfileForm((f) => ({ ...f, gst_number: e.target.value }));
-                  if (profileErrors.gst_number)
-                    setProfileErrors((prev) => ({ ...prev, gst_number: '' }));
-                }}
-                error={profileErrors.gst_number}
+                {...registerProfile('gst_number')}
+                error={profileErrors.gst_number?.message}
               />
               <Input
                 label="Billing Email"
                 type="email"
-                value={resolvedProfile.billing_email ?? ''}
-                onChange={(e) => {
-                  setProfileForm((f) => ({ ...f, billing_email: e.target.value }));
-                  if (profileErrors.billing_email)
-                    setProfileErrors((prev) => ({ ...prev, billing_email: '' }));
-                }}
-                error={profileErrors.billing_email}
+                {...registerProfile('billing_email')}
+                error={profileErrors.billing_email?.message}
               />
               <Input
                 label="Billing Address"
-                value={resolvedProfile.billing_address ?? ''}
-                onChange={(e) => {
-                  setProfileForm((f) => ({ ...f, billing_address: e.target.value }));
-                  if (profileErrors.billing_address)
-                    setProfileErrors((prev) => ({ ...prev, billing_address: '' }));
-                }}
-                error={profileErrors.billing_address}
+                {...registerProfile('billing_address')}
+                error={profileErrors.billing_address?.message}
               />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <Input
                   label="State"
-                  value={resolvedProfile.state ?? ''}
-                  onChange={(e) => {
-                    setProfileForm((f) => ({ ...f, state: e.target.value }));
-                    if (profileErrors.state) setProfileErrors((prev) => ({ ...prev, state: '' }));
-                  }}
-                  error={profileErrors.state}
+                  {...registerProfile('state')}
+                  error={profileErrors.state?.message}
                 />
                 <Input
                   label="Pincode"
-                  value={resolvedProfile.pincode ?? ''}
-                  onChange={(e) => {
-                    setProfileForm((f) => ({ ...f, pincode: e.target.value }));
-                    if (profileErrors.pincode)
-                      setProfileErrors((prev) => ({ ...prev, pincode: '' }));
-                  }}
-                  error={profileErrors.pincode}
+                  {...registerProfile('pincode')}
+                  error={profileErrors.pincode?.message}
                 />
               </div>
               <div
@@ -876,7 +845,7 @@ const BillingInvoicePage: React.FC = () => {
                   variant="outline"
                   disabled={isSavingProfile}
                   onClick={() => {
-                    setProfileErrors({});
+                    resetProfile();
                     setProfileModalOpen(false);
                   }}
                 >

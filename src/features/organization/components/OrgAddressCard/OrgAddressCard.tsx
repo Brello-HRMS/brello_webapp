@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Pencil, X, Check, MapPin } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 import { Input } from '../../../../components/ui/Input/Input';
 import { Button } from '../../../../components/ui/Button/Button';
 import { useUpdateOrgProfile } from '../../hooks';
 import { getOrganizationId } from '../../../../utils/authUtils';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { orgAddressSchema } from '../../validation/orgProfileSchemas';
 
 import styles from './OrgAddressCard.module.scss';
@@ -16,13 +18,7 @@ interface OrgAddressCardProps {
   profile: OrganizationProfile;
 }
 
-interface FormState {
-  address: string;
-  city: string;
-  state: string;
-  zip_code: string;
-  country: string;
-}
+type FormState = z.infer<typeof orgAddressSchema>;
 
 const formatAddress = (profile: OrganizationProfile): string => {
   const parts = [
@@ -37,21 +33,28 @@ const formatAddress = (profile: OrganizationProfile): string => {
 
 export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState<FormState>({
-    address: profile.address ?? '',
-    city: profile.city ?? '',
-    state: profile.state ?? '',
-    zip_code: profile.zip_code ?? '',
-    country: profile.country ?? '',
-  });
 
   const orgId = getOrganizationId() ?? '';
   const { mutate: updateProfile, isPending } = useUpdateOrgProfile(orgId);
 
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<FormState>({
+    resolver: zodResolver(orgAddressSchema),
+    defaultValues: {
+      address: profile.address ?? '',
+      city: profile.city ?? '',
+      state: profile.state ?? '',
+      zip_code: profile.zip_code ?? '',
+      country: profile.country ?? '',
+    },
+  });
+
   const handleEdit = () => {
-    setErrors({});
-    setForm({
+    reset({
       address: profile.address ?? '',
       city: profile.city ?? '',
       state: profile.state ?? '',
@@ -61,22 +64,16 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
     setIsEditing(true);
   };
 
-  const handleSave = () => {
-    const parsed = orgAddressSchema.safeParse(form);
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-    setErrors({});
+  const onSave = (data: FormState) => {
     updateProfile(
       {
         profileId: profile.id,
         payload: {
-          address: parsed.data.address || undefined,
-          city: parsed.data.city || undefined,
-          state: parsed.data.state || undefined,
-          zip_code: parsed.data.zip_code || undefined,
-          country: parsed.data.country || undefined,
+          address: data.address || undefined,
+          city: data.city || undefined,
+          state: data.state || undefined,
+          zip_code: data.zip_code || undefined,
+          country: data.country || undefined,
         },
       },
       { onSuccess: () => setIsEditing(false) },
@@ -95,58 +92,19 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
       </div>
 
       {isEditing ? (
-        <div className={styles.form}>
-          <Input
-            label="Street Address"
-            value={form.address}
-            onChange={(e) => {
-              setForm((f) => ({ ...f, address: e.target.value }));
-              if (errors.address) setErrors((prev) => ({ ...prev, address: '' }));
-            }}
-            error={errors.address}
-          />
+        <form className={styles.form} onSubmit={handleSubmit(onSave)} noValidate>
+          <Input label="Street Address" {...register('address')} error={errors.address?.message} />
           <div className={styles.row2}>
-            <Input
-              label="City"
-              value={form.city}
-              onChange={(e) => {
-                setForm((f) => ({ ...f, city: e.target.value }));
-                if (errors.city) setErrors((prev) => ({ ...prev, city: '' }));
-              }}
-              error={errors.city}
-            />
-            <Input
-              label="State"
-              value={form.state}
-              onChange={(e) => {
-                setForm((f) => ({ ...f, state: e.target.value }));
-                if (errors.state) setErrors((prev) => ({ ...prev, state: '' }));
-              }}
-              error={errors.state}
-            />
+            <Input label="City" {...register('city')} error={errors.city?.message} />
+            <Input label="State" {...register('state')} error={errors.state?.message} />
           </div>
           <div className={styles.row2}>
-            <Input
-              label="ZIP Code"
-              value={form.zip_code}
-              onChange={(e) => {
-                setForm((f) => ({ ...f, zip_code: e.target.value }));
-                if (errors.zip_code) setErrors((prev) => ({ ...prev, zip_code: '' }));
-              }}
-              error={errors.zip_code}
-            />
-            <Input
-              label="Country"
-              value={form.country}
-              onChange={(e) => {
-                setForm((f) => ({ ...f, country: e.target.value }));
-                if (errors.country) setErrors((prev) => ({ ...prev, country: '' }));
-              }}
-              error={errors.country}
-            />
+            <Input label="ZIP Code" {...register('zip_code')} error={errors.zip_code?.message} />
+            <Input label="Country" {...register('country')} error={errors.country?.message} />
           </div>
           <div className={styles.actions}>
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={() => setIsEditing(false)}
@@ -154,11 +112,11 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
             >
               <X size={14} /> Cancel
             </Button>
-            <Button size="sm" onClick={handleSave} disabled={isPending}>
+            <Button type="submit" size="sm" disabled={isPending}>
               <Check size={14} /> {isPending ? 'Saving…' : 'Save'}
             </Button>
           </div>
-        </div>
+        </form>
       ) : (
         <div className={styles.list}>
           <div className={styles.rowView}>

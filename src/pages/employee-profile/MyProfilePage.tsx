@@ -1,4 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useForm, type FieldErrors } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Download, Loader2, Lock, Plus, Trash2, Upload } from 'lucide-react';
 
@@ -28,6 +31,12 @@ import {
   passwordChangeSchema,
   personalDetailsSchema,
 } from '../../features/employee/validation/myProfileSchemas';
+
+type EducationEntryFormData = z.infer<typeof educationEntrySchema>;
+type EmergencyContactFormData = z.infer<typeof emergencyContactSchema>;
+type ExperienceEntryFormData = z.infer<typeof experienceEntrySchema>;
+type PasswordChangeFormData = z.infer<typeof passwordChangeSchema>;
+type PersonalDetailsFormData = z.infer<typeof personalDetailsSchema>;
 
 import styles from './MyProfilePage.module.scss';
 
@@ -73,23 +82,35 @@ const MyProfilePage: React.FC = () => {
   const [savingPersonal, setSavingPersonal] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
-  // Personal form state
-  const [personalForm, setPersonalForm] = useState({
-    phone: '',
-    dob: '',
-    gender: '',
-    maritalStatus: '',
-    bloodGroup: '',
-    presentAddress: '',
-    permanentAddress: '',
+  const getFirstError = (errs: FieldErrors) =>
+    Object.values(errs).find((e) => typeof e?.message === 'string')?.message as string | undefined;
+
+  // Personal form
+  const {
+    register: registerPersonal,
+    handleSubmit: handlePersonalSubmit,
+    reset: resetPersonal,
+  } = useForm<PersonalDetailsFormData>({
+    resolver: zodResolver(personalDetailsSchema),
+    defaultValues: {
+      phone: '',
+      dob: '',
+      gender: '',
+      maritalStatus: '',
+      bloodGroup: '',
+      presentAddress: '',
+      permanentAddress: '',
+    },
   });
 
-  // Emergency contact form state
-  const [emergencyForm, setEmergencyForm] = useState({
-    name: '',
-    relation: 'FATHER',
-    phone: '',
-    email: '',
+  // Emergency contact form
+  const {
+    register: registerEmergency,
+    handleSubmit: handleEmergencySubmit,
+    reset: resetEmergency,
+  } = useForm<EmergencyContactFormData>({
+    resolver: zodResolver(emergencyContactSchema),
+    defaultValues: { name: '', relation: 'FATHER', phone: '', email: '' },
   });
   const [addingEmergency, setAddingEmergency] = useState(false);
 
@@ -98,30 +119,51 @@ const MyProfilePage: React.FC = () => {
   const [docName, setDocName] = useState('');
   const [uploadingDoc, setUploadingDoc] = useState(false);
 
-  // Education & experience state
-  const [eduForm, setEduForm] = useState({
-    schoolName: '',
-    degree: '',
-    fieldOfStudy: '',
-    completionDate: '',
-    completionYear: '',
+  // Education & experience forms
+  const {
+    register: registerEdu,
+    handleSubmit: handleEduSubmit,
+    reset: resetEdu,
+  } = useForm<EducationEntryFormData>({
+    resolver: zodResolver(educationEntrySchema),
+    defaultValues: {
+      schoolName: '',
+      degree: '',
+      fieldOfStudy: '',
+      completionDate: '',
+      completionYear: '',
+    },
   });
   const [addingEdu, setAddingEdu] = useState(false);
 
-  const [expForm, setExpForm] = useState({
-    company: '',
-    designation: '',
-    fromDate: '',
-    isCurrent: false,
-    description: '',
+  const {
+    register: registerExp,
+    handleSubmit: handleExpSubmit,
+    reset: resetExp,
+  } = useForm<ExperienceEntryFormData>({
+    resolver: zodResolver(experienceEntrySchema) as never,
+    defaultValues: {
+      company: '',
+      designation: '',
+      fromDate: '',
+      isCurrent: false,
+      description: '',
+    },
   });
   const [addingExp, setAddingExp] = useState(false);
 
-  // Password form state
-  const [passwordForm, setPasswordForm] = useState({
-    old_password: '',
-    new_password: '',
-    confirm_password: '',
+  // Password form
+  const {
+    register: registerPassword,
+    handleSubmit: handlePasswordFormSubmit,
+    reset: resetPassword,
+  } = useForm<PasswordChangeFormData>({
+    resolver: zodResolver(passwordChangeSchema),
+    defaultValues: {
+      old_password: '',
+      new_password: '',
+      confirm_password: '',
+    },
   });
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
@@ -140,7 +182,7 @@ const MyProfilePage: React.FC = () => {
   const updatePasswordMutation = useUpdatePassword({
     onSuccess: () => {
       showToast('Password updated successfully', 'success');
-      setPasswordForm({ old_password: '', new_password: '', confirm_password: '' });
+      resetPassword({ old_password: '', new_password: '', confirm_password: '' });
       setPasswordError(null);
     },
     onError: (err) => {
@@ -166,7 +208,7 @@ const MyProfilePage: React.FC = () => {
 
   const startEditPersonal = () => {
     if (!detail) return;
-    setPersonalForm({
+    resetPersonal({
       phone: detail.phone ?? '',
       dob: formatDateInput(detail.profile?.dob),
       gender: detail.profile?.gender ?? '',
@@ -178,34 +220,33 @@ const MyProfilePage: React.FC = () => {
     setEditingPersonal(true);
   };
 
-  const handleSavePersonal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = personalDetailsSchema.safeParse(personalForm);
-    if (!parsed.success) {
-      showToast(parsed.error.issues[0]?.message || 'Please check your personal details', 'error');
-      return;
-    }
-    try {
-      setSavingPersonal(true);
-      const payload: Record<string, string> = {};
-      if (parsed.data.phone) payload.phone = parsed.data.phone;
-      if (parsed.data.dob) payload.dob = parsed.data.dob;
-      if (parsed.data.gender) payload.gender = parsed.data.gender;
-      if (parsed.data.maritalStatus) payload.maritalStatus = parsed.data.maritalStatus;
-      if (parsed.data.bloodGroup) payload.bloodGroup = parsed.data.bloodGroup;
-      if (parsed.data.presentAddress) payload.presentAddress = parsed.data.presentAddress;
-      if (parsed.data.permanentAddress) payload.permanentAddress = parsed.data.permanentAddress;
+  const handleSavePersonal = handlePersonalSubmit(
+    async (data) => {
+      try {
+        setSavingPersonal(true);
+        const payload: Record<string, string> = {};
+        if (data.phone) payload.phone = data.phone;
+        if (data.dob) payload.dob = data.dob;
+        if (data.gender) payload.gender = data.gender;
+        if (data.maritalStatus) payload.maritalStatus = data.maritalStatus;
+        if (data.bloodGroup) payload.bloodGroup = data.bloodGroup;
+        if (data.presentAddress) payload.presentAddress = data.presentAddress;
+        if (data.permanentAddress) payload.permanentAddress = data.permanentAddress;
 
-      await updateMyPersonalDetails(payload);
-      await refreshProfile();
-      setEditingPersonal(false);
-      showToast('Personal details updated', 'success');
-    } catch (err) {
-      showToast(getErrMsg(err, 'Failed to update personal details'), 'error');
-    } finally {
-      setSavingPersonal(false);
-    }
-  };
+        await updateMyPersonalDetails(payload);
+        await refreshProfile();
+        setEditingPersonal(false);
+        showToast('Personal details updated', 'success');
+      } catch (err) {
+        showToast(getErrMsg(err, 'Failed to update personal details'), 'error');
+      } finally {
+        setSavingPersonal(false);
+      }
+    },
+    (errs) => {
+      showToast(getFirstError(errs) || 'Please check your personal details', 'error');
+    },
+  );
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -232,30 +273,29 @@ const MyProfilePage: React.FC = () => {
     }
   };
 
-  const handleAddEmergencyContact = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = emergencyContactSchema.safeParse(emergencyForm);
-    if (!parsed.success) {
-      showToast(parsed.error.issues[0]?.message || 'Name and phone are required', 'error');
-      return;
-    }
-    try {
-      setAddingEmergency(true);
-      await addMyEmergencyContact({
-        name: parsed.data.name,
-        relation: parsed.data.relation,
-        phone: parsed.data.phone,
-        email: parsed.data.email || undefined,
-      });
-      await refreshProfile();
-      setEmergencyForm({ name: '', relation: 'FATHER', phone: '', email: '' });
-      showToast('Emergency contact added', 'success');
-    } catch (err) {
-      showToast(getErrMsg(err, 'Failed to add emergency contact'), 'error');
-    } finally {
-      setAddingEmergency(false);
-    }
-  };
+  const handleAddEmergencyContact = handleEmergencySubmit(
+    async (data) => {
+      try {
+        setAddingEmergency(true);
+        await addMyEmergencyContact({
+          name: data.name,
+          relation: data.relation,
+          phone: data.phone,
+          email: data.email || undefined,
+        });
+        await refreshProfile();
+        resetEmergency({ name: '', relation: 'FATHER', phone: '', email: '' });
+        showToast('Emergency contact added', 'success');
+      } catch (err) {
+        showToast(getErrMsg(err, 'Failed to add emergency contact'), 'error');
+      } finally {
+        setAddingEmergency(false);
+      }
+    },
+    (errs) => {
+      showToast(getFirstError(errs) || 'Name and phone are required', 'error');
+    },
+  );
 
   const handleUploadDocument = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -308,89 +348,83 @@ const MyProfilePage: React.FC = () => {
     }
   };
 
-  const handleAddEducation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = educationEntrySchema.safeParse(eduForm);
-    if (!parsed.success) {
+  const handleAddEducation = handleEduSubmit(
+    async (data) => {
+      try {
+        setAddingEdu(true);
+        await addMyEducation({
+          schoolName: data.schoolName,
+          degree: data.degree,
+          fieldOfStudy: data.fieldOfStudy,
+          completionDate: data.completionDate || new Date().toISOString().slice(0, 10),
+          completionYear: data.completionYear || String(new Date().getFullYear()),
+        });
+        resetEdu({
+          schoolName: '',
+          degree: '',
+          fieldOfStudy: '',
+          completionDate: '',
+          completionYear: '',
+        });
+        await refreshProfile();
+        showToast('Education added', 'success');
+      } catch (err) {
+        showToast(getErrMsg(err, 'Failed to add education'), 'error');
+      } finally {
+        setAddingEdu(false);
+      }
+    },
+    (errs) => {
+      showToast(getFirstError(errs) || 'School, degree, and field of study are required', 'error');
+    },
+  );
+
+  const handleAddExperience = handleExpSubmit(
+    async (data) => {
+      try {
+        setAddingExp(true);
+        await addMyExperience({
+          company: data.company,
+          designation: data.designation,
+          fromDate: data.fromDate,
+          isCurrent: data.isCurrent,
+          description: data.description || undefined,
+        });
+        resetExp({
+          company: '',
+          designation: '',
+          fromDate: '',
+          isCurrent: false,
+          description: '',
+        });
+        await refreshProfile();
+        showToast('Experience added', 'success');
+      } catch (err) {
+        showToast(getErrMsg(err, 'Failed to add experience'), 'error');
+      } finally {
+        setAddingExp(false);
+      }
+    },
+    (errs) => {
       showToast(
-        parsed.error.issues[0]?.message || 'School, degree, and field of study are required',
+        getFirstError(errs) || 'Company, designation, and start date are required',
         'error',
       );
-      return;
-    }
-    try {
-      setAddingEdu(true);
-      await addMyEducation({
-        schoolName: parsed.data.schoolName,
-        degree: parsed.data.degree,
-        fieldOfStudy: parsed.data.fieldOfStudy,
-        completionDate: parsed.data.completionDate || new Date().toISOString().slice(0, 10),
-        completionYear: parsed.data.completionYear || String(new Date().getFullYear()),
-      });
-      setEduForm({
-        schoolName: '',
-        degree: '',
-        fieldOfStudy: '',
-        completionDate: '',
-        completionYear: '',
-      });
-      await refreshProfile();
-      showToast('Education added', 'success');
-    } catch (err) {
-      showToast(getErrMsg(err, 'Failed to add education'), 'error');
-    } finally {
-      setAddingEdu(false);
-    }
-  };
+    },
+  );
 
-  const handleAddExperience = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = experienceEntrySchema.safeParse(expForm);
-    if (!parsed.success) {
-      showToast(
-        parsed.error.issues[0]?.message || 'Company, designation, and start date are required',
-        'error',
-      );
-      return;
-    }
-    try {
-      setAddingExp(true);
-      await addMyExperience({
-        company: parsed.data.company,
-        designation: parsed.data.designation,
-        fromDate: parsed.data.fromDate,
-        isCurrent: parsed.data.isCurrent,
-        description: parsed.data.description || undefined,
+  const handlePasswordSubmit = handlePasswordFormSubmit(
+    (data) => {
+      setPasswordError(null);
+      updatePasswordMutation.mutate({
+        old_password: data.old_password,
+        new_password: data.new_password,
       });
-      setExpForm({
-        company: '',
-        designation: '',
-        fromDate: '',
-        isCurrent: false,
-        description: '',
-      });
-      await refreshProfile();
-      showToast('Experience added', 'success');
-    } catch (err) {
-      showToast(getErrMsg(err, 'Failed to add experience'), 'error');
-    } finally {
-      setAddingExp(false);
-    }
-  };
-
-  const handlePasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setPasswordError(null);
-    const parsed = passwordChangeSchema.safeParse(passwordForm);
-    if (!parsed.success) {
-      setPasswordError(parsed.error.issues[0]?.message || 'Invalid password input.');
-      return;
-    }
-    updatePasswordMutation.mutate({
-      old_password: parsed.data.old_password,
-      new_password: parsed.data.new_password,
-    });
-  };
+    },
+    (errs) => {
+      setPasswordError(getFirstError(errs) || 'Invalid password input.');
+    },
+  );
 
   if (isLoading) {
     return (
@@ -506,27 +540,17 @@ const MyProfilePage: React.FC = () => {
                     <label htmlFor="profile-phone">Phone (E.164)</label>
                     <input
                       id="profile-phone"
-                      value={personalForm.phone}
                       placeholder="+919876543210"
-                      onChange={(e) => setPersonalForm((p) => ({ ...p, phone: e.target.value }))}
+                      {...registerPersonal('phone')}
                     />
                   </div>
                   <div className={styles.field}>
                     <label htmlFor="profile-dob">Date of Birth</label>
-                    <input
-                      id="profile-dob"
-                      type="date"
-                      value={personalForm.dob}
-                      onChange={(e) => setPersonalForm((p) => ({ ...p, dob: e.target.value }))}
-                    />
+                    <input id="profile-dob" type="date" {...registerPersonal('dob')} />
                   </div>
                   <div className={styles.field}>
                     <label htmlFor="profile-gender">Gender</label>
-                    <select
-                      id="profile-gender"
-                      value={personalForm.gender}
-                      onChange={(e) => setPersonalForm((p) => ({ ...p, gender: e.target.value }))}
-                    >
+                    <select id="profile-gender" {...registerPersonal('gender')}>
                       <option value="">Select gender</option>
                       {GENDER_OPTIONS.map((g) => (
                         <option key={g} value={g}>
@@ -537,13 +561,7 @@ const MyProfilePage: React.FC = () => {
                   </div>
                   <div className={styles.field}>
                     <label htmlFor="profile-marital">Marital Status</label>
-                    <select
-                      id="profile-marital"
-                      value={personalForm.maritalStatus}
-                      onChange={(e) =>
-                        setPersonalForm((p) => ({ ...p, maritalStatus: e.target.value }))
-                      }
-                    >
+                    <select id="profile-marital" {...registerPersonal('maritalStatus')}>
                       <option value="">Select marital status</option>
                       {MARITAL_OPTIONS.map((m) => (
                         <option key={m} value={m}>
@@ -554,13 +572,7 @@ const MyProfilePage: React.FC = () => {
                   </div>
                   <div className={styles.field}>
                     <label htmlFor="profile-blood">Blood Group</label>
-                    <select
-                      id="profile-blood"
-                      value={personalForm.bloodGroup}
-                      onChange={(e) =>
-                        setPersonalForm((p) => ({ ...p, bloodGroup: e.target.value }))
-                      }
-                    >
+                    <select id="profile-blood" {...registerPersonal('bloodGroup')}>
                       <option value="">Select blood group</option>
                       {BLOOD_GROUP_OPTIONS.map((b) => (
                         <option key={b} value={b}>
@@ -571,22 +583,13 @@ const MyProfilePage: React.FC = () => {
                   </div>
                   <div className={styles.field}>
                     <label htmlFor="profile-present-address">Present Address</label>
-                    <input
-                      id="profile-present-address"
-                      value={personalForm.presentAddress}
-                      onChange={(e) =>
-                        setPersonalForm((p) => ({ ...p, presentAddress: e.target.value }))
-                      }
-                    />
+                    <input id="profile-present-address" {...registerPersonal('presentAddress')} />
                   </div>
                   <div className={styles.field}>
                     <label htmlFor="profile-permanent-address">Permanent Address</label>
                     <input
                       id="profile-permanent-address"
-                      value={personalForm.permanentAddress}
-                      onChange={(e) =>
-                        setPersonalForm((p) => ({ ...p, permanentAddress: e.target.value }))
-                      }
+                      {...registerPersonal('permanentAddress')}
                     />
                   </div>
                 </div>
@@ -654,20 +657,11 @@ const MyProfilePage: React.FC = () => {
             <form className={styles.grid} onSubmit={handleAddEmergencyContact}>
               <div className={styles.field}>
                 <label htmlFor="ec-name">Contact Name</label>
-                <input
-                  id="ec-name"
-                  value={emergencyForm.name}
-                  placeholder="Full name"
-                  onChange={(e) => setEmergencyForm((p) => ({ ...p, name: e.target.value }))}
-                />
+                <input id="ec-name" placeholder="Full name" {...registerEmergency('name')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="ec-relation">Relation</label>
-                <select
-                  id="ec-relation"
-                  value={emergencyForm.relation}
-                  onChange={(e) => setEmergencyForm((p) => ({ ...p, relation: e.target.value }))}
-                >
+                <select id="ec-relation" {...registerEmergency('relation')}>
                   {RELATION_OPTIONS.map((rel) => (
                     <option key={rel} value={rel}>
                       {rel}
@@ -677,21 +671,15 @@ const MyProfilePage: React.FC = () => {
               </div>
               <div className={styles.field}>
                 <label htmlFor="ec-phone">Phone</label>
-                <input
-                  id="ec-phone"
-                  value={emergencyForm.phone}
-                  placeholder="+919876543210"
-                  onChange={(e) => setEmergencyForm((p) => ({ ...p, phone: e.target.value }))}
-                />
+                <input id="ec-phone" placeholder="+919876543210" {...registerEmergency('phone')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="ec-email">Email (Optional)</label>
                 <input
                   id="ec-email"
                   type="email"
-                  value={emergencyForm.email}
                   placeholder="contact@example.com"
-                  onChange={(e) => setEmergencyForm((p) => ({ ...p, email: e.target.value }))}
+                  {...registerEmergency('email')}
                 />
               </div>
               <div className={styles.actions} style={{ alignSelf: 'end' }}>
@@ -942,36 +930,19 @@ const MyProfilePage: React.FC = () => {
             <form className={styles.grid} onSubmit={handleAddEducation}>
               <div className={styles.field}>
                 <label htmlFor="edu-school">Institution</label>
-                <input
-                  id="edu-school"
-                  value={eduForm.schoolName}
-                  onChange={(e) => setEduForm((p) => ({ ...p, schoolName: e.target.value }))}
-                />
+                <input id="edu-school" {...registerEdu('schoolName')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="edu-degree">Degree</label>
-                <input
-                  id="edu-degree"
-                  value={eduForm.degree}
-                  onChange={(e) => setEduForm((p) => ({ ...p, degree: e.target.value }))}
-                />
+                <input id="edu-degree" {...registerEdu('degree')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="edu-field">Field of Study</label>
-                <input
-                  id="edu-field"
-                  value={eduForm.fieldOfStudy}
-                  onChange={(e) => setEduForm((p) => ({ ...p, fieldOfStudy: e.target.value }))}
-                />
+                <input id="edu-field" {...registerEdu('fieldOfStudy')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="edu-year">Completion Year</label>
-                <input
-                  id="edu-year"
-                  value={eduForm.completionYear}
-                  placeholder="2022"
-                  onChange={(e) => setEduForm((p) => ({ ...p, completionYear: e.target.value }))}
-                />
+                <input id="edu-year" placeholder="2022" {...registerEdu('completionYear')} />
               </div>
               <div className={styles.actions} style={{ alignSelf: 'end' }}>
                 <Button type="submit" variant="primary" disabled={addingEdu}>
@@ -1024,36 +995,19 @@ const MyProfilePage: React.FC = () => {
             <form className={styles.grid} onSubmit={handleAddExperience}>
               <div className={styles.field}>
                 <label htmlFor="exp-company">Company</label>
-                <input
-                  id="exp-company"
-                  value={expForm.company}
-                  onChange={(e) => setExpForm((p) => ({ ...p, company: e.target.value }))}
-                />
+                <input id="exp-company" {...registerExp('company')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="exp-designation">Designation</label>
-                <input
-                  id="exp-designation"
-                  value={expForm.designation}
-                  onChange={(e) => setExpForm((p) => ({ ...p, designation: e.target.value }))}
-                />
+                <input id="exp-designation" {...registerExp('designation')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="exp-from">Start Date</label>
-                <input
-                  id="exp-from"
-                  type="date"
-                  value={expForm.fromDate}
-                  onChange={(e) => setExpForm((p) => ({ ...p, fromDate: e.target.value }))}
-                />
+                <input id="exp-from" type="date" {...registerExp('fromDate')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="exp-desc">Description</label>
-                <input
-                  id="exp-desc"
-                  value={expForm.description}
-                  onChange={(e) => setExpForm((p) => ({ ...p, description: e.target.value }))}
-                />
+                <input id="exp-desc" {...registerExp('description')} />
               </div>
               <div className={styles.actions} style={{ alignSelf: 'end' }}>
                 <Button type="submit" variant="primary" disabled={addingExp}>
@@ -1078,21 +1032,15 @@ const MyProfilePage: React.FC = () => {
             <div className={styles.grid}>
               <div className={styles.field}>
                 <label htmlFor="old-password">Current Password</label>
-                <input
-                  id="old-password"
-                  type="password"
-                  value={passwordForm.old_password}
-                  onChange={(e) => setPasswordForm((p) => ({ ...p, old_password: e.target.value }))}
-                />
+                <input id="old-password" type="password" {...registerPassword('old_password')} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="new-password">New Password</label>
                 <input
                   id="new-password"
                   type="password"
-                  value={passwordForm.new_password}
                   placeholder="Minimum 8 characters"
-                  onChange={(e) => setPasswordForm((p) => ({ ...p, new_password: e.target.value }))}
+                  {...registerPassword('new_password')}
                 />
               </div>
               <div className={styles.field}>
@@ -1100,10 +1048,7 @@ const MyProfilePage: React.FC = () => {
                 <input
                   id="confirm-password"
                   type="password"
-                  value={passwordForm.confirm_password}
-                  onChange={(e) =>
-                    setPasswordForm((p) => ({ ...p, confirm_password: e.target.value }))
-                  }
+                  {...registerPassword('confirm_password')}
                 />
               </div>
             </div>

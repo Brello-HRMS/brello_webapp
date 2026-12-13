@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Edit2, Check, X } from 'lucide-react';
 import { z } from 'zod';
 
@@ -8,10 +10,14 @@ import styles from '../styles/EmployeeBalanceModal.module.scss';
 
 import type { BalanceView, ListBalanceItem } from '../../../api/leaveBalances';
 
-const allocatedDaysSchema = z
-  .number({ message: 'Enter a valid number' })
-  .min(0, 'Allocated days cannot be negative')
-  .max(365, 'Allocated days cannot exceed 365');
+const allocatedDaysSchema = z.object({
+  allocated_days: z
+    .number({ message: 'Enter a valid number' })
+    .min(0, 'Allocated days cannot be negative')
+    .max(365, 'Allocated days cannot exceed 365'),
+});
+
+type AllocatedDaysFormData = z.infer<typeof allocatedDaysSchema>;
 
 interface EmployeeBalanceModalProps {
   isOpen: boolean;
@@ -25,28 +31,31 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
   employee,
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState<number>(0);
-  const [editError, setEditError] = useState<string>('');
   const [reason] = useState('Administrative update');
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AllocatedDaysFormData>({
+    resolver: zodResolver(allocatedDaysSchema),
+    defaultValues: { allocated_days: 0 },
+  });
 
   const { mutate: updateBalance, isPending } = useUpdateLeaveBalance();
 
   if (!employee) return null;
 
-  const handleUpdate = (balanceId: string) => {
-    const parsed = allocatedDaysSchema.safeParse(editValue);
-    if (!parsed.success) {
-      setEditError(parsed.error.issues[0]?.message || 'Enter valid days (0-365)');
-      return;
-    }
-    setEditError('');
-    updateBalance(
-      { id: balanceId, data: { allocated_days: parsed.data, reason } },
-      {
-        onSuccess: () => setEditingId(null),
-      },
-    );
-  };
+  const handleUpdate = (balanceId: string) =>
+    handleSubmit((data) => {
+      updateBalance(
+        { id: balanceId, data: { allocated_days: data.allocated_days, reason } },
+        {
+          onSuccess: () => setEditingId(null),
+        },
+      );
+    })();
 
   const getLeaveTypeCode = (b: BalanceView) => {
     if (b.leave_type_code) return b.leave_type_code;
@@ -97,13 +106,9 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                       type="number"
                       min={0}
                       max={365}
-                      value={editValue}
-                      onChange={(e) => {
-                        setEditValue(Number(e.target.value));
-                        if (editError) setEditError('');
-                      }}
                       step="0.5"
                       autoFocus
+                      {...register('allocated_days', { valueAsNumber: true })}
                     />
                     <Check
                       size={14}
@@ -114,7 +119,7 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                       size={14}
                       className={styles.cancelIcon}
                       onClick={() => {
-                        setEditError('');
+                        reset({ allocated_days: 0 });
                         setEditingId(null);
                       }}
                     />
@@ -127,13 +132,13 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                       className={styles.editIconSmall}
                       onClick={() => {
                         setEditingId(b.id);
-                        setEditValue(b.allocated_days || 0);
+                        reset({ allocated_days: b.allocated_days || 0 });
                       }}
                     />
                   )
                 )}
               </div>
-              {editingId === b.id && editError && (
+              {editingId === b.id && errors.allocated_days?.message && (
                 <div
                   style={{
                     color: 'var(--color-error, #ef4444)',
@@ -141,7 +146,7 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                     marginBottom: '4px',
                   }}
                 >
-                  {editError}
+                  {errors.allocated_days.message}
                 </div>
               )}
               <div className={`${styles.cardValue} ${getLeaveTypeCode(b).toLowerCase()}`}>

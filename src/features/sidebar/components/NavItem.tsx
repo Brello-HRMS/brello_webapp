@@ -69,7 +69,7 @@ export const NavItem = ({
           onClick={handleClick}
         >
           <div className={styles.itemIcon}>
-            <item.icon size={20} />
+            <item.icon size={20} strokeWidth={isParentActive(item) ? 2.1 : 1.75} />
           </div>
 
           {!isCollapsed && (

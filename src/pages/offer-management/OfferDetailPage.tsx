@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -67,12 +70,31 @@ const OfferDetailPage = () => {
   const { mutate: sendOffer, isPending: isSending } = useSendOffer();
   const { mutate: withdrawOffer, isPending: isWithdrawing } = useWithdrawOffer();
   const { mutate: extendExpiry, isPending: isExtending } = useExtendOfferExpiry();
-  const [withdrawReason, setWithdrawReason] = useState('');
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [showExtendModal, setShowExtendModal] = useState(false);
-  const [extendDays, setExtendDays] = useState(7);
   const [showSyncWizard, setShowSyncWizard] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'versions'>('overview');
+
+  const {
+    register: registerExtend,
+    handleSubmit: handleExtendSubmit,
+    reset: resetExtend,
+  } = useForm<{ extra_days: number }>({
+    resolver: zodResolver(z.object({ extra_days: extendExpirySchema })),
+    defaultValues: { extra_days: 7 },
+  });
+
+  const {
+    register: registerWithdraw,
+    watch: watchWithdraw,
+    handleSubmit: handleWithdrawSubmit,
+    reset: resetWithdraw,
+  } = useForm<{ reason: string }>({
+    defaultValues: { reason: '' },
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const withdrawReason = watchWithdraw('reason');
 
   if (isLoading) return <div className={styles.loading}>Loading offer...</div>;
   if (!offer) return <div className={styles.loading}>Offer not found.</div>;
@@ -385,7 +407,25 @@ const OfferDetailPage = () => {
       {/* Extend Expiry Modal */}
       {showExtendModal && (
         <div className={styles.overlay}>
-          <div className={styles.modal}>
+          <form
+            className={styles.modal}
+            onSubmit={handleExtendSubmit(
+              (data) => {
+                extendExpiry(
+                  { id: offer.id, params: { extra_days: data.extra_days } },
+                  {
+                    onSuccess: () => {
+                      resetExtend({ extra_days: 7 });
+                      setShowExtendModal(false);
+                    },
+                  },
+                );
+              },
+              (errs) => {
+                showToast(errs.extra_days?.message || 'Enter 1-60 days', 'error');
+              },
+            )}
+          >
             <h3>Extend Offer Expiry</h3>
             <p>How many days would you like to extend the expiry by?</p>
             <input
@@ -393,8 +433,7 @@ const OfferDetailPage = () => {
               className={styles.input}
               min="1"
               max="60"
-              value={extendDays}
-              onChange={(e) => setExtendDays(parseInt(e.target.value) || 1)}
+              {...registerExtend('extra_days', { valueAsNumber: true })}
               style={{
                 padding: '8px',
                 borderRadius: '6px',
@@ -404,48 +443,50 @@ const OfferDetailPage = () => {
             />
             <div className={styles.modalActions}>
               <Button
+                type="button"
                 variant="ghost"
                 onClick={() => setShowExtendModal(false)}
                 disabled={isExtending}
               >
                 Cancel
               </Button>
-              <Button
-                variant="primary"
-                disabled={isExtending}
-                onClick={() => {
-                  const parsed = extendExpirySchema.safeParse(extendDays);
-                  if (!parsed.success) {
-                    showToast(parsed.error.issues[0]?.message || 'Enter 1-60 days', 'error');
-                    return;
-                  }
-                  extendExpiry(
-                    { id: offer.id, params: { extra_days: parsed.data } },
-                    { onSuccess: () => setShowExtendModal(false) },
-                  );
-                }}
-              >
+              <Button type="submit" variant="primary" disabled={isExtending}>
                 {isExtending ? 'Extending...' : 'Confirm'}
               </Button>
             </div>
-          </div>
+          </form>
         </div>
       )}
 
       {/* Withdraw modal */}
       {showWithdrawModal && (
         <div className={styles.overlay}>
-          <div className={styles.modal}>
+          <form
+            className={styles.modal}
+            onSubmit={handleWithdrawSubmit((data) => {
+              const trimmed = data.reason.trim();
+              if (!trimmed) return;
+              withdrawOffer(
+                { id: offer.id, params: { reason: trimmed } },
+                {
+                  onSuccess: () => {
+                    resetWithdraw({ reason: '' });
+                    setShowWithdrawModal(false);
+                  },
+                },
+              );
+            })}
+          >
             <h3>Withdraw Offer</h3>
             <p>Please provide a reason for withdrawing this offer:</p>
             <textarea
               className={styles.textarea}
               placeholder="e.g. Role no longer available..."
-              value={withdrawReason}
-              onChange={(e) => setWithdrawReason(e.target.value)}
+              {...registerWithdraw('reason')}
             />
             <div className={styles.modalActions}>
               <Button
+                type="button"
                 variant="ghost"
                 onClick={() => setShowWithdrawModal(false)}
                 disabled={isWithdrawing}
@@ -453,20 +494,14 @@ const OfferDetailPage = () => {
                 Cancel
               </Button>
               <Button
+                type="submit"
                 variant="danger"
-                onClick={() => {
-                  if (!withdrawReason.trim()) return;
-                  withdrawOffer(
-                    { id: offer.id, params: { reason: withdrawReason.trim() } },
-                    { onSuccess: () => setShowWithdrawModal(false) },
-                  );
-                }}
-                disabled={!withdrawReason.trim() || isWithdrawing}
+                disabled={!withdrawReason?.trim() || isWithdrawing}
               >
                 {isWithdrawing ? 'Withdrawing...' : 'Confirm Withdraw'}
               </Button>
             </div>
-          </div>
+          </form>
         </div>
       )}
       {showSyncWizard && candidate && (

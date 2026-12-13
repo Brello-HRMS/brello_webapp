@@ -1,11 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 import { Dialog, Button, Select, TimePicker } from '../common';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { useEmployees } from '../../features/employee/hooks/useEmployees';
 import { useManualEntry } from '../../features/attendance/hooks/useAttendance';
-import { zodErrorsToFieldMap } from '../../utils/validation';
 import { manualEntrySchema } from '../../features/attendance/validation/attendanceSchemas';
+
+type ManualEntryFormData = z.infer<typeof manualEntrySchema>;
 
 import styles from './AddManualEntryModal.module.scss';
 
@@ -33,20 +37,34 @@ const calculateTotalHours = (start: string, end: string): string => {
   return `${hours}h ${minutes}m`;
 };
 
-const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClose }) => {
-  const [employee, setEmployee] = useState('');
-  const [attendanceMode, setAttendanceMode] = useState<'OFFICE_IN' | 'REMOTE_IN'>('OFFICE_IN');
-  const [remoteReason, setRemoteReason] = useState('');
-  const [date, setDate] = useState('');
-  const [checkIn, setCheckIn] = useState('09:00');
-  const [checkOut, setCheckOut] = useState('17:35');
-  const [notes, setNotes] = useState('');
+const DEFAULT_VALUES: ManualEntryFormData = {
+  employee_id: '',
+  date: '',
+  check_in: '09:00',
+  check_out: '17:35',
+  attendance_mode: 'OFFICE_IN',
+  remote_reason: '',
+  notes: '',
+};
 
-  const [employeeError, setEmployeeError] = useState('');
-  const [dateError, setDateError] = useState('');
-  const [checkInError, setCheckInError] = useState('');
-  const [checkOutError, setCheckOutError] = useState('');
-  const [remoteReasonError, setRemoteReasonError] = useState('');
+const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClose }) => {
+  const {
+    register,
+    control,
+    watch,
+    setValue,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ManualEntryFormData>({
+    resolver: zodResolver(manualEntrySchema) as never,
+    defaultValues: DEFAULT_VALUES,
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const checkIn = watch('check_in');
+  const checkOut = watch('check_out');
+  const attendanceMode = watch('attendance_mode');
 
   const { data: employeesResponse, isLoading: isEmployeesLoading } = useEmployees({ limit: 1000 });
   const employeeOptions =
@@ -60,23 +78,9 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
   // Reset form when modal opens
   useEffect(() => {
     if (isOpen) {
-      const timer = setTimeout(() => {
-        setEmployee('');
-        setAttendanceMode('OFFICE_IN');
-        setRemoteReason('');
-        setDate('');
-        setCheckIn('09:00');
-        setCheckOut('17:35');
-        setNotes('');
-        setEmployeeError('');
-        setDateError('');
-        setCheckInError('');
-        setCheckOutError('');
-        setRemoteReasonError('');
-      }, 0);
-      return () => clearTimeout(timer);
+      reset(DEFAULT_VALUES);
     }
-  }, [isOpen]);
+  }, [isOpen, reset]);
 
   // Validate check-in and check-out reactive changes inline during render
   const isTimeError =
@@ -90,46 +94,20 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
       return outMinutes <= inMinutes;
     })();
 
-  const effectiveCheckOutError = isTimeError ? 'End time must be after start time' : checkOutError;
+  const effectiveCheckOutError = isTimeError
+    ? 'End time must be after start time'
+    : errors.check_out?.message;
 
-  const handleSave = () => {
-    const parsed = manualEntrySchema.safeParse({
-      employee_id: employee,
-      date,
-      check_in: checkIn,
-      check_out: checkOut,
-      attendance_mode: attendanceMode,
-      remote_reason: remoteReason,
-      notes,
-    });
-
-    if (!parsed.success) {
-      const fieldErrors = zodErrorsToFieldMap(parsed.error);
-      setEmployeeError(fieldErrors.employee_id || '');
-      setDateError(fieldErrors.date || '');
-      setCheckInError(fieldErrors.check_in || '');
-      setCheckOutError(fieldErrors.check_out || '');
-      setRemoteReasonError(fieldErrors.remote_reason || '');
-      showToast('Please correct validation errors', 'error');
-      return;
-    }
-
-    setEmployeeError('');
-    setDateError('');
-    setCheckInError('');
-    setCheckOutError('');
-    setRemoteReasonError('');
-
+  const onValid = (data: ManualEntryFormData) => {
     addManualEntry(
       {
-        employee_id: parsed.data.employee_id,
-        date: parsed.data.date,
-        check_in: parsed.data.check_in,
-        check_out: parsed.data.check_out,
-        attendance_mode: parsed.data.attendance_mode,
-        remote_reason:
-          parsed.data.attendance_mode === 'REMOTE_IN' ? parsed.data.remote_reason || null : null,
-        notes: parsed.data.notes ?? '',
+        employee_id: data.employee_id,
+        date: data.date,
+        check_in: data.check_in,
+        check_out: data.check_out,
+        attendance_mode: data.attendance_mode,
+        remote_reason: data.attendance_mode === 'REMOTE_IN' ? data.remote_reason || null : null,
+        notes: data.notes ?? '',
       },
       {
         onSuccess: () => {
@@ -138,6 +116,12 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
       },
     );
   };
+
+  const onInvalid = () => {
+    showToast('Please correct validation errors', 'error');
+  };
+
+  const handleSave = handleSubmit(onValid, onInvalid);
 
   const actions = (
     <div className={styles.footer}>
@@ -160,57 +144,61 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
       maxWidth="500px"
     >
       <div className={styles.body}>
-        <Select
-          label="Employee"
-          required
-          options={employeeOptions}
-          value={employee}
-          onChange={(val) => {
-            setEmployee(String(val));
-            if (val) setEmployeeError('');
-          }}
-          placeholder={isEmployeesLoading ? 'Loading employees...' : 'Select Employee'}
-          disabled={isEmployeesLoading || isPending}
-          error={employeeError}
+        <Controller
+          name="employee_id"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Employee"
+              required
+              options={employeeOptions}
+              value={field.value}
+              onChange={(val) => field.onChange(String(val))}
+              placeholder={isEmployeesLoading ? 'Loading employees...' : 'Select Employee'}
+              disabled={isEmployeesLoading || isPending}
+              error={errors.employee_id?.message}
+            />
+          )}
         />
 
         <div className={styles.formGroup}>
           <label>
             Date<span className={styles.required}>*</span>
           </label>
-          <div className={`${styles.inputWrapper} ${dateError ? styles.hasError : ''}`}>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
-                if (e.target.value) setDateError('');
-              }}
-            />
+          <div className={`${styles.inputWrapper} ${errors.date ? styles.hasError : ''}`}>
+            <input type="date" {...register('date')} />
           </div>
-          {dateError && <span className={styles.errorMessage}>{dateError}</span>}
+          {errors.date?.message && (
+            <span className={styles.errorMessage}>{errors.date.message}</span>
+          )}
         </div>
 
         <div className={styles.row}>
-          <TimePicker
-            label="Check-in"
-            required
-            value={checkIn}
-            onChange={(val) => {
-              setCheckIn(val);
-              if (val) setCheckInError('');
-            }}
-            error={checkInError}
+          <Controller
+            name="check_in"
+            control={control}
+            render={({ field }) => (
+              <TimePicker
+                label="Check-in"
+                required
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.check_in?.message}
+              />
+            )}
           />
-          <TimePicker
-            label="Check-out"
-            required
-            value={checkOut}
-            onChange={(val) => {
-              setCheckOut(val);
-              if (val) setCheckOutError('');
-            }}
-            error={effectiveCheckOutError}
+          <Controller
+            name="check_out"
+            control={control}
+            render={({ field }) => (
+              <TimePicker
+                label="Check-out"
+                required
+                value={field.value}
+                onChange={field.onChange}
+                error={effectiveCheckOutError}
+              />
+            )}
           />
         </div>
 
@@ -226,13 +214,13 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
           <div className={styles.statusOptions}>
             <div
               className={`${styles.statusOption} ${styles.officeMode} ${attendanceMode === 'OFFICE_IN' ? styles.active : ''}`}
-              onClick={() => setAttendanceMode('OFFICE_IN')}
+              onClick={() => setValue('attendance_mode', 'OFFICE_IN', { shouldValidate: true })}
             >
               <div className={styles.dot}></div> Office
             </div>
             <div
               className={`${styles.statusOption} ${styles.remoteMode} ${attendanceMode === 'REMOTE_IN' ? styles.active : ''}`}
-              onClick={() => setAttendanceMode('REMOTE_IN')}
+              onClick={() => setValue('attendance_mode', 'REMOTE_IN', { shouldValidate: true })}
             >
               <div className={styles.dot}></div> Remote
             </div>
@@ -244,18 +232,18 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
             <label>
               Remote Reason<span className={styles.required}>*</span>
             </label>
-            <div className={`${styles.inputWrapper} ${remoteReasonError ? styles.hasError : ''}`}>
+            <div
+              className={`${styles.inputWrapper} ${errors.remote_reason ? styles.hasError : ''}`}
+            >
               <textarea
                 rows={2}
                 placeholder="Enter reason for remote work..."
-                value={remoteReason}
-                onChange={(e) => {
-                  setRemoteReason(e.target.value);
-                  if (remoteReasonError) setRemoteReasonError('');
-                }}
+                {...register('remote_reason')}
               />
             </div>
-            {remoteReasonError && <span className={styles.errorMessage}>{remoteReasonError}</span>}
+            {errors.remote_reason?.message && (
+              <span className={styles.errorMessage}>{errors.remote_reason.message}</span>
+            )}
           </div>
         )}
 
@@ -265,8 +253,7 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
             <textarea
               rows={3}
               placeholder="Add supporting notes for this attendance update..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              {...register('notes')}
             />
           </div>
         </div>

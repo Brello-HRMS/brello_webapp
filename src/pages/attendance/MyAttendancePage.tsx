@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { useForm, type FieldErrors } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, LogIn, LogOut, RefreshCw } from 'lucide-react';
 
@@ -17,6 +20,8 @@ import { useAttendance } from '../../features/dashboard/hooks/useAttendance';
 import { LateClockInModal } from '../../features/dashboard/components/ClockInCard/LateClockInModal';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { correctionRequestSchema } from '../../features/attendance/validation/attendanceSchemas';
+
+type CorrectionRequestFormData = z.infer<typeof correctionRequestSchema>;
 
 import styles from './MyAttendancePage.module.scss';
 
@@ -60,8 +65,15 @@ const MyAttendancePage: React.FC = () => {
 
   // Correction modal state
   const [correctionTarget, setCorrectionTarget] = useState<AttendanceHistoryItem | null>(null);
-  const [requestedCheckOut, setRequestedCheckOut] = useState('');
-  const [correctionReason, setCorrectionReason] = useState('');
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors: correctionErrors },
+  } = useForm<CorrectionRequestFormData>({
+    resolver: zodResolver(correctionRequestSchema),
+    defaultValues: { requestedCheckOut: '', correctionReason: '' },
+  });
 
   const {
     isClockedIn,
@@ -120,8 +132,7 @@ const MyAttendancePage: React.FC = () => {
     onSuccess: () => {
       showToast('Correction request submitted', 'success');
       setCorrectionTarget(null);
-      setRequestedCheckOut('');
-      setCorrectionReason('');
+      reset({ requestedCheckOut: '', correctionReason: '' });
       queryClient.invalidateQueries({ queryKey: ['attendance', 'me', 'corrections'] });
       queryClient.invalidateQueries({ queryKey: ['attendance', 'me', 'history'] });
     },
@@ -132,27 +143,29 @@ const MyAttendancePage: React.FC = () => {
 
   const openCorrectionModal = (item: AttendanceHistoryItem) => {
     setCorrectionTarget(item);
-    setRequestedCheckOut(toDatetimeLocal(item.auto_checkout_at));
-    setCorrectionReason('');
+    reset({
+      requestedCheckOut: toDatetimeLocal(item.auto_checkout_at),
+      correctionReason: '',
+    });
   };
 
-  const handleCorrectionSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!correctionTarget?.auto_checkout_session_id) return;
-    const parsed = correctionRequestSchema.safeParse({
-      requestedCheckOut,
-      correctionReason,
-    });
-    if (!parsed.success) {
-      showToast(parsed.error.issues[0]?.message || 'Please check correction details', 'error');
-      return;
-    }
-    submitCorrectionMutation.mutate({
-      attendance_session_id: correctionTarget.auto_checkout_session_id,
-      requested_check_out_at: new Date(parsed.data.requestedCheckOut).toISOString(),
-      employee_reason: parsed.data.correctionReason,
-    });
-  };
+  const handleCorrectionSubmit = handleSubmit(
+    (data) => {
+      if (!correctionTarget?.auto_checkout_session_id) return;
+      submitCorrectionMutation.mutate({
+        attendance_session_id: correctionTarget.auto_checkout_session_id,
+        requested_check_out_at: new Date(data.requestedCheckOut).toISOString(),
+        employee_reason: data.correctionReason,
+      });
+    },
+    (errs: FieldErrors<CorrectionRequestFormData>) => {
+      const msg =
+        errs.requestedCheckOut?.message ||
+        errs.correctionReason?.message ||
+        'Please check correction details';
+      showToast(msg, 'error');
+    },
+  );
 
   const totalPages = Math.max(1, Math.ceil((historyData?.pagination?.total ?? 0) / 15));
 
@@ -502,21 +515,25 @@ const MyAttendancePage: React.FC = () => {
             <input
               id="requested-checkout"
               type="datetime-local"
-              value={requestedCheckOut}
-              onChange={(e) => setRequestedCheckOut(e.target.value)}
+              {...register('requestedCheckOut')}
               required
             />
+            {correctionErrors.requestedCheckOut?.message && (
+              <span className={styles.errorText}>{correctionErrors.requestedCheckOut.message}</span>
+            )}
           </div>
           <div className={styles.field}>
             <label htmlFor="correction-reason">Reason (min 10 characters)</label>
             <textarea
               id="correction-reason"
               rows={3}
-              value={correctionReason}
               placeholder="Explain why you missed checking out..."
-              onChange={(e) => setCorrectionReason(e.target.value)}
+              {...register('correctionReason')}
               required
             />
+            {correctionErrors.correctionReason?.message && (
+              <span className={styles.errorText}>{correctionErrors.correctionReason.message}</span>
+            )}
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <Button

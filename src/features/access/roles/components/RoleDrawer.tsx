@@ -1,11 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { Button, Dialog, Select } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
 import { TextArea } from '../../../../components/ui/TextArea/TextArea';
 import { getAvailableApps } from '../../../../utils/authUtils';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 
 import type { Role, CreateRoleInput } from '../types';
 
@@ -48,34 +49,34 @@ export const RoleDrawer: React.FC<RoleDrawerProps> = ({
     [availableApps],
   );
 
-  const [formData, setFormData] = useState<CreateRoleInput>({
-    name: '',
-    description: '',
-    app_id: '',
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CreateRoleInput>({
+    resolver: zodResolver(roleSchema) as never,
+    defaultValues: {
+      name: '',
+      description: '',
+      app_id: appOptions[0]?.value || '',
+    },
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [prevInitialData, setPrevInitialData] = useState<Role | null | undefined>(undefined);
-
-  if (initialData !== prevInitialData) {
-    setFormData({
-      name: initialData?.name || '',
-      description: initialData?.description || '',
-      app_id: initialData?.app_id || appOptions[0]?.value || '',
-    });
-    setErrors({});
-    setPrevInitialData(initialData);
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = roleSchema.safeParse(formData);
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
+  useEffect(() => {
+    if (open) {
+      reset({
+        name: initialData?.name || '',
+        description: initialData?.description || '',
+        app_id: initialData?.app_id || appOptions[0]?.value || '',
+      });
     }
+  }, [open, initialData, appOptions, reset]);
+
+  const handleFormSubmit = async (data: CreateRoleInput) => {
     try {
-      await onSubmit(parsed.data);
+      await onSubmit(data);
       onClose();
     } catch {
       // Mutation hook displays the error toast; keep drawer open
@@ -87,7 +88,12 @@ export const RoleDrawer: React.FC<RoleDrawerProps> = ({
       <Button variant="secondary" onClick={onClose} disabled={isLoading} style={{ flex: 1 }}>
         Cancel
       </Button>
-      <Button type="submit" onClick={handleSubmit} isLoading={isLoading} style={{ flex: 1 }}>
+      <Button
+        type="submit"
+        onClick={handleSubmit(handleFormSubmit)}
+        isLoading={isLoading}
+        style={{ flex: 1 }}
+      >
         Save
       </Button>
     </>
@@ -103,43 +109,38 @@ export const RoleDrawer: React.FC<RoleDrawerProps> = ({
       actions={actions}
     >
       <form
-        onSubmit={handleSubmit}
+        onSubmit={handleSubmit(handleFormSubmit)}
         noValidate
         style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
       >
-        <Select
-          label="Select App"
-          value={formData.app_id}
-          onChange={(value) => {
-            setFormData({ ...formData, app_id: value as string });
-            if (errors.app_id) setErrors((prev) => ({ ...prev, app_id: '' }));
-          }}
-          options={appOptions}
-          error={errors.app_id}
-          required
+        <Controller
+          name="app_id"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Select App"
+              value={field.value}
+              onChange={(value) => field.onChange(String(value))}
+              options={appOptions}
+              error={errors.app_id?.message}
+              required
+            />
+          )}
         />
         <Input
           label="Role Name"
           placeholder="e.g., Finance Manager"
           required
-          value={formData.name}
-          onChange={(e) => {
-            setFormData({ ...formData, name: e.target.value });
-            if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
-          }}
-          error={errors.name}
+          {...register('name')}
+          error={errors.name?.message}
         />
         <TextArea
           label="Description"
           placeholder="Describe this role's purpose..."
           required
           rows={4}
-          value={formData.description}
-          onChange={(e) => {
-            setFormData({ ...formData, description: e.target.value });
-            if (errors.description) setErrors((prev) => ({ ...prev, description: '' }));
-          }}
-          error={errors.description}
+          {...register('description')}
+          error={errors.description?.message}
         />
       </form>
     </Dialog>

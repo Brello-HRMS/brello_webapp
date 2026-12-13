@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Code2,
   Megaphone,
@@ -20,7 +22,6 @@ import { PolicyTypeSelect } from '../PolicyTypeSelect/PolicyTypeSelect';
 import { usePolicyTypes } from '../../hooks/usePolicyTypes';
 import { useCreatePolicyType } from '../../hooks/useCreatePolicyType';
 import { useUpdatePolicyType } from '../../hooks/useUpdatePolicyType';
-import { zodErrorsToFieldMap } from '../../../../utils/validation';
 import { policyStep1Schema, policyStep2Schema } from '../../validation/policySchemas';
 
 import styles from './CreatePolicyDialog.module.scss';
@@ -66,13 +67,31 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
   isSaving = false,
 }) => {
   const [step, setStep] = useState<1 | 2>(1);
-  const [formData, setFormData] = useState<PolicyFormData>(initialForm);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    getValues,
+    reset,
+    formState: { errors },
+  } = useForm<PolicyFormData>({
+    resolver: zodResolver(
+      (step === 1 ? policyStep1Schema : policyStep2Schema) as typeof policyStep1Schema,
+    ) as never,
+    defaultValues: initialForm,
+  });
+
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const titleValue = watch('title');
+  const policyTypeValue = watch('policyType');
+  const iconColorValue = watch('iconColor');
 
   const resetForm = () => {
     setStep(1);
-    setFormData(initialForm);
-    setErrors({});
+    reset(initialForm);
   };
 
   const { data: policyTypes = [] } = usePolicyTypes();
@@ -86,13 +105,6 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
     iconName: pt.icon, // API field 'icon' used as iconName
   }));
 
-  const handleField = (field: keyof PolicyFormData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: '' }));
-    }
-  };
-
   const handleAddCategory = (name: string) => {
     createPolicyType(
       { name, icon: 'description', status: 'ACTIVE' },
@@ -102,7 +114,7 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
             (newType as unknown as { data?: { id?: string }; id?: string })?.data?.id ??
             newType?.id;
           if (createdId) {
-            handleField('policyType', createdId);
+            setValue('policyType', createdId, { shouldValidate: true });
           }
         },
       },
@@ -113,40 +125,21 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
     updatePolicyTypeMutation({ id, params: { name: newName } });
   };
 
-  const handleContinueStep1 = () => {
-    const parsed = policyStep1Schema.safeParse({
-      title: formData.title,
-      description: formData.description,
-      policyType: formData.policyType,
-    });
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-    setErrors({});
-    setFormData((prev) => ({
-      ...prev,
-      title: parsed.data.title,
-      description: parsed.data.description,
-      policyType: parsed.data.policyType,
-    }));
+  const handleContinueStep1 = handleSubmit((data) => {
+    setValue('title', data.title);
+    setValue('description', data.description);
+    setValue('policyType', data.policyType);
     setStep(2);
-  };
+  });
 
-  const handleSaveAndPublish = async () => {
-    const parsed = policyStep2Schema.safeParse({ content: formData.content });
-    if (!parsed.success) {
-      setErrors(zodErrorsToFieldMap(parsed.error));
-      return;
-    }
-    setErrors({});
+  const handleSaveAndPublish = handleSubmit(async (data) => {
     try {
-      await onSuccess({ ...formData, content: parsed.data.content });
+      await onSuccess({ ...getValues(), content: data.content });
       resetForm();
     } catch {
       // Mutation hook reports API error; keep modal state intact
     }
-  };
+  });
 
   const handleClose = () => {
     if (isSaving) return;
@@ -163,7 +156,7 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
         variant="primary"
         type="button"
         onClick={handleContinueStep1}
-        disabled={!formData.title.trim() || !formData.policyType}
+        disabled={!titleValue?.trim() || !policyTypeValue}
       >
         Continue to content
       </Button>
@@ -198,7 +191,7 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
     >
       {/* ─── STEP 1 ─── */}
       {step === 1 && (
-        <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+        <form className={styles.form} onSubmit={handleContinueStep1}>
           {/* Policy Title */}
           <div className={styles.formGroup}>
             <label className={styles.label}>
@@ -206,10 +199,8 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
             </label>
             <Input
               placeholder="e.g., Remote Work Policy"
-              name="title"
-              value={formData.title}
-              onChange={(e) => handleField('title', e.target.value)}
-              error={errors.title}
+              {...register('title')}
+              error={errors.title?.message}
               required
             />
           </div>
@@ -222,14 +213,12 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
             <textarea
               className={styles.textarea}
               placeholder="Briefly describe the purpose and scope of this policy..."
-              name="description"
-              value={formData.description}
-              onChange={(e) => handleField('description', e.target.value)}
+              {...register('description')}
               rows={4}
             />
-            {errors.description && (
+            {errors.description?.message && (
               <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
-                {errors.description}
+                {errors.description.message}
               </span>
             )}
           </div>
@@ -239,17 +228,23 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
             <label className={styles.label}>
               Policy Type <span className={styles.required}>*</span>
             </label>
-            <PolicyTypeSelect
-              categories={categoriesForSelect}
-              value={formData.policyType}
-              onChange={(val) => handleField('policyType', String(val))}
-              onAddCategory={handleAddCategory}
-              onRenameCategory={handleRenameCategory}
-              placeholder="Select policy type"
+            <Controller
+              name="policyType"
+              control={control}
+              render={({ field }) => (
+                <PolicyTypeSelect
+                  categories={categoriesForSelect}
+                  value={field.value}
+                  onChange={(val) => field.onChange(String(val))}
+                  onAddCategory={handleAddCategory}
+                  onRenameCategory={handleRenameCategory}
+                  placeholder="Select policy type"
+                />
+              )}
             />
-            {errors.policyType && (
+            {errors.policyType?.message && (
               <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
-                {errors.policyType}
+                {errors.policyType.message}
               </span>
             )}
           </div>
@@ -264,13 +259,13 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
                 <button
                   key={item.id}
                   type="button"
-                  className={`${styles.iconBtn} ${formData.iconColor === item.id ? styles.selectedIcon : ''}`}
+                  className={`${styles.iconBtn} ${iconColorValue === item.id ? styles.selectedIcon : ''}`}
                   style={
-                    formData.iconColor === item.id
+                    iconColorValue === item.id
                       ? { backgroundColor: item.bg, color: item.color, borderColor: item.color }
                       : { backgroundColor: item.bg, color: item.color }
                   }
-                  onClick={() => handleField('iconColor', item.id)}
+                  onClick={() => setValue('iconColor', item.id)}
                   aria-label={item.id}
                 >
                   {item.icon}
@@ -286,13 +281,19 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
       {/* ─── STEP 2 ─── */}
       {step === 2 && (
         <div className={styles.editorContainer}>
-          <MarkdownEditor
-            value={formData.content}
-            onChange={(val) => handleField('content', val)}
-            placeholder="Start writing your policy content here..."
-            height="100%"
+          <Controller
+            name="content"
+            control={control}
+            render={({ field }) => (
+              <MarkdownEditor
+                value={field.value}
+                onChange={field.onChange}
+                placeholder="Start writing your policy content here..."
+                height="100%"
+              />
+            )}
           />
-          {errors.content && (
+          {errors.content?.message && (
             <span
               style={{
                 color: 'var(--color-error, #ef4444)',
@@ -301,7 +302,7 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
                 display: 'block',
               }}
             >
-              {errors.content}
+              {errors.content.message}
             </span>
           )}
           <p className={styles.editorHint}>Visible to employees after saving</p>
