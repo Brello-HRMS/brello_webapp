@@ -259,7 +259,7 @@ export const PersonalContactTab: React.FC<PersonalContactTabProps> = ({
             ))}
           </div>
         ) : (
-          <p style={{ margin: '0 0 14px', fontSize: 13, color: '#6b7280' }}>
+          <p style={{ margin: '0 0 0.875rem', fontSize: 13, color: '#6b7280' }}>
             No emergency contacts added yet.
           </p>
         )}

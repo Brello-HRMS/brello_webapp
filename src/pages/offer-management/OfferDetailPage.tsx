@@ -313,7 +313,7 @@ const OfferDetailPage = () => {
                     {negotiatingVersion.negotiation_request.comments}
                   </p>
                 )}
-                <p className={styles.feedback} style={{ fontSize: '12px', color: '#94a3b8' }}>
+                <p className={styles.feedback} style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                   Requested on {new Date(negotiatingVersion.responded_at!).toLocaleString()} for
                   Version {negotiatingVersion.version_number}. Use "Edit Offer" to revise and resend
                   a new version, or check the Version History tab for the full history.
@@ -343,7 +343,7 @@ const OfferDetailPage = () => {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: '8px 0',
+                        padding: '0.5rem 0',
                         borderBottom: '1px solid #f1f5f9',
                       }}
                     >
@@ -363,7 +363,7 @@ const OfferDetailPage = () => {
                         className={styles.downloadBtn}
                         style={{
                           color: '#0ea5e9',
-                          padding: '4px 8px',
+                          padding: '0.25rem 0.5rem',
                           display: 'flex',
                           alignItems: 'center',
                           gap: 4,
@@ -435,8 +435,8 @@ const OfferDetailPage = () => {
               max="60"
               {...registerExtend('extra_days', { valueAsNumber: true })}
               style={{
-                padding: '8px',
-                borderRadius: '6px',
+                padding: '0.5rem',
+                borderRadius: '0.375rem',
                 border: '1px solid #ccc',
                 width: '100%',
               }}

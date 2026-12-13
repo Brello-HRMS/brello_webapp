@@ -151,7 +151,7 @@ const OfferSettingsPage = () => {
                       placeholder="OFF"
                     />
                     {errors.offer_prefix && (
-                      <span style={{ color: '#ef4444', fontSize: '12px' }}>
+                      <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>
                         {errors.offer_prefix.message}
                       </span>
                     )}
@@ -169,7 +169,7 @@ const OfferSettingsPage = () => {
                       placeholder="7"
                     />
                     {errors.offer_expiry_days && (
-                      <span style={{ color: '#ef4444', fontSize: '12px' }}>
+                      <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>
                         {errors.offer_expiry_days.message}
                       </span>
                     )}
@@ -238,7 +238,7 @@ const OfferSettingsPage = () => {
                           required
                         />
                         {errors.required_onboarding_documents?.[index]?.name && (
-                          <span style={{ color: '#ef4444', fontSize: '12px' }}>
+                          <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>
                             {errors.required_onboarding_documents[index]?.name?.message}
                           </span>
                         )}

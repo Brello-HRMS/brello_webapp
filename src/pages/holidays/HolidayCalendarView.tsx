@@ -243,7 +243,7 @@ const HolidayCalendarView: React.FC = () => {
                   dateHeader: CustomDateHeader,
                 },
               }}
-              style={{ height: 'calc(100vh - 280px)' }}
+              style={{ height: 'calc(100vh - 17.5rem)' }}
               eventPropGetter={(event: { resource?: Holiday }) => {
                 const color = event.resource?.color || '#6366f1';
                 return {
@@ -251,12 +251,12 @@ const HolidayCalendarView: React.FC = () => {
                     backgroundColor: `${color}15`,
                     border: 'none',
                     borderLeft: `6px solid ${color}`,
-                    borderRadius: '4px',
+                    borderRadius: '0.25rem',
                     color: '#1e293b',
-                    fontSize: '11px',
+                    fontSize: '0.6875rem',
                     fontWeight: '600',
-                    padding: '4px 10px',
-                    height: '28px',
+                    padding: '0.25rem 0.625rem',
+                    height: '1.75rem',
                     display: 'flex',
                     alignItems: 'center',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.05)',

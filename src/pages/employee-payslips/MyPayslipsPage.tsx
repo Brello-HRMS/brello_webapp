@@ -77,7 +77,7 @@ const MyPayslipsPage: React.FC = () => {
       />
 
       {salaryStructure && (
-        <div className={styles.summaryGrid} style={{ marginBottom: '20px' }}>
+        <div className={styles.summaryGrid} style={{ marginBottom: '1.25rem' }}>
           <div className={styles.card}>
             <div className={styles.cardLabel}>Annual CTC</div>
             <div className={styles.cardValue}>{formatINR(salaryStructure.ctc ?? 0)}</div>

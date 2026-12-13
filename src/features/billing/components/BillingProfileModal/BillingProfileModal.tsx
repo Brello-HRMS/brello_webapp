@@ -84,10 +84,10 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} showCloseIcon={true}>
-      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>Billing Profile</h3>
+      <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <h3 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>Billing Profile</h3>
         {isProfileLoading ? (
-          <div style={{ padding: '24px', textAlign: 'center' }}>Loading billing profile…</div>
+          <div style={{ padding: '1.5rem', textAlign: 'center' }}>Loading billing profile…</div>
         ) : (
           <form
             noValidate
@@ -107,7 +107,7 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
                 },
               );
             })}
-            style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
           >
             <Input
               label="Legal Business Name"
@@ -130,7 +130,7 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
               {...registerProfile('billing_address')}
               error={profileErrors.billing_address?.message}
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
               <Input
                 label="State"
                 {...registerProfile('state')}
@@ -146,8 +146,8 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
               style={{
                 display: 'flex',
                 justifyContent: 'flex-end',
-                gap: '8px',
-                marginTop: '8px',
+                gap: '0.5rem',
+                marginTop: '0.5rem',
               }}
             >
               <Button

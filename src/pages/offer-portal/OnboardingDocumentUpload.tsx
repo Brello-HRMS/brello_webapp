@@ -69,7 +69,7 @@ export const OnboardingDocumentUpload = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '12px 16px',
+                padding: '0.75rem 1rem',
                 border: '1px solid #e2e8f0',
                 borderRadius: 6,
                 backgroundColor: '#f8fafc',

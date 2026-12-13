@@ -372,7 +372,7 @@ const PayrollConfigPage: React.FC = () => {
         description={
           <>
             The following components are currently calculated as a percentage of this component:
-            <ul style={{ marginTop: '12px', paddingLeft: '20px', listStyleType: 'disc' }}>
+            <ul style={{ marginTop: '0.75rem', paddingLeft: '1.25rem', listStyleType: 'disc' }}>
               {dependentNames.map((name) => (
                 <li key={name}>{name}</li>
               ))}

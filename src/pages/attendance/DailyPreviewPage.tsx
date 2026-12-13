@@ -217,13 +217,13 @@ const DailyPreviewPage: React.FC = () => {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '24px' }}>
+                  <td colSpan={8} style={{ textAlign: 'center', padding: '1.5rem' }}>
                     Loading...
                   </td>
                 </tr>
               ) : records.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '24px' }}>
+                  <td colSpan={8} style={{ textAlign: 'center', padding: '1.5rem' }}>
                     No records found
                   </td>
                 </tr>

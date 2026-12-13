@@ -416,13 +416,13 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
         backgroundColor: `${color}12`,
         border: 'none',
         borderLeft: `4px solid ${color}`,
-        borderRadius: '6px',
+        borderRadius: '0.375rem',
         color: 'var(--color-text-primary-500)',
-        fontSize: '11px',
+        fontSize: '0.6875rem',
         fontWeight: '500',
-        padding: '4px 6px',
+        padding: '0.25rem 0.375rem',
         height: '100%',
-        minHeight: '28px',
+        minHeight: '1.75rem',
         display: 'flex',
         flexDirection: 'column' as const,
         boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
@@ -453,7 +453,7 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
             dateHeader: CustomDateHeader,
           },
         }}
-        style={{ height: 'calc(100vh - 280px)', minHeight: '550px' }}
+        style={{ height: 'calc(100vh - 17.5rem)', minHeight: '34.375rem' }}
       />
     </div>
   );

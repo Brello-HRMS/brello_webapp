@@ -49,7 +49,7 @@ const EmployeeProfilePage = () => {
   return (
     <div className={styles.container}>
       {/* Back nav */}
-      <div style={{ marginBottom: '16px' }}>
+      <div style={{ marginBottom: '1rem' }}>
         <Button variant="ghost" onClick={() => navigate('/employee/directory')}>
           <ArrowLeft size={16} />
           Back to Directory
@@ -61,20 +61,20 @@ const EmployeeProfilePage = () => {
         <>
           <div className={styles.profileZone}>
             <div className={styles.profileLeft}>
-              <div className={styles.skeletonCard} style={{ height: '300px' }} />
-              <div className={styles.skeletonCard} style={{ height: '200px' }} />
+              <div className={styles.skeletonCard} style={{ height: '18.75rem' }} />
+              <div className={styles.skeletonCard} style={{ height: '12.5rem' }} />
             </div>
             <div className={styles.profileRight}>
-              <div className={styles.skeletonCard} style={{ height: '200px' }} />
-              <div className={styles.skeletonCard} style={{ height: '300px' }} />
+              <div className={styles.skeletonCard} style={{ height: '12.5rem' }} />
+              <div className={styles.skeletonCard} style={{ height: '18.75rem' }} />
             </div>
           </div>
           <div className={styles.detailsZone}>
             <div className={styles.detailsLeft}>
-              <div className={styles.skeletonCard} style={{ height: '280px' }} />
+              <div className={styles.skeletonCard} style={{ height: '17.5rem' }} />
             </div>
             <div className={styles.detailsRight}>
-              <div className={styles.skeletonCard} style={{ height: '320px' }} />
+              <div className={styles.skeletonCard} style={{ height: '20rem' }} />
             </div>
           </div>
         </>

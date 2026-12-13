@@ -122,8 +122,8 @@ const EmployeeReimbursementPage: React.FC = () => {
         actions={items.length > 0 || statusFilter || paidFilter ? addButton : undefined}
       />
 
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
-        <div style={{ minWidth: '180px' }}>
+      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+        <div style={{ minWidth: '11.25rem' }}>
           <Select
             label="Status"
             value={statusFilter}
@@ -139,7 +139,7 @@ const EmployeeReimbursementPage: React.FC = () => {
             ]}
           />
         </div>
-        <div style={{ minWidth: '160px' }}>
+        <div style={{ minWidth: '10rem' }}>
           <Select
             label="Payout"
             value={paidFilter}

@@ -190,7 +190,7 @@ const MyAttendancePage: React.FC = () => {
               {formattedTime}
             </div>
             {checkInTime && (
-              <p className={styles.metaText} style={{ margin: '6px 0 0' }}>
+              <p className={styles.metaText} style={{ margin: '0.375rem 0 0' }}>
                 Checked in at {checkInTime}
               </p>
             )}

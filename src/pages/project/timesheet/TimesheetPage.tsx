@@ -293,7 +293,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
           justifyContent: 'center',
           alignItems: 'center',
           height: '100%',
-          minHeight: '400px',
+          minHeight: '25rem',
         }}
       >
         <span>Loading timesheets...</span>
@@ -322,10 +322,10 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
         <div
           style={{
             display: 'flex',
-            gap: '8px',
+            gap: '0.5rem',
             borderBottom: '1px solid #e5e7eb',
-            paddingBottom: '8px',
-            marginBottom: '16px',
+            paddingBottom: '0.5rem',
+            marginBottom: '1rem',
           }}
         >
           <Button
@@ -412,8 +412,8 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
           style={{
             background: '#fff',
             border: '1px solid #e5e7eb',
-            borderRadius: '12px',
-            padding: '20px',
+            borderRadius: '0.75rem',
+            padding: '1.25rem',
           }}
         >
           <div
@@ -421,13 +421,13 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              marginBottom: '16px',
-              gap: '12px',
+              marginBottom: '1rem',
+              gap: '0.75rem',
               flexWrap: 'wrap',
             }}
           >
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Team Timesheet Entries</h3>
-            <div style={{ minWidth: '180px' }}>
+            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Team Timesheet Entries</h3>
+            <div style={{ minWidth: '11.25rem' }}>
               <Select
                 label="Status"
                 value={adminStatusFilter}
@@ -444,7 +444,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
           </div>
 
           {isAdminLoading ? (
-            <div style={{ padding: '24px', textAlign: 'center', color: '#6b7280' }}>
+            <div style={{ padding: '1.5rem', textAlign: 'center', color: '#6b7280' }}>
               Loading team timesheet entries...
             </div>
           ) : (
@@ -462,7 +462,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
 
               if (visibleItems.length === 0) {
                 return (
-                  <div style={{ padding: '32px', textAlign: 'center', color: '#6b7280' }}>
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#6b7280' }}>
                     No timesheet entries found for this filter.
                   </div>
                 );
@@ -470,7 +470,9 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
 
               return (
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                  <table
+                    style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}
+                  >
                     <thead>
                       <tr
                         style={{
@@ -479,13 +481,13 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
                           color: '#6b7280',
                         }}
                       >
-                        <th style={{ padding: '10px 8px' }}>Employee</th>
-                        <th style={{ padding: '10px 8px' }}>Project</th>
-                        <th style={{ padding: '10px 8px' }}>Date</th>
-                        <th style={{ padding: '10px 8px' }}>Hours</th>
-                        <th style={{ padding: '10px 8px' }}>Task</th>
-                        <th style={{ padding: '10px 8px' }}>Status</th>
-                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Actions</th>
+                        <th style={{ padding: '0.625rem 0.5rem' }}>Employee</th>
+                        <th style={{ padding: '0.625rem 0.5rem' }}>Project</th>
+                        <th style={{ padding: '0.625rem 0.5rem' }}>Date</th>
+                        <th style={{ padding: '0.625rem 0.5rem' }}>Hours</th>
+                        <th style={{ padding: '0.625rem 0.5rem' }}>Task</th>
+                        <th style={{ padding: '0.625rem 0.5rem' }}>Status</th>
+                        <th style={{ padding: '0.625rem 0.5rem', textAlign: 'right' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -495,21 +497,21 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
                           item.submission_status === 'PENDING_APPROVAL';
                         return (
                           <tr key={item.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
-                            <td style={{ padding: '12px 8px', fontWeight: 500 }}>
+                            <td style={{ padding: '0.75rem 0.5rem', fontWeight: 500 }}>
                               {item.employee_name}
                             </td>
-                            <td style={{ padding: '12px 8px' }}>{item.project_name}</td>
-                            <td style={{ padding: '12px 8px' }}>
+                            <td style={{ padding: '0.75rem 0.5rem' }}>{item.project_name}</td>
+                            <td style={{ padding: '0.75rem 0.5rem' }}>
                               {moment(item.entry_date).format('YYYY-MM-DD')}
                             </td>
-                            <td style={{ padding: '12px 8px' }}>{item.worked_hours}</td>
-                            <td style={{ padding: '12px 8px', maxWidth: '280px' }}>
+                            <td style={{ padding: '0.75rem 0.5rem' }}>{item.worked_hours}</td>
+                            <td style={{ padding: '0.75rem 0.5rem', maxWidth: '17.5rem' }}>
                               {item.task_description}
                             </td>
-                            <td style={{ padding: '12px 8px' }}>{item.submission_status}</td>
-                            <td style={{ padding: '12px 8px', textAlign: 'right' }}>
+                            <td style={{ padding: '0.75rem 0.5rem' }}>{item.submission_status}</td>
+                            <td style={{ padding: '0.75rem 0.5rem', textAlign: 'right' }}>
                               {isReviewable ? (
-                                <div style={{ display: 'inline-flex', gap: '8px' }}>
+                                <div style={{ display: 'inline-flex', gap: '0.5rem' }}>
                                   <Button
                                     variant="primary"
                                     size="sm"
@@ -630,7 +632,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
         title="Reject Timesheet Entry?"
         description={
           <div>
-            <p style={{ marginBottom: '12px' }}>
+            <p style={{ marginBottom: '0.75rem' }}>
               Optionally provide a reason so the employee can correct and resubmit.
             </p>
             <Input
