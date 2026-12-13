@@ -1,8 +1,8 @@
 .container {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 340px;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  width: 21.25rem;
   background: var(--color-white);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
@@ -15,8 +15,8 @@
 }
 
 .nextStepContainer {
-  padding: 0 16px 16px;
-  font-size: 14px;
+  padding: 0 1rem 1rem;
+  font-size: 0.875rem;
 }
 
 .nextLabel {
@@ -36,12 +36,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
-  padding-bottom: 12px;
+  padding: 1rem;
+  padding-bottom: 0.75rem;
 
   h3 {
     margin: 0;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-primary-500);
   }
@@ -49,7 +49,7 @@
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
 
   button {
     background: none;
@@ -59,7 +59,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 4px;
+    padding: 0.25rem;
     border-radius: var(--radius-sm);
     transition: background 0.2s;
 
@@ -71,13 +71,13 @@
 }
 
 .progressBarContainer {
-  padding: 0 16px 16px;
+  padding: 0 1rem 1rem;
 }
 
 .progressBarBg {
-  height: 4px;
+  height: 0.25rem;
   background: var(--color-gray-200);
-  border-radius: 2px;
+  border-radius: 0.125rem;
   overflow: hidden;
 }
 
@@ -88,11 +88,11 @@
 }
 
 .content {
-  padding: 0 16px 16px;
+  padding: 0 1rem 1rem;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 400px;
+  gap: 0.75rem;
+  max-height: 25rem;
   overflow-y: auto;
 }
 
@@ -106,14 +106,14 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px;
+  padding: 0.75rem;
   cursor: pointer;
   background: var(--color-gray-50);
   border: none;
   width: 100%;
   text-align: left;
   font-weight: var(--font-weight-semibold);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-primary-500);
 
   &:hover {
@@ -122,19 +122,19 @@
 }
 
 .accordionContent {
-  padding: 4px 12px 12px;
+  padding: 0.25rem 0.75rem 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .stepItem {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   text-decoration: none;
   color: var(--color-text-primary-500);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
 
   &:hover .stepText {
@@ -143,8 +143,8 @@
 }
 
 .stepIcon {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: 50%;
   display: flex;
   align-items: center;

@@ -1,7 +1,7 @@
 // Tabs sit inside Dialog's headerAddon; pull out the dialog's header padding
 // so the tab underline extends edge-to-edge.
 .tabsWrapper {
-  margin: 4px -1.5rem 0;
+  margin: 0.25rem -1.5rem 0;
   overflow-x: auto;
   scrollbar-width: none;
 
@@ -23,14 +23,14 @@
 .tab {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 12px;
-  font-size: 13px;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-text-secondary);
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-bottom: 0.125rem solid transparent;
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -52,11 +52,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
-  font-size: 11px;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3125rem;
+  border-radius: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   background-color: var(--color-gray-200);
   color: var(--color-text-secondary);
@@ -74,7 +74,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px 8px 24px;
+  padding: 0.75rem 1.25rem 0.5rem 1.5rem;
   background-color: var(--color-white);
   position: sticky;
   top: 0;
@@ -84,8 +84,8 @@
 .dateLabel {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text-secondary);
 }
@@ -93,20 +93,20 @@
 .dateActions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .markReadBtn {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 0.3125rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text-secondary);
   background: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 5px 10px;
+  border-radius: 0.5rem;
+  padding: 0.3125rem 0.625rem;
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
@@ -122,7 +122,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 200px;
+  height: 12.5rem;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }

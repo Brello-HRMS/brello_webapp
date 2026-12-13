@@ -1,5 +1,5 @@
 .container {
-  border-radius: 12px;
+  border-radius: 0.75rem;
 
   .messageContainer {
     display: flex;
@@ -19,12 +19,12 @@
 }
 
 .Toastify__close-button {
-  padding: 8px;
-  margin-left: 10px;
+  padding: 0.5rem;
+  margin-left: 0.625rem;
   align-self: flex-start;
   svg {
     position: absolute;
-    right: 12px;
-    top: 50px !important;
+    right: 0.75rem;
+    top: 3.125rem !important;
   }
 }

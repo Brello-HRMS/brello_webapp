@@ -6,14 +6,14 @@
 }
 
 .dayButton {
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-white);
   color: var(--color-text-primary-500);
   font-weight: var(--font-weight-medium);
-  font-size: 14px;
+  font-size: 0.875rem;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -32,7 +32,7 @@
 }
 
 .helpText {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
   margin-bottom: var(--spacing-6);
 }
@@ -41,7 +41,7 @@
   margin-top: var(--spacing-6);
 
   .saturdayTitle {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: var(--font-weight-medium);
     color: var(--color-text-primary-500);
     margin-bottom: var(--spacing-3);
@@ -55,12 +55,12 @@
   }
 
   .saturdayOption {
-    padding: 6px 14px;
+    padding: 0.375rem 0.875rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--color-border);
     background-color: var(--color-white);
     color: var(--color-text-primary-500);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: var(--font-weight-medium);
     cursor: pointer;
     transition: all 0.2s;
@@ -84,13 +84,13 @@
   }
 
   .weekChip {
-    width: 48px;
-    height: 36px;
+    width: 3rem;
+    height: 2.25rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--color-border);
     background-color: var(--color-white);
     color: var(--color-text-primary-500);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: var(--font-weight-medium);
     cursor: pointer;
     transition: all 0.2s;
@@ -127,7 +127,7 @@
     display: flex;
     align-items: center;
     gap: var(--spacing-2);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: var(--font-weight-bold);
     color: var(--color-success-700);
     text-transform: uppercase;
@@ -137,22 +137,22 @@
     &::before {
       content: '';
       display: inline-block;
-      width: 6px;
-      height: 6px;
+      width: 0.375rem;
+      height: 0.375rem;
       border-radius: 50%;
       background-color: var(--color-success-700);
     }
   }
 
   .previewTitle {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-primary-500);
     margin-bottom: var(--spacing-1);
   }
 
   .previewText {
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--color-text-secondary);
 
     .highlight {

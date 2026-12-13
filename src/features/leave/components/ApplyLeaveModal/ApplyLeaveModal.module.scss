@@ -1,11 +1,11 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 
   .row {
     display: flex;
-    gap: 16px;
+    gap: 1rem;
 
     & > * {
       flex: 1;
@@ -15,22 +15,22 @@
   .checkboxGroup {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 8px;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
   }
 
   .daysBadge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 4px 12px;
+    padding: 0.25rem 0.75rem;
     background-color: var(--primary-50);
     color: var(--primary-600);
     border: 1px solid var(--primary-200);
-    border-radius: 16px;
+    border-radius: 1rem;
     font-size: 0.85rem;
     font-weight: 500;
     width: fit-content;
-    margin-top: -8px;
+    margin-top: -0.5rem;
   }
 }

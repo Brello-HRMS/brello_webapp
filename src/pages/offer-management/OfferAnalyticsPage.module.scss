@@ -1,17 +1,17 @@
 .page {
-  padding: 0 24px 48px;
+  padding: 0 1.5rem 3rem;
   min-height: 100vh;
 }
 
 .pageBadge {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   background: var(--color-blue-50);
   color: var(--color-blue-700);
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 13px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 1.25rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   border: 1px solid var(--color-blue-100);
 }
@@ -20,9 +20,9 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 400px;
+  height: 25rem;
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
@@ -31,7 +31,7 @@
 .dashboardGrid {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 1.5rem;
 }
 
 // ── KPI Row ───────────────────────────────────────────────────────────────────
@@ -39,7 +39,7 @@
 .kpiRow {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  gap: 1.25rem;
 
   @media (max-width: 1024px) {
     grid-template-columns: repeat(2, 1fr);
@@ -52,19 +52,19 @@
 .analyticCard {
   background: var(--color-surface, #ffffff);
   border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  box-shadow: 0 1px 0.1875rem rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
   transition:
     box-shadow 0.2s ease,
     transform 0.2s ease;
 
   &:hover {
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-    transform: translateY(-2px);
+    box-shadow: 0 0.625rem 1.5625rem -0.3125rem rgba(0, 0, 0, 0.1);
+    transform: translateY(-0.125rem);
   }
 }
 
@@ -75,7 +75,7 @@
 }
 
 .analyticTitle {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-text-secondary);
 }
@@ -83,11 +83,11 @@
 .trendBadge {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
+  gap: 0.25rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 12px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.75rem;
 }
 
 .trendGood {
@@ -109,11 +109,11 @@
 .analyticValueGroup {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .analyticValue {
-  font-size: 32px;
+  font-size: 2rem;
   font-weight: 800;
   color: var(--color-text-primary);
   line-height: 1;
@@ -121,14 +121,14 @@
 }
 
 .analyticSuffix {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-text-secondary);
 }
 
 .sparklineContainer {
-  width: 100px;
-  height: 40px;
+  width: 6.25rem;
+  height: 2.5rem;
 }
 
 // ── Charts Row ────────────────────────────────────────────────────────────────
@@ -136,7 +136,7 @@
 .chartsRow {
   display: grid;
   grid-template-columns: 3fr 2fr;
-  gap: 24px;
+  gap: 1.5rem;
 
   @media (max-width: 900px) {
     grid-template-columns: 1fr;
@@ -146,27 +146,27 @@
 .chartCard {
   background: var(--color-surface, #ffffff);
   border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: 0 1px 0.1875rem rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
 }
 
 .cardHeader {
-  margin-bottom: 24px;
-  padding-bottom: 16px;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--color-border-light, #f3f4f6);
 }
 
 .cardTitle {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-text-primary);
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .cardIcon {
@@ -178,63 +178,63 @@
 .barChart {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
   flex: 1;
 }
 
 .barItem {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .barLabelGroup {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 130px;
+  gap: 0.5rem;
+  width: 8.125rem;
   flex-shrink: 0;
 }
 
 .barLabel {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text-secondary);
 }
 
 .barTrack {
   flex: 1;
-  height: 8px;
+  height: 0.5rem;
   background: var(--color-gray-100);
-  border-radius: 4px;
+  border-radius: 0.25rem;
   overflow: hidden;
 }
 
 .barFill {
   height: 100%;
-  border-radius: 4px;
-  min-width: 4px;
+  border-radius: 0.25rem;
+  min-width: 0.25rem;
 }
 
 .barMetrics {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 70px;
+  gap: 0.5rem;
+  width: 4.375rem;
   justify-content: flex-end;
 }
 
 .barCount {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--color-text-primary);
 }
 
 .barPercentage {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text-muted);
-  width: 32px;
+  width: 2rem;
   text-align: right;
 }
 
@@ -245,7 +245,7 @@
   align-items: center;
   justify-content: space-around;
   flex: 1;
-  gap: 24px;
+  gap: 1.5rem;
 
   @media (max-width: 500px) {
     flex-direction: column;
@@ -254,8 +254,8 @@
 
 .donutContainer {
   position: relative;
-  width: 160px;
-  height: 160px;
+  width: 10rem;
+  height: 10rem;
 }
 
 .donutCenter {
@@ -271,7 +271,7 @@
 }
 
 .donutTotal {
-  font-size: 32px;
+  font-size: 2rem;
   font-weight: 800;
   color: var(--color-text-primary);
   line-height: 1;
@@ -279,7 +279,7 @@
 }
 
 .donutLabel {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-text-secondary);
 }
@@ -287,38 +287,38 @@
 .donutLegend {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .legendItem {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .legendDot {
-  width: 10px;
-  height: 10px;
+  width: 0.625rem;
+  height: 0.625rem;
   border-radius: 50%;
 }
 
 .legendLabel {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-text-secondary);
   flex: 1;
-  min-width: 80px;
+  min-width: 5rem;
 }
 
 .legendValue {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--color-text-primary);
 }
 
 .emptyChart {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-style: italic;
   display: flex;
   align-items: center;

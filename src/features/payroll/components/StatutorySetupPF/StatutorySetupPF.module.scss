@@ -7,13 +7,13 @@
 
 .row3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 1.5rem;
 }
 
 .row1half {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 1.5rem;
 
   > * {
@@ -53,6 +53,6 @@
 
 .infoIcon {
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 0.125rem;
   color: var(--color-primary-purple);
 }

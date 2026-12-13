@@ -7,12 +7,12 @@
 
 .empProfileCard {
   display: flex;
-  gap: 16px;
+  gap: 1rem;
   align-items: center;
 
   .largeAvatar {
-    width: 80px;
-    height: 80px;
+    width: 5rem;
+    height: 5rem;
     border-radius: var(--radius-md);
     object-fit: cover;
   }
@@ -20,16 +20,16 @@
   .profileInfo {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0.25rem;
 
     .name {
-      font-size: 20px;
+      font-size: 1.25rem;
       font-weight: var(--font-weight-bold);
       color: var(--color-text-primary-500);
     }
 
     .role {
-      font-size: 14px;
+      font-size: 0.875rem;
       color: var(--color-text-secondary);
     }
 
@@ -37,38 +37,38 @@
       align-self: flex-start;
       background: var(--color-gray-50);
       color: var(--color-text-primary-500);
-      padding: 2px 10px;
-      border-radius: 12px;
-      font-size: 12px;
+      padding: 0.125rem 0.625rem;
+      border-radius: 0.75rem;
+      font-size: 0.75rem;
       font-weight: var(--font-weight-medium);
       border: 1px solid var(--color-gray-200);
-      margin-top: 4px;
+      margin-top: 0.25rem;
     }
   }
 }
 
 .leaveBalanceHeader {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: var(--font-weight-bold);
   color: var(--color-gray-500);
   letter-spacing: 0.05em;
-  margin: 32px 0 16px 0;
+  margin: 2rem 0 1rem 0;
   text-transform: uppercase;
 }
 
 .balanceGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1rem;
 }
 
 .balanceCard {
   background: var(--color-gray-50);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 
   .cardHeader {
     display: flex;
@@ -76,14 +76,14 @@
     align-items: center;
 
     .cardTitle {
-      font-size: 12px;
+      font-size: 0.75rem;
       font-weight: var(--font-weight-bold);
       color: var(--color-text-secondary);
     }
   }
 
   .cardValue {
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: var(--font-weight-bold);
 
     &.cl {
@@ -118,14 +118,14 @@
 .editInputSmall {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
 
   input {
-    width: 40px;
-    padding: 0 4px;
+    width: 2.5rem;
+    padding: 0 0.25rem;
     border: 1px solid var(--color-primary-purple);
-    border-radius: 4px;
-    font-size: 12px;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
     outline: none;
   }
 

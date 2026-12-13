@@ -3,7 +3,6 @@ export type RegisterRequest = {
   first_name: string;
   last_name: string;
   phone: string;
-  password: string;
   plan_id: string;
   enterprise_id?: string;
   location?: string;
@@ -32,7 +31,6 @@ export type ResendOtpRequest = {
   email: string;
   purpose:
     | 'LOGIN'
-    | 'RESET_PASSWORD'
     | 'VERIFY_PHONE'
     | 'VERIFY_EMAIL'
     | 'TWO_FACTOR_AUTH'
@@ -45,12 +43,6 @@ export type ResendOtpResponse = {
   success: boolean;
   message: string;
   timestamp?: string;
-};
-
-export type LoginRequest = {
-  email: string;
-  password: string;
-  device_fingerprint?: string;
 };
 
 export type User = {

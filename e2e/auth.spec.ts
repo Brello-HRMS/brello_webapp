@@ -3,16 +3,22 @@ import { test, expect } from '@playwright/test';
 import { ADMIN_APP_ID, jsonResponse } from './helpers/mockBootstrap';
 
 test.describe('Authentication & Onboarding E2E', () => {
-  test('password login signs in and redirects to /dashboard', async ({ page }) => {
-    let loginPayload: { email?: string; password?: string } | null = null;
+  test('OTP login sends OTP, verifies code, and redirects to /dashboard', async ({ page }) => {
+    let otpEmail: string | null = null;
+    let verifyPayload: { email?: string; otp?: string } | null = null;
 
     await page.route('**/api/v1/**', async (route) => {
       const req = route.request();
       const url = new URL(req.url());
       const path = url.pathname.replace(/^\/api\/v1/, '');
 
-      if (path === '/auth/login' && req.method() === 'POST') {
-        loginPayload = req.postDataJSON() as { email?: string; password?: string };
+      if (path === '/auth/login/send-otp' && req.method() === 'POST') {
+        const body = req.postDataJSON() as { email: string };
+        otpEmail = body.email;
+        return jsonResponse(route, { sent: true });
+      }
+      if (path === '/auth/login/verify-otp' && req.method() === 'POST') {
+        verifyPayload = req.postDataJSON() as { email?: string; otp?: string };
         return jsonResponse(route, {
           access_token: 'e2e-jwt-token',
           defaultAppId: ADMIN_APP_ID,
@@ -20,7 +26,7 @@ test.describe('Authentication & Onboarding E2E', () => {
           setup_required: false,
           user: {
             id: 'user-admin',
-            email: loginPayload.email,
+            email: verifyPayload.email,
             first_name: 'Acme',
             last_name: 'Admin',
             enterprise_id: 'ent-1',
@@ -29,7 +35,6 @@ test.describe('Authentication & Onboarding E2E', () => {
           },
         });
       }
-
       if (path === '/auth/apps') {
         return jsonResponse(route, [{ id: ADMIN_APP_ID, name: 'ADMIN', priority: 1 }]);
       }
@@ -53,103 +58,60 @@ test.describe('Authentication & Onboarding E2E', () => {
     });
 
     await page.goto('/auth/login');
-    await page.getByRole('button', { name: 'Sign in with Password instead' }).click();
-
-    await page.getByPlaceholder('example@company.com').fill('admin@acme.com');
-    await page.getByPlaceholder('Enter your password').fill('Secret@123');
-    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-
-    await expect(page).toHaveURL(/\/dashboard$/);
-    expect(loginPayload).toMatchObject({ email: 'admin@acme.com', password: 'Secret@123' });
-  });
-
-  test('OTP login sends OTP and transitions to /auth/otp', async ({ page }) => {
-    let otpEmail: string | null = null;
-
-    await page.route('**/api/v1/**', async (route) => {
-      const req = route.request();
-      const url = new URL(req.url());
-      const path = url.pathname.replace(/^\/api\/v1/, '');
-
-      if (path === '/auth/login/send-otp' && req.method() === 'POST') {
-        const body = req.postDataJSON() as { email: string };
-        otpEmail = body.email;
-        return jsonResponse(route, { sent: true });
-      }
-      return jsonResponse(route, {});
-    });
-
-    await page.goto('/auth/login');
+    await expect(page.getByPlaceholder('Enter your password')).toHaveCount(0);
     await page.getByPlaceholder('example@company.com').fill('asha@acme.com');
     await page.getByRole('button', { name: 'Send OTP' }).click();
 
     await expect(page).toHaveURL(/\/auth\/otp$/);
     expect(otpEmail).toBe('asha@acme.com');
+
+    const otpInputs = page.locator('input');
+    for (let i = 0; i < 6; i++) {
+      await otpInputs.nth(i).fill(String(i + 1));
+    }
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(verifyPayload).toMatchObject({ email: 'asha@acme.com', otp: '123456' });
   });
 
-  test('forgot password completes two-step OTP reset and navigates to login', async ({ page }) => {
-    let resetPayload: { email?: string; otp?: string; new_password?: string } | null = null;
-
+  test('register page submits OTP-only registration with URL plan_id', async ({ page }) => {
+    let registerPayload: Record<string, unknown> | null = null;
     await page.route('**/api/v1/**', async (route) => {
       const req = route.request();
       const url = new URL(req.url());
       const path = url.pathname.replace(/^\/api\/v1/, '');
-
-      if (path === '/auth/forgot-password' && req.method() === 'POST') {
-        return jsonResponse(route, { sent: true });
+      if (path === '/plans/plan-1') {
+        return jsonResponse(route, {
+          id: 'plan-1',
+          name: 'Starter',
+          price: 0,
+          enterprise_id: 'ent-1',
+        });
       }
-      if (path === '/auth/verify-otp' && req.method() === 'POST') {
-        resetPayload = req.postDataJSON() as {
-          email?: string;
-          otp?: string;
-          new_password?: string;
-        };
-        return jsonResponse(route, { updated: true });
-      }
-      return jsonResponse(route, {});
-    });
-
-    await page.goto('/auth/forgot-password');
-    await page.getByPlaceholder('example@company.com').fill('asha@acme.com');
-    await page.getByRole('button', { name: 'Send Reset OTP' }).click();
-
-    await expect(page.getByPlaceholder('123456')).toBeVisible();
-    await page.getByPlaceholder('123456').fill('654321');
-    await page.getByPlaceholder('At least 8 chars (A-Z, a-z, 0-9, symbol)').fill('StrongPass@1');
-    await page.getByRole('button', { name: 'Reset Password' }).click();
-
-    await expect(page).toHaveURL(/\/auth\/login$/);
-    expect(resetPayload).toEqual({
-      email: 'asha@acme.com',
-      otp: '654321',
-      new_password: 'StrongPass@1',
-    });
-  });
-
-  test('register page validates mismatched passwords before submitting', async ({ page }) => {
-    await page.route('**/api/v1/**', async (route) => {
-      const url = new URL(route.request().url());
-      const path = url.pathname.replace(/^\/api\/v1/, '');
-      if (path === '/plans') {
-        return jsonResponse(route, [
-          { id: 'plan-1', name: 'Starter', price: 0, enterprise_id: 'ent-1' },
-        ]);
+      if (path === '/leads/register' && req.method() === 'POST') {
+        registerPayload = req.postDataJSON() as Record<string, unknown>;
+        return jsonResponse(route, { success: true });
       }
       return jsonResponse(route, {});
     });
 
-    await page.goto('/auth/register');
+    await page.goto('/auth/register?plan_id=plan-1');
 
     const textInputs = page.locator('input');
     await textInputs.nth(0).fill('Priya');
     await textInputs.nth(1).fill('Nair');
     await textInputs.nth(2).fill('priya@acme.com');
     await textInputs.nth(3).fill('9876543210');
-    await textInputs.nth(4).fill('StrongPass@1');
-    await textInputs.nth(5).fill('Mismatch@1');
     await page.locator('#terms').check();
 
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByText('Passwords do not match')).toBeVisible();
+    await expect(page).toHaveURL(/\/auth\/otp$/);
+    expect(registerPayload).toMatchObject({
+      first_name: 'Priya',
+      last_name: 'Nair',
+      email: 'priya@acme.com',
+      plan_id: 'plan-1',
+    });
+    expect(registerPayload).not.toHaveProperty('password');
   });
 });

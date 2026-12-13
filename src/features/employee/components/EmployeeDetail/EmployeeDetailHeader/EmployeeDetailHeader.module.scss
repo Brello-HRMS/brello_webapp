@@ -2,21 +2,21 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 0 0 24px 0;
+  padding: 0 0 1.5rem 0;
 }
 
 .pageTitle {
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  line-height: 32px;
+  line-height: 2rem;
   margin: 0;
 }
 
 .pageSubtitle {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-secondary);
-  margin: 4px 0 0 0;
+  margin: 0.25rem 0 0 0;
   font-family: var(--font-family-mono, monospace);
 }
 
@@ -38,8 +38,8 @@
 .topSection {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 20px;
+  gap: 1.5rem;
+  padding: 1.25rem;
 }
 
 /* Avatar */
@@ -67,7 +67,7 @@
 }
 
 .avatarInitials {
-  font-size: 48px;
+  font-size: 3rem;
   font-weight: var(--font-weight-bold, 700);
   line-height: 1;
   user-select: none;
@@ -75,24 +75,24 @@
 
 .activeBadge {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 0.75rem;
+  right: 0.75rem;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 0.3125rem;
   background: #ecfdf3;
   border: 1px solid #abefc6;
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 12px;
+  border-radius: 62.4375rem;
+  padding: 0.1875rem 0.625rem;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-semibold);
   color: #067647;
   white-space: nowrap;
 }
 
 .activeDot {
-  width: 6px;
-  height: 6px;
+  width: 0.375rem;
+  height: 0.375rem;
   border-radius: 50%;
   background: #17b26a;
   display: inline-block;
@@ -108,17 +108,17 @@
 }
 
 .name {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: var(--font-weight-bold, 700);
   color: var(--color-text-primary);
-  margin: 0 0 4px 0;
-  line-height: 28px;
+  margin: 0 0 0.25rem 0;
+  line-height: 1.75rem;
 }
 
 .designation {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-secondary);
-  margin: 0 0 14px 0;
+  margin: 0 0 0.875rem 0;
 }
 
 .empIdChip {
@@ -127,8 +127,8 @@
   background: var(--color-gray-100, #f3f4f6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 6px 14px;
-  font-size: 13px;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   width: fit-content;
@@ -141,14 +141,14 @@
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  margin: 0 16px 16px 16px;
+  margin: 0 1rem 1rem 1rem;
 }
 
 .metricRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--color-white);
 }
 
@@ -157,13 +157,13 @@
 }
 
 .metricLabel {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-secondary);
 }
 
 .metricValue {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
 }

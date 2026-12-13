@@ -1,20 +1,20 @@
 .formBody {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 0.5rem;
   width: 100%;
 }
 
 .optionalSection {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .optionalHeader {
@@ -26,13 +26,13 @@
 }
 
 .optionalTitle {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-gray-700);
 }
 
 .optionalToggle {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-primary-purple);
   background: none;
   border: none;
@@ -43,13 +43,13 @@
 .optionalFields {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .divider {
   border: none;
   border-top: 1px solid var(--color-gray-200);
-  margin: 4px 0;
+  margin: 0.25rem 0;
 }
 
 .resultPanel {
@@ -59,11 +59,11 @@
   padding: var(--spacing-4);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .resultTitle {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-gray-700);
 }
@@ -71,25 +71,25 @@
 .lineItemsSection {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .sectionLabel {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
   color: var(--color-icon-gray);
   letter-spacing: 0.5px;
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
 }
 
 .lineItem {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-gray-700);
-  padding: 2px 0;
+  padding: 0.125rem 0;
 }
 
 .lineItemName {
@@ -111,24 +111,24 @@
 .summaryGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 0.5rem;
   border-top: 1px solid var(--color-gray-200);
-  padding-top: 10px;
+  padding-top: 0.625rem;
 }
 
 .summaryItem {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .summaryLabel {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-icon-gray);
 }
 
 .summaryValue {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-gray-700);
 }
@@ -143,25 +143,25 @@
 }
 
 .netSalaryLabel {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-text-primary-500);
 }
 
 .netSalaryAmount {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--color-success-700);
 }
 
 .metaBanner {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-icon-gray);
   text-align: center;
 }
 
 .warningItem {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-priority-medium-text);
   background: var(--color-priority-medium-bg);
   border-radius: var(--radius-sm);
@@ -171,6 +171,6 @@
 .emptyResult {
   text-align: center;
   color: var(--color-icon-gray);
-  font-size: 13px;
-  padding: 24px 0;
+  font-size: 0.8125rem;
+  padding: 1.5rem 0;
 }

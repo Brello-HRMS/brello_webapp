@@ -18,12 +18,12 @@
   scrollbar-color: var(--color-border) transparent;
 
   &::-webkit-scrollbar {
-    height: 6px;
+    height: 0.375rem;
   }
 
   &::-webkit-scrollbar-thumb {
     background: var(--color-border);
-    border-radius: 10px;
+    border-radius: 0.625rem;
   }
 }
 
@@ -50,7 +50,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
   transition: all 0.2s ease;
 
@@ -70,9 +70,9 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow:
-    0 10px 25px -5px var(--color-shadow-medium),
-    0 8px 10px -6px var(--color-shadow-medium);
-  min-width: 220px;
+    0 0.625rem 1.5625rem -0.3125rem var(--color-shadow-medium),
+    0 0.5rem 0.625rem -0.375rem var(--color-shadow-medium);
+  min-width: 13.75rem;
   overflow: hidden;
 }
 
@@ -84,7 +84,7 @@
   border-bottom: 1px solid var(--color-border);
 
   span {
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: var(--font-weight-bold);
     color: var(--color-text-primary);
   }
@@ -110,19 +110,19 @@
 
 .menuList {
   padding: var(--spacing-1) 0;
-  max-height: 300px;
+  max-height: 18.75rem;
   overflow-y: auto;
 
   /* Custom scrollbar for a premium look */
   &::-webkit-scrollbar {
-    width: 6px;
+    width: 0.375rem;
   }
   &::-webkit-scrollbar-track {
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
     background: var(--color-border);
-    border-radius: 10px;
+    border-radius: 0.625rem;
     &:hover {
       background: var(--color-text-secondary);
     }
@@ -158,13 +158,13 @@
 
   .menuCheckbox {
     cursor: pointer;
-    width: 16px;
-    height: 16px;
+    width: 1rem;
+    height: 1rem;
     accent-color: var(--color-primary-purple);
   }
 
   .columnLabel {
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--color-text-primary);
     transition: all 0.2s ease;
   }
@@ -178,7 +178,7 @@
   background: var(--color-white);
   border-top: 1px solid var(--color-border);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   gap: var(--spacing-4);
   position: relative;
@@ -247,7 +247,7 @@
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(0.625rem);
   }
   to {
     opacity: 1;
@@ -259,7 +259,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   text-align: left;
   table-layout: fixed;
@@ -269,7 +269,7 @@
   padding: var(--spacing-2) var(--spacing-3);
   background: var(--color-surface);
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-bold);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -287,7 +287,7 @@
 
 .pinActions {
   display: flex;
-  gap: 2px;
+  gap: 0.125rem;
   opacity: 0;
   transition: opacity 0.2s ease;
 
@@ -295,8 +295,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 1.25rem;
+    height: 1.25rem;
     padding: 0;
     background: var(--color-gray-lighter);
     border: 1px solid var(--color-border);
@@ -317,7 +317,7 @@
   right: 0;
   top: 0;
   height: 100%;
-  width: 5px;
+  width: 0.3125rem;
   background: var(--color-border);
   cursor: col-resize;
   user-select: none;
@@ -328,7 +328,7 @@
   &.isResizing {
     background: var(--color-primary-purple);
     opacity: 1;
-    width: 2px;
+    width: 0.125rem;
   }
 }
 
@@ -349,7 +349,7 @@
 @keyframes rowFadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(0.25rem);
   }
   to {
     opacity: 1;
@@ -388,9 +388,9 @@
 
 .pinnedHeader,
 .pinnedCell {
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(0.5rem);
   background: var(--color-white-transparent) !important;
-  box-shadow: 2px 0 5px -2px var(--color-shadow-light);
+  box-shadow: 0.125rem 0 0.3125rem -0.125rem var(--color-shadow-light);
 }
 
 // Utility to hide table and controls when only pagination is needed
@@ -420,33 +420,33 @@
   text-align: center;
 
   p {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: var(--font-weight-medium);
   }
 }
 
 @keyframes skeletonShimmer {
   0% {
-    background-position: -200px 0;
+    background-position: -12.5rem 0;
   }
   100% {
-    background-position: calc(200px + 100%) 0;
+    background-position: calc(12.5rem + 100%) 0;
   }
 }
 
 .skeletonCell {
   display: block;
-  height: 14px;
+  height: 0.875rem;
   width: 70%;
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   background-image: linear-gradient(
     90deg,
     var(--color-surface) 0px,
-    var(--color-gray-lighter) 40px,
-    var(--color-surface) 80px
+    var(--color-gray-lighter) 2.5rem,
+    var(--color-surface) 5rem
   );
-  background-size: 200px 100%;
+  background-size: 12.5rem 100%;
   background-repeat: no-repeat;
   animation: skeletonShimmer 1.2s ease-in-out infinite;
 }

@@ -2,11 +2,11 @@
 .actorCell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .entityType {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--color-text-secondary);
   text-transform: uppercase;
@@ -14,23 +14,23 @@
 }
 
 .entityName {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-primary);
 }
 
 .actorName {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-text-primary);
 }
 
 .actorEmail {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-text-secondary);
 }
 
 .time {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
@@ -38,9 +38,9 @@
 .viewBtn {
   background: none;
   border: 1px solid var(--color-border);
-  border-radius: 4px;
-  padding: 3px 10px;
-  font-size: 12px;
+  border-radius: 0.25rem;
+  padding: 0.1875rem 0.625rem;
+  font-size: 0.75rem;
   cursor: pointer;
   color: var(--color-text-primary);
   transition: background 0.15s;

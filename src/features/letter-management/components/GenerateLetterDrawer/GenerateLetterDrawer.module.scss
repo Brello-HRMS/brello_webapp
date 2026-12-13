@@ -65,9 +65,9 @@
   }
 
   input[type='radio'] {
-    margin-top: 2px;
-    width: 16px;
-    height: 16px;
+    margin-top: 0.125rem;
+    width: 1rem;
+    height: 1rem;
     accent-color: var(--color-primary-purple);
     cursor: pointer;
   }
@@ -76,7 +76,7 @@
 .templateOptionContent {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .templateOptionName {
@@ -109,7 +109,7 @@
 .warningTitle {
   font-size: 0.875rem;
   font-weight: var(--font-weight-semibold);
-  margin: 0 0 2px;
+  margin: 0 0 0.125rem;
 }
 
 .warningDescription {

@@ -17,7 +17,7 @@
   align-items: center;
   text-align: center;
   width: 100%;
-  max-width: 480px;
+  max-width: 30rem;
   gap: 1rem;
 }
 
@@ -25,16 +25,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 88px;
-  height: 88px;
-  border-radius: 9999px;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 624.9375rem;
   background-color: var(--color-white);
   box-shadow: var(--shadow-card);
 }
 
 .confettiIcon {
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--color-primary-purple);
 }
 
@@ -54,7 +54,7 @@
   background-color: var(--color-white);
   color: var(--color-primary-purple);
   padding: 0.4rem 0.9rem;
-  border-radius: 9999px;
+  border-radius: 624.9375rem;
   font-size: 0.8rem;
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-button);
@@ -64,7 +64,7 @@
   font-family: var(--font-family-base);
   font-size: 1rem;
   color: var(--color-white-transparent);
-  max-width: 420px;
+  max-width: 26.25rem;
   line-height: 1.6;
   margin: 0;
 }
@@ -116,8 +116,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   flex-shrink: 0;
   border-radius: var(--radius-md);
   background-color: var(--color-primary-100);
@@ -127,7 +127,7 @@
 .stepText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .stepTitle {

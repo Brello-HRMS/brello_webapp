@@ -15,7 +15,7 @@
 .hero {
   position: relative;
   display: grid;
-  grid-template-columns: 300px 1fr;
+  grid-template-columns: 18.75rem 1fr;
   gap: var(--spacing-4);
   align-items: start;
 }
@@ -64,7 +64,7 @@
 .heroBanner {
   position: absolute;
   width: 100%;
-  height: 220px;
+  height: 13.75rem;
   border-top-left-radius: var(--radius-lg);
   border-top-right-radius: var(--radius-lg);
   overflow: hidden;
@@ -88,25 +88,25 @@
 /* ── 1280px ─────────────────────────────────────────────────────────────────── */
 @media (max-width: 1280px) {
   .hero {
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 17.5rem 1fr;
   }
 }
 
 /* ── 1100px ─────────────────────────────────────────────────────────────────── */
 @media (max-width: 1100px) {
   .hero {
-    grid-template-columns: 250px 1fr;
+    grid-template-columns: 15.625rem 1fr;
   }
 
   .heroBanner {
-    height: 200px;
+    height: 12.5rem;
   }
 }
 
 /* ── 960px ──────────────────────────────────────────────────────────────────── */
 @media (max-width: 960px) {
   .hero {
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 13.75rem 1fr;
   }
 
   .greetingTitle {
@@ -126,7 +126,7 @@
 
   .heroBanner {
     position: relative;
-    height: 220px;
+    height: 13.75rem;
   }
 }
 
@@ -137,7 +137,7 @@
   }
 
   .heroBanner {
-    height: 190px;
+    height: 11.875rem;
   }
 }
 
@@ -157,7 +157,7 @@
   }
 
   .heroBanner {
-    height: 170px;
+    height: 10.625rem;
   }
 
   .statsRow {
@@ -177,7 +177,7 @@
   }
 
   .heroBanner {
-    height: 150px;
+    height: 9.375rem;
   }
 
   .statsRow {

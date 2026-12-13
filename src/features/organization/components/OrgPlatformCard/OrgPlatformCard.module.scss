@@ -1,22 +1,22 @@
 .card {
   background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%);
   border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 14px;
-  padding: 22px 24px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  border-radius: 0.875rem;
+  padding: 1.375rem 1.5rem;
+  box-shadow: 0 1px 0.25rem rgba(0, 0, 0, 0.04);
 }
 
 .cardHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
-  padding-bottom: 14px;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.875rem;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .title {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   margin: 0;
   text-transform: uppercase;
@@ -25,12 +25,12 @@
 }
 
 .readOnly {
-  font-size: 10.5px;
+  font-size: 0.6563rem;
   font-weight: 600;
   color: var(--color-secondary);
-  padding: 3px 9px;
+  padding: 0.1875rem 0.5625rem;
   background: rgba(0, 0, 0, 0.05);
-  border-radius: 999px;
+  border-radius: 62.4375rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -38,19 +38,19 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
   background: rgba(0, 0, 0, 0.06);
   display: flex;
   align-items: center;
@@ -62,14 +62,14 @@
 .content {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 0.1875rem;
   flex: 1;
   min-width: 0;
   padding-top: 1px;
 }
 
 .label {
-  font-size: 10.5px;
+  font-size: 0.6563rem;
   font-weight: 600;
   color: var(--color-secondary);
   text-transform: uppercase;
@@ -77,7 +77,7 @@
 }
 
 .value {
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 500;
   color: var(--color-text-primary);
   word-break: break-all;
@@ -85,7 +85,7 @@
 
 .mono {
   font-family: 'SF Mono', 'Fira Code', monospace;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: var(--color-secondary);
   letter-spacing: 0.02em;
 }
@@ -93,17 +93,17 @@
 .link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 0.3125rem;
   background: none;
   border: none;
   padding: 0;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   color: #7c3aed;
   cursor: pointer;
 
   &:hover {
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-underline-offset: 0.125rem;
   }
 }

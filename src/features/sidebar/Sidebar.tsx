@@ -6,7 +6,7 @@ import { useLocation } from 'react-router-dom';
 import { useSearchStore } from '../search/store/search.store';
 import { isAdminApp } from '../../utils/authUtils';
 import { useOrgSetupStatus } from '../dashboard/hooks/useOrgSetupStatus';
-import { SETUP_FREE_PATHS } from '../../components/common/SetupGuard/SetupGuard';
+import { isPathLocked } from '../../components/common/SetupGuard/SetupGuard';
 import { Logo } from '../../components/common/Logo/Logo';
 import { Loader } from '../../components/common/Loader/Loader';
 
@@ -16,14 +16,6 @@ import { useSidebarMenu } from './hooks/useSidebarMenu';
 import { getIconComponent } from './utils/iconMapper';
 
 import type { MenuItem } from './sidebarConfig';
-
-const isPathFree = (path?: string) => !!path && SETUP_FREE_PATHS.some((r) => r.test(path));
-
-const isMenuItemFree = (item: { path?: string; children?: { path: string }[] }) => {
-  if (item.path && isPathFree(item.path)) return true;
-  if (item.children?.length) return item.children.every((c) => isPathFree(c.path));
-  return false;
-};
 
 export interface SidebarProps {
   isCollapsed: boolean;
@@ -39,8 +31,7 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
   const { data: setupData } = useOrgSetupStatus();
   const { openModal } = useSearchStore();
 
-  const isSetupIncomplete =
-    isAdminApp() && setupData != null && setupData.completionPercentage < 100;
+  const isAdmin = isAdminApp();
 
   const MENU_ITEMS: MenuItem[] = useMemo(() => {
     if (!menuResponse?.data?.length) return [];
@@ -53,26 +44,33 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
             child.label !== 'Payment History' &&
             !(item.label === 'Employee' && child.label === 'Profile'),
         )
-        .map((child) => ({
-          label: child.label,
-          path: child.path || '',
-          actions: child.actions,
-        }));
+        .map((child) => {
+          const childPath = child.path || '';
+          return {
+            label: child.label,
+            path: childPath,
+            actions: child.actions,
+            isLocked: isAdmin ? isPathLocked(childPath, setupData) : false,
+          };
+        });
 
-      const menuItem = {
-        label: item.label,
-        icon: getIconComponent(item.icon),
-        path: item.path || undefined,
-        actions: item.actions,
-        children,
-      };
+      const itemPath = item.path || undefined;
+      const isLocked = children?.length
+        ? children.every((c) => c.isLocked)
+        : isAdmin
+          ? isPathLocked(itemPath, setupData)
+          : false;
 
       return {
-        ...menuItem,
-        isLocked: isSetupIncomplete ? !isMenuItemFree(menuItem) : false,
+        label: item.label,
+        icon: getIconComponent(item.icon),
+        path: itemPath,
+        actions: item.actions,
+        children,
+        isLocked,
       };
     });
-  }, [menuResponse, isSetupIncomplete]);
+  }, [menuResponse, isAdmin, setupData]);
 
   const toggleMenu = (label: string) => {
     if (isCollapsed) return;

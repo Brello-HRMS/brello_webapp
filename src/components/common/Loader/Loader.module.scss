@@ -4,12 +4,12 @@
 .loader {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 5px;
-  width: 44px;
-  height: 44px;
+  gap: 0.3125rem;
+  width: 2.75rem;
+  height: 2.75rem;
 }
 .loader .b {
-  border-radius: 7px;
+  border-radius: 0.4375rem;
   background: var(--brand, #6d28d9);
   animation: l1-pulse 1.4s infinite ease-in-out;
 }
@@ -43,33 +43,33 @@
 /* SIZES                                        */
 /* ============================================ */
 .sizeXs {
-  width: 24px;
-  height: 24px;
-  gap: 2px;
+  width: 1.5rem;
+  height: 1.5rem;
+  gap: 0.125rem;
 }
 .sizeXs .b {
-  border-radius: 3px;
+  border-radius: 0.1875rem;
 }
 
 .sizeSm {
-  width: 40px;
-  height: 40px;
-  gap: 3px;
+  width: 2.5rem;
+  height: 2.5rem;
+  gap: 0.1875rem;
 }
 .sizeSm .b {
-  border-radius: 5px;
+  border-radius: 0.3125rem;
 }
 
 .sizeMd {
-  width: 60px;
-  height: 60px;
+  width: 3.75rem;
+  height: 3.75rem;
 }
 
 .sizeLg {
-  width: 96px;
-  height: 96px;
-  gap: 7px;
+  width: 6rem;
+  height: 6rem;
+  gap: 0.4375rem;
 }
 .sizeLg .b {
-  border-radius: 11px;
+  border-radius: 0.6875rem;
 }

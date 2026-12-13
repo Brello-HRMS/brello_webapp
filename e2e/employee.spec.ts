@@ -77,9 +77,8 @@ test.describe('Employee Directory & Self-Service Profile E2E', () => {
     await expect(page.getByText('Vikram Mehta')).toHaveCount(0);
   });
 
-  test('employee updates personal address and changes password on /profile', async ({ page }) => {
+  test('employee updates personal address on /profile without password tab', async ({ page }) => {
     let presentAddress = '12 MG Road, Bengaluru';
-    let passwordChangedPayload: { old_password?: string; new_password?: string } | null = null;
 
     await setupMockApp(page, {
       role: 'EMPLOYEE',
@@ -114,14 +113,6 @@ test.describe('Employee Directory & Self-Service Profile E2E', () => {
           return json({ updated: true }).then(() => true);
         }
 
-        if (path === '/auth/update-password' && method === 'POST') {
-          passwordChangedPayload = req.postDataJSON() as {
-            old_password?: string;
-            new_password?: string;
-          };
-          return json({ updated: true }).then(() => true);
-        }
-
         return false;
       },
     });
@@ -135,20 +126,6 @@ test.describe('Employee Directory & Self-Service Profile E2E', () => {
     await page.getByRole('button', { name: 'Save Changes' }).click();
 
     await expect(page.getByText('99 Indiranagar, Bengaluru')).toBeVisible();
-
-    await page.getByRole('tab', { name: 'Security' }).click();
-    await expect(page.getByRole('heading', { name: 'Change Password' })).toBeVisible();
-
-    await page.locator('#old-password').fill('OldPass@123');
-    await page.locator('#new-password').fill('NewPass@456');
-    await page.locator('#confirm-password').fill('NewPass@456');
-    await page.getByRole('button', { name: 'Update Password' }).click();
-
-    await expect
-      .poll(() => passwordChangedPayload)
-      .toEqual({
-        old_password: 'OldPass@123',
-        new_password: 'NewPass@456',
-      });
+    await expect(page.getByRole('tab', { name: 'Security' })).toHaveCount(0);
   });
 });

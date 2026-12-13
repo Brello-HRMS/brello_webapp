@@ -26,12 +26,12 @@
 }
 
 .avatar {
-  width: 72px;
-  height: 72px;
+  width: 4.5rem;
+  height: 4.5rem;
   border-radius: var(--radius-md);
   background: var(--color-primary-100);
   color: var(--color-primary-700);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: var(--font-weight-bold);
   display: flex;
   align-items: center;
@@ -47,14 +47,14 @@
 }
 
 .profileName {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary-500);
   margin: 0;
 }
 
 .profileSub {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-secondary);
 }
 
@@ -68,10 +68,10 @@
 .idBadge {
   display: inline-flex;
   align-items: center;
-  padding: 3px var(--spacing-3);
+  padding: 0.1875rem var(--spacing-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
   background: var(--color-surface);
 }
@@ -79,10 +79,10 @@
 .statusBadgeActive {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px var(--spacing-3);
+  gap: 0.25rem;
+  padding: 0.1875rem var(--spacing-3);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   background: var(--color-success-50);
   color: var(--color-success-700);
@@ -100,13 +100,13 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  height: 38px;
+  height: 2.375rem;
   padding: 0 var(--spacing-4);
   border: 1px solid var(--color-primary-border);
   border-radius: var(--radius-md);
   background: var(--color-primary-purple);
   color: var(--color-white);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: background 0.2s;
@@ -121,13 +121,13 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  height: 38px;
+  height: 2.375rem;
   padding: 0 var(--spacing-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-text-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all 0.2s;
@@ -156,26 +156,26 @@
 }
 
 .editPanelTitle {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-primary-700);
 }
 
 .editPanelRow {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 150px;
+  grid-template-columns: 1fr 1fr 1fr 9.375rem;
   gap: var(--spacing-4);
   align-items: flex-end;
 }
 
 .calcButton {
-  height: 40px;
+  height: 2.5rem;
   padding: 0 var(--spacing-4);
   border: 1px solid var(--color-primary-border);
   border-radius: var(--radius-md);
   background: var(--color-primary-purple);
   color: var(--color-white);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: background 0.2s;
@@ -193,7 +193,7 @@
 
 .effectiveDateRow {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 15rem 1fr;
   gap: var(--spacing-4);
   align-items: flex-end;
 }
@@ -205,13 +205,13 @@
 }
 
 .saveButton {
-  height: 38px;
+  height: 2.375rem;
   padding: 0 var(--spacing-5);
   border-radius: var(--radius-md);
   background: var(--color-primary-purple);
   border: 1px solid var(--color-primary-border);
   color: var(--color-white);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   box-shadow: var(--shadow-button);
@@ -247,8 +247,8 @@
 }
 
 .sectionIconEarnings {
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   border-radius: var(--radius-sm);
   background: var(--color-success-50);
   color: var(--color-success-700);
@@ -258,8 +258,8 @@
 }
 
 .sectionIconDeductions {
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   border-radius: var(--radius-sm);
   background: var(--color-error-50);
   color: var(--color-error-700);
@@ -269,7 +269,7 @@
 }
 
 .sectionTitle {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary-500);
   margin: 0;
@@ -289,36 +289,36 @@
 }
 
 .fieldLabel {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 
   span {
     color: var(--color-error-700);
-    margin-left: 2px;
+    margin-left: 0.125rem;
   }
 }
 
 .fieldValue {
-  height: 40px;
+  height: 2.5rem;
   display: flex;
   align-items: center;
   padding: 0 var(--spacing-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-primary-500);
   font-weight: var(--font-weight-medium);
 }
 
 .editInput {
-  height: 40px;
+  height: 2.5rem;
   padding: 0 var(--spacing-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-white);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-primary-500);
   font-weight: var(--font-weight-medium);
   transition: all 0.2s ease;
@@ -326,7 +326,7 @@
   &:focus {
     outline: none;
     border-color: var(--color-primary-purple);
-    box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.1);
+    box-shadow: 0 0 0 0.1875rem rgba(147, 51, 234, 0.1);
   }
 
   &::-webkit-inner-spin-button,
@@ -349,26 +349,26 @@
 }
 
 .emptyTitle {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
 }
 
 .emptySubtitle {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   margin: 0;
 }
 
 .assignButton {
-  height: 38px;
+  height: 2.375rem;
   padding: 0 var(--spacing-5);
   border-radius: var(--radius-md);
   background: var(--color-primary-purple);
   border: 1px solid var(--color-primary-border);
   color: var(--color-white);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: background 0.2s;
@@ -402,7 +402,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-2);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   text-decoration: none;
   cursor: pointer;
@@ -427,7 +427,7 @@
   border: 1px solid var(--color-error-100);
   border-radius: var(--radius-md);
   color: var(--color-error-700);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
 
   span {

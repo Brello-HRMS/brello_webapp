@@ -2,33 +2,33 @@
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 1.25rem;
 }
 
 .sectionTitle {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  margin: 0 0 16px 0;
+  margin: 0 0 1rem 0;
 }
 
 .subSectionLabel {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-secondary);
-  margin-bottom: 10px;
+  margin-bottom: 0.625rem;
 }
 
 .infoRows {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
   background: var(--color-gray-50, #f9fafb);
   border-radius: var(--radius-md);
-  padding: 16px;
-  margin-bottom: 24px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .infoRow {
@@ -38,12 +38,12 @@
 }
 
 .infoLabel {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-secondary);
 }
 
 .infoValue {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   text-align: right;
@@ -57,25 +57,25 @@
   justify-content: space-between;
   background: var(--color-gray-50, #f9fafb);
   border-radius: var(--radius-md);
-  padding: 16px;
-  margin-top: -8px; /* pull closer to the salary structure */
-  margin-bottom: 24px;
+  padding: 1rem;
+  margin-top: -0.5rem; /* pull closer to the salary structure */
+  margin-bottom: 1.5rem;
 }
 
 .totalCtcContent {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .totalCtcLabel {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-secondary);
 }
 
 .totalCtcValue {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: var(--font-weight-bold, 700);
   color: var(--color-text-primary);
   font-family: var(--font-family-mono, monospace);

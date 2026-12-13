@@ -7,7 +7,6 @@ import { apiClient } from '../../../lib/axios';
 import * as authApi from '../api/auth';
 import { useLogout } from '../api/useLogout';
 import { Login } from '../components/Login/Login';
-import { ForgotPasswordForm } from '../components/ForgotPassword/ForgotPasswordForm';
 import { OtpForm } from '../components/OtpForm/OtpForm';
 import { LeadForm } from '../components/Lead/LeadForm';
 import { RegisterForm } from '../components/Register/RegisterForm';
@@ -69,7 +68,6 @@ describe('Auth Feature API & Components', () => {
       first_name: 'Ada',
       last_name: 'Lovelace',
       phone: '9876543210',
-      password: 'secret',
       plan_id: 'plan-1',
     });
     expect(apiClient.post).toHaveBeenCalledWith(
@@ -81,12 +79,6 @@ describe('Auth Feature API & Components', () => {
     expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/leads/verify-otp'), {
       email: 'ada@brello.io',
       otp: '123456',
-    });
-
-    await authApi.login({ email: 'ada@brello.io', password: 'secret' });
-    expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login'), {
-      email: 'ada@brello.io',
-      password: 'secret',
     });
 
     await authApi.loginWithOTP({ email: 'ada@brello.io' });
@@ -508,14 +500,11 @@ describe('Auth Feature API & Components', () => {
     expect(qc.getQueryData(['profile'])).toBeUndefined();
   });
 
-  it('loads public plans in RegisterForm, lets user choose a plan, and submits selected plan_id', async () => {
+  it('resolves plan_id from the URL query in RegisterForm without rendering a plan selector', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(
       okResponse({
         success: true,
-        data: [
-          { id: 'plan-free', name: 'Free', price: 0, enterprise_id: null },
-          { id: 'plan-std', name: 'Standard', price: 99, enterprise_id: 'ent-1' },
-        ],
+        data: { id: 'plan-std', name: 'Standard', price: 99, enterprise_id: 'ent-1' },
       }),
     );
     vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true }));
@@ -523,7 +512,7 @@ describe('Auth Feature API & Components', () => {
     const qc = makeQueryClient();
     const { container } = render(
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={['/auth/register']}>
+        <MemoryRouter initialEntries={['/auth/register?plan_id=plan-std']}>
           <Routes>
             <Route path="/auth/register" element={<RegisterForm />} />
             <Route path="/auth/otp" element={<LocationInspector testId="otp-reg" />} />
@@ -532,12 +521,12 @@ describe('Auth Feature API & Components', () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText(/Free \(Free\)/i)).toBeInTheDocument();
-    });
+    expect(screen.queryByText(/^Plan$/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Free \(Free\)/i }));
-    fireEvent.click(screen.getByText(/Standard \(₹99\/emp\/mo\)/i));
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('/plans/plan-std'));
+    });
+    await new Promise((r) => setTimeout(r, 0));
 
     fireEvent.change(container.querySelector('input[name="firstName"]')!, {
       target: { value: 'Ada' },
@@ -550,12 +539,6 @@ describe('Auth Feature API & Components', () => {
     });
     fireEvent.change(container.querySelector('input[name="phone"]')!, {
       target: { value: '9876543210' },
-    });
-    fireEvent.change(container.querySelector('input[name="password"]')!, {
-      target: { value: 'Password@1' },
-    });
-    fireEvent.change(container.querySelector('input[name="confirmPassword"]')!, {
-      target: { value: 'Password@1' },
     });
     fireEvent.click(container.querySelector('#terms')!);
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
@@ -578,120 +561,18 @@ describe('Auth Feature API & Components', () => {
     });
   });
 
-  it('supports password login mode and ForgotPasswordForm two-step reset flow', async () => {
-    vi.mocked(apiClient.post).mockImplementation(async (url: string) => {
-      if (url.includes('/auth/login')) {
-        return okResponse({
-          success: true,
-          data: {
-            access_token: 'tok-emp',
-            refresh_token: 'ref-emp',
-            expires_in: 3600,
-            defaultAppId: 'app-emp',
-            availableApps: [{ id: 'app-emp', name: 'Employee', priority: 1 }],
-            setup_required: false,
-            user: {
-              id: 'u-emp',
-              email: 'emp@acme.io',
-              first_name: 'Asha',
-              last_name: 'Rao',
-              enterprise_id: 'ent-1',
-              organization_id: 'org-1',
-              is_platform_admin: false,
-            },
-          },
-        });
-      }
-      return okResponse({ success: true });
-    });
-
-    const qc = makeQueryClient();
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={['/auth/login']}>
-          <Routes>
-            <Route path="/auth/login" element={<Login />} />
-            <Route path="/auth/forgot-password" element={<ForgotPasswordForm />} />
-            <Route path="/dashboard" element={<div>Employee Dashboard Target</div>} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Sign in with Password instead/i }));
-    fireEvent.change(screen.getByPlaceholderText('example@company.com'), {
-      target: { value: 'emp@acme.io' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
-      target: { value: 'Secret@123' },
-    });
-    const signInBtn = screen.getByRole('button', { name: /^Sign In$/i });
-    await waitFor(() => {
-      expect(signInBtn).not.toBeDisabled();
-    });
-    fireEvent.click(signInBtn);
-
-    await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login'), {
-        email: 'emp@acme.io',
-        password: 'Secret@123',
-        device_fingerprint: 'web_panel',
-      });
-      expect(screen.getByText('Employee Dashboard Target')).toBeInTheDocument();
-    });
-
-    // Now render ForgotPasswordForm directly and verify OTP + reset flow
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={['/auth/forgot-password']}>
-          <Routes>
-            <Route path="/auth/forgot-password" element={<ForgotPasswordForm />} />
-            <Route path="/auth/login" element={<div>Login Screen</div>} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    fireEvent.change(screen.getAllByPlaceholderText('example@company.com')[0], {
-      target: { value: 'emp@acme.io' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Send Reset OTP/i }));
-
-    await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith(
-        expect.stringContaining('/auth/forgot-password'),
-        { email: 'emp@acme.io' },
-      );
-      expect(screen.getByPlaceholderText('123456')).toBeInTheDocument();
-    });
-
-    fireEvent.change(screen.getByPlaceholderText('123456'), { target: { value: '654321' } });
-    fireEvent.change(screen.getByPlaceholderText(/At least 8 chars/i), {
-      target: { value: 'NewPass@123' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Reset Password/i }));
-
-    await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/verify-otp'), {
-        email: 'emp@acme.io',
-        otp: '654321',
-        new_password: 'NewPass@123',
-      });
-    });
-  });
-
-  it('enforces backend password complexity on RegisterForm & ForgotPasswordForm and 00:XXs timer on OtpForm', async () => {
+  it('validates terms checkbox on RegisterForm and 00:XXs timer on OtpForm', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(
       okResponse({
         success: true,
-        data: [{ id: 'plan-free', name: 'Free', price: 0, enterprise_id: null }],
+        data: { id: 'plan-free', name: 'Free', price: 0, enterprise_id: null },
       }),
     );
 
     const qc = makeQueryClient();
     const { container } = render(
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={['/auth/register']}>
+        <MemoryRouter initialEntries={['/auth/register?plan_id=plan-free']}>
           <Routes>
             <Route path="/auth/register" element={<RegisterForm />} />
             <Route path="/auth/otp" element={<OtpForm />} />
@@ -700,7 +581,11 @@ describe('Auth Feature API & Components', () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => expect(screen.getByText(/Free \(Free\)/i)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(container.querySelector('input[name="firstName"]')).toBeInTheDocument(),
+    );
+
+    expect(container.querySelector('input[name="password"]')).not.toBeInTheDocument();
 
     fireEvent.change(container.querySelector('input[name="firstName"]')!, {
       target: { value: 'Ada' },
@@ -714,19 +599,10 @@ describe('Auth Feature API & Components', () => {
     fireEvent.change(container.querySelector('input[name="phone"]')!, {
       target: { value: '9876543210' },
     });
-    fireEvent.change(container.querySelector('input[name="password"]')!, {
-      target: { value: 'weakpass1' },
-    });
-    fireEvent.change(container.querySelector('input[name="confirmPassword"]')!, {
-      target: { value: 'weakpass1' },
-    });
-    fireEvent.click(container.querySelector('#terms')!);
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Must include uppercase, lowercase, number, and special character/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/You must agree to the terms/i)).toBeInTheDocument();
     });
 
     render(

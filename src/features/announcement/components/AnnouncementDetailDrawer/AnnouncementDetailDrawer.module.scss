@@ -15,9 +15,9 @@
 .priorityBadge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  padding: 0.125rem 0.625rem;
+  border-radius: 1.25rem;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.3px;
   text-transform: uppercase;
@@ -39,7 +39,7 @@
 }
 
 .date {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-icon-gray);
 }
 
@@ -50,7 +50,7 @@
 }
 
 .sectionLabel {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-icon-gray);
   text-transform: uppercase;
@@ -62,7 +62,7 @@
   background: var(--color-neutral-50);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
-  min-height: 100px;
+  min-height: 6.25rem;
 }
 
 .attachmentList {
@@ -79,7 +79,7 @@
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-primary-500);
 }
 
@@ -124,13 +124,13 @@
 }
 
 .analyticsValue {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary-500);
 }
 
 .analyticsLabel {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-icon-gray);
   text-transform: uppercase;
   letter-spacing: 0.5px;

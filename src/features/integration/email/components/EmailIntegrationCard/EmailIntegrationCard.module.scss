@@ -29,8 +29,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   flex-shrink: 0;
   border-radius: var(--radius-md);
   background: var(--color-primary-50);
@@ -40,7 +40,7 @@
 .details {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
   min-width: 0;
 }
 
@@ -62,13 +62,13 @@
 .activeBadge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
   font-size: 0.72rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-success-700);
   background: var(--color-success-50);
-  border-radius: 999px;
+  border-radius: 62.4375rem;
 }
 
 .meta {

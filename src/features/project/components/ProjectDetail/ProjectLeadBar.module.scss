@@ -8,17 +8,17 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-4);
-  box-shadow: 0 2px 4px var(--color-shadow-light);
+  box-shadow: 0 0.125rem 0.25rem var(--color-shadow-light);
 
   .label {
-    @include text-clamp(10px, 12px);
+    @include text-clamp(0.625rem, 0.75rem);
     font-weight: var(--font-weight-bold);
     color: var(--color-primary-700);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     background: var(--color-primary-100);
-    padding: 4px 10px;
-    border-radius: 20px;
+    padding: 0.25rem 0.625rem;
+    border-radius: 1.25rem;
   }
 
   .leadInfo {
@@ -27,8 +27,8 @@
     gap: var(--spacing-3);
 
     .avatar {
-      width: 32px;
-      height: 32px;
+      width: 2rem;
+      height: 2rem;
       border-radius: 50%;
       background-color: var(--color-primary-200);
       display: flex;
@@ -36,7 +36,7 @@
       justify-content: center;
       color: var(--color-primary-700);
       font-weight: var(--font-weight-bold);
-      @include text-clamp(12px, 14px);
+      @include text-clamp(0.75rem, 0.875rem);
     }
 
     .name {

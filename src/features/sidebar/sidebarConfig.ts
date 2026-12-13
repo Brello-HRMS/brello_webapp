@@ -4,6 +4,7 @@ export type SubMenuItem = {
   label: string;
   path: string;
   actions?: string[];
+  isLocked?: boolean;
 };
 
 export type MenuItem = {

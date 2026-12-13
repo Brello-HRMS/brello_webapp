@@ -4,20 +4,20 @@
   padding: 0;
   text-align: left;
   overflow: hidden;
-  max-width: 500px;
+  max-width: 31.25rem;
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 24px;
+  gap: 1rem;
+  padding: 1.5rem;
 }
 
 .iconBackground {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
   background-color: #fef3f2; /* Light red background */
   display: flex;
   align-items: center;
@@ -27,7 +27,7 @@
 
 .icon {
   color: #df2224; /* Danger red */
-  stroke-width: 2.5px;
+  stroke-width: 0.1563rem;
 }
 
 .title {
@@ -36,15 +36,15 @@
   font-weight: 600;
   margin: 0;
   line-height: 1.5;
-  padding-right: 32px; /* space for the close button */
+  padding-right: 2rem; /* space for the close button */
 }
 
 .alertBanner {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 0.75rem;
   background-color: #fff8e6; /* light yellow */
-  padding: 16px 24px;
+  padding: 1rem 1.5rem;
   border-top: 1px solid #ffecb3;
   border-bottom: 1px solid #ffecb3;
 }
@@ -52,7 +52,7 @@
 .alertIcon {
   color: #d97706; /* orange-yellow warning */
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 0.125rem;
 }
 
 .alertText {
@@ -64,7 +64,7 @@
 }
 
 .body {
-  padding: 24px;
+  padding: 1.5rem;
 }
 
 .description {
@@ -75,7 +75,7 @@
 
   /* Additional spacing between multiple paragraphs if needed */
   &:not(:last-child) {
-    margin-bottom: 16px;
+    margin-bottom: 1rem;
   }
 }
 
@@ -83,9 +83,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   background-color: #f9fafb;
-  padding: 16px 24px;
+  padding: 1rem 1.5rem;
   border-top: 1px solid var(--color-border);
 }
 

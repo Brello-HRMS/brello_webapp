@@ -31,7 +31,7 @@
 }
 
 .statLabel {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text-secondary);
   text-transform: uppercase;
@@ -39,7 +39,7 @@
 }
 
 .statValue {
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary-500);
   line-height: 1.2;
@@ -55,30 +55,30 @@
 }
 
 .filterSearch {
-  flex: 1 1 200px;
-  min-width: 180px;
-  max-width: 320px;
+  flex: 1 1 12.5rem;
+  min-width: 11.25rem;
+  max-width: 20rem;
 }
 
 .filterSelect {
-  flex: 0 1 160px;
-  min-width: 140px;
+  flex: 0 1 10rem;
+  min-width: 8.75rem;
 }
 
 .filterDate {
-  flex: 0 1 150px;
-  min-width: 130px;
+  flex: 0 1 9.375rem;
+  min-width: 8.125rem;
 }
 
 @media (max-width: 900px) {
   .filterSearch {
     max-width: 100%;
-    flex: 1 1 200px;
+    flex: 1 1 12.5rem;
   }
 
   .filterSelect,
   .filterDate {
-    flex: 1 1 140px;
+    flex: 1 1 8.75rem;
   }
 }
 
@@ -102,6 +102,6 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 200px;
+  min-height: 12.5rem;
   color: var(--color-primary-purple);
 }

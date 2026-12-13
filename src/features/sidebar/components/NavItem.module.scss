@@ -17,7 +17,7 @@
 
     &:not(.locked) .itemIcon {
       transform: scale(1.14) rotate(-4deg);
-      filter: drop-shadow(0 2px 4px rgba(102, 54, 240, 0.22));
+      filter: drop-shadow(0 0.125rem 0.25rem rgba(102, 54, 240, 0.22));
     }
 
     &:not(.locked) .chevron {
@@ -40,15 +40,15 @@
 
     .itemIcon {
       transform: scale(1.08);
-      filter: drop-shadow(0 2px 6px rgba(102, 54, 240, 0.28));
+      filter: drop-shadow(0 0.125rem 0.375rem rgba(102, 54, 240, 0.28));
     }
   }
 }
 
 .itemIcon {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -65,8 +65,8 @@
 }
 
 .chevron {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   transition: transform 0.2s ease;
 
   &.open {

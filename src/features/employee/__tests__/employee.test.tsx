@@ -398,7 +398,7 @@ describe('Employee Feature API, Components & Pages', () => {
     });
   });
 
-  it('renders MyProfilePage and supports personal details edit and password update', async () => {
+  it('renders MyProfilePage and supports personal details edit', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(
       okResponse({
         success: true,
@@ -461,28 +461,7 @@ describe('Employee Feature API, Components & Pages', () => {
         expect.objectContaining({ presentAddress: 'HSR Layout, Bengaluru' }),
       );
     });
-
-    fireEvent.click(screen.getByRole('tab', { name: /Security/i }));
-    fireEvent.change(screen.getByLabelText(/Current Password/i), {
-      target: { value: 'OldPass@123' },
-    });
-    fireEvent.change(screen.getByLabelText(/^New Password$/i), {
-      target: { value: 'NewPass@123' },
-    });
-    fireEvent.change(screen.getByLabelText(/Confirm New Password/i), {
-      target: { value: 'NewPass@123' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Update Password/i }));
-
-    await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith(
-        expect.stringContaining('/auth/update-password'),
-        {
-          old_password: 'OldPass@123',
-          new_password: 'NewPass@123',
-        },
-      );
-    });
+    expect(screen.queryByRole('tab', { name: /Security/i })).not.toBeInTheDocument();
   });
 
   it('deletes an employee from EmployeeDirectoryPage via WarningModal confirmation', async () => {

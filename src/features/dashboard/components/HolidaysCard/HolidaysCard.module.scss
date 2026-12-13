@@ -19,13 +19,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--radius-md);
   background: var(--color-gray-100);
   color: var(--color-text-primary);
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 0.125rem;
 }
 
 .title {
@@ -37,7 +37,7 @@
 .subtitle {
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
-  margin-top: 2px;
+  margin-top: 0.125rem;
 }
 
 .list {
@@ -62,7 +62,7 @@
 .info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .name {
@@ -77,12 +77,12 @@
 }
 
 .dateBadge {
-  min-width: 40px;
-  height: 40px;
+  min-width: 2.5rem;
+  height: 2.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid var(--color-border);
+  border: 0.0938rem solid var(--color-border);
   border-radius: var(--radius-sm);
   font-size: 1.125rem;
   font-weight: var(--font-weight-bold);
@@ -91,18 +91,18 @@
 }
 
 .listScrollable {
-  max-height: 360px;
+  max-height: 22.5rem;
   overflow-y: auto;
   padding-right: var(--spacing-1);
 
-  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar { width: 0.25rem; }
   &::-webkit-scrollbar-track {
     background: var(--color-gray-100);
-    border-radius: 9999px;
+    border-radius: 624.9375rem;
   }
   &::-webkit-scrollbar-thumb {
     background: var(--color-gray-300);
-    border-radius: 9999px;
+    border-radius: 624.9375rem;
   }
 }
 
@@ -139,24 +139,24 @@
 }
 
 .skeletonName {
-  height: 14px;
-  width: 140px;
+  height: 0.875rem;
+  width: 8.75rem;
   border-radius: var(--radius-sm);
   background: var(--color-gray-200);
   animation: shimmer 1.4s ease-in-out infinite;
 }
 
 .skeletonDay {
-  height: 11px;
-  width: 80px;
+  height: 0.6875rem;
+  width: 5rem;
   border-radius: var(--radius-sm);
   background: var(--color-gray-200);
   animation: shimmer 1.4s ease-in-out infinite;
 }
 
 .skeletonBadge {
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-sm);
   background: var(--color-gray-200);
   animation: shimmer 1.4s ease-in-out infinite;

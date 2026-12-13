@@ -6,12 +6,12 @@
 
 .avatar {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
   background: var(--color-primary-100);
   color: var(--color-primary-700);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-semibold);
   display: flex;
   align-items: center;
@@ -22,22 +22,22 @@
 .employeeInfo {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .employeeName {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary-500);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .employeeCode {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-icon-gray);
 }
 
 .amountCell {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary-500);
 }
@@ -45,10 +45,10 @@
 .statusBadge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  gap: 0.3125rem;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 1.25rem;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
@@ -77,8 +77,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-white);

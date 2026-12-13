@@ -1,18 +1,18 @@
 .container {
-  padding: 24px;
+  padding: 1.5rem;
 }
 
 .heading {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--color-text-primary);
-  margin: 0 0 4px;
+  margin: 0 0 0.25rem;
 }
 
 .subheading {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
-  margin: 0 0 24px;
+  margin: 0 0 1.5rem;
 }
 
 .table {
@@ -21,12 +21,12 @@
 }
 
 .headerRow th {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-text-tertiary);
-  padding: 8px 12px;
+  padding: 0.5rem 0.75rem;
   text-align: center;
   border-bottom: 1px solid var(--color-border);
 
@@ -37,8 +37,8 @@
 }
 
 .row td {
-  padding: 12px 12px;
-  font-size: 13px;
+  padding: 0.75rem 0.75rem;
+  font-size: 0.8125rem;
   color: var(--color-text-primary);
   border-bottom: 1px solid var(--color-border-light);
   text-align: center;
@@ -50,15 +50,15 @@
 }
 
 .eventLabel {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-primary);
 }
 
 .toggle {
   position: relative;
   display: inline-block;
-  width: 36px;
-  height: 20px;
+  width: 2.25rem;
+  height: 1.25rem;
   cursor: pointer;
 
   input {
@@ -72,16 +72,16 @@
     position: absolute;
     inset: 0;
     background: var(--color-border);
-    border-radius: 10px;
+    border-radius: 0.625rem;
     transition: background 0.2s;
 
     &::before {
       content: '';
       position: absolute;
-      width: 14px;
-      height: 14px;
-      left: 3px;
-      top: 3px;
+      width: 0.875rem;
+      height: 0.875rem;
+      left: 0.1875rem;
+      top: 0.1875rem;
       background: white;
       border-radius: 50%;
       transition: transform 0.2s;
@@ -93,54 +93,54 @@
   }
 
   input:checked + .slider::before {
-    transform: translateX(16px);
+    transform: translateX(1rem);
   }
 }
 
 .locked {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-text-tertiary);
 }
 
 .disabledCell {
   color: var(--color-text-tertiary);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .pushBanner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   background: var(--color-bg-subtle, #f8f9fa);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 20px;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .pushBannerInfo {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 
   strong {
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     color: var(--color-text-primary);
   }
 
   span {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--color-text-secondary);
   }
 }
 
 .pushBtn {
   flex-shrink: 0;
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 12px;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -171,14 +171,14 @@
 }
 
 .section {
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
 }
 
 .sectionTitle {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-text-tertiary);
-  padding: 12px 0 4px;
+  padding: 0.75rem 0 0.25rem;
 }

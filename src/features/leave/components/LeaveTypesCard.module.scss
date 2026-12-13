@@ -16,7 +16,7 @@
   
   h3 {
     margin: 0;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: var(--font-weight-medium);
     color: var(--color-text-primary);
   }
@@ -32,9 +32,9 @@
 .badge {
   background-color: var(--color-success-50);
   color: var(--color-success-700);
-  padding: 4px 8px;
+  padding: 0.25rem 0.5rem;
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   width: fit-content;
   transition: all 0.2s ease;
@@ -52,7 +52,7 @@
 }
 
 .sectionTitle {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
 }
@@ -65,7 +65,7 @@
   margin-bottom: -var(--spacing-2);
   
   div {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--color-text-muted);
   }
 
@@ -112,7 +112,7 @@
 }
 
 .colAction {
-  width: 40px;
+  width: 2.5rem;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -133,8 +133,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   transition: all 0.2s ease;
   
   &:hover {

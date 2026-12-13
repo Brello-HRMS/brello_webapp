@@ -42,11 +42,9 @@ function handleUnauthorizedClient() {
 function isPreAuthRequest(url?: string): boolean {
   if (!url) return false;
   return (
-    url.includes('/auth/login') || // /auth/login, /auth/login/send-otp, /auth/login/verify-otp
+    url.includes('/auth/login') || // /auth/login/send-otp, /auth/login/verify-otp
     url.includes('/auth/refresh') ||
     url.includes('/auth/register') ||
-    url.includes('/auth/forgot-password') ||
-    url.includes('/auth/verify-otp') ||
     url.includes('/auth/resend-otp') ||
     url.includes('/auth/platform-admin/') ||
     url.includes('/leads/') || // lead register + verify-otp

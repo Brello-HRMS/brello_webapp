@@ -14,7 +14,7 @@
 
   .footerText {
     margin-right: auto;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: var(--font-weight-medium);
     color: var(--color-text-primary-500);
   }
@@ -28,7 +28,7 @@
     border-radius: var(--radius-md);
     background-color: var(--color-white);
     color: var(--color-text-primary-500);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: var(--font-weight-medium);
     cursor: pointer;
     transition: all 0.2s ease-in-out;

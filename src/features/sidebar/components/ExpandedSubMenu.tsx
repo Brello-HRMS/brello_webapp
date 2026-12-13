@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { type SubMenuItem } from '../sidebarConfig';
@@ -17,15 +18,27 @@ export const ExpandedSubMenu = ({ items, isActive }: ExpandedSubMenuProps) => (
     exit={{ height: 0, opacity: 0 }}
     className={styles.subMenu}
   >
-    {items.map((child) => (
-      <Link
-        key={child.path}
-        to={child.path}
-        className={`${styles.subMenuItem} ${isActive(child.path) ? styles.active : ''}`}
-      >
-        <div className={styles.connector} />
-        {child.label}
-      </Link>
-    ))}
+    {items.map((child) =>
+      child.isLocked ? (
+        <div
+          key={child.path}
+          className={`${styles.subMenuItem} ${styles.locked}`}
+          title="Complete prerequisite setup first"
+        >
+          <div className={styles.connector} />
+          <span>{child.label}</span>
+          <Lock size={12} className={styles.lockIcon} />
+        </div>
+      ) : (
+        <Link
+          key={child.path}
+          to={child.path}
+          className={`${styles.subMenuItem} ${isActive(child.path) ? styles.active : ''}`}
+        >
+          <div className={styles.connector} />
+          {child.label}
+        </Link>
+      ),
+    )}
   </motion.div>
 );

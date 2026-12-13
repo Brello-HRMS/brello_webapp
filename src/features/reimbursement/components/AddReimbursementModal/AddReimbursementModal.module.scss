@@ -11,7 +11,7 @@
 }
 
 .uploadArea {
-  border: 2px dashed var(--color-border);
+  border: 0.125rem dashed var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--spacing-4);
   display: flex;
@@ -21,7 +21,7 @@
   gap: var(--spacing-2);
   cursor: pointer;
   transition: border-color 0.2s, background-color 0.2s;
-  min-height: 80px;
+  min-height: 5rem;
 
   &:hover {
     border-color: var(--color-primary-border);
@@ -34,13 +34,13 @@
 }
 
 .uploadLabel {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   text-align: center;
 }
 
 .uploadHint {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-text-muted);
 }
 
@@ -63,7 +63,7 @@
 
 .fileName {
   flex: 1;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -71,7 +71,7 @@
 }
 
 .fileSize {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -84,7 +84,7 @@
   border: none;
   color: var(--color-icon-gray);
   cursor: pointer;
-  padding: 2px;
+  padding: 0.125rem;
   border-radius: var(--radius-sm);
 
   &:hover {
@@ -96,15 +96,15 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   padding: var(--spacing-2) var(--spacing-3);
 }
 
 .errorText {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-error);
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 
 .footer {

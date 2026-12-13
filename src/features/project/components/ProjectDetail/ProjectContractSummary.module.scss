@@ -16,7 +16,7 @@
 
     h3 {
       margin: 0;
-      @include text-clamp(15px, 18px);
+      @include text-clamp(0.9375rem, 1.125rem);
       font-weight: var(--font-weight-bold);
       color: var(--color-text-primary-500);
       display: flex;
@@ -55,7 +55,7 @@
       gap: var(--spacing-3);
       color: var(--color-text-primary);
       font-weight: var(--font-weight-medium);
-      @include text-clamp(12px, 14px);
+      @include text-clamp(0.75rem, 0.875rem);
     }
 
     .fileAction {

@@ -16,7 +16,7 @@
 
   h3 {
     margin: 0;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: var(--font-weight-medium);
     color: var(--color-text-primary);
   }
@@ -36,7 +36,7 @@
 }
 
 .sectionTitle {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
   text-transform: uppercase;
@@ -45,7 +45,7 @@
 
 .description {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-secondary);
 }
 
@@ -66,7 +66,7 @@
   }
 
   span {
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--color-text-secondary);
   }
 }
@@ -77,11 +77,11 @@
   gap: var(--spacing-3);
 
   .inputWrapper {
-    width: 120px;
+    width: 7.5rem;
   }
 
   .inputSuffix {
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--color-text-primary);
     font-weight: var(--font-weight-medium);
   }
@@ -90,9 +90,9 @@
 .badge {
   background-color: var(--color-success-50);
   color: var(--color-success-700);
-  padding: 4px 8px;
+  padding: 0.25rem 0.5rem;
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   width: fit-content;
   transition: all 0.2s ease;
@@ -143,7 +143,7 @@
 
       .inputWrapper {
         flex: 1;
-        max-width: 120px;
+        max-width: 7.5rem;
       }
     }
   }
@@ -156,14 +156,14 @@
 
     h4 {
       margin: 0;
-      font-size: 14px;
+      font-size: 0.875rem;
       font-weight: var(--font-weight-medium);
       color: var(--color-text-primary);
     }
 
     p {
       margin: 0;
-      font-size: 12px;
+      font-size: 0.75rem;
       color: var(--color-text-muted);
     }
   }

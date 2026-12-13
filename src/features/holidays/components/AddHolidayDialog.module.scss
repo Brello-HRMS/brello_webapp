@@ -1,42 +1,42 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 8px 0;
+  gap: 1.25rem;
+  padding: 0.5rem 0;
 }
 
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 0.75rem;
   width: 100%;
 }
 
 .label {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: #1e293b;
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
   display: block;
 }
 
 .categorySection {
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 
 .colorPresets {
   display: flex;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
 }
 
 .colorDot {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 50%;
   cursor: pointer;
   transition: transform 0.2s, box-shadow 0.2s;
-  border: 2px solid transparent;
+  border: 0.125rem solid transparent;
 
   &:hover {
     transform: scale(1.1);
@@ -44,7 +44,7 @@
 
   &.selected {
     transform: scale(1.1);
-    box-shadow: 0 0 0 2px #fff, 0 0 0 4px #e2e8f0;
+    box-shadow: 0 0 0 0.125rem #fff, 0 0 0 0.25rem #e2e8f0;
     border-color: #fff;
   }
 }

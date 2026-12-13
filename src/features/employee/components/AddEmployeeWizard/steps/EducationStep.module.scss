@@ -104,8 +104,8 @@
 }
 
 .ctaIconWrapper {
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   background-color: var(--color-primary-50); // or #FAF5FF
   border-radius: 50%;
   display: flex;
@@ -127,7 +127,7 @@
 .ctaSubtitle {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  max-width: 250px;
+  max-width: 15.625rem;
   margin: 0;
   line-height: 1.4;
 }

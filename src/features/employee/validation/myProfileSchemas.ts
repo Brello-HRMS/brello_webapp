@@ -71,24 +71,3 @@ export const experienceEntrySchema = z.object({
     .max(1000, 'Description must be at most 1000 characters')
     .optional(),
 });
-
-export const passwordChangeSchema = z
-  .object({
-    old_password: z.string().min(1, 'Current password is required.'),
-    new_password: z
-      .string()
-      .min(8, 'New password must be at least 8 characters long.')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/,
-        'New password must include uppercase, lowercase, number, and special character.',
-      ),
-    confirm_password: z.string().min(1, 'Please confirm your new password.'),
-  })
-  .refine((d) => d.new_password !== d.old_password, {
-    message: 'New password must be different from current password.',
-    path: ['new_password'],
-  })
-  .refine((d) => d.new_password === d.confirm_password, {
-    message: 'New passwords do not match.',
-    path: ['confirm_password'],
-  });

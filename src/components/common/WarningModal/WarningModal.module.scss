@@ -1,7 +1,7 @@
 @use '../../../assets/styles/variables';
 
 .warningModal {
-  padding: 24px;
+  padding: 1.5rem;
   text-align: center;
 }
 
@@ -9,17 +9,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
 }
 
 .iconContainer {
-  margin-bottom: 20px;
-  margin-top: 8px;
+  margin-bottom: 1.25rem;
+  margin-top: 0.5rem;
 }
 
 .iconBackground {
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   border-radius: 50%;
   background-color: #fef3f2; /* Light red background */
   display: flex;
@@ -29,14 +29,14 @@
 
 .icon {
   color: #df2224; /* Danger red */
-  stroke-width: 2.5px;
+  stroke-width: 0.1563rem;
 }
 
 .title {
   color: var(--color-text-primary-500);
   font-size: 1.125rem;
   font-weight: 600;
-  margin: 0 0 12px 0;
+  margin: 0 0 0.75rem 0;
   line-height: 1.5;
 }
 
@@ -45,21 +45,21 @@
   font-size: 0.875rem;
   line-height: 1.5;
   margin: 0;
-  max-width: 320px;
+  max-width: 20rem;
 }
 
 .footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   background-color: #f9fafb;
-  margin: -24px;
+  margin: -1.5rem;
   margin-top: 0;
-  padding: 16px 24px;
+  padding: 1rem 1.5rem;
   border-top: 1px solid var(--color-border);
-  border-bottom-left-radius: 16px;
-  border-bottom-right-radius: 16px;
+  border-bottom-left-radius: 1rem;
+  border-bottom-right-radius: 1rem;
 }
 
 .cancelButton,

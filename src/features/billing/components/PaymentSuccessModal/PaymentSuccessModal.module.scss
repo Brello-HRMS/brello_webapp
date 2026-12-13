@@ -1,5 +1,5 @@
 .successModal {
-  max-width: 480px;
+  max-width: 30rem;
 }
 
 .content {
@@ -9,15 +9,15 @@
   padding: var(--spacing-8) var(--spacing-6);
   gap: var(--spacing-4);
   text-align: center;
-  max-width: 520px;
+  max-width: 32.5rem;
 }
 
 .iconWrap {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 80px;
-  height: 80px;
+  width: 5rem;
+  height: 5rem;
   border-radius: 50%;
   background: #e6f9f0;
 }
@@ -27,14 +27,14 @@
 }
 
 .title {
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary-500);
   margin: 0;
 }
 
 .subtitle {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-secondary);
   margin: 0;
 }
@@ -58,20 +58,20 @@
 }
 
 .detailLabel {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-medium);
 }
 
 .detailValue {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary-500);
   text-align: right;
 }
 
 .receiptNote {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   margin: 0;
   line-height: 1.6;

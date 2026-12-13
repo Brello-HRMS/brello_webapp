@@ -91,8 +91,22 @@ export const Header: React.FC<HeaderProps> = () => {
       ? `${authUser.first_name || ''} ${authUser.last_name || ''}`.trim()
       : 'User';
 
+  const primaryRoleLabel = useMemo(() => {
+    const roles = employeeDetails?.roles ?? [];
+    const ownerRole = roles.find(
+      (r) => r.code?.toUpperCase() === 'OWNER' || r.name?.toUpperCase() === 'OWNER',
+    );
+    if (ownerRole) return 'Owner';
+    const nonEmployeeRole = roles.find((r) => r.name?.toUpperCase() !== 'EMPLOYEE');
+    if (nonEmployeeRole) return nonEmployeeRole.name;
+    return roles[0]?.name;
+  }, [employeeDetails?.roles]);
+
   const designation =
-    employeeDetails?.designation?.title || employeeDetails?.profile?.designation || 'Employee';
+    employeeDetails?.designation?.title ||
+    employeeDetails?.profile?.designation ||
+    primaryRoleLabel ||
+    (isAdminApp() ? 'Admin' : 'Employee');
 
   const avatarUrl = employeeDetails?.avatar || profileAvatar;
   const moduleRoots = isAdminApp() ? ADMIN_MODULE_ROOTS : EMPLOYEE_MODULE_ROOTS;

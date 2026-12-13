@@ -1,7 +1,7 @@
 .titleCell {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 0.1875rem;
 }
 
 .titleRow {
@@ -13,16 +13,16 @@
 .titleText {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary-500);
-  font-size: 14px;
+  font-size: 0.875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 280px;
+  max-width: 17.5rem;
 }
 
 .unreadDot {
-  width: 8px;
-  height: 8px;
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
   background: var(--color-primary-purple);
   flex-shrink: 0;
@@ -31,9 +31,9 @@
 .priorityBadge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 20px;
-  font-size: 11px;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1.25rem;
+  font-size: 0.6875rem;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.3px;
   text-transform: uppercase;
@@ -55,13 +55,13 @@
 }
 
 .dateCell {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
 .readStatus {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .read {
@@ -77,8 +77,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 1.875rem;
+  height: 1.875rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-white);

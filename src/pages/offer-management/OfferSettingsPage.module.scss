@@ -1,18 +1,18 @@
 .pageContainer {
-  padding-bottom: 60px;
+  padding-bottom: 3.75rem;
 }
 
 .loading {
   text-align: center;
-  padding: 60px;
+  padding: 3.75rem;
   color: #64748b;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .tabsWrapper {
   display: flex;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
 
   @media (max-width: 600px) {
     flex-wrap: wrap;
@@ -22,12 +22,12 @@
 .tabBtn {
   display: flex;
   align-items: center;
-  padding: 8px 16px;
-  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
   border: 1px solid #e2e8f0;
   background: #ffffff;
   color: #64748b;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -54,7 +54,7 @@
 .card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   position: relative;
   overflow: hidden;
 }
@@ -74,7 +74,7 @@
 }
 
 .cardHeader {
-  padding: 20px 24px;
+  padding: 1.25rem 1.5rem;
   border-bottom: 1px solid #e2e8f0;
 }
 
@@ -82,7 +82,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 24px;
+  padding: 1rem 1.5rem;
   border-bottom: 1px solid #e2e8f0;
 
   .cardTitle {
@@ -91,20 +91,20 @@
 }
 
 .cardTitle {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0;
   color: #0f172a;
 }
 
 .cardBody {
-  padding: 24px;
+  padding: 1.5rem;
 }
 
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 1.25rem;
 
   @media (max-width: 600px) {
     grid-template-columns: 1fr;
@@ -114,11 +114,11 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: #1e293b;
   display: flex;
@@ -127,14 +127,14 @@
 
 .asterisk {
   color: #ef4444;
-  margin-left: 4px;
+  margin-left: 0.25rem;
 }
 
 .input {
-  padding: 10px 14px;
+  padding: 0.625rem 0.875rem;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
   outline: none;
   background: #ffffff;
   color: #0f172a;
@@ -146,31 +146,31 @@
 
   &:focus {
     border-color: #8b5cf6;
-    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.1);
+    box-shadow: 0 0 0 0.125rem rgba(139, 92, 246, 0.1);
   }
 }
 
 .helper {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #64748b;
-  margin-top: 2px;
+  margin-top: 0.125rem;
 }
 
 .toggleList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .toggleRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   cursor: pointer;
   transition: all 0.2s ease;
 
@@ -185,7 +185,7 @@
 }
 
 .toggleLabel {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: #1e293b;
 }
@@ -193,22 +193,22 @@
 .documentList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .documentRow {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: flex-start;
-  padding: 16px;
+  padding: 1rem;
   background: #ffffff;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   border: 1px solid #e2e8f0;
   transition: all 0.2s ease;
 
   &:hover {
     border-color: #cbd5e1;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.02);
   }
   
   @media (max-width: 600px) {
@@ -220,18 +220,18 @@
 .requiredCheckbox {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
+  gap: 0.5rem;
+  height: 2.5rem;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: #334155;
   user-select: none;
-  padding: 0 4px;
+  padding: 0 0.25rem;
 
   input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
+    width: 1rem;
+    height: 1rem;
     accent-color: #8b5cf6;
     cursor: pointer;
   }
@@ -241,9 +241,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  width: 40px;
-  border-radius: 6px;
+  height: 2.5rem;
+  width: 2.5rem;
+  border-radius: 0.375rem;
   border: 1px solid transparent;
   background: transparent;
   color: #94a3b8;
@@ -261,8 +261,8 @@
   display: flex;
   align-items: center;
   font-weight: 500;
-  border-radius: 6px;
-  padding: 6px 12px;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.75rem;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   color: #475569;
@@ -276,11 +276,11 @@
 }
 
 .emptyState {
-  padding: 32px;
+  padding: 2rem;
   text-align: center;
   color: #64748b;
-  font-size: 14px;
+  font-size: 0.875rem;
   background: #f8fafc;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   border: 1px dashed #cbd5e1;
 }

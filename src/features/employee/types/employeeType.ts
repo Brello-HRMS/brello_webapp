@@ -245,6 +245,7 @@ export interface EmployeeDetail {
   designationId?: string | null;
   department?: { id: string; name: string } | null;
   designation?: { id: string; title: string } | null;
+  roles?: Array<{ id: string; name: string; code?: string | null }>;
   avatar: string | null;
   profile: EmployeeProfile;
   education: EducationItem[];

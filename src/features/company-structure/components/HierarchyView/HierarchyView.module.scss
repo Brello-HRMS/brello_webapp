@@ -1,34 +1,34 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .centered {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 320px;
+  min-height: 20rem;
 }
 
 .toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
 .searchBox {
   position: relative;
   flex: 1;
-  max-width: 360px;
-  min-width: 200px;
+  max-width: 22.5rem;
+  min-width: 12.5rem;
 }
 
 .searchIcon {
   position: absolute;
-  left: 12px;
+  left: 0.75rem;
   top: 50%;
   transform: translateY(-50%);
   color: var(--color-icon-gray);
@@ -37,18 +37,18 @@
 
 .searchInput {
   width: 100%;
-  height: 40px;
-  padding: 0 12px 0 36px;
+  height: 2.5rem;
+  padding: 0 0.75rem 0 2.25rem;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
   color: var(--color-text-primary);
   background: var(--color-white);
 
   &:focus {
     outline: none;
     border-color: var(--color-primary-purple);
-    box-shadow: 0 0 0 3px var(--color-primary-50);
+    box-shadow: 0 0 0 0.1875rem var(--color-primary-50);
   }
 
   &::placeholder {
@@ -59,14 +59,14 @@
 .rightControls {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0.875rem;
 }
 
 .count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-text-secondary);
   white-space: nowrap;
@@ -74,20 +74,20 @@
 
 .segmented {
   display: inline-flex;
-  padding: 3px;
-  border-radius: 10px;
+  padding: 0.1875rem;
+  border-radius: 0.625rem;
   background: var(--color-gray-100);
 }
 
 .segment {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.875rem;
   border: none;
   background: transparent;
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text-secondary);
   cursor: pointer;
@@ -100,12 +100,12 @@
 .segmentActive {
   background: var(--color-white);
   color: var(--color-primary-purple);
-  box-shadow: 0 1px 3px var(--color-shadow-light);
+  box-shadow: 0 1px 0.1875rem var(--color-shadow-light);
 }
 
 .body {
   display: flex;
-  gap: 16px;
+  gap: 1rem;
   align-items: flex-start;
 }
 
@@ -114,8 +114,8 @@
   min-width: 0;
   background: var(--color-background);
   border: 1px solid var(--color-border-light);
-  border-radius: 16px;
-  min-height: 360px;
+  border-radius: 1rem;
+  min-height: 22.5rem;
 }
 
 @media (max-width: 900px) {

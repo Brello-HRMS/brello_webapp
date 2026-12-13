@@ -21,8 +21,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 1.875rem;
+  height: 1.875rem;
   border-radius: var(--radius-md);
   background-color: var(--color-gray-100);
   color: var(--color-secondary);
@@ -37,7 +37,7 @@
 }
 
 .title {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -46,7 +46,7 @@
 }
 
 .subtitle {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -56,16 +56,16 @@
 .highlight {
   background-color: rgba(124, 58, 237, 0.16);
   color: inherit;
-  border-radius: 3px;
+  border-radius: 0.1875rem;
   padding: 0 1px;
 }
 
 .type {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--color-secondary);
   background-color: var(--color-gray-100);
-  padding: 2px 8px;
+  padding: 0.125rem 0.5rem;
   border-radius: var(--radius-sm);
   text-transform: capitalize;
   flex-shrink: 0;

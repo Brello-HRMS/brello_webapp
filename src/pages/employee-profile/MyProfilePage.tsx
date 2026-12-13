@@ -3,7 +3,7 @@ import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Download, Loader2, Lock, Plus, Trash2, Upload } from 'lucide-react';
+import { Camera, Download, Loader2, Plus, Trash2, Upload } from 'lucide-react';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/common/Button/Button';
@@ -20,7 +20,6 @@ import {
   uploadMyPhoto,
 } from '../../features/employee/api/employee';
 import { uploadDocumentData, uploadDocumentUrl } from '../../api/documents';
-import { useUpdatePassword } from '../../features/auth/api/useLogin';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { resolveAssetUrl } from '../../utils/assetUrl';
 import { validateFileUpload } from '../../utils/validation';
@@ -28,26 +27,23 @@ import {
   educationEntrySchema,
   emergencyContactSchema,
   experienceEntrySchema,
-  passwordChangeSchema,
   personalDetailsSchema,
 } from '../../features/employee/validation/myProfileSchemas';
 
 type EducationEntryFormData = z.infer<typeof educationEntrySchema>;
 type EmergencyContactFormData = z.infer<typeof emergencyContactSchema>;
 type ExperienceEntryFormData = z.infer<typeof experienceEntrySchema>;
-type PasswordChangeFormData = z.infer<typeof passwordChangeSchema>;
 type PersonalDetailsFormData = z.infer<typeof personalDetailsSchema>;
 
 import styles from './MyProfilePage.module.scss';
 
-type ProfileTab = 'personal' | 'employment' | 'documents' | 'background' | 'security';
+type ProfileTab = 'personal' | 'employment' | 'documents' | 'background';
 
 const TABS: { id: ProfileTab; label: string }[] = [
   { id: 'personal', label: 'Personal & Contact' },
   { id: 'employment', label: 'Employment & Compensation' },
   { id: 'documents', label: 'Documents' },
   { id: 'background', label: 'Education & Experience' },
-  { id: 'security', label: 'Security' },
 ];
 
 const GENDER_OPTIONS = ['MALE', 'FEMALE', 'OTHER'];
@@ -152,21 +148,6 @@ const MyProfilePage: React.FC = () => {
   });
   const [addingExp, setAddingExp] = useState(false);
 
-  // Password form
-  const {
-    register: registerPassword,
-    handleSubmit: handlePasswordFormSubmit,
-    reset: resetPassword,
-  } = useForm<PasswordChangeFormData>({
-    resolver: zodResolver(passwordChangeSchema),
-    defaultValues: {
-      old_password: '',
-      new_password: '',
-      confirm_password: '',
-    },
-  });
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-
   const {
     data: response,
     isLoading,
@@ -178,19 +159,6 @@ const MyProfilePage: React.FC = () => {
   });
 
   const detail = response?.data;
-
-  const updatePasswordMutation = useUpdatePassword({
-    onSuccess: () => {
-      showToast('Password updated successfully', 'success');
-      resetPassword({ old_password: '', new_password: '', confirm_password: '' });
-      setPasswordError(null);
-    },
-    onError: (err) => {
-      const msg = getErrMsg(err, 'Failed to update password');
-      setPasswordError(msg);
-      showToast(msg, 'error');
-    },
-  });
 
   const fullName = useMemo(() => {
     if (!detail) return '';
@@ -413,19 +381,6 @@ const MyProfilePage: React.FC = () => {
     },
   );
 
-  const handlePasswordSubmit = handlePasswordFormSubmit(
-    (data) => {
-      setPasswordError(null);
-      updatePasswordMutation.mutate({
-        old_password: data.old_password,
-        new_password: data.new_password,
-      });
-    },
-    (errs) => {
-      setPasswordError(getFirstError(errs) || 'Invalid password input.');
-    },
-  );
-
   if (isLoading) {
     return (
       <div className={styles.page}>
@@ -460,7 +415,7 @@ const MyProfilePage: React.FC = () => {
     <div className={styles.page}>
       <PageHeader
         title="My Profile"
-        subtitle="View and update your profile, documents, and security settings"
+        subtitle="View and update your profile, employment details, and documents"
       />
 
       <div className={styles.headerCard}>
@@ -1017,48 +972,6 @@ const MyProfilePage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
-      )}
-
-      {activeTab === 'security' && (
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <h3>
-              <Lock size={16} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-              Change Password
-            </h3>
-          </div>
-          <form className={styles.sectionStack} onSubmit={handlePasswordSubmit}>
-            <div className={styles.grid}>
-              <div className={styles.field}>
-                <label htmlFor="old-password">Current Password</label>
-                <input id="old-password" type="password" {...registerPassword('old_password')} />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="new-password">New Password</label>
-                <input
-                  id="new-password"
-                  type="password"
-                  placeholder="Minimum 8 characters"
-                  {...registerPassword('new_password')}
-                />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="confirm-password">Confirm New Password</label>
-                <input
-                  id="confirm-password"
-                  type="password"
-                  {...registerPassword('confirm_password')}
-                />
-              </div>
-            </div>
-            {passwordError && <p className={styles.errorText}>{passwordError}</p>}
-            <div className={styles.actions}>
-              <Button type="submit" variant="primary" disabled={updatePasswordMutation.isPending}>
-                {updatePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
-              </Button>
-            </div>
-          </form>
         </div>
       )}
     </div>

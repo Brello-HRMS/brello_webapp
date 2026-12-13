@@ -1,25 +1,33 @@
 .subMenu {
   display: flex;
   flex-direction: column;
-  padding-left: 20px; // Reduced to tighten the connector curve
-  margin-left: 24px; // Align relative to the parent icon
+  padding-left: 1.25rem; // Reduced to tighten the connector curve
+  margin-left: 1.5rem; // Align relative to the parent icon
   overflow: hidden;
   position: relative;
 }
 
 .subMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: var(--spacing-2) var(--spacing-2);
   font-size: 0.7rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-secondary);
   border-radius: var(--radius-md);
-  margin-top: 4px;
+  margin-top: 0.25rem;
   position: relative;
   transition: all 0.2s ease;
 
-  &:hover {
+  &:hover:not(.locked) {
     background-color: var(--color-gray);
     color: var(--color-primary);
+  }
+
+  &.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   &.active {
@@ -29,24 +37,24 @@
     &::after {
       content: '';
       position: absolute;
-      right: 12px;
+      right: 0.75rem;
       top: 50%;
       transform: translateY(-50%);
-      width: 2px;
-      height: 14px;
+      width: 0.125rem;
+      height: 0.875rem;
       background-color: var(--color-primary-purple);
-      border-radius: 2px;
+      border-radius: 0.125rem;
     }
   }
 }
 
 .connector {
   position: absolute;
-  left: -20px;
-  top: -40px;
+  left: -1.25rem;
+  top: -2.5rem;
   bottom: 50%;
-  width: 14px;
-  border-left: 1.5px solid var(--color-border);
-  border-bottom: 1.5px solid var(--color-border);
-  border-bottom-left-radius: 12px;
+  width: 0.875rem;
+  border-left: 0.0938rem solid var(--color-border);
+  border-bottom: 0.0938rem solid var(--color-border);
+  border-bottom-left-radius: 0.75rem;
 }

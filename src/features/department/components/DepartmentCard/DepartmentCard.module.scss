@@ -1,17 +1,17 @@
 .card {
   background: var(--color-white);
   border: 1px solid var(--color-border-light);
-  border-radius: 12px;
-  padding: 16px;
-  height: 190px;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  height: 11.875rem;
   display: flex;
   flex-direction: column;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
 
   &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 24px -8px rgba(71, 84, 103, 0.12);
+    transform: translateY(-0.25rem);
+    box-shadow: 0 0.75rem 1.5rem -0.5rem rgba(71, 84, 103, 0.12);
     border-color: var(--color-primary-purple);
     z-index: 10;
   }
@@ -31,7 +31,7 @@
     opacity: 1;
     border-color: var(--color-primary-purple);
     background-color: rgba(127, 86, 217, 0.05); // Very light purple
-    box-shadow: 0 0 0 2px rgba(127, 86, 217, 0.1);
+    box-shadow: 0 0 0 0.125rem rgba(127, 86, 217, 0.1);
 
     // Keep the selected styling while the cursor is still over the card, so the
     // selection is visible immediately on click (not only after the cursor leaves).
@@ -45,8 +45,8 @@
 
 .selectionIndicator {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 1rem;
+  right: 1rem;
   z-index: 5;
 }
 
@@ -54,13 +54,13 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
 }
 
 .iconWrapper {
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.375rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -71,8 +71,8 @@
   border: none;
   color: var(--color-icon-gray);
   cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
+  padding: 0.25rem;
+  border-radius: 0.375rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,13 +81,13 @@
 .content {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   flex-grow: 1;
 }
 
 .name {
   font-family: 'Inter', sans-serif;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.2;
   color: var(--color-text-header);
@@ -96,7 +96,7 @@
 
 .code {
   font-family: 'DM Mono', 'JetBrains Mono', monospace;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.2;
   color: var(--color-text-muted);
@@ -104,7 +104,7 @@
 }
 
 .count {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-primary-purple);
   font-weight: var(--font-weight-medium);
   margin: 0;

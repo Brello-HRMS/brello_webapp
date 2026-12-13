@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
+import { Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { type MenuItem } from '../sidebarConfig';
@@ -34,15 +35,26 @@ export const CollapsedHoverSubMenu = ({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      {item.children?.map((child) => (
-        <Link
-          key={child.path}
-          to={child.path}
-          className={`${styles.subMenuItem} ${isActive(child.path) ? styles.active : ''}`}
-        >
-          {child.label}
-        </Link>
-      ))}
+      {item.children?.map((child) =>
+        child.isLocked ? (
+          <div
+            key={child.path}
+            className={`${styles.subMenuItem} ${styles.locked}`}
+            title="Complete prerequisite setup first"
+          >
+            <span>{child.label}</span>
+            <Lock size={12} />
+          </div>
+        ) : (
+          <Link
+            key={child.path}
+            to={child.path}
+            className={`${styles.subMenuItem} ${isActive(child.path) ? styles.active : ''}`}
+          >
+            {child.label}
+          </Link>
+        ),
+      )}
     </motion.div>,
     document.body,
   );

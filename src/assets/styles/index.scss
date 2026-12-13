@@ -1,6 +1,10 @@
 @use './variables';
 @use './components';
 
+html {
+  font-size: clamp(14px, 0.94vw + 4px, 16px);
+}
+
 :root {
   font-family: var(--font-family-base);
   line-height: 1.5;

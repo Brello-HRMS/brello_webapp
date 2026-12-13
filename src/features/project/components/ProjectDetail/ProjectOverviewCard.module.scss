@@ -17,7 +17,7 @@
 
     h3 {
       margin: 0;
-      @include text-clamp(15px, 18px);
+      @include text-clamp(0.9375rem, 1.125rem);
       font-weight: var(--font-weight-bold);
       color: var(--color-text-primary-500);
       display: flex;
@@ -46,7 +46,7 @@
     gap: var(--spacing-1);
 
     .infoLabel {
-      @include text-clamp(10px, 12px);
+      @include text-clamp(0.625rem, 0.75rem);
       font-weight: var(--font-weight-medium);
       color: var(--color-text-secondary);
       text-transform: uppercase;
@@ -54,7 +54,7 @@
     }
 
     .infoValue {
-      @include text-clamp(13px, 15px);
+      @include text-clamp(0.8125rem, 0.9375rem);
       color: var(--color-text-primary);
       font-weight: var(--font-weight-medium);
     }

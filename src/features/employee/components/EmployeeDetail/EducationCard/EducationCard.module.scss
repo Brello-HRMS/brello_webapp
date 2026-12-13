@@ -2,38 +2,38 @@
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 1.25rem;
 }
 
 .sectionTitle {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  margin: 0 0 16px 0;
+  margin: 0 0 1rem 0;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .item {
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 1rem;
 }
 
 .itemHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
 }
 
 .itemTitle {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
@@ -55,20 +55,20 @@
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
   background: var(--color-gray-50, #f9fafb);
-  padding: 12px 14px;
+  padding: 0.75rem 0.875rem;
   border-radius: var(--radius-md);
 }
 
 .fieldLabel {
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: var(--font-weight-semibold);
   color: var(--color-secondary);
   letter-spacing: 0.05em;
@@ -76,13 +76,13 @@
 }
 
 .fieldValue {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
 }
 
 .empty {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-secondary);
   margin: 0;
 }

@@ -12,8 +12,8 @@
     padding: 0;
 
     .backIcon {
-        width: 16px;
-        height: 16px;
+        width: 1rem;
+        height: 1rem;
     }
 
     &:hover {
@@ -40,7 +40,7 @@
     font-size: 1.5rem;
     font-weight: var(--font-weight-medium, 500);
     border: 1px solid #D0D5DD;
-    border-radius: var(--radius-md, 8px);
+    border-radius: var(--radius-md, 0.5rem);
     background-color: var(--color-white, #ffffff);
     color: var(--color-text-primary, #111827);
     transition: all 0.2s ease;
@@ -48,7 +48,7 @@
     &:focus {
         outline: none;
         border-color: var(--color-primary-purple, #8300ff);
-        box-shadow: 0 0 0 2px rgba(131, 0, 255, 0.1);
+        box-shadow: 0 0 0 0.125rem rgba(131, 0, 255, 0.1);
     }
 
     &::placeholder {

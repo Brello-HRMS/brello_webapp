@@ -11,7 +11,7 @@
 }
 
 .label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-text-primary-500);
   display: block;
@@ -32,7 +32,7 @@
   align-items: center;
   gap: var(--spacing-1);
   padding: var(--spacing-4) var(--spacing-3);
-  border: 1.5px dashed var(--color-border);
+  border: 0.0938rem dashed var(--color-border);
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -48,13 +48,13 @@
 }
 
 .uploadText {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--color-text-primary-500);
 }
 
 .uploadHint {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-text-secondary);
 }
 
@@ -81,16 +81,16 @@
 }
 
 .fileThumb {
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;
 }
 
 .fileThumbVideo {
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -101,7 +101,7 @@
 }
 
 .fileName {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-primary-500);
   flex: 1;
   overflow: hidden;
@@ -114,8 +114,8 @@
 }
 
 .uploadingDot {
-  width: 8px;
-  height: 8px;
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
   background: var(--color-primary-purple);
   animation: pulse 1s ease-in-out infinite;

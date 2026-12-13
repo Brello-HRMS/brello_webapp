@@ -122,7 +122,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .fileName {
@@ -155,9 +155,9 @@
 }
 
 .progressBar {
-  height: 4px;
+  height: 0.25rem;
   background-color: var(--color-gray-100);
-  border-radius: 2px;
+  border-radius: 0.125rem;
   overflow: hidden;
   width: 90%;
 }
@@ -165,7 +165,7 @@
 .progressFill {
   height: 100%;
   background-color: var(--color-primary-purple);
-  border-radius: 2px;
+  border-radius: 0.125rem;
 }
 
 /* Uploaded text */
@@ -181,7 +181,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
+  padding: 0.25rem;
 }
 
 .removeBtn {
@@ -228,7 +228,7 @@
   color: #2F80ED; /* Using a subtle blue to mimic the screenshot's link look */
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
   outline: none;
   font-style: italic;
   

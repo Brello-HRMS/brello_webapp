@@ -1,21 +1,21 @@
 .container {
   width: 100%;
-  max-width: 1440px;
+  max-width: 90rem;
   margin: 0 auto;
 }
 
 .memberCount {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-gray-500);
   font-weight: 500;
   background: var(--color-gray-50);
-  padding: 2px 8px;
-  border-radius: 4px;
-  margin-left: 12px;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  margin-left: 0.75rem;
 }
 
 .codeValue {
   color: var(--color-gray-500);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
 }

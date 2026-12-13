@@ -1,19 +1,19 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 1.25rem;
 }
 
 .verifyingBanner {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: 12px;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
   background: #f5f3ff;
   border: 1px solid #ddd6fe;
   color: var(--color-primary-purple);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -21,7 +21,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 300px;
+  min-height: 18.75rem;
 }
 
 .spin {
@@ -43,7 +43,7 @@
 .summaryGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 1rem;
 
   @media (max-width: 900px) {
     grid-template-columns: 1fr;
@@ -54,12 +54,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 18px 20px;
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem;
   background: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 0.125rem rgba(16, 24, 40, 0.04);
 }
 
 .summaryCardAlert {
@@ -70,12 +70,12 @@
 .summaryMeta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
   min-width: 0;
 }
 
 .summaryLabel {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -83,14 +83,14 @@
 }
 
 .summaryValue {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 700;
   color: var(--color-text-primary-500);
   font-variant-numeric: tabular-nums;
 }
 
 .summarySub {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
 
@@ -99,23 +99,23 @@
 .tableSection {
   background: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 1rem;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+  box-shadow: 0 1px 0.1875rem rgba(16, 24, 40, 0.04);
 }
 
 .tableHeaderBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 18px 20px;
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem;
   border-bottom: 1px solid var(--color-border);
   flex-wrap: wrap;
 }
 
 .sectionTitle {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-text-primary-500);
   margin: 0;
@@ -124,16 +124,16 @@
 .filterBar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   flex-wrap: wrap;
 }
 
 .filterBtn {
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 0.3125rem 0.75rem;
+  border-radius: 62.4375rem;
   border: 1px solid var(--color-border);
   background: var(--color-white);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text-secondary);
   cursor: pointer;
@@ -164,12 +164,12 @@
 .historyTable {
   width: 100%;
   border-collapse: collapse;
-  min-width: 680px;
+  min-width: 42.5rem;
 }
 
 .th {
-  padding: 12px 20px;
-  font-size: 11px;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--color-text-secondary);
   text-transform: uppercase;
@@ -182,7 +182,7 @@
 .thAction {
   @extend .th;
   text-align: right;
-  width: 140px;
+  width: 8.75rem;
 }
 
 .historyRow {
@@ -207,8 +207,8 @@
 }
 
 .td {
-  padding: 14px 20px;
-  font-size: 14px;
+  padding: 0.875rem 1.25rem;
+  font-size: 0.875rem;
   color: var(--color-text-primary-500);
   vertical-align: middle;
 }
@@ -227,28 +227,28 @@
 .invoiceNum {
   font-weight: 600;
   color: var(--color-primary-purple);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .planCell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .cycleSub {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
 
 .dueDateCell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .paidAt {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: #15803d;
 }
 
@@ -256,16 +256,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .iconActionBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--color-border);
   background: var(--color-white);
   color: var(--color-text-secondary);
@@ -289,9 +289,9 @@
 .statusBadge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 62.4375rem;
+  font-size: 0.75rem;
   font-weight: 600;
   width: fit-content;
 }
@@ -325,13 +325,13 @@
 .dueBadge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
+  padding: 0.125rem 0.5rem;
+  border-radius: 62.4375rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   width: fit-content;
   white-space: nowrap;
-  margin-top: 2px;
+  margin-top: 0.125rem;
 }
 
 .due_warning {
@@ -358,25 +358,25 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 20px;
+  padding: 0.875rem 1.25rem;
   border-top: 1px solid var(--color-border);
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .pageInfo {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
 }
 
 .pageControls {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
 
   button {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 0.25rem;
   }
 }
 
@@ -385,11 +385,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 260px;
-  gap: 10px;
+  min-height: 16.25rem;
+  gap: 0.625rem;
   text-align: center;
   background: var(--color-white);
-  padding: 40px 24px;
+  padding: 2.5rem 1.5rem;
 }
 
 .emptyIcon {
@@ -398,41 +398,41 @@
 }
 
 .emptyTitle {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
   color: var(--color-text-primary-500);
   margin: 0;
 }
 
 .emptyDesc {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
   margin: 0;
-  max-width: 380px;
+  max-width: 23.75rem;
   line-height: 1.5;
 }
 
 // ── Invoice Detail Modal ──────────────────────────────────────────────────────
 
 .invoiceModal {
-  max-width: 600px;
+  max-width: 37.5rem;
   max-height: 90vh;
   overflow-y: auto;
 }
 
 .modalBody {
-  padding: 24px 28px;
+  padding: 1.5rem 1.75rem;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 1.25rem;
 }
 
 .modalHeader {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 16px;
+  gap: 1rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -443,7 +443,7 @@
 .modalHeaderRight {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   flex-shrink: 0;
 }
 
@@ -451,9 +451,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
   border: 1px solid transparent;
   background: #f9fafb;
   color: #667085;
@@ -468,21 +468,21 @@
 
 .modalTitle {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--color-text-primary-500);
 }
 
 .modalSub {
-  margin: 4px 0 0;
-  font-size: 13px;
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
 }
 
 .modalMetaGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0.75rem;
 
   @media (max-width: 600px) {
     grid-template-columns: 1fr;
@@ -492,15 +492,15 @@
 .modalMetaItem {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 10px;
+  gap: 0.25rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
   background: #f9fafb;
   border: 1px solid #eaecf0;
 }
 
 .metaLabel {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -508,14 +508,14 @@
 }
 
 .metaValue {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-text-primary-500);
 }
 
 .breakdownWrap {
   border: 1px solid #eaecf0;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   overflow: hidden;
 }
 
@@ -526,12 +526,12 @@
 
 .thDesc,
 .thNum {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 10px 14px;
+  padding: 0.625rem 0.875rem;
   background: #f9fafb;
   border-bottom: 1px solid #eaecf0;
   white-space: nowrap;
@@ -546,8 +546,8 @@
 
 .tdDesc,
 .tdNum {
-  padding: 13px 14px;
-  font-size: 13px;
+  padding: 0.8125rem 0.875rem;
+  font-size: 0.8125rem;
   color: var(--color-text-primary-500);
   background: var(--color-white);
 }
@@ -565,9 +565,9 @@
 .taxBox {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: 12px;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
   background: #f9fafb;
   border: 1px solid #eaecf0;
 }
@@ -576,7 +576,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
 }
 
@@ -584,10 +584,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 10px;
-  margin-top: 2px;
+  padding-top: 0.625rem;
+  margin-top: 0.125rem;
   border-top: 1px solid var(--color-border);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--color-primary-purple);
 }
@@ -596,14 +596,14 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 12px;
-  padding-top: 16px;
+  gap: 0.75rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--color-border);
   flex-wrap: wrap;
 
   button {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 0.375rem;
   }
 }

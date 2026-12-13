@@ -1,10 +1,10 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 1.5rem;
   width: 100%;
   animation: fadeIn 0.3s ease-in-out;
-  padding-bottom: 40px;
+  padding-bottom: 2.5rem;
 
   &.loading {
     opacity: 0.6;
@@ -16,7 +16,7 @@
 .content {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .accordionContent {
@@ -24,19 +24,19 @@
   flex-direction: column;
   
   .emptyCategory {
-    padding: 24px;
+    padding: 1.5rem;
     text-align: center;
     color: var(--color-gray-500, #667085);
     background-color: var(--color-white, #ffffff);
     border-top: 1px solid var(--color-gray-200, #eaecf0);
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(0.625rem);
   }
   to {
     opacity: 1;

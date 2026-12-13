@@ -7,26 +7,92 @@ import { isAdminApp } from '../../../utils/authUtils';
 import { SetupRequiredBlocker } from '../RequireAccess/SetupRequiredBlocker';
 import styles from '../RequireAccess/RequireAccess.module.scss'; // Reuse loader styles
 
+import type { SetupStatusResponse } from '../../../features/dashboard/api/orgSetup';
+
+export type SetupStepKey = keyof SetupStatusResponse['steps'];
+
+export interface MissingDependency {
+  key: SetupStepKey;
+  label: string;
+  path: string;
+}
+
+const STEP_META: Record<SetupStepKey, { label: string; path: string }> = {
+  DEPARTMENTS: { label: 'Departments', path: '/organisation/department' },
+  DESIGNATIONS: { label: 'Designations', path: '/organisation/designation' },
+  COMPANY_POLICIES: { label: 'Company Policies', path: '/organisation/policy' },
+  PAYROLL: { label: 'Payroll Configuration', path: '/organisation/payroll' },
+  LEAVE: { label: 'Leave Configuration', path: '/organisation/leave-config' },
+  ATTENDANCE: { label: 'Attendance Setup', path: '/attendance/setup' },
+  EMPLOYEES: { label: 'Employee Directory', path: '/employee/directory' },
+};
+
+// Interdependent module rules: a module is locked until all of its
+// prerequisite owner setup steps are completed.
+const MODULE_DEPENDENCIES: Array<{ pattern: RegExp; requires: SetupStepKey[] }> = [
+  { pattern: /^\/organisation\/designation(\/.*)?$/, requires: ['DEPARTMENTS'] },
+  { pattern: /^\/company-structure(\/.*)?$/, requires: ['DEPARTMENTS', 'DESIGNATIONS'] },
+  {
+    pattern: /^\/employee\/(directory|profile)(\/.*)?$/,
+    requires: ['DEPARTMENTS', 'DESIGNATIONS'],
+  },
+  { pattern: /^\/attendance\/daily(\/.*)?$/, requires: ['ATTENDANCE', 'EMPLOYEES'] },
+  { pattern: /^\/attendance\/(balance|requests)(\/.*)?$/, requires: ['LEAVE', 'EMPLOYEES'] },
+  {
+    pattern: /^\/payroll\/(listing|runs|process|payslip)(\/.*)?$/,
+    requires: ['PAYROLL', 'EMPLOYEES'],
+  },
+  { pattern: /^\/reimbursement(\/.*)?$/, requires: ['EMPLOYEES'] },
+  { pattern: /^\/project\/(projects|timesheet)(\/.*)?$/, requires: ['EMPLOYEES'] },
+  { pattern: /^\/letter-management\/issued-letters(\/.*)?$/, requires: ['EMPLOYEES'] },
+  {
+    pattern: /^\/offer-management(\/.*)?$/,
+    requires: ['DEPARTMENTS', 'DESIGNATIONS', 'PAYROLL'],
+  },
+  { pattern: /^\/announcements(\/.*)?$/, requires: ['EMPLOYEES'] },
+];
+
 // eslint-disable-next-line react-refresh/only-export-components
 export const SETUP_FREE_PATHS = [
   /^\/$/,
   /^\/dashboard\/?$/,
-  /^\/organisation\/departments(\/.*)?$/,
-  /^\/organisation\/designations(\/.*)?$/,
-  /^\/organisation\/policies(\/.*)?$/,
+  /^\/organisation\/profile(\/.*)?$/,
+  /^\/organisation\/department(\/.*)?$/,
+  /^\/organisation\/policy(\/.*)?$/,
   /^\/organisation\/payroll(\/.*)?$/,
   /^\/organisation\/leave-config(\/.*)?$/,
   /^\/attendance\/setup(\/.*)?$/,
-  /^\/employee\/directory(\/.*)?$/,
+  /^\/attendance\/holidays(\/.*)?$/,
   /^\/billing(\/.*)?$/,
 ];
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function getMissingDependenciesForPath(
+  pathname: string | undefined,
+  setupData: SetupStatusResponse | null | undefined,
+): MissingDependency[] {
+  if (!pathname || !setupData || setupData.completionPercentage >= 100 || !setupData.steps) {
+    return [];
+  }
+  const rule = MODULE_DEPENDENCIES.find((entry) => entry.pattern.test(pathname));
+  if (!rule) return [];
+  return rule.requires
+    .filter((key) => !setupData.steps[key])
+    .map((key) => ({ key, ...STEP_META[key] }));
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function isPathLocked(
+  pathname: string | undefined,
+  setupData: SetupStatusResponse | null | undefined,
+): boolean {
+  return getMissingDependenciesForPath(pathname, setupData).length > 0;
+}
 
 export const SetupGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { data: setupData, isLoading: isSetupLoading } = useOrgSetupStatus();
   const location = useLocation();
   const isAdmin = isAdminApp();
-
-  const isSetupIncomplete = isAdmin && setupData && setupData.completionPercentage < 100;
 
   if (isAdmin && isSetupLoading) {
     return (
@@ -36,11 +102,10 @@ export const SetupGuard: React.FC<{ children: React.ReactNode }> = ({ children }
     );
   }
 
-  // If setup is incomplete and the current path is NOT allowed
-  const isAllowedPath = SETUP_FREE_PATHS.some((regex) => regex.test(location.pathname));
+  const missingDeps = isAdmin ? getMissingDependenciesForPath(location.pathname, setupData) : [];
 
-  if (isSetupIncomplete && !isAllowedPath) {
-    return <SetupRequiredBlocker />;
+  if (missingDeps.length > 0) {
+    return <SetupRequiredBlocker missingDeps={missingDeps} />;
   }
 
   return <>{children}</>;

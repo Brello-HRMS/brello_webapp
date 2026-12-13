@@ -18,29 +18,29 @@
     gap: var(--spacing-4);
     align-items: center;
     flex: 1;
-    min-width: 300px;
+    min-width: 18.75rem;
   }
 
   .filterBtn {
-    height: 40px;
+    height: 2.5rem;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 0.5rem;
     color: var(--color-text-secondary);
     border-color: var(--color-gray-200);
   }
 
   .searchInputWrapper {
-    max-width: 400px;
+    max-width: 25rem;
     width: 100%;
     position: relative;
 
     input {
       width: 100%;
-      padding: 10px 14px 10px 40px;
+      padding: 0.625rem 0.875rem 0.625rem 2.5rem;
       border: 1px solid var(--color-gray-300);
       border-radius: var(--radius-md);
-      font-size: 14px;
+      font-size: 0.875rem;
       outline: none;
       background: var(--color-white);
 
@@ -51,7 +51,7 @@
 
     .searchIcon {
       position: absolute;
-      left: 14px;
+      left: 0.875rem;
       top: 50%;
       transform: translateY(-50%);
       color: var(--color-gray-500);
@@ -59,11 +59,11 @@
 
     .commandIcon {
       position: absolute;
-      right: 14px;
+      right: 0.875rem;
       top: 50%;
       transform: translateY(-50%);
       color: var(--color-gray-500);
-      font-size: 14px;
+      font-size: 0.875rem;
       pointer-events: none;
     }
   }
@@ -89,8 +89,8 @@
   }
 
   .avatar {
-    width: 40px;
-    height: 40px;
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: 50%;
     object-fit: cover;
   }
@@ -102,20 +102,20 @@
     .name {
       font-weight: var(--font-weight-semibold);
       color: var(--color-text-primary-500);
-      font-size: 14px;
+      font-size: 0.875rem;
     }
 
     .id {
-      font-size: 12px;
+      font-size: 0.75rem;
       color: var(--color-text-secondary);
     }
   }
 }
 
 .typeBadge {
-  padding: 2px 10px;
-  border-radius: 6px;
-  font-size: 12px;
+  padding: 0.125rem 0.625rem;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
 
   &.casual {
@@ -140,10 +140,10 @@
 .statusBadge {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 8px;
-  font-size: 13px;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-medium);
 
   &.approved {
@@ -162,7 +162,7 @@
 .actionGroup {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .actionIcon {
@@ -180,9 +180,9 @@
   &.approve {
     background-color: var(--color-primary-border);
     color: var(--color-white);
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
 
     &:hover {
       background-color: var(--color-primary-purple);

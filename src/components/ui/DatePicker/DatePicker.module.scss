@@ -14,7 +14,7 @@
 
 .asterisk {
   color: var(--color-error);
-  margin-left: 2px;
+  margin-left: 0.125rem;
 }
 
 .datePickerWrapper {
@@ -27,7 +27,7 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  height: 40px;
+  height: 2.5rem;
   padding: 0 var(--spacing-3);
   background: var(--color-white);
   border: 1px solid var(--color-border);
@@ -45,7 +45,7 @@
 
   &.active {
     border-color: var(--color-primary-purple);
-    box-shadow: 0 0 0 4px rgba(131, 0, 255, 0.05);
+    box-shadow: 0 0 0 0.25rem rgba(131, 0, 255, 0.05);
   }
 
   &.hasError {
@@ -64,7 +64,7 @@
 
 .calendarContainer {
   position: absolute;
-  width: 280px;
+  width: 17.5rem;
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -82,12 +82,12 @@
   }
 
   &.top {
-    bottom: calc(100% + 8px);
+    bottom: calc(100% + 0.5rem);
     top: auto;
   }
 
   &.bottom {
-    top: calc(100% + 8px);
+    top: calc(100% + 0.5rem);
     bottom: auto;
   }
 
@@ -111,7 +111,7 @@
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-primary);
     cursor: pointer;
-    padding: 4px 8px;
+    padding: 0.25rem 0.5rem;
     border-radius: var(--radius-sm);
     transition: background 0.2s ease;
 
@@ -123,7 +123,7 @@
   .navBtn {
     background: none;
     border: none;
-    padding: 4px;
+    padding: 0.25rem;
     cursor: pointer;
     color: var(--color-text-secondary);
     border-radius: var(--radius-sm);
@@ -154,11 +154,11 @@
 .daysGrid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .dayCell {
-  height: 32px;
+  height: 2rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -191,12 +191,12 @@
 .monthYearGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 8px 0;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
 }
 
 .monthYearCell {
-  height: 48px;
+  height: 3rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -224,9 +224,9 @@
 }
 
 .errorMessage {
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--color-error);
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 
 .container:focus-within .label {

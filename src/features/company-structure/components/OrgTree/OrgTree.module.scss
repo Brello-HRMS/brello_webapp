@@ -1,15 +1,15 @@
 .scroll {
   width: 100%;
   overflow: auto;
-  padding: 24px 16px 16px;
+  padding: 1.5rem 1rem 1rem;
 
   /* Thin, theme-matched scrollbar (matches DataTable / Sidebar). */
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 
   &::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 0.375rem;
+    height: 0.375rem;
   }
 
   &::-webkit-scrollbar-track {
@@ -18,7 +18,7 @@
 
   &::-webkit-scrollbar-thumb {
     background: var(--color-border);
-    border-radius: 10px;
+    border-radius: 0.625rem;
 
     &:hover {
       background: var(--color-text-secondary);
@@ -42,7 +42,7 @@
  * `width: max-content` + `margin: 0 auto` centers-when-small, left-aligns-when-big.
  */
 .tree {
-  gap: 24px;
+  gap: 1.5rem;
   align-items: flex-start;
   width: max-content;
   margin: 0 auto;
@@ -50,7 +50,7 @@
 
 .children {
   justify-content: center;
-  padding-top: 22px;
+  padding-top: 1.375rem;
   position: relative;
 }
 
@@ -59,7 +59,7 @@
   flex-direction: column;
   align-items: center;
   position: relative;
-  padding: 0 8px;
+  padding: 0 0.5rem;
 }
 
 /*
@@ -78,15 +78,15 @@
   position: absolute;
   top: 0;
   left: 50%;
-  width: 2px;
-  height: 22px;
+  width: 0.125rem;
+  height: 1.375rem;
   background: var(--color-border-hover);
   transform: translateX(-50%);
   pointer-events: none;
 }
 
 .children > .node {
-  padding-top: 22px;
+  padding-top: 1.375rem;
 }
 
 .children > .node::before,
@@ -95,8 +95,8 @@
   position: absolute;
   top: 0;
   width: 50%;
-  height: 22px;
-  border-top: 2px solid var(--color-border-hover);
+  height: 1.375rem;
+  border-top: 0.125rem solid var(--color-border-hover);
   pointer-events: none;
 }
 
@@ -106,7 +106,7 @@
 
 .children > .node::after {
   left: 50%;
-  border-left: 2px solid var(--color-border-hover);
+  border-left: 0.125rem solid var(--color-border-hover);
 }
 
 /* End siblings: trim the outer overhang and round the inner corner. */
@@ -115,7 +115,7 @@
 }
 
 .children > .node:first-child::after {
-  border-radius: 6px 0 0 0;
+  border-radius: 0.375rem 0 0 0;
 }
 
 .children > .node:last-child::after {
@@ -124,8 +124,8 @@
 }
 
 .children > .node:last-child::before {
-  border-right: 2px solid var(--color-border-hover);
-  border-radius: 0 6px 0 0;
+  border-right: 0.125rem solid var(--color-border-hover);
+  border-radius: 0 0.375rem 0 0;
 }
 
 /* Only child: one straight drop, no horizontal bar. */
@@ -143,7 +143,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
   position: relative;
   z-index: 1;
 }
@@ -153,16 +153,16 @@
   z-index: 2; /* always above the connector lines so it stays clickable */
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 8px 3px 10px;
+  gap: 0.25rem;
+  padding: 0.1875rem 0.5rem 0.1875rem 0.625rem;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: 62.4375rem;
   background: var(--color-white);
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 1px 2px var(--color-shadow-light);
+  box-shadow: 0 1px 0.125rem var(--color-shadow-light);
   transition:
     border-color 0.2s ease,
     color 0.2s ease,
@@ -179,8 +179,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-primary-border);
-    outline-offset: 2px;
+    outline: 0.125rem solid var(--color-primary-border);
+    outline-offset: 0.125rem;
   }
 }
 

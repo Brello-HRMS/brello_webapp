@@ -61,18 +61,18 @@
 
 .formContent {
   width: 100%;
-  max-width: 400px;
+  max-width: 25rem;
   display: flex;
   flex-direction: column;
 
   @media (max-width: 768px) {
     background-color: var(--color-white);
     padding: var(--spacing-6);
-    border-radius: 24px;
+    border-radius: 1.5rem;
     box-shadow: var(--shadow-card);
     overflow-y: auto;
     max-height: 85vh;
-    margin: 20px 0;
+    margin: 1.25rem 0;
   }
 }
 
@@ -83,8 +83,8 @@
   margin-bottom: var(--spacing-6);
 
   .logoIcon {
-    width: 32px;
-    height: 32px;
+    width: 2rem;
+    height: 2rem;
     color: var(--color-primary-purple);
     fill: var(--color-primary-purple);
   }
@@ -116,6 +116,6 @@
 }
 
 .backIcon {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
 }
