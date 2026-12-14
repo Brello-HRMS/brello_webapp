@@ -76,13 +76,15 @@ export const AssistantDrawer = () => {
           pendingAction: data.pendingAction,
         },
       ]);
-    } catch {
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data
+        ?.message;
       setMessages((prev) => [
         ...prev,
         {
           id: `e_${Date.now()}`,
           isUser: false,
-          text: 'Unable to reach Brello AI right now. Please try again.',
+          text: apiMsg || 'Unable to reach Brello AI right now. Please try again.',
         },
       ]);
     } finally {
