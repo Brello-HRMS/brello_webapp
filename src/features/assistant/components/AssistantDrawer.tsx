@@ -23,6 +23,30 @@ const QUICK_PROMPTS = [
   'Apply casual leave tomorrow',
 ];
 
+const extractErrorInfo = (err: unknown): { message?: string; status?: number } => {
+  const e = err as {
+    message?: string;
+    statusCode?: number;
+    status?: number;
+    response?: { status?: number; data?: { message?: string } };
+  };
+  return {
+    message: e?.response?.data?.message ?? e?.message,
+    status: e?.response?.status ?? e?.statusCode ?? e?.status,
+  };
+};
+
+const renderFormattedText = (text: string) => {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={idx}>{part.slice(2, -2)}</strong>
+    ) : (
+      <span key={idx}>{part}</span>
+    ),
+  );
+};
+
 export const AssistantDrawer = () => {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -77,8 +101,7 @@ export const AssistantDrawer = () => {
         },
       ]);
     } catch (err: unknown) {
-      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data
-        ?.message;
+      const { message: apiMsg } = extractErrorInfo(err);
       setMessages((prev) => [
         ...prev,
         {
@@ -118,13 +141,18 @@ export const AssistantDrawer = () => {
             : `Cancelled: "${action.title}".`,
         },
       ]);
-    } catch {
+    } catch (err: unknown) {
+      const { message: apiMsg, status } = extractErrorInfo(err);
       setMessages((prev) => [
-        ...prev,
+        ...prev.map((m) =>
+          m.id === msgId && m.pendingAction && (status === 400 || status === 404 || status === 409)
+            ? { ...m, pendingAction: { ...m.pendingAction, resolved: false } }
+            : m,
+        ),
         {
           id: `ae_${Date.now()}`,
           isUser: false,
-          text: 'Failed to process confirmation. Please try again.',
+          text: apiMsg || 'Failed to process confirmation. Please try again.',
         },
       ]);
     } finally {
@@ -269,7 +297,7 @@ export const AssistantDrawer = () => {
                   boxShadow: msg.isUser ? 'none' : '0 0.0625rem 0.25rem rgba(15, 23, 42, 0.08)',
                 }}
               >
-                <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+                <div style={{ whiteSpace: 'pre-wrap' }}>{renderFormattedText(msg.text)}</div>
 
                 {msg.pendingAction && (
                   <div
