@@ -19,6 +19,7 @@ export const useAllReimbursements = (params: AdminReimbursementQuery) => {
     pagination: query.data?.pagination,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 };
 

@@ -1,0 +1,48 @@
+.wrapper {
+  display: inline-flex;
+}
+
+.trigger {
+  background: none;
+  border: none;
+  color: var(--color-icon-gray);
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+
+  &:hover {
+    background-color: var(--color-gray-100);
+    color: var(--color-gray-700);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.dropdown {
+  width: 11rem;
+  padding: var(--spacing-2);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  right: 0;
+}
+
+.danger {
+  color: var(--color-error) !important;
+
+  &:hover {
+    background-color: var(--color-error-50) !important;
+  }
+
+  span[class*='iconWrapper'] {
+    color: var(--color-error) !important;
+  }
+}

@@ -99,6 +99,11 @@
 
 .resendAction {
   margin-top: var(--spacing-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
 }
 
 .timerText {

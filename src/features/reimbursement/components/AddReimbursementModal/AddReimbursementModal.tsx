@@ -10,6 +10,7 @@ import { DatePicker } from '../../../../components/ui/DatePicker/DatePicker';
 import { Button } from '../../../../components/common/Button/Button';
 import { uploadDocumentUrl, uploadDocumentData } from '../../../../api/documents';
 import { getAuthUser } from '../../../../utils/authUtils';
+import { getLocalTodayIso } from '../../../../utils/validation';
 import {
   addReimbursementSchema,
   type AddReimbursementFormData,
@@ -49,6 +50,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [attachmentError, setAttachmentError] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isEditing = !!editingReimbursement;
@@ -62,7 +64,12 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
     formState: { errors },
   } = useForm<AddReimbursementFormData>({
     resolver: zodResolver(addReimbursementSchema),
-    defaultValues: { title: '', expense_description: '', expense_date: '', amount: '' },
+    defaultValues: {
+      title: '',
+      expense_description: '',
+      expense_date: getLocalTodayIso(),
+      amount: '',
+    },
   });
 
   useEffect(() => {
@@ -82,15 +89,19 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
           })),
         );
       } else {
-        reset({ title: '', expense_description: '', expense_date: '', amount: '' });
+        reset({
+          title: '',
+          expense_description: '',
+          expense_date: getLocalTodayIso(),
+          amount: '',
+        });
         setUploadedFiles([]);
       }
       setAttachmentError('');
     }
   }, [isOpen, editingReimbursement, reset]);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
+  const uploadFiles = async (files: File[]) => {
     if (!files.length) return;
 
     const allowed = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -127,8 +138,17 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
         }
       }),
     );
+  };
 
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    await uploadFiles(Array.from(e.target.files ?? []));
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    void uploadFiles(Array.from(e.dataTransfer.files ?? []));
   };
 
   const removeFile = (documentId: string) => {
@@ -137,7 +157,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
 
   const onSubmit: SubmitHandler<AddReimbursementFormData> = async (data) => {
     if (uploadedFiles.length === 0) {
-      setAttachmentError('At least one attachment is required.');
+      setAttachmentError('Add at least one receipt.');
       return;
     }
 
@@ -178,7 +198,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
 
   return (
     <Dialog
-      title={isEditing ? 'Edit Reimbursement' : 'Add Reimbursement'}
+      title={isEditing ? 'Edit reimbursement' : 'Add reimbursement'}
       open={isOpen}
       onClose={onClose}
       maxWidth="560px"
@@ -193,7 +213,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
             onClick={handleSubmit(onSubmit)}
             disabled={isSaving || uploadingCount > 0}
           >
-            {isSaving ? 'Saving...' : isEditing ? 'Save Changes' : 'Submit Reimbursement'}
+            {isSaving ? 'Saving...' : isEditing ? 'Save changes' : 'Submit claim'}
           </Button>
         </div>
       }
@@ -202,7 +222,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
         <Input
           label="Title"
           required
-          placeholder="e.g. Client Dinner"
+          placeholder="e.g. Client dinner"
           error={errors.title?.message}
           {...register('title')}
         />
@@ -232,28 +252,37 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
         </div>
 
         <TextArea
-          label="Description"
-          placeholder="Provide your description"
+          label="Description (optional)"
+          placeholder="What was this expense for?"
           rows={3}
           {...register('expense_description')}
         />
 
         <div>
-          <label
-            style={{
-              fontSize: 13,
-              fontWeight: 500,
-              color: 'var(--color-text-primary-500)',
-              display: 'block',
-              marginBottom: 8,
-            }}
-          >
-            Attachments <span style={{ color: 'var(--color-error)' }}>*</span>
-          </label>
+          <span className={styles.attachmentsLabel}>
+            Receipts <span className={styles.required}>*</span>
+          </span>
 
-          <div className={styles.uploadArea} onClick={() => fileInputRef.current?.click()}>
+          <div
+            className={`${styles.uploadArea} ${isDragging ? styles.dragging : ''}`}
+            role="button"
+            tabIndex={0}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+          >
             <Upload size={20} className={styles.uploadIcon} />
-            <span className={styles.uploadLabel}>Click to upload files</span>
+            <span className={styles.uploadLabel}>Drag receipts here or click to upload</span>
             <span className={styles.uploadHint}>PDF, JPG, PNG · max 10 MB</span>
           </div>
 
@@ -262,7 +291,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
             multiple
-            style={{ display: 'none' }}
+            hidden
             onChange={handleFileChange}
           />
 
@@ -270,7 +299,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
 
           {uploadingCount > 0 && (
             <div className={styles.uploadingFile}>
-              <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
+              <Loader2 size={14} className={styles.spin} />
               Uploading {uploadingCount} file{uploadingCount > 1 ? 's' : ''}...
             </div>
           )}
@@ -279,15 +308,13 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
             <div className={styles.fileList}>
               {uploadedFiles.map((f) => (
                 <div key={f.documentId} className={styles.fileItem}>
-                  <FileText
-                    size={14}
-                    style={{ color: 'var(--color-primary-border)', flexShrink: 0 }}
-                  />
+                  <FileText size={14} className={styles.fileIcon} aria-hidden />
                   <span className={styles.fileName}>{f.name}</span>
                   {f.size > 0 && <span className={styles.fileSize}>{formatFileSize(f.size)}</span>}
                   <button
                     type="button"
                     className={styles.removeFile}
+                    aria-label={`Remove ${f.name}`}
                     onClick={() => removeFile(f.documentId)}
                   >
                     <X size={14} />

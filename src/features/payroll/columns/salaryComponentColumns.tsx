@@ -17,6 +17,12 @@ const TYPE_STYLE: Record<string, string> = {
   bonus: styles.bonus,
 };
 
+const CALCULATION_LABEL: Record<string, string> = {
+  fixed: 'Fixed amount',
+  percentage: 'Percentage',
+  residual: 'Balance of CTC',
+};
+
 export const salaryComponentColumns = ({
   components,
   onEdit,
@@ -24,7 +30,7 @@ export const salaryComponentColumns = ({
 }: SalaryComponentColumnsProps): ColumnDef<SalaryComponent>[] => [
   {
     accessorKey: 'name',
-    header: 'Component Name',
+    header: 'Component',
     size: 250,
     cell: (info) => <span className={styles.componentName}>{info.getValue() as string}</span>,
   },
@@ -43,11 +49,11 @@ export const salaryComponentColumns = ({
   },
   {
     accessorKey: 'calculation_type',
-    header: 'Calc Type',
-    size: 130,
+    header: 'Calculated as',
+    size: 150,
     cell: (info) => {
       const val = info.getValue() as string;
-      return <span className={styles.typeCell}>{val.charAt(0).toUpperCase() + val.slice(1)}</span>;
+      return <span className={styles.typeCell}>{CALCULATION_LABEL[val] ?? val}</span>;
     },
   },
   {
@@ -64,7 +70,7 @@ export const salaryComponentColumns = ({
         return <span className={styles.amountCell}>₹{Number(val).toLocaleString()}</span>;
       }
       if (isResidual) {
-        return <span className={styles.typeCell}>Residual</span>;
+        return <span className={styles.typeCell}>Whatever is left of CTC</span>;
       }
       const baseName =
         component.base_component?.name ??
@@ -100,22 +106,28 @@ export const salaryComponentColumns = ({
   },
   {
     id: 'actions',
-    header: 'Actions',
+    header: '',
     size: 80,
     cell: (info) => (
       <div className={styles.actionsContainer}>
         <button
           className={styles.editButton}
-          onClick={() => onEdit(info.row.original)}
-          aria-label="Edit"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(info.row.original);
+          }}
+          aria-label={`Edit ${info.row.original.name}`}
         >
           <Pencil size={16} />
         </button>
         {!info.row.original.is_default && (
           <button
             className={styles.deleteButton}
-            onClick={() => onDelete(info.row.original)}
-            aria-label="Delete"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(info.row.original);
+            }}
+            aria-label={`Delete ${info.row.original.name}`}
           >
             <Trash2 size={16} />
           </button>

@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { Loader } from '../../../../components/common/Loader/Loader';
 import { Modal } from '../../../../components/common/Modal/Modal';
-import { Button } from '../../../../components/ui/Button/Button';
+import { Button } from '../../../../components/common/Button/Button';
 import { Input } from '../../../../components/ui/Input/Input';
 import { EMAIL_REGEX, GSTIN_REGEX } from '../../../../utils/validation';
 import { useBillingProfile, useUpsertBillingProfile } from '../../hooks';
@@ -47,12 +47,23 @@ type BillingProfileFormValues = z.infer<typeof billingProfileSchema>;
 interface BillingProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Called after a successful save, e.g. to continue a payment */
+  onSaved?: () => void;
+  /** Optional line shown under the title */
+  intro?: string;
+  submitLabel?: string;
 }
 
 /**
  * Modal for viewing and updating organization billing/GST profile details.
  */
-export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen, onClose }) => {
+export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({
+  isOpen,
+  onClose,
+  onSaved,
+  intro,
+  submitLabel = 'Save profile',
+}) => {
   const { data: profileRes, isLoading: isProfileLoading } = useBillingProfile(isOpen);
   const { mutate: saveProfile, isPending: isSavingProfile } = useUpsertBillingProfile();
 
@@ -88,7 +99,8 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
   return (
     <Modal isOpen={isOpen} onClose={handleClose} showCloseIcon={true}>
       <div className={styles.body}>
-        <h3 className={styles.title}>Billing Profile</h3>
+        <h3 className={styles.title}>Billing profile</h3>
+        {intro && <p className={styles.intro}>{intro}</p>}
         {isProfileLoading ? (
           <div className={styles.loading}>
             <Loader size="sm" />
@@ -108,14 +120,17 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
                   country: data.country || undefined,
                 },
                 {
-                  onSuccess: onClose,
+                  onSuccess: () => {
+                    if (onSaved) onSaved();
+                    else onClose();
+                  },
                 },
               );
             })}
             className={styles.form}
           >
             <Input
-              label="Legal Business Name"
+              label="Legal business name"
               {...registerProfile('legal_business_name')}
               error={profileErrors.legal_business_name?.message}
             />
@@ -125,13 +140,13 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
               error={profileErrors.gst_number?.message}
             />
             <Input
-              label="Billing Email"
+              label="Billing email"
               type="email"
               {...registerProfile('billing_email')}
               error={profileErrors.billing_email?.message}
             />
             <Input
-              label="Billing Address"
+              label="Billing address"
               {...registerProfile('billing_address')}
               error={profileErrors.billing_address?.message}
             />
@@ -157,7 +172,7 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
                 Cancel
               </Button>
               <Button type="submit" variant="primary" isLoading={isSavingProfile}>
-                Save Profile
+                {submitLabel}
               </Button>
             </div>
           </form>

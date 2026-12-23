@@ -1,18 +1,16 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { z } from 'zod';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { showToast } from '../../features/ToastFeature/ShowToast';
-import { DataTable } from '../../components/common/DataTable';
+import { Button, DataTable, ErrorState } from '../../components/common';
+import { useDebounce } from '../../hooks/useDebounce';
 import { Select, type SelectOption } from '../../components/common/Select/Select';
 import { Input } from '../../components/ui/Input/Input';
 import { DatePicker } from '../../components/ui/DatePicker/DatePicker';
 import { useAuditLogs } from '../../features/audit/hooks/useAuditLogs';
-import {
-  useAuditLogStats,
-  useAuditFilterOptions,
-} from '../../features/audit/hooks/useAuditLogStats';
+import { useAuditFilterOptions } from '../../features/audit/hooks/useAuditLogStats';
 import { auditColumns } from '../../features/audit/columns/auditColumns';
 import { AuditDetailDrawer } from '../../features/audit/components/AuditDetailDrawer';
 
@@ -31,11 +29,17 @@ const auditDateRangeSchema = z
     message: '"From" date must be on or before "To" date',
   });
 
+const toLabel = (value: string) => {
+  const text = value.replace(/_/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 const AuditPage: React.FC = () => {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
   const [moduleFilter, setModuleFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search.trim(), 300);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
@@ -64,35 +68,44 @@ const AuditPage: React.FC = () => {
       limit: pagination.pageSize,
       ...(moduleFilter ? { module: moduleFilter as AuditLogModule } : {}),
       ...(actionFilter ? { action: actionFilter as AuditAction } : {}),
-      ...(search ? { search } : {}),
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
       ...(dateFrom ? { date_from: dateFrom } : {}),
       ...(dateTo ? { date_to: dateTo } : {}),
     }),
-    [pagination, moduleFilter, actionFilter, search, dateFrom, dateTo],
+    [pagination, moduleFilter, actionFilter, debouncedSearch, dateFrom, dateTo],
   );
 
-  const { items, isLoading, error, pagination: meta } = useAuditLogs(queryParams);
-  const { data: stats } = useAuditLogStats(dateFrom, dateTo);
+  const { items, isLoading, error, refetch, pagination: meta } = useAuditLogs(queryParams);
   const { data: filterOptions } = useAuditFilterOptions();
 
   const moduleOptions: SelectOption[] = useMemo(
     () => [
-      { value: '', label: 'All Modules' },
-      ...(filterOptions?.modules ?? []).map((m) => ({ value: m, label: m.replace(/_/g, ' ') })),
+      { value: '', label: 'All modules' },
+      ...(filterOptions?.modules ?? []).map((m) => ({ value: m, label: toLabel(m) })),
     ],
     [filterOptions],
   );
 
   const actionOptions: SelectOption[] = useMemo(
     () => [
-      { value: '', label: 'All Actions' },
-      ...(filterOptions?.actions ?? []).map((a) => ({ value: a, label: a.replace(/_/g, ' ') })),
+      { value: '', label: 'All actions' },
+      ...(filterOptions?.actions ?? []).map((a) => ({ value: a, label: toLabel(a) })),
     ],
     [filterOptions],
   );
 
   const handleView = useCallback((log: AuditLog) => setSelectedLog(log), []);
-  const columns = useMemo(() => auditColumns({ onView: handleView }), [handleView]);
+  const columns = useMemo(() => auditColumns(), []);
+  const hasFilters = !!(moduleFilter || actionFilter || search || dateFrom || dateTo);
+
+  const clearFilters = useCallback(() => {
+    setModuleFilter('');
+    setActionFilter('');
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    resetPage();
+  }, [resetPage]);
   const pageCount = meta ? Math.ceil(meta.total / meta.limit) : 0;
 
   const handleFilter = useCallback(
@@ -106,43 +119,14 @@ const AuditPage: React.FC = () => {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Audit Logs"
-        subtitle="Track all actions performed by users in your organization."
+        title="Audit log"
+        subtitle="Who changed what, and when, across your organisation."
       />
-
-      {stats && (
-        <div className={styles.statsGrid}>
-          <div className={styles.statCard}>
-            <span className={styles.statLabel}>Total Events</span>
-            <span className={styles.statValue}>{(stats.total ?? 0).toLocaleString()}</span>
-          </div>
-          <div className={styles.statCard}>
-            <span className={styles.statLabel}>Top Module</span>
-            <span className={styles.statValue}>
-              {Object.entries(stats.by_module)
-                .sort((a, b) => b[1] - a[1])[0]?.[0]
-                ?.replace(/_/g, ' ') ?? '—'}
-            </span>
-          </div>
-          <div className={styles.statCard}>
-            <span className={styles.statLabel}>Creates</span>
-            <span className={styles.statValue}>
-              {(stats.by_action['CREATE'] ?? 0).toLocaleString()}
-            </span>
-          </div>
-          <div className={styles.statCard}>
-            <span className={styles.statLabel}>Deletes</span>
-            <span className={styles.statValue}>
-              {(stats.by_action['DELETE'] ?? 0).toLocaleString()}
-            </span>
-          </div>
-        </div>
-      )}
 
       <div className={styles.filtersRow}>
         <div className={styles.filterSearch}>
           <Input
-            placeholder="Search actor, entity…"
+            placeholder="Search by person or record…"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -155,7 +139,7 @@ const AuditPage: React.FC = () => {
             options={moduleOptions}
             value={moduleFilter}
             onChange={handleFilter(setModuleFilter)}
-            placeholder="All Modules"
+            placeholder="All modules"
           />
         </div>
         <div className={styles.filterSelect}>
@@ -163,7 +147,7 @@ const AuditPage: React.FC = () => {
             options={actionOptions}
             value={actionFilter}
             onChange={handleFilter(setActionFilter)}
-            placeholder="All Actions"
+            placeholder="All actions"
           />
         </div>
         <div className={styles.filterDate}>
@@ -180,16 +164,19 @@ const AuditPage: React.FC = () => {
             onChange={(v) => handleDateChange('to', v)}
           />
         </div>
+        {hasFilters && (
+          <Button variant="ghost" onClick={clearFilters}>
+            <X size={16} /> Clear filters
+          </Button>
+        )}
       </div>
 
-      {isLoading ? (
-        <div className={styles.loader}>
-          <Loader2 size={28} className={styles.spinner} />
-        </div>
-      ) : error ? (
-        <div className={styles.error}>
-          Failed to load audit logs. Please check your filters and try again.
-        </div>
+      {error ? (
+        <ErrorState
+          title="Couldn't load the audit log"
+          description="Check your filters and try again."
+          onRetry={() => refetch()}
+        />
       ) : (
         <DataTable
           columns={columns}
@@ -199,6 +186,20 @@ const AuditPage: React.FC = () => {
           onPaginationChange={setPagination}
           pageCount={pageCount}
           manualPagination
+          isLoading={isLoading}
+          onRowClick={handleView}
+          emptyMessage={
+            hasFilters ? (
+              <span>
+                No activity matches these filters.{' '}
+                <button type="button" className={styles.linkButton} onClick={clearFilters}>
+                  Clear filters
+                </button>
+              </span>
+            ) : (
+              'No activity recorded yet.'
+            )
+          }
         />
       )}
 

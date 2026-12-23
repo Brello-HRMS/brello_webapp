@@ -51,26 +51,3 @@
   color: var(--color-success-700);
   font-weight: var(--font-weight-semibold);
 }
-
-.viewButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--color-gray-200);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
-  color: var(--color-gray-500);
-  cursor: pointer;
-  transition:
-    color var(--duration-fast),
-    border-color var(--duration-fast),
-    background-color var(--duration-fast);
-
-  &:hover {
-    color: var(--color-primary-purple);
-    border-color: var(--color-primary-purple);
-    background-color: var(--color-primary-50);
-  }
-}

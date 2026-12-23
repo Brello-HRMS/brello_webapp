@@ -7,6 +7,8 @@ export interface ToggleButtonProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   label?: string;
+  /** Accessible name when there is no visible label */
+  ariaLabel?: string;
 }
 
 export const ToggleButton: React.FC<ToggleButtonProps> = ({
@@ -14,6 +16,7 @@ export const ToggleButton: React.FC<ToggleButtonProps> = ({
   onChange,
   disabled,
   label,
+  ariaLabel,
 }) => {
   return (
     <div className={styles.container}>
@@ -23,7 +26,9 @@ export const ToggleButton: React.FC<ToggleButtonProps> = ({
         className={`${styles.toggle} ${checked ? styles.checked : ''}`}
         onClick={() => !disabled && onChange(!checked)}
         disabled={disabled}
-        aria-pressed={checked}
+        role="switch"
+        aria-checked={checked}
+        aria-label={ariaLabel ?? label}
       >
         <span className={styles.slider} />
       </button>

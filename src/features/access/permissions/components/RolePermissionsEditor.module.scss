@@ -1,0 +1,290 @@
+.headerContainer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+// ── Save Button ───────────────────────────────────────────────────────────────
+
+.saveButton {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  height: 2.5rem;
+  padding: 0 var(--spacing-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  border: none;
+  cursor: pointer;
+  margin-top: var(--spacing-6);
+  transition:
+    opacity var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+
+  &.saveDirty {
+    background: var(--color-primary-purple);
+    color: var(--color-white);
+
+    &:hover:not(:disabled) {
+      background: var(--color-primary-purple-dark);
+    }
+  }
+
+  &.saveClean {
+    background: var(--color-gray-100);
+    color: var(--color-gray-500);
+  }
+}
+
+// ── System Role Warning ───────────────────────────────────────────────────────
+
+.systemRoleWarning {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--color-warning-50);
+  color: var(--color-warning-700);
+  border: 1px solid var(--color-warning-200);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-6);
+  font-size: var(--font-size-sm);
+}
+
+// ── Empty State ───────────────────────────────────────────────────────────────
+
+.emptyState {
+  text-align: center;
+  padding: var(--spacing-12);
+  color: var(--color-gray-500);
+  background: var(--color-gray-50);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--color-gray-300);
+  font-size: var(--font-size-sm);
+}
+
+// ── Container ─────────────────────────────────────────────────────────────────
+
+.permissionsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
+.filterSection {
+  background: var(--color-white);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-gray-200);
+  display: flex;
+  gap: var(--spacing-6);
+  align-items: center;
+
+  .filterGroup {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+
+    label {
+      font-weight: var(--font-weight-medium);
+      color: var(--color-gray-700);
+      font-size: var(--font-size-sm);
+    }
+
+    .select {
+      min-width: 12.5rem;
+    }
+  }
+}
+
+// ── Permission Groups ─────────────────────────────────────────────────────────
+
+.permissionGroups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
+.groupCard {
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-gray-200);
+  overflow: hidden;
+}
+
+.groupHeader {
+  padding: var(--spacing-4) var(--spacing-5);
+  background: var(--color-gray-50);
+  border-bottom: 1px solid var(--color-gray-200);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .groupInfo {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+
+    h3 {
+      margin: 0;
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
+    }
+
+    .partialBadge {
+      background: var(--color-blue-50);
+      color: var(--color-blue-700);
+      padding: 0.125rem 0.5rem;
+      border-radius: var(--radius-full);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+    }
+  }
+
+  .groupActions {
+    display: flex;
+    gap: var(--spacing-3);
+
+    .actionButton {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-2);
+      height: 2rem;
+      padding: 0 var(--spacing-3);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+      transition:
+        background-color var(--duration-fast) ease,
+        border-color var(--duration-fast) ease;
+      border: 1px solid var(--color-gray-300);
+      background: var(--color-white);
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+
+      &.allowAll {
+        color: var(--color-gray-700);
+        &:hover {
+          background: var(--color-gray-50);
+        }
+      }
+
+      &.revokeAll {
+        color: var(--color-warning-700);
+        border-color: var(--color-warning-200);
+        &:hover {
+          background: var(--color-warning-50);
+        }
+      }
+    }
+  }
+}
+
+.groupBody {
+  padding: var(--spacing-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: var(--spacing-4);
+}
+
+// ── Permission Card ───────────────────────────────────────────────────────────
+
+.permissionCard {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-gray-400);
+    background: var(--color-gray-50);
+  }
+
+  &.checked {
+    border-color: var(--color-primary-purple);
+    background: var(--color-primary-purple-hover);
+  }
+
+  &.disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .checkbox {
+    flex-shrink: 0;
+  }
+
+  .permissionLabel {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary);
+  }
+}
+
+// ── Loader ────────────────────────────────────────────────────────────────────
+
+.loader {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 25rem;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+  color: var(--color-primary-purple);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.editorToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+.dirtyNote {
+  font-size: var(--font-size-sm);
+  color: var(--color-warning-700);
+}
+
+.summary {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.cardCheckbox {
+  flex: 1;
+  cursor: inherit;
+}

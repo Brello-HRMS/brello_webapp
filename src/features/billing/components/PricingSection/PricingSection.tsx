@@ -6,6 +6,7 @@ import { BillingCycleToggle } from '../BillingCycleToggle/BillingCycleToggle';
 
 import styles from './PricingSection.module.scss';
 
+import type { PlanAction } from '../../utils/planAction';
 import type { PlanData, BillingCycle } from '../../types';
 
 const PLAN_ICON_MAP: Record<string, { icon: typeof Zap; iconColor: string }> = {
@@ -17,7 +18,7 @@ interface PricingSectionProps {
   plans: PlanData[];
   activeEmployees: number;
   changingPlanId: string | null;
-  onChangePlan: (planId: string, cta: string) => void;
+  onChangePlan: (planId: string, action: PlanAction) => void;
   billingCycle: BillingCycle;
   onCycleChange: (cycle: BillingCycle) => void;
 }
@@ -39,9 +40,9 @@ export const PricingSection: React.FC<PricingSectionProps> = ({
     <div className={styles.section}>
       <div className={styles.headerBar}>
         <div>
-          <h2 className={styles.title}>Available Plans</h2>
+          <h2 className={styles.title}>Plans</h2>
           <p className={styles.subtitle}>
-            Select a plan and billing cycle tailored to your organization.
+            Prices are per active employee. Annual billing costs less.
           </p>
         </div>
 

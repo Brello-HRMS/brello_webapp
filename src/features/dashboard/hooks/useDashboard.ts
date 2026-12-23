@@ -11,8 +11,17 @@ import { envVars } from '../../../utils/envVars';
 import { getAnnouncements, getEmployeeAnnouncements } from '../../announcement/api/announcementApi';
 import { AnnouncementStatus } from '../../announcement/types/announcementTypes';
 import { getPayrollRuns } from '../../payroll/api/payrollApi';
+import { getAllReimbursements } from '../../reimbursement/api/reimbursementApi';
 
-import type { DashboardData } from '../types/dashboardTypes';
+import type { AnnouncementPreview, DashboardData } from '../types/dashboardTypes';
+
+/** Approvals inbox (one page, one tab per request type). */
+export const APPROVALS_PATH = '/approvals';
+export const approvalsTabPath = (
+  tab: 'leave' | 'corrections' | 'reimbursements' | 'timesheets' | 'offers',
+) => `${APPROVALS_PATH}?tab=${tab}`;
+
+const LATEST_ANNOUNCEMENTS = 3;
 
 const formatInrCurrency = (amount: number): string =>
   new Intl.NumberFormat('en-IN', {
@@ -44,6 +53,7 @@ export const useDashboard = (): DashboardData => {
     ModuleCode.ATTENDANCE_DAILY,
   ]);
   const { hasViewAccess: canViewAnnouncement } = useModuleAccess(ModuleCode.ANNOUNCEMENT);
+  const { hasViewAccess: canViewReimbursement } = useModuleAccess(ModuleCode.REIMBURSEMENT);
 
   const { data: payrollRuns } = useQuery({
     queryKey: ['dashboard', 'payroll-runs'],
@@ -75,36 +85,86 @@ export const useDashboard = (): DashboardData => {
     staleTime: 60_000,
   });
 
-  const { data: todayAnnouncementsCount = 0 } = useQuery({
+  const { data: pendingReimbursements } = useQuery({
+    queryKey: ['dashboard', 'pending-reimbursements'],
+    queryFn: () => getAllReimbursements({ status: 'Pending', page: 1, limit: 1 }),
+    enabled: adminApp && canViewReimbursement,
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  const { data: announcementSummary } = useQuery({
     queryKey: ['dashboard', 'today-announcements', adminApp],
-    queryFn: async () => {
+    queryFn: async (): Promise<{ todayCount: number; latest: AnnouncementPreview[] }> => {
+      const items: {
+        id: string;
+        title: string;
+        published_at: string | null;
+        created_at?: string;
+      }[] = [];
       if (adminApp) {
         const res = await getAnnouncements({
           page: 1,
           limit: 20,
           status: AnnouncementStatus.PUBLISHED,
         });
-        const items = Array.isArray(res?.items) ? res.items : [];
-        return items.filter((a) => isSameLocalDay(a.published_at || a.created_at)).length;
+        if (Array.isArray(res?.items)) items.push(...res.items);
+      } else {
+        const res = await getEmployeeAnnouncements({ page: 1, limit: 20 });
+        if (Array.isArray(res?.items)) items.push(...res.items);
       }
-      const res = await getEmployeeAnnouncements({ page: 1, limit: 20 });
-      const items = Array.isArray(res?.items) ? res.items : [];
-      return items.filter((a) => isSameLocalDay(a.published_at)).length;
+      return {
+        todayCount: items.filter((a) => isSameLocalDay(a.published_at || a.created_at)).length,
+        latest: items.slice(0, LATEST_ANNOUNCEMENTS).map((a) => ({
+          id: a.id,
+          title: a.title,
+          publishedAt: a.published_at || a.created_at || null,
+        })),
+      };
     },
     enabled: adminApp ? canViewAnnouncement : true,
     retry: false,
     staleTime: 60_000,
   });
 
+  // Hidden (null) for people without payroll access or when no run exists yet,
+  // rather than showing a misleading "₹0".
   const payrollAmount = useMemo(() => {
-    if (!payrollRuns || payrollRuns.length === 0) return '₹0';
+    if (!payrollRuns || payrollRuns.length === 0) return null;
     const latestRun = payrollRuns[0];
-    const amount = Number(latestRun.total_net ?? latestRun.total_gross ?? 0);
-    return Number.isFinite(amount) ? formatInrCurrency(amount) : '₹0';
+    const amount = Number(latestRun.total_net ?? latestRun.total_gross ?? NaN);
+    return Number.isFinite(amount) ? formatInrCurrency(amount) : null;
   }, [payrollRuns]);
 
   const leaveCount = pendingLeaves?.pagination?.total ?? 0;
   const correctionCount = typeof pendingCorrections === 'number' ? pendingCorrections : 0;
+  const reimbursementCount = pendingReimbursements?.pagination?.total ?? 0;
+
+  const approvalItems: DashboardData['approvalItems'] = [];
+  if (canViewLeave) {
+    approvalItems.push({
+      label: 'Leave requests',
+      count: leaveCount,
+      iconType: 'leave',
+      path: approvalsTabPath('leave'),
+    });
+  }
+  if (canViewAttendance) {
+    approvalItems.push({
+      label: 'Attendance corrections',
+      count: correctionCount,
+      iconType: 'attendance',
+      path: approvalsTabPath('corrections'),
+    });
+  }
+  if (canViewReimbursement) {
+    approvalItems.push({
+      label: 'Reimbursements',
+      count: reimbursementCount,
+      iconType: 'reimbursement',
+      path: approvalsTabPath('reimbursements'),
+    });
+  }
 
   return {
     stats: {
@@ -112,24 +172,12 @@ export const useDashboard = (): DashboardData => {
       employeeTrend: '',
       attendancePercent: '0%',
       attendanceTrend: '',
-      payrollAmount,
+      payrollAmount: adminApp && canViewPayroll ? payrollAmount : null,
     },
-    approvalItems: [
-      {
-        label: 'Leave Approvals',
-        count: leaveCount,
-        iconType: 'leave',
-        path: '/attendance/requests',
-      },
-      {
-        label: 'Attendance Corrections',
-        count: correctionCount,
-        iconType: 'attendance',
-        path: '/attendance/daily',
-      },
-    ],
+    approvalItems,
     birthdays: [],
-    announcementCount: todayAnnouncementsCount,
+    announcementCount: announcementSummary?.todayCount ?? 0,
+    latestAnnouncements: announcementSummary?.latest ?? [],
     holidays: [],
     holidayCount: 0,
     newHires: [],

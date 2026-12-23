@@ -15,3 +15,9 @@
   gap: var(--spacing-4);
   padding: var(--spacing-2) 0 var(--spacing-6);
 }
+
+.headerActions {
+  display: flex;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+}

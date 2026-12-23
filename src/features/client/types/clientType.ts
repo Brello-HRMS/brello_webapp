@@ -48,10 +48,10 @@ export interface GetClientsParams {
 
 export interface CreateClientParams {
   name: string;
-  poc_name: string;
-  poc_email: string;
-  poc_phone: string;
-  address: string;
+  poc_name?: string;
+  poc_email?: string;
+  poc_phone?: string;
+  address?: string;
   status: ClientStatus;
   logo?: string;
 }

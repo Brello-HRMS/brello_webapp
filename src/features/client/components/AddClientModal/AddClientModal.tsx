@@ -25,19 +25,22 @@ interface AddClientModalProps {
   client?: Client | null;
 }
 
+// Only the name is required; contact details can be added later.
 const clientSchema = z.object({
   name: z.string().trim().min(1, 'Client name is required').max(150, 'Too long'),
-  poc_name: z.string().trim().min(1, 'POC name is required').max(100, 'Too long'),
-  poc_email: z.string().trim().regex(EMAIL_REGEX, 'Invalid email address'),
+  poc_name: z.string().trim().max(100, 'Too long'),
+  poc_email: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || EMAIL_REGEX.test(v), 'Invalid email address'),
   poc_phone: z
     .string()
     .trim()
-    .min(1, 'POC phone is required')
     .refine(
-      (v) => PHONE_E164_OR_LOCAL_REGEX.test(v.replace(/[\s()-]/g, '')),
+      (v) => v === '' || PHONE_E164_OR_LOCAL_REGEX.test(v.replace(/[\s()-]/g, '')),
       'Enter a valid phone number (7-15 digits)',
     ),
-  address: z.string().trim().min(1, 'Address is required').max(300, 'Too long'),
+  address: z.string().trim().max(300, 'Too long'),
   isActive: z.boolean(),
 });
 
@@ -79,10 +82,10 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
       if (client) {
         reset({
           name: client.name,
-          poc_name: client.poc_name,
-          poc_email: client.poc_email,
-          poc_phone: client.poc_phone,
-          address: client.address,
+          poc_name: client.poc_name ?? '',
+          poc_email: client.poc_email ?? '',
+          poc_phone: client.poc_phone ?? '',
+          address: client.address ?? '',
           isActive: client.status === Status.ACTIVE,
         });
       } else {
@@ -120,12 +123,15 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
       }
     }
 
+    // Optional contact fields are left out when blank on create; on edit they
+    // are sent as-is so a cleared value is saved.
+    const optional = (v: string) => (isEdit ? v : v || undefined);
     const payload = {
       name: data.name,
-      poc_name: data.poc_name,
-      poc_email: data.poc_email,
-      poc_phone: data.poc_phone,
-      address: data.address,
+      poc_name: optional(data.poc_name),
+      poc_email: optional(data.poc_email),
+      poc_phone: optional(data.poc_phone),
+      address: optional(data.address),
       status: data.isActive ? Status.ACTIVE : Status.INACTIVE,
       ...(uploadedLogoUrl ? { logo: uploadedLogoUrl } : {}),
     };
@@ -162,14 +168,14 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
         className={styles.saveAction}
         isLoading={isPending}
       >
-        {isEdit ? 'Save changes' : 'Save Client'}
+        {isEdit ? 'Save changes' : 'Add client'}
       </Button>
     </div>
   );
 
   return (
     <Dialog
-      title={isEdit ? 'Edit Client' : 'Add Client'}
+      title={isEdit ? 'Edit client' : 'Add client'}
       open={open}
       onClose={onClose}
       actions={actions}
@@ -184,9 +190,9 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
 
         <div className={styles.formGroup}>
           <Input
-            label="Client Name"
+            label="Client name"
             required
-            placeholder="e.g., General Office Policy"
+            placeholder="e.g. Acme Corp"
             {...register('name')}
             error={errors.name?.message}
           />
@@ -194,8 +200,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
 
         <div className={styles.formGroup}>
           <Input
-            label="Person of Contact Name"
-            required
+            label="Contact person"
             placeholder="Full name"
             {...register('poc_name')}
             error={errors.poc_name?.message}
@@ -204,9 +209,8 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
 
         <div className={styles.formGroup}>
           <Input
-            label="Person of Contact Email"
+            label="Contact email"
             type="email"
-            required
             placeholder="example@company.com"
             {...register('poc_email')}
             error={errors.poc_email?.message}
@@ -215,9 +219,8 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
 
         <div className={styles.formGroup}>
           <Input
-            label="Person of Contact Phone"
+            label="Contact phone"
             type="tel"
-            required
             placeholder="+91"
             {...register('poc_phone')}
             error={errors.poc_phone?.message}
@@ -227,7 +230,6 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
         <div className={styles.formGroup}>
           <TextArea
             label="Address"
-            required
             placeholder="Enter full street address, city and zip code"
             {...register('address')}
             error={errors.address?.message}
@@ -237,7 +239,9 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, c
         <div className={styles.statusRow}>
           <div>
             <label className={styles.statusLabel}>Status</label>
-            <span className={styles.statusSubLabel}>Set the initial visibility state</span>
+            <span className={styles.statusSubLabel}>
+              Inactive clients are hidden when creating projects
+            </span>
           </div>
           <div className={styles.toggleContainer}>
             <ToggleButton

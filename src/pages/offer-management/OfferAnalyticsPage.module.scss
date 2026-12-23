@@ -1,319 +1,167 @@
 .page {
-  padding: 0 var(--spacing-6) var(--spacing-12);
-  min-height: 100vh;
-}
-
-.pageBadge {
   display: flex;
-  align-items: center;
-  gap: var(--spacing-1);
-  background: var(--color-gray-100);
-  color: var(--color-gray-700);
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
+  flex-direction: column;
+  gap: var(--spacing-5);
+  padding-bottom: var(--spacing-10);
 }
 
 .loading {
   display: flex;
   justify-content: center;
-  align-items: center;
-  height: 25rem;
+  padding: var(--spacing-12);
+}
+
+.rangeSelect {
+  min-width: 13rem;
+}
+
+.note {
+  margin: 0;
   color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }
 
-// ── Dashboard Grid ────────────────────────────────────────────────────────────
-
-.dashboardGrid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-6);
-}
-
-// ── KPI Row ───────────────────────────────────────────────────────────────────
-
+// ── KPIs ────────────────────────────────────────────────────────────────────
 .kpiRow {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--spacing-4);
 
   @media (max-width: 1024px) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  @media (max-width: 600px) {
+
+  @media (max-width: 520px) {
     grid-template-columns: 1fr;
   }
 }
 
-.analyticCard {
-  background: var(--color-surface);
-  border: 1px solid var(--color-gray-200);
-  border-radius: var(--radius-lg);
-  padding: var(--spacing-4) var(--spacing-5);
-  box-shadow: var(--shadow-xs);
+.kpi {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--spacing-1);
+  padding: var(--spacing-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: left;
+  font: inherit;
 }
 
-.analyticHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.kpiClickable {
+  cursor: pointer;
+  transition: border-color var(--duration-fast, 150ms) ease;
+
+  &:hover {
+    border-color: var(--color-primary-400);
+  }
 }
 
-.analyticTitle {
+.kpiActive {
+  border-color: var(--color-primary-600);
+  box-shadow: 0 0 0 1px var(--color-primary-600);
+}
+
+.kpiLabel {
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-gray-500);
-}
-
-.trendBadge {
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-full);
-}
-
-.trendGood {
-  background: var(--color-success-50);
-  color: var(--color-success-700);
-}
-
-.trendBad {
-  background: var(--color-error-50);
-  color: var(--color-error-700);
-}
-
-.analyticBody {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-}
-
-.analyticValueGroup {
-  display: flex;
-  align-items: baseline;
-  gap: 0.25rem;
-}
-
-.analyticValue {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-.analyticSuffix {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-regular);
   color: var(--color-text-secondary);
 }
 
-.sparklineContainer {
-  width: 6.25rem;
-  height: 2.5rem;
+.kpiValue {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
 }
 
-// ── Charts Row ────────────────────────────────────────────────────────────────
-
-.chartsRow {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: var(--spacing-6);
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
+.kpiHint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 
+// ── Funnel ──────────────────────────────────────────────────────────────────
 .chartCard {
-  background: var(--color-surface);
-  border: 1px solid var(--color-gray-200);
-  border-radius: var(--radius-lg);
   padding: var(--spacing-5);
-  box-shadow: var(--shadow-xs);
-  display: flex;
-  flex-direction: column;
-}
-
-.cardHeader {
-  margin-bottom: var(--spacing-5);
-  padding-bottom: var(--spacing-4);
-  border-bottom: 1px solid var(--color-gray-200);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .cardTitle {
+  margin: 0;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
-.cardIcon {
-  color: var(--color-gray-500);
-}
-
-// ── Horizontal Bar Chart (Pipeline) ───────────────────────────────────────────
-
-.barChart {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  flex: 1;
-}
-
-.barItem {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-4);
-}
-
-.barLabelGroup {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 8.125rem;
-  flex-shrink: 0;
-}
-
-.barLabel {
+.cardHint {
+  margin: var(--spacing-1) 0 var(--spacing-4);
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-gray-700);
-}
-
-.barTrack {
-  flex: 1;
-  height: 0.5rem;
-  background: var(--color-gray-100);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-}
-
-.barFill {
-  height: 100%;
-  border-radius: var(--radius-full);
-  min-width: 0.25rem;
-}
-
-.barMetrics {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 4.375rem;
-  justify-content: flex-end;
-}
-
-.barCount {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.barPercentage {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-regular);
-  color: var(--color-gray-500);
-  font-variant-numeric: tabular-nums;
-  width: 2rem;
-  text-align: right;
-}
-
-// ── Donut Chart ───────────────────────────────────────────────────────────────
-
-.donutLayout {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  flex: 1;
-  gap: 1.5rem;
-
-  @media (max-width: 500px) {
-    flex-direction: column;
-  }
-}
-
-.donutContainer {
-  position: relative;
-  width: 10rem;
-  height: 10rem;
-}
-
-.donutCenter {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.donutTotal {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-.donutLabel {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-regular);
   color: var(--color-text-secondary);
 }
 
-.donutLegend {
+.funnel {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--spacing-2);
 }
 
-.legendItem {
-  display: flex;
+.funnelRow {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 3rem 3rem;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-bg-hover);
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 2.5rem 2.5rem;
+    gap: var(--spacing-2);
+  }
 }
 
-.legendDot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
+.funnelRowActive {
+  border-color: var(--color-primary-200);
+  background: var(--color-primary-50);
 }
 
-.legendLabel {
+.funnelLabel {
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-regular);
-  color: var(--color-gray-700);
-  flex: 1;
-  min-width: 5rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
 }
 
-.legendValue {
-  font-size: var(--font-size-sm);
+.funnelTrack {
+  height: 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--color-gray-100);
+  overflow: hidden;
+}
+
+.funnelFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-500);
+  transition: width 0.4s ease;
+}
+
+.funnelCount {
+  text-align: right;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
 }
 
-.emptyChart {
-  color: var(--color-gray-500);
+.funnelPct {
+  text-align: right;
   font-size: var(--font-size-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  width: 100%;
+  color: var(--color-text-secondary);
 }

@@ -39,6 +39,8 @@ export interface ListRowProps {
   onOpen: (taskId: string) => void;
   onStatusChange: (task: WorkTask, statusId: string) => void;
   onUpdate: (taskId: string, payload: UpdateWorkTaskPayload) => void;
+  /** Story points column (Sprints mode only) */
+  showPoints?: boolean;
 }
 
 const ListRowComponent = ({
@@ -57,13 +59,14 @@ const ListRowComponent = ({
   onOpen,
   onStatusChange,
   onUpdate,
+  showPoints = true,
 }: ListRowProps) => {
   const dueState = getDueState(task.due_date, isDone);
 
   return (
     <div
       role="row"
-      className={cx(styles.row, selected && styles.rowSelected)}
+      className={cx(styles.row, !showPoints && styles.noPoints, selected && styles.rowSelected)}
       onClick={() => onOpen(task.id)}
     >
       <span role="cell" className={styles.cellCheck} onClick={(e) => e.stopPropagation()}>
@@ -170,29 +173,31 @@ const ListRowComponent = ({
         />
       </span>
 
-      <span
-        role="cell"
-        className={cx(styles.cell, styles.cellNumber)}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <input
-          key={String(task.story_points)}
-          type="number"
-          min={0}
-          className={styles.pointsInput}
-          defaultValue={task.story_points ?? ''}
-          disabled={!canEdit}
-          placeholder="—"
-          aria-label={`Story points of ${task.task_key}`}
-          onBlur={(e) => {
-            const next = e.target.value === '' ? null : Number(e.target.value);
-            if (next !== task.story_points) onUpdate(task.id, { story_points: next });
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-          }}
-        />
-      </span>
+      {showPoints && (
+        <span
+          role="cell"
+          className={cx(styles.cell, styles.cellNumber)}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <input
+            key={String(task.story_points)}
+            type="number"
+            min={0}
+            className={styles.pointsInput}
+            defaultValue={task.story_points ?? ''}
+            disabled={!canEdit}
+            placeholder="—"
+            aria-label={`Story points of ${task.task_key}`}
+            onBlur={(e) => {
+              const next = e.target.value === '' ? null : Number(e.target.value);
+              if (next !== task.story_points) onUpdate(task.id, { story_points: next });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            }}
+          />
+        </span>
+      )}
 
       <span role="cell" className={cx(styles.cell, styles.cellMuted)}>
         {formatRelative(task.updated_at)}

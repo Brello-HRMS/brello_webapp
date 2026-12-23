@@ -6,9 +6,11 @@ import {
   createCalendar,
   updateCalendar,
   activateCalendar,
+  deactivateCalendar,
   deleteCalendar,
   getCalendarHolidays,
   addHoliday,
+  updateHoliday,
   deleteHoliday,
   getUpcomingHolidays,
 } from '../api/holidayApi';
@@ -24,6 +26,7 @@ import type {
   EmployeeHolidaysResponse,
   CreateCalendarRequest,
   AddHolidayRequest,
+  UpdateHolidayRequest,
 } from '../types';
 
 // --- Hooks ---
@@ -95,10 +98,25 @@ export const useActivateCalendar = () => {
     mutationFn: activateCalendar,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['holidays', 'calendars'] });
-      showToast('Calendar activated successfully', 'success');
+      showToast('Calendar is now active', 'success');
     },
     onError: (error) => {
       const message = (error as unknown as ApiError)?.message || 'Failed to activate calendar';
+      showToast(message, 'error');
+    },
+  });
+};
+
+export const useDeactivateCalendar = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deactivateCalendar,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['holidays', 'calendars'] });
+      showToast('Calendar deactivated', 'success');
+    },
+    onError: (error) => {
+      const message = (error as unknown as ApiError)?.message || 'Failed to deactivate calendar';
       showToast(message, 'error');
     },
   });
@@ -123,12 +141,13 @@ export const useCalendarHolidays = (
   id: string,
   month?: number,
   options?: Omit<UseQueryOptions<Holiday[], Error>, 'queryKey' | 'queryFn'>,
+  year?: number,
 ) => {
   return useQuery({
-    queryKey: ['holidays', 'calendar', id, month],
+    queryKey: ['holidays', 'calendar', id, month, year],
     queryFn: async () => {
       try {
-        const response = await getCalendarHolidays(id, month);
+        const response = await getCalendarHolidays(id, month, year);
         if (response.data && typeof response.data === 'object' && 'days' in response.data) {
           // Flatten month-view days into a single holiday list
           return (response as MonthViewResponse).data.days.flatMap((day) =>
@@ -162,6 +181,31 @@ export const useAddHoliday = (
     },
     onError: (error) => {
       const message = (error as unknown as ApiError)?.message || 'Failed to add holiday';
+      showToast(message, 'error');
+    },
+  });
+};
+
+export const useUpdateHoliday = (
+  calendarId: string,
+  options?: UseMutationOptions<
+    { success: boolean; data: Holiday },
+    Error,
+    { id: string; data: UpdateHolidayRequest }
+  >,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateHolidayRequest }) =>
+      updateHoliday(id, data),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({ queryKey: ['holidays', 'calendar', calendarId] });
+      queryClient.invalidateQueries({ queryKey: ['holidays', 'calendars'] });
+      showToast('Holiday updated', 'success');
+      options?.onSuccess?.(...args);
+    },
+    onError: (error) => {
+      const message = (error as unknown as ApiError)?.message || 'Failed to update holiday';
       showToast(message, 'error');
     },
   });

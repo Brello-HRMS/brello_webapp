@@ -1,14 +1,11 @@
 import { useCallback } from 'react';
 
-import { getEmployees } from '../api/employee';
+import { getAllEmployees } from '../api/employee';
 import { SortOrder } from '../../../types/common';
 
 import { useEmployees } from './useEmployees';
 
 import type { Employee } from '../types/employeeType';
-
-/** Largest page the export asks for; matches the directory's "export all" */
-const EXPORT_LIMIT = 10000;
 
 interface MemberQuery {
   departmentId?: string;
@@ -49,16 +46,13 @@ export const useMemberEmployees = ({
 
   /** Every matching member, fetched only when exporting */
   const fetchAll = useCallback(async (): Promise<Employee[]> => {
-    const res = await getEmployees({
+    return getAllEmployees({
       departmentId,
       designationId,
-      page: 1,
-      limit: EXPORT_LIMIT,
       search: search.trim() || undefined,
       sort_by: 'first_name',
       sort_order: sortOrder,
     });
-    return res.data?.data ?? [];
   }, [departmentId, designationId, search, sortOrder]);
 
   return {

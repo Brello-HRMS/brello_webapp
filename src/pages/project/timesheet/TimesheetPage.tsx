@@ -1,7 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import moment from 'moment';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, RotateCcw, Briefcase, Clock, Calendar as CalendarIcon } from 'lucide-react';
+import {
+  Search,
+  RotateCcw,
+  Briefcase,
+  Clock,
+  Calendar as CalendarIcon,
+  SlidersHorizontal,
+} from 'lucide-react';
 
 import { Input } from '../../../components/ui/Input/Input';
 import { Select } from '../../../components/ui/Select/Select';
@@ -10,25 +17,25 @@ import { Button } from '../../../components/common/Button/Button';
 import { WarningModal } from '../../../components/common/WarningModal/WarningModal';
 import { Loader } from '../../../components/common/Loader/Loader';
 import { showToast } from '../../../features/ToastFeature/ShowToast';
-import { submitTimesheetEntries } from '../../../features/project/api/timesheet';
+import { createTimesheet, submitTimesheetEntries } from '../../../features/project/api/timesheet';
 import { useTimesheetDashboard } from '../../../features/project/hooks/useTimesheetDashboard';
 import { useTimesheetProjects } from '../../../features/project/hooks/useTimesheetProjects';
 import { useTimesheetCalendar } from '../../../features/project/hooks/useTimesheetCalendar';
 import { useCreateTimesheet } from '../../../features/project/hooks/useCreateTimesheet';
 import { useUpdateTimesheet } from '../../../features/project/hooks/useUpdateTimesheet';
 import { useDeleteTimesheet } from '../../../features/project/hooks/useDeleteTimesheet';
-import {
-  useAdminTimesheetEntries,
-  useApproveTimesheet,
-  useRejectTimesheet,
-} from '../../../features/project/hooks/useAdminTimesheets';
+import { isLockedTimesheetStatus } from '../../../features/project/utils/timesheetStatus';
 import { useModuleAccess } from '../../../hooks/useModuleAccess';
 import { ModuleCode } from '../../../enum/modules';
 
 import { TimesheetHeader } from './components/TimesheetHeader';
 import { ProjectHoursTable } from './components/ProjectHoursTable';
 import { TimesheetCalendar } from './components/TimesheetCalendar';
-import { TimesheetEntryModal } from './components/TimesheetEntryModal';
+import {
+  TimesheetEntryModal,
+  type TimesheetEntryFormResult,
+} from './components/TimesheetEntryModal';
+import { TeamApprovals } from './components/TeamApprovals';
 import styles from './TimesheetPage.module.scss';
 
 import type { TimesheetEntryData, ProjectData } from './components/ProjectHoursTable';
@@ -54,10 +61,11 @@ export interface TimesheetPageProps {
 }
 
 export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' }) => {
-  const [activeTab, setActiveTab] = useState<'my' | 'approvals'>('my');
-  const [adminStatusFilter, setAdminStatusFilter] = useState<string>('SUBMITTED');
-  const [rejectEntryId, setRejectEntryId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState<string>('');
+  // Admins mostly come here to review the team, so that tab opens first.
+  const [activeTab, setActiveTab] = useState<'my' | 'approvals'>(
+    mode === 'admin' ? 'approvals' : 'my',
+  );
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<TimesheetEntryData | null>(null);
@@ -94,7 +102,8 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
 
   // API Mutations
   const queryClient = useQueryClient();
-  const { mutate: createTimesheet, isPending: isCreatingTimesheet } = useCreateTimesheet();
+  const { mutate: createTimesheetEntry, isPending: isCreatingTimesheet } = useCreateTimesheet();
+  const [isSubmittingEntry, setIsSubmittingEntry] = useState(false);
   const { mutate: updateTimesheet, isPending: isUpdatingTimesheet } = useUpdateTimesheet();
   const { mutate: deleteTimesheet, isPending: isDeletingTimesheet } = useDeleteTimesheet();
   const { mutate: submitDrafts, isPending: isSubmittingDrafts } = useMutation({
@@ -116,19 +125,6 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
     ModuleCode.EMP_TIMESHEET,
   ]);
   const canReviewTeam = mode === 'admin' || Boolean(hasApproveAccess);
-
-  const { data: adminEntriesResponse, isLoading: isAdminLoading } = useAdminTimesheetEntries(
-    {
-      status: adminStatusFilter === 'ALL' ? undefined : adminStatusFilter,
-      project_id: projectFilter || undefined,
-      from_date: startDateFilter || undefined,
-      to_date: endDateFilter || undefined,
-      limit: 50,
-    },
-    canReviewTeam && activeTab === 'approvals',
-  );
-  const { mutate: approveEntry, isPending: isApproving } = useApproveTimesheet();
-  const { mutate: rejectEntry, isPending: isRejecting } = useRejectTimesheet();
 
   // Map Projects
   const projects = useMemo<ProjectData[]>(() => {
@@ -202,10 +198,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
   };
 
   const handleEventClick = (entry: TimesheetEntryData) => {
-    const isLocked =
-      entry.status === 'SUBMITTED' ||
-      entry.status === 'PENDING_APPROVAL' ||
-      entry.status === 'APPROVED';
+    const isLocked = isLockedTimesheetStatus(entry.status);
     if (!hasEditAccess && !isLocked) return;
     setSelectedEntry(entry);
     setPreselectedSlot(null);
@@ -231,15 +224,16 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
     setProjectFilter('');
     setStartDateFilter('');
     setEndDateFilter('');
-    showToast('Filters cleared', 'success');
+    setShowMoreFilters(false);
   };
 
-  const handleSaveEntry = (
-    formData: Omit<TimesheetEntryData, 'id' | 'projectName' | 'hours' | 'status'> & {
-      id?: string;
-      notes?: string;
-    },
-  ) => {
+  const invalidateTimesheets = () => {
+    void queryClient.invalidateQueries({ queryKey: ['timesheet-calendar'] });
+    void queryClient.invalidateQueries({ queryKey: ['timesheet-dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ['timesheet-admin'] });
+  };
+
+  const handleSaveEntry = async (formData: TimesheetEntryFormResult) => {
     const payload = {
       project_id: formData.projectId,
       entry_date: formData.date,
@@ -250,20 +244,38 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
     };
 
     if (formData.id) {
+      const entryId = formData.id;
       updateTimesheet(
-        { id: formData.id, data: payload },
+        { id: entryId, data: payload },
         {
           onSuccess: () => {
             setIsModalOpen(false);
+            if (formData.submitNow) submitDrafts([entryId]);
           },
         },
       );
-    } else {
-      createTimesheet(payload, {
-        onSuccess: () => {
-          setIsModalOpen(false);
-        },
-      });
+      return;
+    }
+
+    if (!formData.submitNow) {
+      createTimesheetEntry(payload, { onSuccess: () => setIsModalOpen(false) });
+      return;
+    }
+
+    // Log and submit for approval in one step.
+    setIsSubmittingEntry(true);
+    try {
+      const created = await createTimesheet(payload);
+      const newId = created?.data?.timesheet_id;
+      if (newId) await submitTimesheetEntries({ ids: [newId] });
+      showToast(newId ? 'Time logged and sent for approval' : 'Time logged', 'success');
+      setIsModalOpen(false);
+    } catch (err: unknown) {
+      const msg = (err as { message?: string })?.message || 'Could not log time';
+      showToast(msg, 'error');
+    } finally {
+      setIsSubmittingEntry(false);
+      invalidateTimesheets();
     }
   };
 
@@ -316,13 +328,13 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
             variant={activeTab === 'my' ? 'primary' : 'outline'}
             onClick={() => setActiveTab('my')}
           >
-            My Timesheet
+            My timesheet
           </Button>
           <Button
             variant={activeTab === 'approvals' ? 'primary' : 'outline'}
             onClick={() => setActiveTab('approvals')}
           >
-            Team Approvals
+            Team approvals
           </Button>
         </div>
       )}
@@ -342,164 +354,73 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
         {/* Project Filter */}
         <div className={styles.filterField}>
           <Select
-            label="Project Filter"
+            label="Project"
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
             options={[
-              { value: '', label: 'All Projects' },
+              { value: '', label: 'All projects' },
               ...projects.map((p) => ({ value: p.id, label: p.name })),
             ]}
           />
         </div>
 
-        {/* Date Range Start */}
-        <div className={styles.dateField}>
-          <DatePicker
-            label="From Date"
-            value={startDateFilter}
-            onChange={(date) => {
-              if (endDateFilter && date && date > endDateFilter) {
-                showToast('"From Date" must be on or before "To Date"', 'error');
-                return;
-              }
-              setStartDateFilter(date);
-            }}
-          />
-        </div>
-
-        {/* Date Range End */}
-        <div className={styles.dateField}>
-          <DatePicker
-            label="To Date"
-            value={endDateFilter}
-            onChange={(date) => {
-              if (startDateFilter && date && date < startDateFilter) {
-                showToast('"To Date" must be on or after "From Date"', 'error');
-                return;
-              }
-              setEndDateFilter(date);
-            }}
-          />
-        </div>
+        {/* Dates duplicate the calendar, so they sit behind "More filters". */}
+        {showMoreFilters || startDateFilter || endDateFilter ? (
+          <>
+            <div className={styles.dateField}>
+              <DatePicker
+                label="From"
+                value={startDateFilter}
+                onChange={(date) => {
+                  if (endDateFilter && date && date > endDateFilter) {
+                    showToast('"From" must be on or before "To"', 'error');
+                    return;
+                  }
+                  setStartDateFilter(date);
+                }}
+              />
+            </div>
+            <div className={styles.dateField}>
+              <DatePicker
+                label="To"
+                value={endDateFilter}
+                onChange={(date) => {
+                  if (startDateFilter && date && date < startDateFilter) {
+                    showToast('"To" must be on or after "From"', 'error');
+                    return;
+                  }
+                  setEndDateFilter(date);
+                }}
+              />
+            </div>
+          </>
+        ) : (
+          <Button
+            variant="outline"
+            className={styles.moreFiltersBtn}
+            onClick={() => setShowMoreFilters(true)}
+          >
+            <SlidersHorizontal size={16} />
+            <span>More filters</span>
+          </Button>
+        )}
 
         {/* Reset Filter Button */}
         {(searchQuery || projectFilter || startDateFilter || endDateFilter) && (
           <Button variant="outline" className={styles.resetBtn} onClick={handleResetFilters}>
             <RotateCcw size={16} />
-            <span>Reset</span>
+            <span>Clear filters</span>
           </Button>
         )}
       </div>
 
       {activeTab === 'approvals' && canReviewTeam ? (
-        <div className={styles.approvalsCard}>
-          <div className={styles.approvalsHeader}>
-            <h3 className={styles.approvalsTitle}>Team Timesheet Entries</h3>
-            <div className={styles.approvalsFilter}>
-              <Select
-                label="Status"
-                value={adminStatusFilter}
-                onChange={(e) => setAdminStatusFilter(e.target.value)}
-                options={[
-                  { value: 'SUBMITTED', label: 'Submitted' },
-                  { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
-                  { value: 'APPROVED', label: 'Approved' },
-                  { value: 'REJECTED', label: 'Rejected' },
-                  { value: 'ALL', label: 'All Statuses' },
-                ]}
-              />
-            </div>
-          </div>
-
-          {isAdminLoading ? (
-            <div className={styles.approvalsLoading}>
-              <Loader size="sm" />
-            </div>
-          ) : (
-            (() => {
-              const rawItems = adminEntriesResponse?.data?.items ?? [];
-              const q = searchQuery.trim().toLowerCase();
-              const visibleItems = q
-                ? rawItems.filter(
-                    (item) =>
-                      item.employee_name.toLowerCase().includes(q) ||
-                      item.project_name.toLowerCase().includes(q) ||
-                      item.task_description.toLowerCase().includes(q),
-                  )
-                : rawItems;
-
-              if (visibleItems.length === 0) {
-                return (
-                  <div className={styles.approvalsEmpty}>
-                    No timesheet entries found for this filter.
-                  </div>
-                );
-              }
-
-              return (
-                <div className={styles.approvalsTableWrap}>
-                  <table className={styles.approvalsTable}>
-                    <thead>
-                      <tr>
-                        <th>Employee</th>
-                        <th>Project</th>
-                        <th>Date</th>
-                        <th>Hours</th>
-                        <th>Task</th>
-                        <th>Status</th>
-                        <th className={styles.textRight}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleItems.map((item) => {
-                        const isReviewable =
-                          item.submission_status === 'SUBMITTED' ||
-                          item.submission_status === 'PENDING_APPROVAL';
-                        return (
-                          <tr key={item.id}>
-                            <td className={styles.approvalsEmployee}>{item.employee_name}</td>
-                            <td>{item.project_name}</td>
-                            <td>{moment(item.entry_date).format('YYYY-MM-DD')}</td>
-                            <td>{item.worked_hours}</td>
-                            <td className={styles.approvalsTask}>{item.task_description}</td>
-                            <td>{item.submission_status}</td>
-                            <td className={styles.textRight}>
-                              {isReviewable ? (
-                                <div className={styles.approvalsActions}>
-                                  <Button
-                                    variant="primary"
-                                    size="sm"
-                                    disabled={isApproving || isRejecting}
-                                    onClick={() => approveEntry(item.id)}
-                                  >
-                                    Approve
-                                  </Button>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={isApproving || isRejecting}
-                                    onClick={() => {
-                                      setRejectEntryId(item.id);
-                                      setRejectReason('');
-                                    }}
-                                  >
-                                    Reject
-                                  </Button>
-                                </div>
-                              ) : (
-                                <span className={styles.approvalsMuted}>—</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              );
-            })()
-          )}
-        </div>
+        <TeamApprovals
+          searchQuery={searchQuery}
+          projectId={projectFilter || undefined}
+          fromDate={startDateFilter || undefined}
+          toDate={endDateFilter || undefined}
+        />
       ) : (
         <>
           {/* Summary Row - Horizontal Layout (Metrics left, breakdown right) */}
@@ -511,10 +432,10 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
                   <div className={`${styles.iconContainer} ${styles.purpleIcon}`}>
                     <Briefcase size={20} />
                   </div>
-                  <span className={styles.metricLabel}>Projects Assigned</span>
+                  <span className={styles.metricLabel}>Projects assigned</span>
                 </div>
                 <div className={styles.metricValue}>{dashboardData?.data?.project_count ?? 0}</div>
-                <span className={styles.metricSubtext}>Across all clients</span>
+                <span className={styles.metricSubtext}>Client projects you can log time on</span>
               </div>
 
               {/* Hours Week Card */}
@@ -523,7 +444,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
                   <div className={`${styles.iconContainer} ${styles.blueIcon}`}>
                     <CalendarIcon size={20} />
                   </div>
-                  <span className={styles.metricLabel}>Hours This Week</span>
+                  <span className={styles.metricLabel}>Hours this week</span>
                 </div>
                 <div className={styles.metricValue}>
                   {dashboardData?.data?.hours_this_week !== undefined
@@ -533,7 +454,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
                       })()
                     : '0h'}
                 </div>
-                <span className={styles.metricSubtext}>Mon - Sun current week</span>
+                <span className={styles.metricSubtext}>Mon – Sun</span>
               </div>
 
               {/* Hours Month Card */}
@@ -542,7 +463,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
                   <div className={`${styles.iconContainer} ${styles.greenIcon}`}>
                     <Clock size={20} />
                   </div>
-                  <span className={styles.metricLabel}>Hours This Month</span>
+                  <span className={styles.metricLabel}>Hours this month</span>
                 </div>
                 <div className={styles.metricValue}>
                   {dashboardData?.data?.hours_this_month !== undefined
@@ -576,43 +497,6 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
         </>
       )}
 
-      {/* Reject Timesheet Reason Modal */}
-      <WarningModal
-        isOpen={!!rejectEntryId}
-        onClose={() => {
-          setRejectEntryId(null);
-          setRejectReason('');
-        }}
-        title="Reject Timesheet Entry?"
-        description={
-          <div>
-            <p style={{ marginBottom: '0.75rem' }}>
-              Optionally provide a reason so the employee can correct and resubmit.
-            </p>
-            <Input
-              placeholder="Rejection reason (optional)..."
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-            />
-          </div>
-        }
-        actionLabel="Reject"
-        actionVariant="danger"
-        isActionLoading={isRejecting}
-        onAction={() => {
-          if (!rejectEntryId) return;
-          rejectEntry(
-            { id: rejectEntryId, reason: rejectReason.trim() || undefined },
-            {
-              onSuccess: () => {
-                setRejectEntryId(null);
-                setRejectReason('');
-              },
-            },
-          );
-        }}
-      />
-
       {/* Add / Edit Entry Modal */}
       <TimesheetEntryModal
         isOpen={isModalOpen}
@@ -621,8 +505,9 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
         onDelete={handleDeleteClick}
         entry={selectedEntry}
         projects={projects}
+        entries={entries}
         preselectedSlot={preselectedSlot}
-        isSaving={isCreatingTimesheet || isUpdatingTimesheet}
+        isSaving={isCreatingTimesheet || isUpdatingTimesheet || isSubmittingEntry}
         isDeleting={isDeletingTimesheet}
       />
 
@@ -630,8 +515,8 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
       <WarningModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
-        title="Delete Timesheet Entry?"
-        description="Are you sure you want to delete this timesheet entry? This action cannot be undone."
+        title="Delete time entry?"
+        description="This time entry will be deleted. This can't be undone."
         actionLabel="Delete"
         isActionLoading={isDeletingTimesheet}
         onAction={handleConfirmDelete}

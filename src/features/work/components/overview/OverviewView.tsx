@@ -40,7 +40,7 @@ export const OverviewView = () => {
     return (
       <WorkEmptyState
         title="Nothing to summarise yet"
-        description="Once this project has work items, you'll see progress, due dates and workload here."
+        description="Once this project has tasks, you'll see progress, due dates and workload here."
       />
     );
   }
@@ -72,7 +72,7 @@ export const OverviewView = () => {
       <section className={styles.progress} aria-label="Progress">
         <dl className={styles.stats}>
           <div>
-            <dt>Work items</dt>
+            <dt>Tasks</dt>
             <dd>{overview.total}</dd>
           </div>
           <div>
@@ -99,7 +99,7 @@ export const OverviewView = () => {
             aria-valuenow={overview.percentDone}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Share of work items done"
+            aria-label="Share of tasks done"
           >
             {overview.byStatus
               .filter((s) => s.count > 0)

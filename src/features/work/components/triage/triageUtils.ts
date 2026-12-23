@@ -1,3 +1,5 @@
+import { envVars } from '../../../../utils/envVars';
+
 import type { WorkTask, WorkWorkflowStatus } from '../../types/workTypes';
 
 /** Email-intake tickets start their description with "From: <sender>" */
@@ -22,3 +24,7 @@ export const defaultAcceptStatusId = (statuses: WorkWorkflowStatus[]): string | 
   statuses.find((s) => s.is_default)?.id ??
   statuses.find((s) => s.category !== 'DONE')?.id ??
   statuses[0]?.id;
+
+/** The project's inbound-email webhook URL, or null when intake is off */
+export const intakeUrlFor = (token: string | null): string | null =>
+  token ? `${envVars.BRELLO_BASE_API}/work/inbound-email/${token}` : null;

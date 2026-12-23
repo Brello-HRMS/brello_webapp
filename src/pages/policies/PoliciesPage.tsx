@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Calendar, Users, Lock, Anchor } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Plus, Tags } from 'lucide-react';
 
 import {
   PageHeader,
@@ -7,7 +7,8 @@ import {
   Button,
   ListControls,
   NoDataFound,
-  AlertModal,
+  WarningModal,
+  ErrorState,
 } from '../../components/common';
 import { useGroupedPolicies } from '../../features/policies/hooks/useGroupedPolicies';
 import { useDeletePolicy } from '../../features/policies/hooks/useDeletePolicy';
@@ -16,8 +17,10 @@ import { useUpdatePolicy } from '../../features/policies/hooks/useUpdatePolicy';
 import { usePolicyById } from '../../features/policies/hooks/usePolicyById';
 import { PolicyAccordionItem } from '../../features/policies/components/PolicyAccordionItem/PolicyAccordionItem';
 import { CreatePolicyDialog } from '../../features/policies/components/CreatePolicyDialog/CreatePolicyDialog';
-import { PolicyCreatedModal } from '../../features/policies/components/PolicyCreatedModal/PolicyCreatedModal';
 import { PolicyViewDialog } from '../../features/policies/components/PolicyViewDialog/PolicyViewDialog';
+import { ManageCategoriesDialog } from '../../features/policies/components/ManageCategoriesDialog/ManageCategoriesDialog';
+import { getCategoryIcon, getCategoryIconStyle } from '../../features/policies/utils/categoryIcon';
+import { showToast } from '../../features/ToastFeature/ShowToast';
 import no_department from '../../assets/svg/department/no_department_found.svg';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { ModuleCode } from '../../enum/modules';
@@ -26,68 +29,65 @@ import styles from './PoliciesPage.module.scss';
 
 import type { Policy, PolicyFormData } from '../../features/policies/types/policyType';
 
-// Map API icon names → lucide icons + style
-const ICON_MAP: Record<string, React.ReactElement> = {
-  calendar: <Calendar size={20} />,
-  users: <Users size={20} />,
-  lock: <Lock size={20} />,
-  people: <Users size={20} />,
-  description: <Lock size={20} />,
-};
-
-const ICON_STYLE_MAP: Record<string, { backgroundColor: string; color: string }> = {
-  calendar: { backgroundColor: '#eefcf5', color: '#16b364' },
-  users: { backgroundColor: '#fdf4ec', color: '#e58728' },
-  people: { backgroundColor: '#fdf4ec', color: '#e58728' },
-  lock: { backgroundColor: '#f4f3ff', color: '#7a5af8' },
-  description: { backgroundColor: '#f4f3ff', color: '#7a5af8' },
-};
-
-const DEFAULT_ICON = <Anchor size={20} />;
-const DEFAULT_STYLE = { backgroundColor: '#f4f3ff', color: '#7a5af8' };
-
 const SORT_OPTIONS = [
   { label: 'Newest first', value: 'newest' },
   { label: 'Alphabetical A–Z', value: 'asc' },
   { label: 'Alphabetical Z–A', value: 'desc' },
 ];
 
+type PanelMode = 'view' | 'edit';
+
 const PoliciesPage = () => {
-  const { data: groups = [], isLoading } = useGroupedPolicies();
+  const { data: groups = [], isLoading, isError, refetch } = useGroupedPolicies();
   const { mutate: deletePolicyMutation, isPending: isDeleting } = useDeletePolicy();
-  const { mutateAsync: createPolicyMutationAsync, isPending: isCreating } = useCreatePolicy();
-  const {
-    mutateAsync: updatePolicyMutationAsync,
-    mutate: updatePolicyMutation,
-    isPending: isUpdating,
-  } = useUpdatePolicy();
+  const { mutateAsync: createPolicyAsync, isPending: isCreating } = useCreatePolicy({
+    silent: true,
+  });
+  const { mutateAsync: updatePolicyAsync, isPending: isUpdating } = useUpdatePolicy();
+  const { mutate: setPolicyStatus, isPending: isTogglingStatus } = useUpdatePolicy({
+    silent: true,
+  });
+
+  const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasActivateAccess } = useModuleAccess([
+    ModuleCode.ORG_POLICIES,
+    ModuleCode.EMP_POLICY,
+  ]);
+  const canManage = hasCreateAccess || hasEditAccess;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<string>('newest');
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [createdPolicy, setCreatedPolicy] = useState<Policy | PolicyFormData | null>(null);
-  const [selectedPolicyId, setSelectedPolicyId] = useState<string | null>(null);
-  const [viewPolicy, setViewPolicy] = useState<Policy | null>(null);
+  const [manageOpen, setManageOpen] = useState(false);
+  // The policy open in the side panel: read-only view or the edit form
+  const [active, setActive] = useState<{ policy: Policy; mode: PanelMode } | null>(null);
   const [deletePolicy, setDeletePolicy] = useState<Policy | null>(null);
 
-  const { data: fullPolicy, isLoading: isLoadingDetails } = usePolicyById(selectedPolicyId);
+  const { data: fullPolicy, isLoading: isLoadingDetails } = usePolicyById(
+    active?.policy.id ?? null,
+  );
+  const activePolicy = (fullPolicy as Policy | null | undefined) || active?.policy || null;
+
+  const policyCounts = useMemo(
+    () => Object.fromEntries(groups.map((g) => [g.id, g.policies.length])),
+    [groups],
+  );
 
   const filteredGroups = useMemo(() => {
-    const lowerQuery = searchQuery.toLowerCase();
+    const lowerQuery = searchQuery.trim().toLowerCase();
 
     const result = groups
       .map((group) => {
         const matchGroupName = (group.name || '').toLowerCase().includes(lowerQuery);
-        const filteredPolicies = searchQuery
-          ? group.policies.filter(
-              (p) =>
-                (p.title || '').toLowerCase().includes(lowerQuery) ||
-                (p.description || '').toLowerCase().includes(lowerQuery),
-            )
-          : group.policies;
+        const policies =
+          !lowerQuery || matchGroupName
+            ? [...group.policies]
+            : group.policies.filter(
+                (p) =>
+                  (p.title || '').toLowerCase().includes(lowerQuery) ||
+                  (p.description || '').toLowerCase().includes(lowerQuery),
+              );
 
-        const policies = [...(matchGroupName || !searchQuery ? group.policies : filteredPolicies)];
         if (sortBy === 'asc') policies.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
         if (sortBy === 'desc')
           policies.sort((a, b) => (b.title || '').localeCompare(a.title || ''));
@@ -102,8 +102,12 @@ const PoliciesPage = () => {
     return result;
   }, [groups, searchQuery, sortBy]);
 
-  const handleCreateSuccess = async (data: PolicyFormData) => {
-    const res = await createPolicyMutationAsync({
+  const openView = (policy: Policy) => setActive({ policy, mode: 'view' });
+  const openEdit = (policy: Policy) => setActive({ policy, mode: 'edit' });
+  const closePanel = () => setActive(null);
+
+  const handleCreate = async (data: PolicyFormData) => {
+    const res = await createPolicyAsync({
       title: data.title,
       description: data.description,
       type_id: data.policyType,
@@ -112,84 +116,139 @@ const PoliciesPage = () => {
     });
     const created = (res as unknown as { data?: Policy })?.data ?? (res as unknown as Policy);
     setCreateOpen(false);
-    setCreatedPolicy(created?.id ? created : data);
+    showToast(
+      `"${data.title}" published`,
+      'success',
+      created?.id ? { label: 'View', onClick: () => openView(created) } : undefined,
+    );
   };
 
-  const handleViewFromModal = () => {
-    if (!createdPolicy) return;
-    if ('id' in createdPolicy && createdPolicy.id && createdPolicy.id !== 'new') {
-      setSelectedPolicyId(createdPolicy.id);
-      setViewPolicy(createdPolicy);
-      setCreatedPolicy(null);
-      return;
-    }
-    const formCreated = createdPolicy as PolicyFormData;
-    const fallbackPolicy: Policy = {
-      id: 'new',
-      title: formCreated.title,
-      description: formCreated.description,
-      type_id: formCreated.policyType,
-      content: formCreated.content,
-      status: 'ACTIVE',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    setCreatedPolicy(null);
-    setViewPolicy(fallbackPolicy);
+  const handleEdit = async (data: PolicyFormData) => {
+    if (!active) return;
+    await updatePolicyAsync({
+      id: active.policy.id,
+      params: {
+        title: data.title,
+        description: data.description,
+        type_id: data.policyType,
+        content: data.content,
+      },
+    });
+    closePanel();
+  };
+
+  const handleToggleStatus = (policy: Policy) => {
+    const next = policy.status === 'INACTIVE' ? 'ACTIVE' : 'INACTIVE';
+    setPolicyStatus(
+      { id: policy.id, params: { status: next } },
+      {
+        onSuccess: () => {
+          setActive((cur) =>
+            cur?.policy.id === policy.id
+              ? { ...cur, policy: { ...cur.policy, status: next } }
+              : cur,
+          );
+          if (next === 'INACTIVE') {
+            showToast(`"${policy.title}" deactivated — employees can't see it`, 'success', {
+              label: 'Undo',
+              onClick: () => setPolicyStatus({ id: policy.id, params: { status: 'ACTIVE' } }),
+            });
+          } else {
+            showToast(`"${policy.title}" is active again`, 'success');
+          }
+        },
+      },
+    );
   };
 
   const handleDeleteConfirm = () => {
     if (!deletePolicy) return;
     deletePolicyMutation(deletePolicy.id, {
-      onSuccess: () => setDeletePolicy(null),
+      onSuccess: () => {
+        if (active?.policy.id === deletePolicy.id) closePanel();
+        setDeletePolicy(null);
+      },
     });
   };
 
-  const handleDeactivate = (policy: Policy) => {
-    updatePolicyMutation({
-      id: policy.id,
-      params: { status: 'INACTIVE' },
-    });
-  };
+  const dialogs = (
+    <>
+      <CreatePolicyDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onSuccess={handleCreate}
+        isSaving={isCreating}
+      />
 
-  const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasActivateAccess } = useModuleAccess([
-    ModuleCode.ORG_POLICIES,
-    ModuleCode.EMP_POLICY,
-  ]);
+      <CreatePolicyDialog
+        open={active?.mode === 'edit'}
+        policy={active?.mode === 'edit' ? activePolicy : null}
+        onClose={closePanel}
+        onSuccess={handleEdit}
+        isSaving={isUpdating}
+      />
+
+      <PolicyViewDialog
+        open={active?.mode === 'view'}
+        policy={active?.mode === 'view' ? activePolicy : null}
+        onClose={closePanel}
+        onEdit={hasEditAccess ? openEdit : undefined}
+        onToggleStatus={hasActivateAccess ? handleToggleStatus : undefined}
+        isTogglingStatus={isTogglingStatus}
+        isLoading={isLoadingDetails && !active?.policy.content}
+      />
+
+      {canManage && (
+        <ManageCategoriesDialog
+          open={manageOpen}
+          onClose={() => setManageOpen(false)}
+          policyCounts={policyCounts}
+        />
+      )}
+
+      <WarningModal
+        isOpen={!!deletePolicy}
+        onClose={() => setDeletePolicy(null)}
+        title="Delete policy?"
+        description={`"${deletePolicy?.title}" will be removed for everyone. This can't be undone — deactivate it instead if you may need it again.`}
+        actionLabel="Delete policy"
+        onAction={handleDeleteConfirm}
+        isActionLoading={isDeleting}
+      />
+    </>
+  );
+
+  if (isError && groups.length === 0) {
+    return (
+      <div className={styles.container}>
+        <PageHeader title="Policies" />
+        <ErrorState
+          title="Couldn't load policies"
+          onRetry={() => {
+            void refetch();
+          }}
+        />
+      </div>
+    );
+  }
 
   if (!isLoading && groups.length === 0) {
     return (
       <>
         <NoDataFound
-          title="No Policies Added Yet"
+          title="No policies yet"
           description={
             hasCreateAccess
-              ? "Set up your first policy to ensure your team is aligned with the company's guidelines."
-              : 'Company policies will appear here once published by HR.'
+              ? "Add your first policy so everyone knows the company's guidelines."
+              : 'Company policies will appear here once HR publishes them.'
           }
           noDataImage={no_department}
-          noDataImageAlt="No Policies Found"
-          buttonText={hasCreateAccess ? 'Add New Policy' : undefined}
+          noDataImageAlt="No policies"
+          buttonText={hasCreateAccess ? 'Add policy' : undefined}
           onButtonClick={hasCreateAccess ? () => setCreateOpen(true) : undefined}
           showButtonIcon={hasCreateAccess}
         />
-        <CreatePolicyDialog
-          open={createOpen}
-          onClose={() => setCreateOpen(false)}
-          onSuccess={handleCreateSuccess}
-        />
-        {createdPolicy && (
-          <PolicyCreatedModal
-            isOpen={!!createdPolicy}
-            policyTitle={createdPolicy.title}
-            onClose={() => setCreatedPolicy(null)}
-            onViewPolicy={handleViewFromModal}
-            onCreateAnother={() => {
-              setCreatedPolicy(null);
-              setCreateOpen(true);
-            }}
-          />
-        )}
+        {dialogs}
       </>
     );
   }
@@ -197,13 +256,22 @@ const PoliciesPage = () => {
   return (
     <div className={`${styles.container} ${isLoading ? styles.loading : ''}`}>
       <PageHeader
-        title="Policy"
-        subtitle="Manage and view company policies."
+        title="Policies"
+        subtitle={canManage ? 'Manage company policies.' : 'Company policies that apply to you.'}
         actions={
-          hasCreateAccess && (
-            <Button variant="primary" onClick={() => setCreateOpen(true)}>
-              Add policy
-            </Button>
+          canManage && (
+            <>
+              <Button variant="secondary" onClick={() => setManageOpen(true)}>
+                <Tags size={16} />
+                Manage categories
+              </Button>
+              {hasCreateAccess && (
+                <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                  <Plus size={16} />
+                  Add policy
+                </Button>
+              )}
+            </>
           )
         }
       />
@@ -215,7 +283,8 @@ const PoliciesPage = () => {
         viewType="grid"
         onViewTypeChange={() => {}}
         showViewSwitcher={false}
-        sortOptions={SORT_OPTIONS}
+        showSort={canManage}
+        sortOptions={canManage ? SORT_OPTIONS : undefined}
         selectedSort={sortBy}
         onSortChange={(val) => setSortBy(val)}
       />
@@ -225,8 +294,8 @@ const PoliciesPage = () => {
           <Accordion
             key={group.id}
             title={group.name}
-            icon={ICON_MAP[group.icon] || DEFAULT_ICON}
-            iconWrapperStyle={ICON_STYLE_MAP[group.icon] || DEFAULT_STYLE}
+            icon={getCategoryIcon(group.icon)}
+            iconWrapperStyle={getCategoryIconStyle(group.icon)}
             badge={`${group.policies.length} ${group.policies.length === 1 ? 'policy' : 'policies'}`}
             defaultExpanded={true}
           >
@@ -235,97 +304,30 @@ const PoliciesPage = () => {
                 <PolicyAccordionItem
                   key={policy.id}
                   policy={policy}
-                  canEdit={hasEditAccess}
-                  onEdit={(p) => {
-                    setSelectedPolicyId(p.id);
-                    setViewPolicy(p);
-                  }}
+                  onOpen={openView}
+                  onEdit={hasEditAccess ? openEdit : undefined}
+                  onToggleStatus={hasActivateAccess ? handleToggleStatus : undefined}
                   onDelete={hasDeleteAccess ? (p) => setDeletePolicy(p) : undefined}
                 />
               ))}
-              {group.policies.length === 0 && (
-                <div className={styles.emptyCategory}>
-                  No policies found matching your search in this category.
-                </div>
-              )}
             </div>
           </Accordion>
         ))}
 
         {filteredGroups.length === 0 && searchQuery && (
           <NoDataFound
-            title="No Policies Found"
-            description="We couldn't find any policy matching your search. Try adjusting your query."
+            title="No matching policies"
+            description={`Nothing matches "${searchQuery}".`}
             noDataImage={no_department}
-            noDataImageAlt="No Policies Found"
+            noDataImageAlt="No matching policies"
+            buttonText="Clear search"
+            onButtonClick={() => setSearchQuery('')}
+            showButtonIcon={false}
           />
         )}
       </div>
 
-      {/* Create Policy Dialog */}
-      <CreatePolicyDialog
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onSuccess={handleCreateSuccess}
-        isSaving={isCreating}
-      />
-
-      {/* Policy Created Success Modal */}
-      {createdPolicy && (
-        <PolicyCreatedModal
-          isOpen={!!createdPolicy}
-          policyTitle={createdPolicy.title}
-          onClose={() => setCreatedPolicy(null)}
-          onViewPolicy={handleViewFromModal}
-          onCreateAnother={() => {
-            setCreatedPolicy(null);
-            setCreateOpen(true);
-          }}
-        />
-      )}
-
-      {/* Policy View Dialog */}
-      <PolicyViewDialog
-        key={(fullPolicy || viewPolicy)?.id}
-        open={!!viewPolicy}
-        policy={fullPolicy || viewPolicy}
-        onClose={() => {
-          setViewPolicy(null);
-          setSelectedPolicyId(null);
-        }}
-        onEdit={
-          hasEditAccess
-            ? async (updatedPolicy) => {
-                await updatePolicyMutationAsync({
-                  id: updatedPolicy.id,
-                  params: {
-                    title: updatedPolicy.title,
-                    content: updatedPolicy.content,
-                  },
-                });
-              }
-            : undefined
-        }
-        onDeactivate={hasActivateAccess ? handleDeactivate : undefined}
-        isDeactivating={isUpdating}
-        isUpdating={isUpdating}
-        isLoading={isLoadingDetails}
-      />
-
-      {/* Delete Confirmation */}
-      <AlertModal
-        isOpen={!!deletePolicy}
-        onClose={() => setDeletePolicy(null)}
-        title="Delete Policy"
-        alertMessage={`You are about to delete "${deletePolicy?.title}"`}
-        description="This action cannot be undone. The policy will be permanently removed."
-        actionLabel="Delete Policy"
-        actionVariant="danger"
-        onAction={handleDeleteConfirm}
-        onCancel={() => setDeletePolicy(null)}
-        cancelLabel="Cancel"
-        isActionLoading={isDeleting}
-      />
+      {dialogs}
     </div>
   );
 };

@@ -21,11 +21,19 @@ export const accessUsersColumns = ({
     cell: (info) => {
       const user = info.row.original;
       const fullName = `${user.firstName} ${user.lastName}`.trim();
-      const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=random`;
+      // Initials rather than a third-party avatar service, so names aren't sent off-site.
+      const initials = fullName
+        .split(/\s+/)
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
 
       return (
         <div className={styles.employee}>
-          <img src={avatarUrl} alt={fullName} className={styles.avatar} />
+          <span className={styles.avatar} aria-hidden="true">
+            {initials}
+          </span>
           <span className={styles.name}>{fullName}</span>
         </div>
       );
@@ -54,13 +62,17 @@ export const accessUsersColumns = ({
   },
   {
     id: 'actions',
-    header: 'Action',
+    header: '',
     size: 100,
-    cell: (info) => (
-      <TableActions
-        onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
-        onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
-      />
-    ),
+    cell: (info) =>
+      onEdit || onDelete ? (
+        // Keep Edit/Remove clicks from also opening the row.
+        <div onClick={(e) => e.stopPropagation()} role="presentation">
+          <TableActions
+            onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
+            onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
+          />
+        </div>
+      ) : null,
   },
 ];

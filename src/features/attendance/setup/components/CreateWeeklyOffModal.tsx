@@ -24,17 +24,17 @@ interface CreateWeeklyOffModalProps {
 type SaturdayRule = 'ALL_WORKING' | 'ALL_OFF' | 'ODD_OFF' | 'EVEN_OFF' | 'CUSTOM';
 
 const DAYS = [
-  { id: 'Monday', label: 'M', full: 'Monday' },
-  { id: 'Tuesday', label: 'T', full: 'Tuesday' },
-  { id: 'Wednesday', label: 'W', full: 'Wednesday' },
-  { id: 'Thursday', label: 'T', full: 'Thursday' },
-  { id: 'Friday', label: 'F', full: 'Friday' },
-  { id: 'Sunday', label: 'S', full: 'Sunday' },
+  { id: 'Monday', label: 'Mon', full: 'Monday' },
+  { id: 'Tuesday', label: 'Tue', full: 'Tuesday' },
+  { id: 'Wednesday', label: 'Wed', full: 'Wednesday' },
+  { id: 'Thursday', label: 'Thu', full: 'Thursday' },
+  { id: 'Friday', label: 'Fri', full: 'Friday' },
+  { id: 'Sunday', label: 'Sun', full: 'Sunday' },
 ];
 
 const SATURDAY_OPTIONS: { value: SaturdayRule; label: string }[] = [
-  { value: 'ALL_WORKING', label: 'All Working' },
-  { value: 'ALL_OFF', label: 'All Off' },
+  { value: 'ALL_WORKING', label: 'All working' },
+  { value: 'ALL_OFF', label: 'All off' },
   { value: 'ODD_OFF', label: '1st, 3rd & 5th Off' },
   { value: 'EVEN_OFF', label: '2nd & 4th Off' },
   { value: 'CUSTOM', label: 'Custom' },
@@ -112,16 +112,6 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
     setValue('saturday_off_weeks', next, { shouldValidate: true });
   };
 
-  const getSaturdayDayButtonClass = () => {
-    if (saturdayRule === 'ALL_WORKING') return styles.selected;
-    if (saturdayRule === 'ALL_OFF') return '';
-    return styles.partial;
-  };
-
-  const handleSaturdayDayClick = () => {
-    setValue('saturday_rule', saturdayRule === 'ALL_WORKING' ? 'ALL_OFF' : 'ALL_WORKING');
-  };
-
   const getPreviewDescription = () => {
     const nonSatOff = DAYS.filter((d) => !workingDays.includes(d.id)).map((d) => d.full);
 
@@ -192,14 +182,14 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
     <Dialog
       open={isOpen}
       onClose={onClose}
-      title={isEditing ? 'Edit Weekly Off Pattern' : 'Create Weekly Off Pattern'}
+      title={isEditing ? 'Edit weekly off pattern' : 'Create weekly off pattern'}
       position="right"
       maxWidth="480px"
       actions={actions}
     >
       <div style={{ marginBottom: '24px' }}>
         <Input
-          label="Pattern Name*"
+          label="Pattern name"
           placeholder="e.g., Standard Weekend"
           {...register('name')}
           error={errors.name?.message}
@@ -208,7 +198,7 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
       </div>
 
       <div>
-        <div className={styles.fieldLabel}>Active Working Days*</div>
+        <div className={styles.fieldLabel}>Working days*</div>
         {errors.working_days?.message && (
           <p className={styles.errorText}>{errors.working_days.message}</p>
         )}
@@ -223,24 +213,15 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
               {day.label}
             </button>
           ))}
-          {/* Saturday button — state driven by saturdayRule */}
-          <button
-            type="button"
-            className={`${styles.dayButton} ${getSaturdayDayButtonClass()}`}
-            onClick={handleSaturdayDayClick}
-            title="Click to toggle all working / all off. Use the section below for alternate patterns."
-          >
-            S
-          </button>
         </div>
         <div className={styles.helpText}>
-          Selected days will be counted as regular working days for payroll.
+          Selected days count as working days for payroll. Set Saturdays below.
         </div>
       </div>
 
       {/* Saturday Schedule */}
       <div className={styles.saturdaySection}>
-        <div className={styles.saturdayTitle}>Saturday Schedule</div>
+        <div className={styles.saturdayTitle}>Saturdays</div>
         <div className={styles.saturdayOptions}>
           {SATURDAY_OPTIONS.map((opt) => (
             <button
@@ -304,7 +285,7 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
 
       <div className={styles.previewBox}>
         <div className={styles.previewHeader}>PREVIEW</div>
-        <div className={styles.previewTitle}>Schedule Summary</div>
+        <div className={styles.previewTitle}>Schedule summary</div>
         <div className={styles.previewText}>
           Employees assigned to this pattern will be off on: <br />
           <span className={styles.highlight}>{getPreviewDescription()}</span>

@@ -1,72 +1,66 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Download,
-  Eye,
   FileSpreadsheet,
   Loader2,
-  Lock,
-  Play,
   Plus,
   RefreshCw,
-  Trash2,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import { Button } from '../../components/common/Button/Button';
+import { ErrorState } from '../../components/common/ErrorState/ErrorState';
 import { Modal } from '../../components/common/Modal/Modal';
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
+import { WarningModal } from '../../components/common/WarningModal/WarningModal';
 import * as payrollApi from '../../features/payroll/api/payrollApi';
-import {
-  disburseRunSchema,
-  runAdjustmentSchema,
-} from '../../features/payroll/validation/payrollSchema';
+import { disburseRunSchema } from '../../features/payroll/validation/payrollSchema';
 import { PayslipPreviewModal } from '../../features/payroll/components/PayslipPreviewModal/PayslipPreviewModal';
+import { PayrollStatusBadge } from '../../features/payroll/components/PayrollStatusBadge/PayrollStatusBadge';
 import {
-  useAddRunItemAdjustment,
   useAdminPayslip,
-  useDeleteRunItemAdjustment,
+  useCalculatePayrollRun,
   useDisbursePayrollRun,
   useLockPayrollRun,
   usePayrollRunDetail,
   usePayrollRunItems,
   usePayrollRunValidation,
-  usePreparePayrollRun,
-  useProcessPayrollRun,
   useReprocessPayrollItem,
-  useRunItemAdjustments,
 } from '../../features/payroll/hooks/usePayrollRuns';
-import { resolveAssetUrl } from '../../utils/assetUrl';
+import {
+  formatPayPeriod,
+  getItemDisplayStatus,
+  getRunDisplayStatus,
+} from '../../features/payroll/utils/payrollStatus';
+import { downloadFile, payslipFileName } from '../../features/payroll/utils/downloadFile';
 import { formatINR } from '../../utils/numberUtils';
 import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
+import { RunAdjustmentsModal } from './components/RunAdjustmentsModal';
+import { RUN_STEPS, RunStepper } from './components/RunStepper';
+import { SalaryAssignDrawer } from './components/SalaryAssignDrawer';
 import styles from './PayrollRunDetailPage.module.scss';
 
 import type {
-  AdjustmentType,
   PayrollItemStatus,
   PayrollRunItem,
 } from '../../features/payroll/types/payrollConfigTypes';
 
-const MONTH_NAMES: Record<string, string> = {
-  jan: 'January',
-  feb: 'February',
-  mar: 'March',
-  apr: 'April',
-  may: 'May',
-  jun: 'June',
-  jul: 'July',
-  aug: 'August',
-  sep: 'September',
-  oct: 'October',
-  nov: 'November',
-  dec: 'December',
-};
+const ITEM_FILTERS: { label: string; value?: PayrollItemStatus }[] = [
+  { label: 'All' },
+  { label: 'Needs attention', value: 'error' },
+  { label: 'Calculated', value: 'processed' },
+  { label: 'Not calculated', value: 'pending' },
+];
+
+const itemName = (item: PayrollRunItem) =>
+  [item.user?.first_name, item.user?.last_name].filter(Boolean).join(' ') || item.user_id;
 
 const PayrollRunDetailPage: React.FC = () => {
   const { runId = '' } = useParams<{ runId: string }>();
@@ -76,22 +70,11 @@ const PayrollRunDetailPage: React.FC = () => {
     undefined,
   );
   const [adjustingItem, setAdjustingItem] = useState<PayrollRunItem | null>(null);
+  const [salaryItem, setSalaryItem] = useState<PayrollRunItem | null>(null);
+  const [isPublishOpen, setIsPublishOpen] = useState(false);
   const [isDisburseOpen, setIsDisburseOpen] = useState(false);
   const [payslipItemId, setPayslipItemId] = useState<string | null>(null);
   const [downloadingPdfId, setDownloadingPdfId] = useState<string | null>(null);
-
-  const {
-    register: registerAdj,
-    handleSubmit: handleAdjSubmit,
-    reset: resetAdj,
-  } = useForm<{ adjustment_type: AdjustmentType; amount: number; reason: string }>({
-    resolver: zodResolver(runAdjustmentSchema) as never,
-    defaultValues: {
-      adjustment_type: 'bonus',
-      amount: undefined as unknown as number,
-      reason: '',
-    },
-  });
 
   const {
     register: registerDisb,
@@ -102,53 +85,79 @@ const PayrollRunDetailPage: React.FC = () => {
     defaultValues: { reference: '' },
   });
 
-  const { data: run, isLoading: isRunLoading } = usePayrollRunDetail(runId);
+  const runQuery = usePayrollRunDetail(runId);
+  const run = runQuery.data;
   const { data: validation } = usePayrollRunValidation(runId);
-  const { data: itemsResponse, isLoading: isItemsLoading } = usePayrollRunItems(runId, {
+  const itemsQuery = usePayrollRunItems(runId, {
     status: itemStatusFilter,
     page: 1,
     limit: 200,
   });
+  const { data: errorItemsResponse } = usePayrollRunItems(runId, {
+    status: 'error',
+    page: 1,
+    limit: 200,
+  });
 
-  const prepareRun = usePreparePayrollRun(runId);
-  const processRun = useProcessPayrollRun(runId);
+  const calculateRun = useCalculatePayrollRun(runId);
   const reprocessItem = useReprocessPayrollItem(runId);
   const lockRun = useLockPayrollRun(runId);
   const disburseRun = useDisbursePayrollRun(runId);
-
-  const { data: adjustments = [] } = useRunItemAdjustments(runId, adjustingItem?.id ?? null);
-  const addAdjustment = useAddRunItemAdjustment(runId, adjustingItem?.id ?? '');
-  const deleteAdjustment = useDeleteRunItemAdjustment(runId, adjustingItem?.id ?? '');
   const { data: adminPayslip, isLoading: isPayslipLoading } = useAdminPayslip(runId, payslipItemId);
 
-  const items = itemsResponse?.data ?? [];
+  const items = itemsQuery.data?.data ?? [];
+  const errorItems = (errorItemsResponse?.data ?? []).filter((i) => i.item_status === 'error');
   const isLocked = run?.run_status === 'locked';
-  const periodLabel = run
-    ? `${MONTH_NAMES[run.month] ?? run.month.toUpperCase()} ${run.year}`
-    : 'Payroll Run';
+  const isProcessing = run?.run_status === 'processing';
+  const periodLabel = run ? formatPayPeriod(run.month, run.year) : 'Payroll run';
   useBreadcrumbLabel(runId, run ? periodLabel : null);
 
-  const canLock = useMemo(() => {
-    if (!run || run.run_status !== 'completed') return false;
-    if (!validation) return false;
-    return validation.counts.pending === 0 && validation.counts.error === 0;
-  }, [run, validation]);
+  const errorCount = validation?.counts.error ?? errorItems.length;
+  const pendingCount = validation?.counts.pending ?? 0;
+  const pendingCorrections = validation?.corrections.pending_count ?? 0;
+  const unapprovedAttendance =
+    validation && !validation.attendance.finalized
+      ? validation.attendance.pending_approval_count
+      : 0;
+
+  const canPublish =
+    run?.run_status === 'completed' && !!validation && pendingCount === 0 && errorCount === 0;
+
+  // Where the run is in Calculate → Fix exceptions → Approve & publish → Mark as paid.
+  const currentStep = !run
+    ? 0
+    : run.run_status === 'draft' || run.run_status === 'processing'
+      ? 0
+      : run.run_status === 'completed'
+        ? canPublish
+          ? 2
+          : 1
+        : run.is_disbursed
+          ? RUN_STEPS.length
+          : 3;
+
+  const reprocessingItemId = reprocessItem.isPending ? reprocessItem.variables : undefined;
+
+  const handleCalculate = () => {
+    if (!run || calculateRun.isPending) return;
+    calculateRun.mutate(run.run_status);
+  };
 
   const handleExportCsv = async () => {
     try {
       const report = await payrollApi.getPayrollRunReport(runId);
       const header = [
-        'Employee Name',
+        'Employee name',
         'Status',
-        'Working Days',
-        'Present Days',
-        'Paid Leave',
-        'LOP Days',
+        'Working days',
+        'Present days',
+        'Paid leave',
+        'LOP days',
         'Gross',
         'Deductions',
         'Reimbursements',
-        'Net Pay',
-        'Employer Contribution',
+        'Net pay',
+        'Employer contribution',
       ];
       const lines = [
         header.join(','),
@@ -172,20 +181,19 @@ const PayrollRunDetailPage: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `payroll-${run?.month ?? 'run'}-${run?.year ?? ''}.csv`;
+      a.download = `Payroll-${periodLabel.replace(/\s+/g, '-')}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast.error('Failed to export payroll CSV report');
+      toast.error('Failed to export payroll CSV');
     }
   };
 
-  const handleDownloadPdf = async (itemId: string) => {
+  const handleDownloadPdf = async (item: { id: string; name?: string }) => {
     try {
-      setDownloadingPdfId(itemId);
-      const { url } = await payrollApi.getAdminPayslipPdfUrl(runId, itemId);
-      const resolved = resolveAssetUrl(url) ?? url;
-      window.open(resolved, '_blank', 'noopener,noreferrer');
+      setDownloadingPdfId(item.id);
+      const { url } = await payrollApi.getAdminPayslipPdfUrl(runId, item.id);
+      await downloadFile(url, payslipFileName(periodLabel, item.name));
     } catch {
       toast.error('Failed to download payslip PDF');
     } finally {
@@ -193,33 +201,14 @@ const PayrollRunDetailPage: React.FC = () => {
     }
   };
 
-  const handleAddAdjustment = handleAdjSubmit(
-    async (data) => {
-      if (!adjustingItem) return;
-      try {
-        await addAdjustment.mutateAsync({
-          adjustment_type: data.adjustment_type,
-          amount: data.amount,
-          reason: data.reason || undefined,
-        });
-        resetAdj({
-          adjustment_type: data.adjustment_type,
-          amount: undefined as unknown as number,
-          reason: '',
-        });
-      } catch {
-        // Mutation hook shows error toast
-      }
-    },
-    (errs) => {
-      const msg =
-        errs.amount?.message ||
-        errs.reason?.message ||
-        errs.adjustment_type?.message ||
-        'Enter a positive adjustment amount';
-      toast.error(msg);
-    },
-  );
+  const handlePublish = async () => {
+    try {
+      await lockRun.mutateAsync();
+      setIsPublishOpen(false);
+    } catch {
+      // Mutation hook shows error toast
+    }
+  };
 
   const handleDisburse = handleDisbSubmit(
     async (data) => {
@@ -237,7 +226,26 @@ const PayrollRunDetailPage: React.FC = () => {
     },
   );
 
-  if (isRunLoading || !run) {
+  const openItem = (item: PayrollRunItem) => {
+    if (item.item_status === 'error' && !isLocked) setSalaryItem(item);
+    else if (item.item_status === 'processed') setPayslipItemId(item.id);
+  };
+
+  if (runQuery.isError) {
+    return (
+      <ErrorState
+        title="Couldn't load this payroll run"
+        description="It may have been deleted, or the connection dropped."
+        onRetry={() => void runQuery.refetch()}
+      >
+        <Button variant="outline" onClick={() => navigate('/payroll/runs')}>
+          Back to payroll runs
+        </Button>
+      </ErrorState>
+    );
+  }
+
+  if (runQuery.isLoading || !run) {
     return (
       <div className={styles.loader}>
         <Loader2 size={28} className={styles.spin} />
@@ -245,62 +253,125 @@ const PayrollRunDetailPage: React.FC = () => {
     );
   }
 
+  const payslipItem = items.find((i) => i.id === payslipItemId);
+
+  const renderStepAction = () => {
+    switch (currentStep) {
+      case 0:
+        return (
+          <>
+            <div className={styles.stepText}>
+              <h2>Calculate payroll</h2>
+              <p>
+                Pulls attendance, leave and salaries for every eligible employee and works out their
+                pay. You can recalculate any time before publishing.
+              </p>
+              {pendingCorrections > 0 && (
+                <p className={styles.stepBlocked}>
+                  Resolve {pendingCorrections} pending attendance correction
+                  {pendingCorrections === 1 ? '' : 's'} first.
+                </p>
+              )}
+            </div>
+            <Button
+              isLoading={calculateRun.isPending || isProcessing}
+              disabled={isProcessing || pendingCorrections > 0}
+              onClick={handleCalculate}
+            >
+              {isProcessing ? 'Calculating…' : 'Calculate payroll'}
+            </Button>
+          </>
+        );
+      case 1:
+        return (
+          <>
+            <div className={styles.stepText}>
+              <h2>Fix exceptions</h2>
+              <p>
+                {errorCount > 0
+                  ? `${errorCount} employee${errorCount === 1 ? '' : 's'} could not be calculated. Fix them below; each one is recalculated as soon as you save.`
+                  : `${pendingCount} employee${pendingCount === 1 ? ' is' : 's are'} not calculated yet. Recalculate to include them.`}
+              </p>
+            </div>
+            <Button
+              variant={errorCount > 0 ? 'outline' : 'primary'}
+              isLoading={calculateRun.isPending}
+              onClick={handleCalculate}
+            >
+              <RefreshCw size={14} /> Recalculate all
+            </Button>
+          </>
+        );
+      case 2:
+        return (
+          <>
+            <div className={styles.stepText}>
+              <h2>Approve & publish payslips</h2>
+              <p>
+                Check the totals and employees below. Publishing sends payslips to every employee
+                and locks the run.
+              </p>
+            </div>
+            <div className={styles.stepButtons}>
+              <Button
+                variant="outline"
+                isLoading={calculateRun.isPending}
+                onClick={handleCalculate}
+              >
+                <RefreshCw size={14} /> Recalculate
+              </Button>
+              <Button variant="success" onClick={() => setIsPublishOpen(true)}>
+                <CheckCircle2 size={14} /> Approve & publish payslips
+              </Button>
+            </div>
+          </>
+        );
+      case 3:
+        return (
+          <>
+            <div className={styles.stepText}>
+              <h2>Mark as paid</h2>
+              <p>
+                Once the salaries are transferred, record it here so employees see them as paid.
+              </p>
+            </div>
+            <Button onClick={() => setIsDisburseOpen(true)}>
+              <CheckCircle2 size={14} /> Mark as paid
+            </Button>
+          </>
+        );
+      default:
+        return (
+          <div className={styles.stepText}>
+            <h2>Payroll complete</h2>
+            <p>
+              Payslips are published and salaries are marked as paid
+              {run.disbursed_at
+                ? ` on ${new Date(run.disbursed_at).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}`
+                : ''}
+              {run.disbursement_reference ? ` (reference ${run.disbursement_reference})` : ''}.
+            </p>
+          </div>
+        );
+    }
+  };
+
+  const hasFilter = itemStatusFilter !== undefined;
+
   return (
     <div className={styles.page}>
       <PageHeader
-        title={`Payroll Run — ${periodLabel}`}
-        subtitle={`Status: ${run.run_status.toUpperCase()}${run.is_disbursed ? ' • DISBURSED' : ''}`}
+        title={`Payroll — ${periodLabel}`}
+        titleExtra={<PayrollStatusBadge status={getRunDisplayStatus(run)} />}
         actions={
           <div className={styles.topActions}>
             <Button variant="outline" onClick={() => navigate('/payroll/runs')}>
-              <ArrowLeft size={14} /> All Runs
+              <ArrowLeft size={14} /> All runs
             </Button>
-
-            {!isLocked && run.run_status === 'draft' && (
-              <Button
-                variant="outline"
-                isLoading={prepareRun.isPending}
-                onClick={() => prepareRun.mutate()}
-              >
-                <RefreshCw size={14} /> Prepare Roster
-              </Button>
-            )}
-
-            {!isLocked && (
-              <Button
-                isLoading={processRun.isPending || run.run_status === 'processing'}
-                disabled={
-                  run.run_status === 'processing' ||
-                  (validation ? !validation.can_process && run.run_status === 'draft' : false)
-                }
-                onClick={() => processRun.mutate()}
-              >
-                <Play size={14} />{' '}
-                {run.run_status === 'processing'
-                  ? 'Processing…'
-                  : run.run_status === 'completed'
-                    ? 'Re-Process Run'
-                    : 'Process Run'}
-              </Button>
-            )}
-
-            {run.run_status === 'completed' && (
-              <Button
-                variant="success"
-                isLoading={lockRun.isPending}
-                disabled={!canLock}
-                onClick={() => lockRun.mutate()}
-              >
-                <Lock size={14} /> Lock Run
-              </Button>
-            )}
-
-            {isLocked && !run.is_disbursed && (
-              <Button onClick={() => setIsDisburseOpen(true)}>
-                <CheckCircle2 size={14} /> Mark Disbursed
-              </Button>
-            )}
-
             {(run.run_status === 'completed' || isLocked) && (
               <Button variant="outline" onClick={handleExportCsv}>
                 <FileSpreadsheet size={14} /> Export CSV
@@ -310,17 +381,79 @@ const PayrollRunDetailPage: React.FC = () => {
         }
       />
 
+      <RunStepper current={currentStep} />
+      <div className={styles.stepPanel}>{renderStepAction()}</div>
+
+      {!isLocked && errorItems.length > 0 && (
+        <div className={`${styles.alertBox} ${styles.alertError}`} role="alert">
+          <AlertTriangle size={18} />
+          <div className={styles.alertContent}>
+            <strong>
+              {errorItems.length} employee{errorItems.length === 1 ? '' : 's'} need
+              {errorItems.length === 1 ? 's' : ''} attention
+            </strong>
+            <ul className={styles.exceptionList}>
+              {errorItems.map((item) => (
+                <li key={item.id}>
+                  <span>
+                    <strong>{itemName(item)}</strong>
+                    {item.error_message ? ` — ${item.error_message}` : ''}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isLoading={reprocessingItemId === item.id}
+                    onClick={() => setSalaryItem(item)}
+                  >
+                    Assign salary
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {!isLocked && pendingCorrections > 0 && (
+        <div className={`${styles.alertBox} ${styles.alertError}`}>
+          <AlertTriangle size={18} />
+          <div>
+            <strong>
+              {pendingCorrections} pending attendance correction
+              {pendingCorrections === 1 ? '' : 's'}.
+            </strong>{' '}
+            Corrected hours can change pay, so resolve them before calculating.{' '}
+            <Link to="/approvals?tab=corrections" className={styles.alertLink}>
+              Review corrections
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {!isLocked && unapprovedAttendance > 0 && (
+        <div className={`${styles.alertBox} ${styles.alertWarn}`}>
+          <AlertTriangle size={18} />
+          <div>
+            {unapprovedAttendance} employee{unapprovedAttendance === 1 ? ' has' : 's have'}{' '}
+            unapproved attendance in this pay period.{' '}
+            <Link to="/attendance/daily" className={styles.alertLink}>
+              Review attendance
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className={styles.summaryGrid}>
         <div className={styles.card}>
           <div className={styles.cardLabel}>Employees</div>
           <div className={styles.cardValue}>{run.total_employees}</div>
         </div>
         <div className={styles.card}>
-          <div className={styles.cardLabel}>Total Gross</div>
+          <div className={styles.cardLabel}>Gross pay</div>
           <div className={styles.cardValue}>{formatINR(Number(run.total_gross ?? 0))}</div>
         </div>
         <div className={styles.card}>
-          <div className={styles.cardLabel}>Total Deductions</div>
+          <div className={styles.cardLabel}>Deductions</div>
           <div className={styles.cardValue}>{formatINR(Number(run.total_deductions ?? 0))}</div>
         </div>
         <div className={styles.card}>
@@ -328,53 +461,14 @@ const PayrollRunDetailPage: React.FC = () => {
           <div className={styles.cardValue}>{formatINR(Number(run.total_reimbursement ?? 0))}</div>
         </div>
         <div className={styles.card}>
-          <div className={styles.cardLabel}>Total Net Pay</div>
+          <div className={styles.cardLabel}>Net pay</div>
           <div className={styles.cardValue}>{formatINR(Number(run.total_net ?? 0))}</div>
         </div>
       </div>
 
-      {validation && validation.blocking.length > 0 && (
-        <div className={`${styles.alertBox} ${styles.alertError}`}>
-          <AlertTriangle size={18} />
-          <div>
-            <strong>{validation.blocking.length} blocking error(s):</strong> Assign salary
-            structures for these employees and prepare or reprocess before locking.
-          </div>
-        </div>
-      )}
-
-      {validation && validation.corrections.pending_count > 0 && (
-        <div className={`${styles.alertBox} ${styles.alertError}`}>
-          <AlertTriangle size={18} />
-          <div>
-            <strong>
-              {validation.corrections.pending_count} pending attendance correction(s):
-            </strong>{' '}
-            Resolve auto-checkout corrections before processing payroll.
-          </div>
-        </div>
-      )}
-
-      {validation && !validation.attendance.finalized && (
-        <div className={`${styles.alertBox} ${styles.alertWarn}`}>
-          <AlertTriangle size={18} />
-          <div>
-            {validation.attendance.pending_approval_count} employee(s) still have unapproved
-            attendance logs in this pay period.
-          </div>
-        </div>
-      )}
-
       <div className={styles.filterRow}>
         <div className={styles.chips}>
-          {(
-            [
-              { label: 'All' },
-              { label: 'Pending', value: 'pending' },
-              { label: 'Processed', value: 'processed' },
-              { label: 'Error', value: 'error' },
-            ] as { label: string; value?: PayrollItemStatus }[]
-          ).map((f) => (
+          {ITEM_FILTERS.map((f) => (
             <button
               key={f.label}
               type="button"
@@ -387,9 +481,31 @@ const PayrollRunDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {isItemsLoading ? (
+      {itemsQuery.isError ? (
+        <ErrorState title="Couldn't load employees" onRetry={() => void itemsQuery.refetch()} />
+      ) : itemsQuery.isLoading ? (
         <div className={styles.loader}>
           <Loader2 size={28} className={styles.spin} />
+        </div>
+      ) : items.length === 0 ? (
+        <div className={styles.emptyState}>
+          {hasFilter ? (
+            <>
+              <p className={styles.emptyTitle}>No employees match this filter</p>
+              <Button variant="outline" onClick={() => setItemStatusFilter(undefined)}>
+                Clear filter
+              </Button>
+            </>
+          ) : run.run_status === 'draft' ? (
+            <>
+              <p className={styles.emptyTitle}>No employees yet</p>
+              <p className={styles.emptyDesc}>
+                Calculate payroll to add everyone who is eligible for {periodLabel}.
+              </p>
+            </>
+          ) : (
+            <p className={styles.emptyTitle}>No employees in this run</p>
+          )}
         </div>
       ) : (
         <div className={styles.tableCard}>
@@ -398,22 +514,40 @@ const PayrollRunDetailPage: React.FC = () => {
               <tr>
                 <th>Employee</th>
                 <th>Status</th>
-                <th>Work / Present</th>
-                <th>LOP</th>
+                <th>Working / present days</th>
+                <th>LOP days</th>
                 <th>Gross</th>
                 <th>Deductions</th>
-                <th>Net Pay</th>
-                <th>Payout</th>
-                <th>Actions</th>
+                <th>Net pay</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
               {items.map((item) => {
-                const name =
-                  [item.user?.first_name, item.user?.last_name].filter(Boolean).join(' ') ||
-                  item.user_id;
+                const name = itemName(item);
+                const isClickable =
+                  item.item_status === 'processed' || (item.item_status === 'error' && !isLocked);
                 return (
-                  <tr key={item.id}>
+                  <tr
+                    key={item.id}
+                    className={isClickable ? styles.clickableRow : undefined}
+                    onClick={isClickable ? () => openItem(item) : undefined}
+                    onKeyDown={
+                      isClickable
+                        ? (e) => {
+                            if (e.key === 'Enter') openItem(item);
+                          }
+                        : undefined
+                    }
+                    tabIndex={isClickable ? 0 : undefined}
+                    aria-label={
+                      isClickable
+                        ? item.item_status === 'error'
+                          ? `Fix salary for ${name}`
+                          : `View payslip for ${name}`
+                        : undefined
+                    }
+                  >
                     <td>
                       <strong>{name}</strong>
                       {item.error_message && (
@@ -421,11 +555,7 @@ const PayrollRunDetailPage: React.FC = () => {
                       )}
                     </td>
                     <td>
-                      <span
-                        className={`${styles.statusBadge} ${styles[`item_${item.item_status}`]}`}
-                      >
-                        {item.item_status}
-                      </span>
+                      <PayrollStatusBadge status={getItemDisplayStatus(item, run.run_status)} />
                     </td>
                     <td>
                       {item.total_working_days} / {item.present_days}
@@ -436,48 +566,45 @@ const PayrollRunDetailPage: React.FC = () => {
                     <td>
                       <strong>{formatINR(Number(item.net ?? 0))}</strong>
                     </td>
-                    <td>{item.payout_status === 'paid' ? 'Paid' : 'Pending'}</td>
-                    <td>
+                    <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <div className={styles.rowActions}>
-                        {!isLocked && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setAdjustingItem(item)}
-                            >
-                              <Plus size={12} /> Adjust
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              isLoading={reprocessItem.isPending}
-                              onClick={() => reprocessItem.mutate(item.id)}
-                            >
-                              <RefreshCw size={12} />
-                            </Button>
-                          </>
+                        {!isLocked && item.item_status === 'error' && (
+                          <Button size="sm" variant="outline" onClick={() => setSalaryItem(item)}>
+                            Assign salary
+                          </Button>
                         )}
-                        {item.item_status === 'processed' && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setPayslipItemId(item.id)}
-                            >
-                              <Eye size={12} /> Payslip
-                            </Button>
-                            {isLocked && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                isLoading={downloadingPdfId === item.id}
-                                onClick={() => handleDownloadPdf(item.id)}
-                              >
-                                <Download size={12} /> PDF
-                              </Button>
-                            )}
-                          </>
+                        {!isLocked && item.item_status !== 'error' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAdjustingItem(item)}
+                          >
+                            <Plus size={12} /> Adjust
+                          </Button>
+                        )}
+                        {!isLocked && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Recalculate ${name}`}
+                            title="Recalculate"
+                            isLoading={reprocessingItemId === item.id}
+                            disabled={!!reprocessingItemId && reprocessingItemId !== item.id}
+                            onClick={() => reprocessItem.mutate(item.id)}
+                          >
+                            {reprocessingItemId !== item.id && <RefreshCw size={12} />}
+                          </Button>
+                        )}
+                        {isLocked && item.item_status === 'processed' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-label={`Download payslip PDF for ${name}`}
+                            isLoading={downloadingPdfId === item.id}
+                            onClick={() => void handleDownloadPdf({ id: item.id, name })}
+                          >
+                            {downloadingPdfId !== item.id && <Download size={12} />} PDF
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -489,81 +616,52 @@ const PayrollRunDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Adjustments Modal */}
-      <Modal isOpen={!!adjustingItem} onClose={() => setAdjustingItem(null)}>
-        <form className={styles.modalBody} onSubmit={handleAddAdjustment}>
-          <h2>
-            Adjustments —{' '}
-            {[adjustingItem?.user?.first_name, adjustingItem?.user?.last_name]
-              .filter(Boolean)
-              .join(' ') || adjustingItem?.user_id}
-          </h2>
-          <div className={styles.fieldRow}>
-            <label htmlFor="adj-type">Type</label>
-            <select id="adj-type" {...registerAdj('adjustment_type')}>
-              <option value="bonus">Bonus (+)</option>
-              <option value="deduction">Deduction (-)</option>
-            </select>
-          </div>
-          <div className={styles.fieldRow}>
-            <label htmlFor="adj-amount">Amount (₹)</label>
-            <input
-              id="adj-amount"
-              type="number"
-              min="1"
-              {...registerAdj('amount', { valueAsNumber: true })}
-              placeholder="e.g. 2500"
-            />
-          </div>
-          <div className={styles.fieldRow}>
-            <label htmlFor="adj-reason">Reason</label>
-            <input
-              id="adj-reason"
-              type="text"
-              {...registerAdj('reason')}
-              placeholder="Optional note"
-            />
-          </div>
-          <Button type="submit" isLoading={addAdjustment.isPending}>
-            Add Adjustment
-          </Button>
+      <RunAdjustmentsModal
+        runId={runId}
+        item={adjustingItem}
+        onClose={(changed) => {
+          if (changed && adjustingItem) reprocessItem.mutate(adjustingItem.id);
+          setAdjustingItem(null);
+        }}
+      />
 
-          {adjustments.length > 0 && (
-            <div className={styles.adjList}>
-              {adjustments.map((adj) => (
-                <div key={adj.id} className={styles.adjRow}>
-                  <div>
-                    <strong style={{ textTransform: 'capitalize' }}>{adj.adjustment_type}</strong>:{' '}
-                    {formatINR(Number(adj.amount))}
-                    {adj.reason ? ` — ${adj.reason}` : ''}
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => deleteAdjustment.mutate(adj.id)}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
+      <SalaryAssignDrawer
+        employeeId={salaryItem?.user_id ?? null}
+        employeeName={salaryItem ? itemName(salaryItem) : undefined}
+        onClose={() => setSalaryItem(null)}
+        onSaved={() => {
+          if (salaryItem) reprocessItem.mutate(salaryItem.id);
+        }}
+      />
 
-          <div className={styles.modalFooter}>
-            <Button type="button" variant="outline" onClick={() => setAdjustingItem(null)}>
-              Done
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      <WarningModal
+        isOpen={isPublishOpen}
+        onClose={() => setIsPublishOpen(false)}
+        title="Approve & publish payslips?"
+        description={
+          <>
+            <strong>{periodLabel}</strong> · {run.total_employees} employee
+            {run.total_employees === 1 ? '' : 's'} · Total net pay{' '}
+            <strong>{formatINR(Number(run.total_net ?? 0))}</strong>
+            <br />
+            Payslips are sent to every employee and the run can no longer be changed.
+          </>
+        }
+        actionLabel="Approve & publish"
+        actionVariant="primary"
+        isActionLoading={lockRun.isPending}
+        onAction={handlePublish}
+      />
 
-      {/* Disburse Modal */}
       <Modal isOpen={isDisburseOpen} onClose={() => setIsDisburseOpen(false)}>
         <form className={styles.modalBody} onSubmit={handleDisburse}>
-          <h2>Record Salary Disbursement</h2>
+          <h2>Mark {periodLabel} payroll as paid</h2>
+          <p className={styles.modalHint}>
+            {run.total_employees} employee{run.total_employees === 1 ? '' : 's'} ·{' '}
+            {formatINR(Number(run.total_net ?? 0))} net pay
+          </p>
           <div className={styles.fieldRow}>
-            <label htmlFor="disb-ref">Bank / UTR Reference</label>
+            <label htmlFor="disb-ref">Bank or UTR reference (optional)</label>
             <input
               id="disb-ref"
               type="text"
@@ -581,7 +679,7 @@ const PayrollRunDetailPage: React.FC = () => {
               Cancel
             </Button>
             <Button type="submit" isLoading={disburseRun.isPending}>
-              Confirm Disbursement
+              Mark as paid
             </Button>
           </div>
         </form>
@@ -593,7 +691,13 @@ const PayrollRunDetailPage: React.FC = () => {
         payslip={adminPayslip}
         isLoading={isPayslipLoading}
         onDownloadPdf={
-          isLocked && payslipItemId ? () => handleDownloadPdf(payslipItemId) : undefined
+          isLocked && payslipItemId
+            ? () =>
+                void handleDownloadPdf({
+                  id: payslipItemId,
+                  name: payslipItem ? itemName(payslipItem) : undefined,
+                })
+            : undefined
         }
         isDownloading={!!payslipItemId && downloadingPdfId === payslipItemId}
       />

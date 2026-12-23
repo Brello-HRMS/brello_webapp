@@ -61,9 +61,10 @@
   font-size: var(--font-size-sm);
   color: var(--color-gray-500);
 
-  span {
+  a {
     color: var(--color-primary-purple);
     font-weight: var(--font-weight-semibold);
+    text-decoration: none;
     cursor: pointer;
 
     &:hover {

@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { apiClient } from '../../../lib/axios';
 import { envVars } from '../../../utils/envVars';
+import { getEnterpriseId, getOrganizationId } from '../../../utils/authUtils';
+import { uploadDocumentData, uploadDocumentUrl } from '../../../api/documents';
 
 import type {
   GetEmployeesParams,
@@ -18,6 +20,23 @@ import type {
 
 export const getEmployees = async (params?: GetEmployeesParams): Promise<GetEmployeesResponse> => {
   return apiClient.get(`${envVars.BRELLO_BASE_API}/employees`, { params });
+};
+
+/** The API caps a page at 200 rows. */
+export const MAX_PAGE_SIZE = 200;
+
+/** Every employee matching the filters, fetched 200 at a time (for exports). */
+export const getAllEmployees = async (
+  params: Omit<GetEmployeesParams, 'page' | 'limit'> = {},
+): Promise<GetEmployeesResponse['data']['data']> => {
+  const all: GetEmployeesResponse['data']['data'] = [];
+  for (let page = 1; ; page += 1) {
+    const res = await getEmployees({ ...params, page, limit: MAX_PAGE_SIZE });
+    const rows = res?.data?.data ?? [];
+    all.push(...rows);
+    const totalPages = res?.data?.meta?.totalPages ?? 1;
+    if (rows.length < MAX_PAGE_SIZE || page >= totalPages) return all;
+  }
 };
 
 export const getEmployeeById = async (id: string): Promise<GetEmployeeDetailResponse> => {
@@ -65,6 +84,14 @@ export const addMyEducation = async (data: EducationDto) => {
 
 export const deleteMyEducation = async (eduId: string) => {
   return apiClient.delete(`${envVars.BRELLO_BASE_API}/employees/me/education/${eduId}`);
+};
+
+export const updateMyEducation = async (eduId: string, data: EducationDto) => {
+  return apiClient.patch(`${envVars.BRELLO_BASE_API}/employees/me/education/${eduId}`, data);
+};
+
+export const updateMyExperience = async (expId: string, data: ExperienceDto) => {
+  return apiClient.patch(`${envVars.BRELLO_BASE_API}/employees/me/experience/${expId}`, data);
 };
 
 export const addMyExperience = async (data: ExperienceDto) => {
@@ -154,14 +181,29 @@ export const getUploadUrl = async (data: {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/documents/upload-url`, data);
 };
 
-export const uploadDocumentBinary = async (uploadUrl: string, file: File) => {
-  const formData = new FormData();
-  formData.append('file', file);
-  return apiClient.post(uploadUrl, formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
+/**
+ * Uploads a file to document storage and returns its document id, ready to be
+ * linked to a profile. Pass employeeId when an admin uploads for someone else.
+ */
+export const uploadEmployeeFile = async (file: File, employeeId?: string): Promise<string> => {
+  const meta = {
+    folderType: 'EMPLOYEE_DOCUMENT',
+    originalName: file.name,
+    mimeType: file.type || 'application/octet-stream',
+    size: file.size,
+  };
+  const res: any = employeeId
+    ? await getUploadUrl({
+        ...meta,
+        employeeId,
+        enterpriseId: getEnterpriseId(),
+        organizationId: getOrganizationId(),
+      })
+    : await uploadDocumentUrl(meta);
+  const documentId: string | undefined = res?.data?.documentId;
+  if (!documentId) throw new Error("Couldn't start the upload");
+  await uploadDocumentData(documentId, file);
+  return documentId;
 };
 
 export const mapUsers = async (payload: MapUsersPayload): Promise<void> => {

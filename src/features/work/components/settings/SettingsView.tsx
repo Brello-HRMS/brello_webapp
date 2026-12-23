@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Bookmark, Columns3, Info, SlidersHorizontal, Zap } from 'lucide-react';
 
 import { useWorkProjectContext } from '../layout/workOutletContext';
@@ -20,7 +20,7 @@ const SECTIONS: Array<{ id: SectionId; label: string; icon: typeof Info }> = [
   { id: 'workflow', label: 'Workflow', icon: Columns3 },
   { id: 'fields', label: 'Custom fields', icon: SlidersHorizontal },
   { id: 'automations', label: 'Automations', icon: Zap },
-  { id: 'filters', label: 'Saved filters', icon: Bookmark },
+  { id: 'filters', label: 'Saved views', icon: Bookmark },
 ];
 
 const isSectionId = (value: string | null): value is SectionId =>
@@ -30,6 +30,7 @@ export const SettingsView = () => {
   const { projectId } = useWorkProjectContext();
   const { board, isLoading, isError, refetch } = useWorkBoard(projectId);
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
   const rawSection = searchParams.get('section');
   const section: SectionId = isSectionId(rawSection) ? rawSection : 'general';
@@ -41,7 +42,8 @@ export const SettingsView = () => {
         next.set('section', id);
         return next;
       },
-      { replace: true },
+      // Keep the "Back" target the header gear passed in
+      { replace: true, state: location.state as unknown },
     );
   }
 

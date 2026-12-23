@@ -13,6 +13,7 @@ import ProjectPage from '../../../pages/project/ProjectPage';
 import ProjectDetailPage from '../../../pages/project/ProjectDetailPage';
 import TimesheetPage from '../../../pages/project/timesheet/TimesheetPage';
 import { ModuleCode, ActionCode } from '../../../enum/modules';
+import { showToast } from '../../ToastFeature/ShowToast';
 
 import type { ReactNode } from 'react';
 import type { Project } from '../types/projectType';
@@ -243,7 +244,7 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('No Projects Added Yet')).toBeInTheDocument();
+      expect(screen.getByText('No client projects yet')).toBeInTheDocument();
     });
     unmount();
 
@@ -273,12 +274,13 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Project Management')).toBeInTheDocument();
+      expect(screen.getByText('Client projects')).toBeInTheDocument();
       expect(screen.getByText('Brello Core Rebuild')).toBeInTheDocument();
       expect(screen.getByText('Acme Corp')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByTitle('View'));
+    // Clicking the row opens the project.
+    fireEvent.click(screen.getByText('Brello Core Rebuild'));
     await waitFor(() => {
       expect(screen.getByText('Project Detail Target')).toBeInTheDocument();
     });
@@ -344,51 +346,29 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
     });
   });
 
-  it('renders AddProjectModal tabs and submits a new project', async () => {
-    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
-      if (url.includes('/employees/dropdown')) {
-        return okResponse([{ id: 'emp-1', name: 'Vikram Rao' }]);
-      }
-      return okResponse([]);
-    });
+  it('creates a project from a short form (name + type) under the given client', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(okResponse([]));
     vi.mocked(apiClient.post).mockResolvedValue(okResponse(sampleProject));
 
     const onClose = vi.fn();
+    const onCreated = vi.fn();
     const Wrapper = makeWrapper();
     render(
       <Wrapper>
-        <AddProjectModal isOpen onClose={onClose} clientId="client-1" />
+        <AddProjectModal isOpen onClose={onClose} clientId="client-1" onCreated={onCreated} />
       </Wrapper>,
     );
 
-    expect(screen.getByText('Add New Project')).toBeInTheDocument();
-
-    // Switch through Team and Contract tabs and back to Basic Info
-    fireEvent.click(screen.getByRole('button', { name: /^Team$/i }));
-    await waitFor(() => {
-      expect(screen.getByText('Assign team members to this project')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /^Contract$/i }));
-    await waitFor(() => {
-      expect(screen.getByText('Click to upload contracts')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /Basic Info/i }));
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Enter project name')).toBeInTheDocument();
-    });
+    expect(screen.getByText('New project')).toBeInTheDocument();
+    // Team and contracts moved to the project page; no tabs, no client picker.
+    expect(screen.queryByRole('button', { name: /^Team$/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Select client')).not.toBeInTheDocument();
+    // Optional fields stay behind "More options".
+    expect(screen.queryByText('Priority')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText('Enter project name'), {
       target: { value: 'New Client Portal' },
     });
-
-    // Open Project Type select and choose Client
-    fireEvent.click(screen.getByRole('button', { name: /Select type/i }));
-    await waitFor(() => {
-      expect(screen.getByText('Client')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('Client'));
 
     fireEvent.click(screen.getByRole('button', { name: /Create project/i }));
     await waitFor(() => {
@@ -396,10 +376,53 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
         expect.stringContaining('/clients/client-1/projects'),
         expect.objectContaining({
           name: 'New Client Portal',
+          // Defaults to "Client" when created under a client.
           project_type: ProjectType.CLIENT,
         }),
       );
       expect(onClose).toHaveBeenCalled();
+      expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: sampleProject.id }));
+    });
+  });
+
+  it('asks for a client when a project is created from the projects list', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/clients')) {
+        return okResponse({
+          data: [{ id: 'client-9', name: 'Globex' }],
+          meta: { total: 1, page: 1, limit: 100, totalPages: 1 },
+        });
+      }
+      return okResponse([]);
+    });
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse(sampleProject));
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <AddProjectModal isOpen onClose={vi.fn()} />
+      </Wrapper>,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('Enter project name'), {
+      target: { value: 'Website' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Select type/i }));
+    fireEvent.click(await screen.findByText('Internal'));
+    fireEvent.click(screen.getByRole('button', { name: /Create project/i }));
+
+    expect(await screen.findByText('Choose a client')).toBeInTheDocument();
+    expect(apiClient.post).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Select client/i }));
+    fireEvent.click(await screen.findByText('Globex'));
+    fireEvent.click(screen.getByRole('button', { name: /Create project/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/clients/client-9/projects'),
+        expect.objectContaining({ name: 'Website', project_type: ProjectType.INTERNAL }),
+      );
     });
   });
 
@@ -465,7 +488,7 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Timesheets')).toBeInTheDocument();
-      expect(screen.getByText('Projects Assigned')).toBeInTheDocument();
+      expect(screen.getByText('Projects assigned')).toBeInTheDocument();
       expect(screen.getByText('12.5h')).toBeInTheDocument();
       expect(screen.getByText('48h')).toBeInTheDocument();
     });
@@ -473,7 +496,7 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
     const searchInput = screen.getByPlaceholderText('Search description or projects...');
     fireEvent.change(searchInput, { target: { value: 'Mobile' } });
 
-    const resetBtn = await screen.findByRole('button', { name: /Reset/i });
+    const resetBtn = await screen.findByRole('button', { name: /Clear filters/i });
     fireEvent.click(resetBtn);
 
     expect((searchInput as HTMLInputElement).value).toBe('');
@@ -508,7 +531,7 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
       expect(screen.getByText('Brello Core Rebuild')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByTitle('View'));
+    fireEvent.click(screen.getByText('Brello Core Rebuild'));
     await waitFor(() => {
       expect(screen.getByText('Employee Project Detail')).toBeInTheDocument();
     });
@@ -571,12 +594,14 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
       </Wrapper>,
     );
 
-    await waitFor(() => expect(screen.getByText('Team Approvals')).toBeInTheDocument());
-    fireEvent.click(screen.getByText('Team Approvals'));
+    // Admins land on Team approvals.
+    await waitFor(() => expect(screen.getByText('Team approvals')).toBeInTheDocument());
 
     await waitFor(() => {
       expect(screen.getByText('Riya Sen')).toBeInTheDocument();
       expect(screen.getByText('Fixed billing UI')).toBeInTheDocument();
+      // SUBMITTED reads as "Pending approval".
+      expect(screen.getAllByText('Pending approval').length).toBeGreaterThan(0);
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
@@ -584,6 +609,70 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
       expect(apiClient.post).toHaveBeenCalledWith(
         expect.stringContaining('/timesheet/ts-adm-1/approve'),
       );
+    });
+  });
+
+  it('bulk-approves selected team entries and reports a summary', async () => {
+    const entry = (id: string, name: string) => ({
+      id,
+      user_id: `u-${id}`,
+      employee_name: name,
+      project_id: 'proj-1',
+      project_name: 'Core App',
+      entry_date: '2026-06-10',
+      start_time: '09:00',
+      end_time: '12:00',
+      worked_minutes: 180,
+      worked_hours: '03:00',
+      task_description: `Work by ${name}`,
+      note: null,
+      submission_status: 'SUBMITTED',
+    });
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/permissions')) {
+        return okResponse([
+          { module_code: ModuleCode.PROJECT_TIMESHEET, action_code: ActionCode.APPROVE },
+        ]);
+      }
+      if (url.includes('/timesheet/dashboard')) {
+        return okResponse({
+          project_count: 0,
+          hours_this_week: '00:00',
+          hours_this_month: '00:00',
+          assigned_projects: [],
+        });
+      }
+      if (url.includes('/timesheet/projects')) return okResponse([]);
+      if (url.includes('/timesheet/calendar')) {
+        return okResponse({ year: 2026, month: 6, calendar: [] });
+      }
+      if (url.includes('/timesheet/admin/entries')) {
+        return okResponse({
+          items: [entry('a', 'Riya Sen'), entry('b', 'Arjun Das')],
+          pagination: { page: 1, limit: 50, total: 2 },
+        });
+      }
+      return okResponse({});
+    });
+    vi.mocked(apiClient.post).mockImplementation(async (url: string) => {
+      if (url.includes('/timesheet/b/approve')) throw { message: 'Locked' };
+      return okResponse({ success: true, submission_status: 'APPROVED' });
+    });
+
+    const Wrapper = makeWrapper('/project/timesheet');
+    render(
+      <Wrapper>
+        <TimesheetPage mode="admin" />
+      </Wrapper>,
+    );
+
+    fireEvent.click(await screen.findByLabelText('Select all pending entries'));
+    fireEvent.click(screen.getByRole('button', { name: /Approve selected \(2\)/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/timesheet/a/approve'));
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/timesheet/b/approve'));
+      expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Approved 1 of 2'), 'warning');
     });
   });
 });

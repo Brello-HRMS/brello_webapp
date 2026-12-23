@@ -25,16 +25,6 @@
   }
 }
 
-.errorIcon {
-  color: var(--color-error-500);
-}
-
-.errorText {
-  font-size: var(--font-size-sm);
-  color: var(--color-gray-500);
-  margin: 0;
-}
-
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

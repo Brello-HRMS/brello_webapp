@@ -16,15 +16,34 @@
     background-color: var(--color-gray-50);
   }
 
+  cursor: pointer;
+
+  &.inactive .title {
+    color: var(--color-gray-500);
+  }
+
   .mainContent {
     flex: 1;
     padding-right: 1.5rem;
+    outline: none;
+
+    &:focus-visible {
+      box-shadow: var(--focus-ring);
+      border-radius: var(--radius-sm);
+    }
+
+    .titleRow {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-2);
+      margin: 0 0 0.25rem 0;
+    }
 
     .title {
       font-size: var(--font-size-md);
       font-weight: var(--font-weight-semibold);
       color: var(--color-text-primary);
-      margin: 0 0 0.25rem 0;
+      margin: 0;
     }
 
     .description {

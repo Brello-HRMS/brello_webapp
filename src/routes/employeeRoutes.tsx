@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { Navigate } from 'react-router-dom';
 
 import { FeedbackType } from '../features/feedback/types/feedbackTypes';
 import { RequireAccess } from '../components/common';
@@ -34,18 +35,12 @@ export const employeeRoutes: RouteObject[] = [
     path: 'attendance/me',
     element: <MyAttendancePage />,
   },
-  {
-    path: 'attendance',
-    element: <MyAttendancePage />,
-  },
+  { path: 'attendance', element: <Navigate to="/attendance/me" replace /> },
   {
     path: 'holiday',
     element: <EmployeeHolidaysPage />,
   },
-  {
-    path: 'holidays/me',
-    element: <EmployeeHolidaysPage />,
-  },
+  { path: 'holidays/me', element: <Navigate to="/holiday" replace /> },
   {
     path: 'reimbursement/me',
     element: (
@@ -63,11 +58,11 @@ export const employeeRoutes: RouteObject[] = [
     ),
   },
   { path: 'letters/me', element: <MyLettersPage /> },
-  { path: 'employee-letters', element: <MyLettersPage /> },
-  { path: 'hr-letters', element: <MyLettersPage /> },
+  { path: 'employee-letters', element: <Navigate to="/letters/me" replace /> },
+  { path: 'hr-letters', element: <Navigate to="/letters/me" replace /> },
   { path: 'payslips/me', element: <MyPayslipsPage /> },
-  { path: 'payslip', element: <MyPayslipsPage /> },
-  { path: 'payroll/payslips', element: <MyPayslipsPage /> },
+  { path: 'payslip', element: <Navigate to="/payslips/me" replace /> },
+  { path: 'payroll/payslips', element: <Navigate to="/payslips/me" replace /> },
   { path: 'leave/me', element: <EmployeeLeavePage /> },
   {
     path: 'team',
@@ -109,24 +104,20 @@ export const employeeRoutes: RouteObject[] = [
       </RequireAccess>
     ),
   },
-  {
-    path: 'policies/me',
-    element: (
-      <RequireAccess module={[ModuleCode.ORG_POLICIES, ModuleCode.EMP_POLICY]}>
-        <PoliciesPage />
-      </RequireAccess>
-    ),
-  },
+  { path: 'policies/me', element: <Navigate to="/policy" replace /> },
+  // Help & support: one page for feedback and problem reports, used by both apps.
+  // The menu's older /support/* addresses open it on the matching type.
+  { path: 'support', element: <FeedbackPage /> },
   {
     path: 'support/feedback',
-    element: <FeedbackPage defaultType={FeedbackType.FEEDBACK} />,
+    element: <Navigate to={`/support?type=${FeedbackType.FEEDBACK}`} replace />,
   },
   {
     path: 'support/tickets',
-    element: <FeedbackPage defaultType={FeedbackType.FEEDBACK} />,
+    element: <Navigate to={`/support?type=${FeedbackType.FEEDBACK}`} replace />,
   },
   {
     path: 'support/report',
-    element: <FeedbackPage defaultType={FeedbackType.ISSUE_REPORT} />,
+    element: <Navigate to={`/support?type=${FeedbackType.ISSUE_REPORT}`} replace />,
   },
 ];

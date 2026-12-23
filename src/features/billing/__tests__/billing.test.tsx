@@ -13,6 +13,7 @@ import { PlanCard } from '../components/PlanCard/PlanCard';
 import BillingPlanPage from '../../../pages/billing/BillingPlanPage';
 import BillingInvoicePage from '../../../pages/billing/BillingInvoicePage';
 import { BillingCycle, InvoiceStatus, SubscriptionStatus } from '../types';
+import { getPlanAction } from '../utils/planAction';
 
 import type { PlanData, SubscriptionOverviewData, SubscriptionData, Invoice } from '../types';
 
@@ -221,7 +222,7 @@ describe('Billing API & Components', () => {
       />,
     );
 
-    expect(screen.getByText('Expiry Date')).toBeInTheDocument();
+    expect(screen.getByText('Ends on')).toBeInTheDocument();
     expect(screen.getByText('₹960 / year')).toBeInTheDocument();
 
     rerender(
@@ -244,10 +245,13 @@ describe('Billing API & Components', () => {
       />,
     );
 
-    expect(screen.getByText(/read-only mode is active/i)).toBeInTheDocument();
+    // The expired warning lives in the page banner; the summary only shows the status.
+    expect(screen.getByText('Expired')).toBeInTheDocument();
+    expect(screen.getByText('Ended on')).toBeInTheDocument();
+    expect(screen.queryByText(/read-only mode is active/i)).toBeNull();
   });
 
-  it('PlanCard disables Current Plan and Scheduled buttons and invokes onChangePlan with cta', () => {
+  it('PlanCard disables Current Plan and Scheduled buttons and invokes onChangePlan with a typed action', () => {
     const onChangePlan = vi.fn();
     const { rerender } = render(
       <PlanCard
@@ -275,11 +279,37 @@ describe('Billing API & Components', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Upgrade Now' }));
-    expect(onChangePlan).toHaveBeenCalledWith('plan-prem', 'Upgrade Now');
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+    expect(onChangePlan).toHaveBeenCalledWith('plan-prem', 'upgrade');
+
+    // Annual: monthly equivalent + yearly saving, same button style regardless of hover
+    rerender(
+      <PlanCard
+        plan={premPlan}
+        icon={Zap}
+        iconColor="#22c55e"
+        isChanging={false}
+        onChangePlan={onChangePlan}
+        billingCycle={BillingCycle.ANNUAL}
+      />,
+    );
+    expect(screen.getByText('₹160')).toBeInTheDocument();
+    expect(screen.getByText(/billed annually/)).toBeInTheDocument();
+    expect(screen.getByText('Save ₹2,832 a year')).toBeInTheDocument();
   });
 
-  it('BillingPlanPage omits Cancel Subscription and Send Invoice buttons and navigates to /billing/invoice on upgrade', async () => {
+  it('getPlanAction maps server cta labels to typed actions', () => {
+    expect(getPlanAction({ cta: 'Upgrade Now' })).toBe('upgrade');
+    expect(getPlanAction({ cta: 'Downgrade Next Cycle' })).toBe('downgrade');
+    expect(getPlanAction({ cta: 'Switch to Annual' })).toBe('switch_to_annual');
+    expect(getPlanAction({ cta: 'Switch to Monthly' })).toBe('switch_to_monthly');
+    expect(getPlanAction({ cta: 'Renew Plan' })).toBe('renew');
+    expect(getPlanAction({ cta: 'Current Plan' })).toBe('current');
+    expect(getPlanAction({ cta: 'Upgrade Now', is_pending: true })).toBe('scheduled');
+    expect(getPlanAction({ cta: 'Something new' })).toBe('choose');
+  });
+
+  it('BillingPlanPage shows one banner, omits Cancel Subscription/Send Invoice, and upgrade opens a confirm sheet before checkout', async () => {
     vi.spyOn(billingApi, 'getSubscription').mockResolvedValue({
       success: true,
       timestamp: '',
@@ -300,7 +330,7 @@ describe('Billing API & Components', () => {
       timestamp: '',
       data: { cycle: BillingCycle.MONTHLY, plans: [stdPlan, premPlan] },
     });
-    vi.spyOn(billingApi, 'changePlan').mockResolvedValue({
+    const changePlanSpy = vi.spyOn(billingApi, 'changePlan').mockResolvedValue({
       success: true,
       timestamp: '',
       data: {
@@ -309,6 +339,21 @@ describe('Billing API & Components', () => {
         applied: 'immediate',
       },
     });
+    const initiateSpy = vi.spyOn(billingApi, 'initiatePayment').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: {
+        payment_id: 'pay-1',
+        razorpay_order_id: 'order_1',
+        razorpay_key_id: 'rzp_test',
+        amount: 118000,
+        currency: 'INR',
+        invoice_number: pendingInvoice.invoice_number,
+      },
+    });
+    const checkoutSpy = vi
+      .spyOn(razorpayHelper, 'openRazorpayCheckout')
+      .mockResolvedValue(undefined);
 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -324,15 +369,29 @@ describe('Billing API & Components', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('pending-invoice-banner')).toBeInTheDocument();
-      expect(screen.getByTestId('expiry-warning-banner')).toBeInTheDocument();
     });
+    // Pending invoice outranks "expiring soon": only one banner is shown.
+    expect(screen.queryByTestId('expiry-warning-banner')).toBeNull();
 
     expect(screen.queryByRole('button', { name: /Cancel Subscription/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Send Invoice/i })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Upgrade Now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+    const sheet = await screen.findByTestId('plan-change-sheet');
+    expect(changePlanSpy).not.toHaveBeenCalled();
+    expect(within(sheet).getByText('Upgrade to Premium')).toBeInTheDocument();
+    expect(within(sheet).getByText('5 active employees')).toBeInTheDocument();
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Pay ₹1,180' }));
     await waitFor(() => {
-      expect(screen.getByTestId('invoice-route')).toBeInTheDocument();
+      expect(changePlanSpy).toHaveBeenCalledWith({
+        plan_id: 'plan-prem',
+        billing_cycle: BillingCycle.MONTHLY,
+      });
+      expect(initiateSpy).toHaveBeenCalledWith('inv-1');
+      expect(checkoutSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ order_id: 'order_1', amount: 118000 }),
+      );
     });
   });
 
@@ -378,14 +437,14 @@ describe('Billing API & Components', () => {
     render(<BillingPlanPage />, { wrapper: Wrapper });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Downgrade Next Cycle' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Downgrade next cycle' })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Downgrade Next Cycle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Downgrade next cycle' }));
     expect(changeSpy).not.toHaveBeenCalled();
-    expect(screen.getByText('Schedule Plan Change?')).toBeInTheDocument();
+    expect(screen.getByText('Schedule plan change?')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm Schedule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule change' }));
     await waitFor(() => {
       expect(changeSpy).toHaveBeenCalledWith({
         plan_id: 'plan-std',
@@ -439,13 +498,13 @@ describe('Billing API & Components', () => {
       expect(screen.getByText('Standard Plan Users (Monthly)')).toBeInTheDocument();
     });
     const modal = screen.getByTestId('invoice-detail-modal');
-    expect(modal.textContent).toContain('Download Pdf');
-    expect(modal.textContent).not.toContain('Pay Now');
+    expect(modal.textContent).toContain('Download PDF');
+    expect(modal.textContent).not.toContain('Pay now');
 
     // Click Pending invoice row -> detail modal shows Pay Now
     fireEvent.click(screen.getByTestId('invoice-row-BRL-202611-0002'));
     await waitFor(() => {
-      expect(screen.getByTestId('invoice-detail-modal').textContent).toContain('Pay Now');
+      expect(screen.getByTestId('invoice-detail-modal').textContent).toContain('Pay now');
     });
   });
 
@@ -490,7 +549,7 @@ describe('Billing API & Components', () => {
     });
 
     const modal = screen.getByTestId('invoice-detail-modal');
-    fireEvent.click(within(modal).getByRole('button', { name: 'Pay Now' }));
+    fireEvent.click(within(modal).getByRole('button', { name: 'Pay now' }));
     await waitFor(() => {
       expect(linkSpy).toHaveBeenCalledWith('inv-1');
       expect(redirectSpy).toHaveBeenCalledWith('https://rzp.io/i/unit123');
@@ -524,7 +583,34 @@ describe('Billing API & Components', () => {
         razorpay_payment_link_status: 'paid',
         razorpay_signature: 'sig_1',
       });
-      expect(screen.getByText('Payment Successful!')).toBeInTheDocument();
+      expect(screen.getByText('Payment successful')).toBeInTheDocument();
+    });
+  });
+
+  it('BillingInvoicePage "Due" filter loads recent invoices and shows only unpaid ones', async () => {
+    vi.spyOn(billingApi, 'getCurrentInvoice').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: pendingInvoice,
+    });
+    const listSpy = vi.spyOn(billingApi, 'listInvoices').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: { data: [pendingInvoice, paidInvoice], total: 2, page: 1, limit: 10 },
+    });
+
+    render(<BillingInvoicePage />, { wrapper: makeWrapper('/billing/invoice') });
+    await waitFor(() => {
+      expect(screen.getByTestId('invoice-row-BRL-202610-0001')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Total Invoices')).toBeNull();
+    expect(screen.queryByText('Latest Paid')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Due' }));
+    await waitFor(() => {
+      expect(listSpy).toHaveBeenLastCalledWith({ page: 1, limit: 100 });
+      expect(screen.queryByTestId('invoice-row-BRL-202610-0001')).toBeNull();
+      expect(screen.getByTestId('invoice-row-BRL-202611-0002')).toBeInTheDocument();
     });
   });
 });

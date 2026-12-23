@@ -1,123 +1,94 @@
 import React from 'react';
+import { Loader2 } from 'lucide-react';
 
+import { Button } from '../../../components/common/Button/Button';
 import { Input } from '../../../components/ui/Input/Input';
 import { DatePicker } from '../../../components/ui/DatePicker/DatePicker';
-import { Select, type SelectOption } from '../../../components/common/Select/Select';
-import {
-  MultiSelect,
-  type MultiSelectOption,
-} from '../../../components/common/MultiSelect/MultiSelect';
+import { Select } from '../../../components/common/Select/Select';
 import styles from '../PayrollEmployeeDetailPage.module.scss';
 
 import { SalaryInfoBanner } from './SalaryInfoBanner';
 
-import type { EmployeeSalaryComponent } from '../../../features/payroll/types/payrollConfigTypes';
+import type { SalaryEditor } from '../../../features/payroll/hooks/useSalaryEditor';
 
 interface SalaryEditPanelProps {
-  hasSalary: boolean;
-  templateOptions: SelectOption[];
-  templateId: string;
-  onTemplateChange: (val: string) => void;
-  componentOptions: MultiSelectOption[];
-  selectedComponentIds: string[];
-  onComponentIdsChange: (val: string[]) => void;
-  ctc: string;
-  onCtcChange: (val: string) => void;
-  onCalculate: () => void;
-  effectiveFrom: string;
-  onEffectiveFromChange: (val: string) => void;
-  onSave: () => void;
-  onCancel: () => void;
-  isAssigning: boolean;
-  previewComponents: EmployeeSalaryComponent[] | null;
-  isExceedingCtc: boolean;
-  hasAutoAdjustedResidual: boolean;
-  totalEarnings: number;
+  editor: SalaryEditor;
   formatCurrency: (val: number) => string;
+  /** Hide the Save/Cancel row when the host (e.g. a drawer) renders its own footer. */
+  hideActions?: boolean;
+  /** Stack fields in one column (for narrow containers such as a drawer). */
+  compact?: boolean;
 }
 
+/**
+ * Template + annual CTC + start date. The breakdown previews automatically;
+ * the template decides which components are included.
+ */
 export const SalaryEditPanel: React.FC<SalaryEditPanelProps> = ({
-  hasSalary,
-  templateOptions,
-  templateId,
-  onTemplateChange,
-  componentOptions,
-  selectedComponentIds,
-  onComponentIdsChange,
-  ctc,
-  onCtcChange,
-  onCalculate,
-  effectiveFrom,
-  onEffectiveFromChange,
-  onSave,
-  onCancel,
-  isAssigning,
-  previewComponents,
-  isExceedingCtc,
-  hasAutoAdjustedResidual,
-  totalEarnings,
+  editor,
   formatCurrency,
+  hideActions = false,
+  compact = false,
 }) => {
+  const templateOptions = editor.templates
+    .filter((t) => t.is_active || t.id === editor.templateId)
+    .map((t) => ({ value: t.id, label: t.name }));
+
   return (
-    <div className={styles.editPanel}>
+    <div className={`${styles.editPanel} ${compact ? styles.editPanelCompact : ''}`}>
       <div className={styles.editPanelTitle}>
-        {hasSalary ? 'Update Salary' : 'Assign Salary'} — enter CTC to auto-calculate components
+        {editor.hasSalary ? 'Update salary' : 'Assign salary'}
+        {editor.isPreviewing && (
+          <span className={styles.previewing}>
+            <Loader2 size={14} className={styles.spin} /> Updating breakdown…
+          </span>
+        )}
       </div>
       <div className={styles.editPanelRow}>
         <Select
-          label="Salary Template*"
+          label="Salary template"
           required
-          placeholder="Select template..."
+          placeholder="Select template"
           options={templateOptions}
-          value={templateId}
-          onChange={(v) => onTemplateChange(v as string)}
-        />
-        <MultiSelect
-          label="Salary Components*"
-          required
-          placeholder="Select components..."
-          options={componentOptions}
-          value={selectedComponentIds}
-          onChange={(v) => onComponentIdsChange(v as string[])}
-          disabled={!templateId}
+          value={editor.templateId}
+          onChange={(v) => editor.changeTemplate(v as string)}
         />
         <Input
           label="Annual CTC (₹)*"
           type="number"
+          min={0}
           placeholder="e.g. 600000"
-          value={ctc}
-          onChange={(e) => onCtcChange(e.target.value)}
+          value={editor.ctc}
+          onChange={(e) => editor.changeCtc(e.target.value)}
         />
-        <button className={styles.calcButton} onClick={onCalculate}>
-          Calculate
-        </button>
-      </div>
-      <div className={styles.effectiveDateRow}>
         <DatePicker
-          label="Effective From*"
+          label="Effective from*"
           required
-          value={effectiveFrom}
-          onChange={onEffectiveFromChange}
+          value={editor.effectiveFrom}
+          onChange={editor.setEffectiveFrom}
         />
-      </div>
-      <div className={styles.saveRow}>
-        <button className={styles.cancelButton} onClick={onCancel}>
-          Cancel
-        </button>
-        <button
-          className={styles.saveButton}
-          onClick={onSave}
-          disabled={isAssigning || !previewComponents || isExceedingCtc}
-        >
-          {isAssigning ? 'Saving...' : 'Save'}
-        </button>
       </div>
 
+      {!hideActions && (
+        <div className={styles.saveRow}>
+          <Button variant="outline" onClick={editor.cancelEdit} disabled={editor.isSaving}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => void editor.save()}
+            isLoading={editor.isSaving}
+            disabled={!editor.previewComponents || editor.isExceedingCtc}
+          >
+            Save salary
+          </Button>
+        </div>
+      )}
+
       <SalaryInfoBanner
-        isExceedingCtc={isExceedingCtc}
-        hasAutoAdjustedResidual={hasAutoAdjustedResidual}
-        totalEarnings={totalEarnings}
-        ctc={ctc}
+        isExceedingCtc={editor.isExceedingCtc}
+        hasAutoAdjustedResidual={editor.hasAutoAdjustedResidual}
+        totalEarnings={editor.totalEarnings}
+        ctc={editor.ctc}
         formatCurrency={formatCurrency}
       />
     </div>

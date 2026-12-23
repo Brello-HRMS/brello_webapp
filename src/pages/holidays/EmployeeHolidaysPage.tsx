@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, Loader2 } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/common/Button/Button';
+import { ErrorState } from '../../components/common/ErrorState/ErrorState';
+import { Loader } from '../../components/common/Loader/Loader';
 import { getHolidays } from '../../api/holidays';
+import { HOLIDAY_TYPE_LABELS } from '../../features/holidays/constants/holidayTypes';
 
 import styles from './EmployeeHolidaysPage.module.scss';
 
@@ -19,10 +22,11 @@ function formatDisplayDate(dateStr: string): string {
   });
 }
 
+const typeLabel = (type: string) => HOLIDAY_TYPE_LABELS[type] ?? type;
+
 const EmployeeHolidaysPage: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState<number>(currentYear);
-  const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -30,8 +34,16 @@ const EmployeeHolidaysPage: React.FC = () => {
     queryFn: () => getHolidays(year),
   });
 
-  const allHolidays = useMemo(() => data?.all ?? [], [data]);
-  const upcomingHolidays = useMemo(() => data?.upcoming ?? [], [data]);
+  const allHolidays = useMemo(
+    () => [...(data?.all ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
+    [data],
+  );
+
+  // Only the current year has a meaningful "next" holiday
+  const nextHoliday = useMemo(() => {
+    if (year !== currentYear) return undefined;
+    return [...(data?.upcoming ?? [])].sort((a, b) => a.date.localeCompare(b.date))[0];
+  }, [data, year, currentYear]);
 
   const holidayTypes = useMemo(() => {
     const types = new Set<string>();
@@ -41,119 +53,145 @@ const EmployeeHolidaysPage: React.FC = () => {
     return Array.from(types);
   }, [allHolidays]);
 
-  const filteredHolidays = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return allHolidays.filter((h) => {
-      const matchesType = !typeFilter || h.type === typeFilter;
-      const matchesSearch =
-        !q || h.name.toLowerCase().includes(q) || h.day.toLowerCase().includes(q);
-      return matchesType && matchesSearch;
-    });
-  }, [allHolidays, search, typeFilter]);
+  const filteredHolidays = useMemo(
+    () => allHolidays.filter((h) => !typeFilter || h.type === typeFilter),
+    [allHolidays, typeFilter],
+  );
+
+  const changeYear = (delta: number) => {
+    setYear((y) => y + delta);
+    setTypeFilter('');
+  };
+
+  const renderBody = () => {
+    if (isLoading) {
+      return (
+        <div className={styles.stateBox}>
+          <Loader size="md" />
+        </div>
+      );
+    }
+    if (isError) {
+      return (
+        <ErrorState
+          title="Couldn't load holidays"
+          onRetry={() => {
+            void refetch();
+          }}
+        />
+      );
+    }
+    if (allHolidays.length === 0) {
+      return (
+        <div className={styles.stateBox}>
+          <p>No holidays have been published for {year} yet.</p>
+        </div>
+      );
+    }
+    if (filteredHolidays.length === 0) {
+      return (
+        <div className={styles.stateBox}>
+          <p>
+            No {typeLabel(typeFilter).toLowerCase()} holidays in {year}.
+          </p>
+          <Button variant="outline" onClick={() => setTypeFilter('')}>
+            Show all types
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <div className={styles.tableCard}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Day</th>
+              <th>Holiday</th>
+              <th>Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredHolidays.map((h) => {
+              const isNext = nextHoliday?.id === h.id;
+              return (
+                <tr key={h.id} className={isNext ? styles.nextRow : undefined}>
+                  <td>{formatDisplayDate(h.date)}</td>
+                  <td>{h.day}</td>
+                  <td>
+                    {h.name}
+                    {isNext && <span className={styles.nextTag}>Next</span>}
+                  </td>
+                  <td>
+                    <span className={styles.typeBadge}>{typeLabel(h.type)}</span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Holiday Calendar"
-        subtitle="View company holidays observed for your organization"
-      />
+      <PageHeader title="Holidays" subtitle="Company holidays for your organisation" />
 
       <div className={styles.controls}>
-        <div className={styles.filterGroup}>
-          <Button variant="outline" onClick={() => setYear((y) => y - 1)}>
-            {year - 1}
-          </Button>
-          <Button variant="primary">{year}</Button>
-          <Button variant="outline" onClick={() => setYear((y) => y + 1)}>
-            {year + 1}
-          </Button>
+        <div className={styles.yearStepper}>
+          <button
+            type="button"
+            className={styles.stepBtn}
+            onClick={() => changeYear(-1)}
+            aria-label="Previous year"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <span className={styles.yearLabel} aria-live="polite">
+            {year}
+          </span>
+          <button
+            type="button"
+            className={styles.stepBtn}
+            onClick={() => changeYear(1)}
+            aria-label="Next year"
+          >
+            <ChevronRight size={18} />
+          </button>
         </div>
 
-        <div className={styles.filterGroup}>
-          <input
-            type="search"
-            placeholder="Search holidays..."
-            aria-label="Search holidays"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <select
-            aria-label="Filter by type"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-          >
-            <option value="">All Types</option>
-            {holidayTypes.map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
-        </div>
+        {holidayTypes.length > 1 && (
+          <div className={styles.filterGroup}>
+            <select
+              aria-label="Filter by type"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+            >
+              <option value="">All types</option>
+              {holidayTypes.map((type) => (
+                <option key={type} value={type}>
+                  {typeLabel(type)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
-      {upcomingHolidays.length > 0 && year === currentYear && (
-        <div>
-          <h3 className={styles.sectionTitle}>Upcoming Holidays</h3>
-          <div className={styles.upcomingGrid}>
-            {upcomingHolidays.slice(0, 4).map((h) => (
-              <div key={h.id} className={styles.upcomingCard}>
-                <span className={styles.dateLabel}>
-                  <CalendarDays size={13} className={styles.dateIcon} />
-                  {formatDisplayDate(h.date)} ({h.day})
-                </span>
-                <span className={styles.holidayName}>{h.name}</span>
-                <span>
-                  <span className={styles.typeBadge}>{h.type}</span>
-                </span>
-              </div>
-            ))}
+      {nextHoliday && (
+        <div className={styles.nextCard}>
+          <CalendarDays size={20} className={styles.nextIcon} />
+          <div>
+            <span className={styles.dateLabel}>
+              Next holiday · {formatDisplayDate(nextHoliday.date)} ({nextHoliday.day})
+            </span>
+            <span className={styles.holidayName}>{nextHoliday.name}</span>
           </div>
         </div>
       )}
 
-      {isLoading ? (
-        <div className={styles.stateBox}>
-          <Loader2 size={22} />
-          <p>Loading holiday calendar...</p>
-        </div>
-      ) : isError ? (
-        <div className={styles.stateBox}>
-          <p>Unable to load holidays right now.</p>
-          <Button variant="outline" onClick={() => refetch()}>
-            Retry
-          </Button>
-        </div>
-      ) : filteredHolidays.length === 0 ? (
-        <div className={styles.stateBox}>
-          <p>No holidays scheduled for {year}.</p>
-        </div>
-      ) : (
-        <div className={styles.tableCard}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Day</th>
-                <th>Holiday</th>
-                <th>Type</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredHolidays.map((h) => (
-                <tr key={h.id}>
-                  <td>{formatDisplayDate(h.date)}</td>
-                  <td>{h.day}</td>
-                  <td>{h.name}</td>
-                  <td>
-                    <span className={styles.typeBadge}>{h.type}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {renderBody()}
     </div>
   );
 };

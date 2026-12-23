@@ -10,10 +10,10 @@ import { useDeleteWorkTask, useUpdateWorkTask } from '../../hooks/useWorkTaskMut
 import { useWorkProjectContext } from '../layout/workOutletContext';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 
-import { EmailIntakePanel } from './EmailIntakePanel';
+import { CopyIntakeUrlButton, EmailIntakePanel } from './EmailIntakePanel';
 import { TriageList } from './TriageList';
 import { TriagePreview, type AcceptValues } from './TriagePreview';
-import { defaultAcceptStatusId } from './triageUtils';
+import { defaultAcceptStatusId, intakeUrlFor } from './triageUtils';
 import styles from './Triage.module.scss';
 
 type DeclineTarget = { ids: string[] } | null;
@@ -73,7 +73,8 @@ export const TriageView = () => {
     );
     setIsBulkWorking(false);
     const accepted = results.filter((r) => r.status === 'fulfilled').length;
-    if (accepted) showToast(`${accepted} ${accepted === 1 ? 'item' : 'items'} accepted`, 'success');
+    if (accepted)
+      showToast(`${accepted} ${accepted === 1 ? 'request' : 'requests'} accepted`, 'success');
     selectNextAfter(ids.filter((_, i) => results[i].status === 'fulfilled'));
   }
 
@@ -87,6 +88,8 @@ export const TriageView = () => {
     selectNextAfter(ids.filter((_, i) => results[i].status === 'fulfilled'));
   }
 
+  const intakeUrl = intakeUrlFor(board?.project.inbound_email_token ?? null);
+
   if (isLoading) return <WorkSkeleton rows={6} />;
   if (isError || !board) return <WorkErrorState onRetry={() => void refetch()} />;
 
@@ -94,7 +97,7 @@ export const TriageView = () => {
     <div className={styles.view}>
       <div className={styles.toolbar}>
         <div>
-          <h2 className={styles.heading}>Intake</h2>
+          <h2 className={styles.heading}>Inbox</h2>
           <p className={styles.subheading}>
             {items.length === 0
               ? 'Requests waiting for review appear here.'
@@ -130,13 +133,25 @@ export const TriageView = () => {
         </div>
       </div>
 
-      <EmailIntakePanel token={board.project.inbound_email_token} />
+      {items.length > 0 && <EmailIntakePanel token={board.project.inbound_email_token} />}
 
       {items.length === 0 ? (
         <WorkEmptyState
           icon={<Inbox size={32} />}
-          title="Inbox zero"
-          description="Nothing is waiting for review. New requests and emails sent to the intake address show up here."
+          title="Nothing waiting for review"
+          description={
+            intakeUrl
+              ? 'Requests from people outside the project land here for you to accept or decline. Point your mail provider’s inbound webhook at this project’s intake address and each email becomes a request.'
+              : 'Requests from people outside the project land here for you to accept or decline.'
+          }
+          action={
+            intakeUrl ? (
+              <div className={styles.emptyIntake}>
+                <code className={styles.url}>{intakeUrl}</code>
+                <CopyIntakeUrlButton url={intakeUrl} label="Copy address" />
+              </div>
+            ) : undefined
+          }
         />
       ) : (
         <div className={styles.panes}>

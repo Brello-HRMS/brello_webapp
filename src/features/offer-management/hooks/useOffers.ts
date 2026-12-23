@@ -17,6 +17,7 @@ import {
   linkEmployeeToOffer,
   getOfferVersions,
   getPendingApprovals,
+  getApprovalSteps,
   approveOfferStep,
   rejectOfferStep,
 } from '../api/offer.api';
@@ -40,6 +41,7 @@ const KEYS = {
   analytics: ['offer-analytics'] as const,
   settings: ['offer-settings'] as const,
   pendingApprovals: ['offer-pending-approvals'] as const,
+  approvalSteps: (id: string) => [...KEYS.offers, 'approval-steps', id] as const,
 };
 
 export function useOffers(filters?: OfferFilters) {
@@ -181,6 +183,15 @@ export function useLinkEmployeeToOffer() {
       toast.success('Salary assigned and offer marked as synced');
     },
     onError: () => toast.error('Employee was created, but linking it to the offer failed'),
+  });
+}
+
+/** Approval chain of one offer (who must approve, in order, and where it stands). */
+export function useOfferApprovalSteps(offerId: string, enabled = true) {
+  return useQuery({
+    queryKey: KEYS.approvalSteps(offerId),
+    queryFn: () => getApprovalSteps(offerId),
+    enabled: !!offerId && enabled,
   });
 }
 

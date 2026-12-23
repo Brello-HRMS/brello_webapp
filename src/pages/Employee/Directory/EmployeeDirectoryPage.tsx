@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Plus, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { Edit2, Plus, Trash2 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
@@ -7,18 +7,22 @@ import no_department from '../../../assets/svg/department/no_department_found.sv
 import {
   Button,
   DataTable,
+  ErrorState,
   ExcelExport,
   ListControls,
   NoDataFound,
   PageHeader,
+  Select,
   WarningModal,
 } from '../../../components/common';
 import { employeeColumns } from '../../../features/employee/columns/employeeColumns';
 import { EmployeeCard } from '../../../features/employee/components/EmployeeCard/EmployeeCard';
-import { AddEmployeeWizard } from '../../../features/employee/components/AddEmployeeWizard/AddEmployeeWizard';
-import { WizardProvider } from '../../../features/employee/components/AddEmployeeWizard/WizardContext';
-import { deleteEmployee, getEmployees } from '../../../features/employee/api/employee';
+import { QuickAddEmployee } from '../../../features/employee/components/QuickAddEmployee/QuickAddEmployee';
+import { deleteEmployee, getAllEmployees } from '../../../features/employee/api/employee';
 import { useEmployees } from '../../../features/employee/hooks/useEmployees';
+import { apiErrorMessage } from '../../../features/employee/utils/apiErrorMessage';
+import { useDepartments } from '../../../features/department/hooks/useDepartments';
+import { useDesignations } from '../../../features/designation/hooks/useDesignations';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useModuleAccess } from '../../../hooks/useModuleAccess';
 import { ModuleCode } from '../../../enum/modules';
@@ -28,21 +32,33 @@ import { showToast } from '../../../features/ToastFeature/ShowToast';
 import styles from './EmployeeDirectoryPage.module.scss';
 
 import type { SortOption, ViewType } from '../../../components/common';
+import type { RowAction } from '../../../features/department/components/MasterList/RowActionsMenu';
 import type { Employee } from '../../../features/employee/types/employeeType';
 
 const SORT_OPTIONS: SortOption[] = [
-  { label: 'Alphabetical (A-Z)', value: `first_name:${SortOrder.ASC}` },
-  { label: 'Alphabetical (Z-A)', value: `first_name:${SortOrder.DESC}` },
-  { label: 'Newest First', value: `created_at:${SortOrder.DESC}` },
-  { label: 'Oldest First', value: `created_at:${SortOrder.ASC}` },
+  { label: 'Name (A–Z)', value: `first_name:${SortOrder.ASC}` },
+  { label: 'Name (Z–A)', value: `first_name:${SortOrder.DESC}` },
+  { label: 'Newest first', value: `created_at:${SortOrder.DESC}` },
+  { label: 'Oldest first', value: `created_at:${SortOrder.ASC}` },
 ];
 
 const STATUS_OPTIONS = [
-  { label: 'All Status', value: 'ALL' },
+  { label: 'All statuses', value: 'ALL' },
   { label: 'Active', value: Status.ACTIVE },
   { label: 'Inactive', value: Status.INACTIVE },
-  { label: 'Pending', value: 'PENDING' },
+  { label: 'Pending', value: Status.PENDING },
 ];
+
+const ALL = '';
+
+const toExportRow = (emp: Employee) => ({
+  'First name': emp.firstName,
+  'Last name': emp.lastName,
+  Email: emp.email,
+  Status: emp.employeeStatus || emp.status,
+  Department: emp.department || '',
+  Designation: emp.designation || '',
+});
 
 const EmployeeDirectoryPage = () => {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
@@ -50,13 +66,13 @@ const EmployeeDirectoryPage = () => {
   const [viewType, setViewType] = useState<ViewType>('table');
   const [selectedSort, setSelectedSort] = useState(`first_name:${SortOrder.ASC}`);
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-
-  const [isMultiSelectActive, setIsMultiSelectActive] = useState(false);
+  const [departmentId, setDepartmentId] = useState(ALL);
+  const [designationId, setDesignationId] = useState(ALL);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
-  const [isAddWizardOpen, setIsAddWizardOpen] = useState(false);
-  const [editEmployeeId, setEditEmployeeId] = useState<string | null>(null);
+  const [isAddOpen, setIsAddOpen] = useState(false);
   const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
 
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { hasCreateAccess, hasEditAccess, hasDeleteAccess, hasExportAccess } = useModuleAccess(
     ModuleCode.EMP_DIRECTORY,
@@ -64,184 +80,226 @@ const EmployeeDirectoryPage = () => {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteEmployee(id),
-    onSuccess: () => {
-      showToast('Employee deleted successfully', 'success');
+    onSuccess: (_res, id) => {
+      showToast('Employee deleted', 'success');
+      setSelectedIds((prev) => ({ ...prev, [id]: false }));
       void queryClient.invalidateQueries({ queryKey: ['employees'] });
       setEmployeeToDelete(null);
     },
-    onError: (err: { message?: string; data?: { message?: string } }) => {
-      showToast(err?.data?.message || err?.message || 'Failed to delete employee', 'error');
-    },
+    onError: (err) => showToast(apiErrorMessage(err, "Couldn't delete the employee"), 'error'),
   });
 
-  const navigate = useNavigate();
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
-  const queryParams = useMemo(() => {
+  const filters = useMemo(() => {
     const [sortBy, sortOrder] = selectedSort.split(':');
     return {
       status: selectedStatus === 'ALL' ? undefined : selectedStatus,
       sort_by: sortBy,
       sort_order: sortOrder as SortOrder,
-      page: pagination.pageIndex + 1,
-      limit: pagination.pageSize,
-      search: debouncedSearchQuery || undefined,
+      search: debouncedSearchQuery.trim() || undefined,
+      departmentId: departmentId || undefined,
+      designationId: designationId || undefined,
     };
-  }, [selectedSort, selectedStatus, pagination, debouncedSearchQuery]);
+  }, [selectedSort, selectedStatus, debouncedSearchQuery, departmentId, designationId]);
 
-  const { data: response, isLoading } = useEmployees(queryParams);
-
+  const {
+    data: response,
+    isLoading,
+    isError,
+    refetch,
+  } = useEmployees({
+    ...filters,
+    page: pagination.pageIndex + 1,
+    limit: pagination.pageSize,
+  });
   const employeeList = useMemo(() => response?.data?.data || [], [response]);
+  const pageCount = response?.data?.meta?.totalPages || 0;
+  const total = response?.data?.meta?.total ?? employeeList.length;
 
-  const filteredData = useMemo(() => {
-    return employeeList;
-  }, [employeeList]);
+  const { data: departmentsRes } = useDepartments({ limit: 200 });
+  const { data: designationsRes } = useDesignations(
+    departmentId ? { department_id: departmentId } : undefined,
+  );
+  const departmentOptions = [
+    { label: 'All departments', value: ALL },
+    ...(Array.isArray(departmentsRes?.data?.data) ? departmentsRes.data.data : []).map((d) => ({
+      label: d.name,
+      value: d.id,
+    })),
+  ];
+  const designationOptions = [
+    { label: 'All designations', value: ALL },
+    ...(Array.isArray(designationsRes?.data) ? designationsRes.data : [])
+      .filter((d) => !d.deleted_at)
+      .map((d) => ({ label: d.title, value: d.id })),
+  ];
 
-  const handleAddEmployee = useCallback(() => {
-    setIsAddWizardOpen(true);
-  }, []);
+  const hasFilters =
+    !!debouncedSearchQuery.trim() || selectedStatus !== 'ALL' || !!departmentId || !!designationId;
+  const resetPage = () => setPagination((p) => ({ ...p, pageIndex: 0 }));
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedStatus('ALL');
+    setDepartmentId(ALL);
+    setDesignationId(ALL);
+    resetPage();
+  };
 
-  const handleEditEmployee = useCallback((emp: Employee) => {
-    setEditEmployeeId(emp.id);
-  }, []);
+  const selectedList = Object.keys(selectedIds).filter((id) => selectedIds[id]);
 
-  const handleDeleteEmployee = useCallback((emp: Employee) => {
-    setEmployeeToDelete(emp);
-  }, []);
-
-  const handleView = useCallback(
-    (emp: Employee) => {
-      navigate(`/employee/profile/${emp.id}`);
-    },
+  const openProfile = useCallback(
+    (emp: Employee) => navigate(`/employee/profile/${emp.id}`),
     [navigate],
   );
 
-  const excelExportData = useMemo(() => {
-    if (!isMultiSelectActive) return [];
-    const dataToExport = filteredData.filter((emp) => selectedIds[emp.id]);
+  const getActions = useCallback(
+    (emp: Employee): RowAction[] => {
+      const actions: RowAction[] = [];
+      if (hasEditAccess && emp.status !== Status.INACTIVE) {
+        actions.push({
+          label: 'Edit profile',
+          icon: <Edit2 size={16} />,
+          onClick: () => openProfile(emp),
+        });
+      }
+      if (hasDeleteAccess) {
+        actions.push({
+          label: 'Delete',
+          icon: <Trash2 size={16} />,
+          danger: true,
+          onClick: () => setEmployeeToDelete(emp),
+        });
+      }
+      return actions;
+    },
+    [hasEditAccess, hasDeleteAccess, openProfile],
+  );
 
-    return dataToExport.map((emp) => ({
-      'First Name': emp.firstName,
-      'Last Name': emp.lastName,
-      Email: emp.email,
-      Status: emp.employeeStatus || emp.status,
-      Department: emp.department || 'Not Specified',
-      Type: emp.type || 'Not Specified',
-      Location: emp.location || 'Not Specified',
-      Role: emp.role || 'Not Specified',
-    }));
-  }, [filteredData, isMultiSelectActive, selectedIds]);
+  const toggle = useCallback(
+    (id: string) => setSelectedIds((prev) => ({ ...prev, [id]: !prev[id] })),
+    [],
+  );
+  const toggleAll = useCallback(
+    (ids: string[], value: boolean) =>
+      setSelectedIds((prev) => {
+        const next = { ...prev };
+        ids.forEach((id) => {
+          next[id] = value;
+        });
+        return next;
+      }),
+    [],
+  );
+
+  const columns = useMemo(
+    () =>
+      employeeColumns({
+        pageRows: employeeList,
+        selectedIds,
+        onToggle: toggle,
+        onToggleAll: toggleAll,
+        getActions,
+      }),
+    [employeeList, selectedIds, toggle, toggleAll, getActions],
+  );
 
   const handleExportData = useCallback(async () => {
     try {
-      const [sortBy, sortOrder] = selectedSort.split(':');
-      const exportQueryParams = {
-        status: selectedStatus === 'ALL' ? undefined : selectedStatus,
-        sort_by: sortBy,
-        sort_order: sortOrder as SortOrder,
-        limit: 10000, // Large number to fetch all
-        page: 1,
-        search: debouncedSearchQuery || undefined,
-      };
-
-      const response = await getEmployees(exportQueryParams);
-      const allData = response.data?.data || [];
-
-      return allData.map((emp: Employee) => ({
-        'First Name': emp.firstName,
-        'Last Name': emp.lastName,
-        Email: emp.email,
-        Status: emp.employeeStatus || emp.status,
-        Department: emp.department || 'Not Specified',
-        Type: emp.type || 'Not Specified',
-        Location: emp.location || 'Not Specified',
-        Role: emp.role || 'Not Specified',
-      }));
+      const all = await getAllEmployees(filters);
+      const rows = selectedList.length > 0 ? all.filter((e) => selectedIds[e.id]) : all;
+      return rows.map(toExportRow);
     } catch {
-      showToast('Failed to fetch data for export', 'error');
+      showToast("Couldn't export employees. Try again.", 'error');
       return [];
     }
-  }, [selectedSort, selectedStatus, debouncedSearchQuery]);
+  }, [filters, selectedList.length, selectedIds]);
 
-  const handleToggleSelection = useCallback((id: string) => {
-    setSelectedIds((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  }, []);
+  const quickAdd = (
+    <QuickAddEmployee
+      key={isAddOpen ? 'open' : 'closed'}
+      open={isAddOpen}
+      onClose={() => setIsAddOpen(false)}
+    />
+  );
+
+  // First run: no employees at all yet
+  if (!isLoading && !isError && employeeList.length === 0 && !hasFilters) {
+    return (
+      <>
+        <NoDataFound
+          title="No employees yet"
+          description="Add your first employee to start building your team."
+          noDataImage={no_department}
+          noDataImageAlt=""
+          buttonText={hasCreateAccess ? 'Add employee' : undefined}
+          onButtonClick={hasCreateAccess ? () => setIsAddOpen(true) : undefined}
+          showButtonIcon={hasCreateAccess}
+        />
+        {isAddOpen && quickAdd}
+      </>
+    );
+  }
+
+  const noMatches = (
+    <div className={styles.noMatches}>
+      <p>No employees match your filters.</p>
+      <Button variant="secondary" onClick={clearFilters}>
+        Clear filters
+      </Button>
+    </div>
+  );
 
   const renderContent = () => {
+    if (isError) {
+      return <ErrorState title="Couldn't load employees" onRetry={() => void refetch()} />;
+    }
+
     if (viewType === 'grid') {
-      if (filteredData.length === 0) {
+      if (isLoading && employeeList.length === 0) {
         return (
-          <NoDataFound
-            title="No Employees Found"
-            description="We couldn't find any employees matching your search or filter criteria."
-            noDataImage={no_department}
-            noDataImageAlt="No Employees Found"
-          />
+          <div className={styles.grid}>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className={styles.cardSkeleton} />
+            ))}
+          </div>
         );
       }
-
+      if (employeeList.length === 0) return noMatches;
       return (
         <div className={styles.gridContainer}>
           <div className={styles.grid}>
-            {filteredData.map((item) => (
+            {employeeList.map((item) => (
               <EmployeeCard
                 key={item.id}
                 employee={item}
-                onView={() => handleView(item)}
-                onEditClick={hasEditAccess ? () => handleEditEmployee(item) : undefined}
-                onDelete={hasDeleteAccess ? () => handleDeleteEmployee(item) : undefined}
-                isSelecting={isMultiSelectActive}
+                onView={() => openProfile(item)}
+                actions={getActions(item)}
                 isSelected={!!selectedIds[item.id]}
-                onSelect={() => handleToggleSelection(item.id)}
+                onToggleSelect={() => toggle(item.id)}
               />
             ))}
           </div>
-
-          {(response?.data?.meta?.totalPages || 0) > 1 && (
+          {pageCount > 1 && (
             <div className={styles.pagination}>
-              <div className={styles.paginationInfo}>
-                Page <strong>{pagination.pageIndex + 1}</strong> of{' '}
-                <strong>{response?.data?.meta?.totalPages}</strong>
-              </div>
+              <span className={styles.paginationInfo}>
+                Page <strong>{pagination.pageIndex + 1}</strong> of <strong>{pageCount}</strong>
+              </span>
               <div className={styles.paginationControls}>
-                <div className={styles.pageNavigation}>
-                  <button
-                    className={styles.pagiButton}
-                    onClick={() => setPagination((p) => ({ ...p, pageIndex: 0 }))}
-                    disabled={pagination.pageIndex === 0}
-                  >
-                    <ChevronsLeft size={18} />
-                  </button>
-                  <button
-                    className={styles.pagiButton}
-                    onClick={() => setPagination((p) => ({ ...p, pageIndex: p.pageIndex - 1 }))}
-                    disabled={pagination.pageIndex === 0}
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <button
-                    className={styles.pagiButton}
-                    onClick={() => setPagination((p) => ({ ...p, pageIndex: p.pageIndex + 1 }))}
-                    disabled={pagination.pageIndex >= (response?.data?.meta?.totalPages || 1) - 1}
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-                  <button
-                    className={styles.pagiButton}
-                    onClick={() =>
-                      setPagination((p) => ({
-                        ...p,
-                        pageIndex: (response?.data?.meta?.totalPages || 1) - 1,
-                      }))
-                    }
-                    disabled={pagination.pageIndex >= (response?.data?.meta?.totalPages || 1) - 1}
-                  >
-                    <ChevronsRight size={18} />
-                  </button>
-                </div>
+                <Button
+                  variant="secondary"
+                  disabled={pagination.pageIndex === 0}
+                  onClick={() => setPagination((p) => ({ ...p, pageIndex: p.pageIndex - 1 }))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={pagination.pageIndex >= pageCount - 1}
+                  onClick={() => setPagination((p) => ({ ...p, pageIndex: p.pageIndex + 1 }))}
+                >
+                  Next
+                </Button>
               </div>
             </div>
           )}
@@ -251,141 +309,137 @@ const EmployeeDirectoryPage = () => {
 
     return (
       <DataTable
-        columns={employeeColumns({
-          isMultiSelectActive,
-          onView: handleView,
-          onEdit: hasEditAccess ? handleEditEmployee : undefined,
-          onDelete: hasDeleteAccess ? handleDeleteEmployee : undefined,
-        })}
-        data={filteredData}
+        columns={columns}
+        data={employeeList}
+        isLoading={isLoading}
         pagination={pagination}
         onPaginationChange={setPagination}
-        manualPagination={true}
-        pageCount={response?.data?.meta?.totalPages || 0}
-        enableRowSelection={isMultiSelectActive}
-        rowSelection={selectedIds}
-        onRowSelectionChange={setSelectedIds}
+        manualPagination
+        pageCount={pageCount}
         rowIdField="id"
+        onRowClick={openProfile}
+        emptyMessage={hasFilters ? noMatches : undefined}
       />
     );
   };
 
-  // Main empty state
-  if (
-    !isLoading &&
-    employeeList.length === 0 &&
-    !debouncedSearchQuery &&
-    selectedStatus === 'ALL'
-  ) {
-    return (
-      <>
-        <NoDataFound
-          title="No Employees Added Yet"
-          description="Build out your team by adding your first employee."
-          noDataImage={no_department}
-          noDataImageAlt="No Employee Found"
-          buttonText={hasCreateAccess ? 'Add New Employee' : undefined}
-          onButtonClick={hasCreateAccess ? handleAddEmployee : undefined}
-          showButtonIcon={hasCreateAccess}
-        />
-      </>
-    );
-  }
-
   return (
-    <WizardProvider>
-      <div className={`${styles.container} ${isLoading ? styles.loading : ''}`}>
-        <PageHeader
-          title="Employee"
-          subtitle="View and manage all employee profiles."
-          actions={
-            <>
-              {hasExportAccess && (
-                <ExcelExport
-                  data={isMultiSelectActive ? excelExportData : undefined}
-                  onExportData={!isMultiSelectActive ? handleExportData : undefined}
-                  filename="employees.xlsx"
-                  sheetName="Employees"
-                  buttonText={
-                    isMultiSelectActive
-                      ? `Export Selected (${Object.values(selectedIds).filter(Boolean).length})`
-                      : 'Export All'
-                  }
-                  variant="secondary"
-                  disabled={
-                    isMultiSelectActive && Object.values(selectedIds).filter(Boolean).length === 0
-                  }
-                />
-              )}
-              {hasCreateAccess && (
-                <Button
-                  variant="primary"
-                  onClick={handleAddEmployee}
-                  disabled={isMultiSelectActive}
-                  title={isMultiSelectActive ? 'Disable multi-select to add employee' : undefined}
-                >
-                  <Plus size={16} />
-                  Add new employee
-                </Button>
-              )}
-            </>
-          }
-        />
+    <div className={styles.container}>
+      <PageHeader
+        title="Employees"
+        subtitle={isLoading ? 'View and manage employee profiles.' : `${total} employees`}
+        actions={
+          <>
+            {hasExportAccess && (
+              <ExcelExport
+                onExportData={handleExportData}
+                filename="employees.xlsx"
+                sheetName="Employees"
+                buttonText={
+                  selectedList.length > 0
+                    ? `Export selected (${selectedList.length})`
+                    : 'Export all'
+                }
+                variant="secondary"
+              />
+            )}
+            {hasCreateAccess && (
+              <Button variant="primary" onClick={() => setIsAddOpen(true)}>
+                <Plus size={16} />
+                Add employee
+              </Button>
+            )}
+          </>
+        }
+      />
 
-        <ListControls
-          searchPlaceholder="Search employee name or ID..."
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          viewType={viewType}
-          onViewTypeChange={setViewType}
-          sortOptions={SORT_OPTIONS}
-          selectedSort={selectedSort}
-          onSortChange={setSelectedSort}
-          filterOptions={STATUS_OPTIONS}
-          selectedFilter={selectedStatus}
-          onFilterChange={setSelectedStatus}
-          filterTitle="Filters"
-          showMultiSelect={true}
-          isMultiSelectActive={isMultiSelectActive}
-          onMultiSelectToggle={() => {
-            setIsMultiSelectActive(!isMultiSelectActive);
-            if (isMultiSelectActive) {
-              setSelectedIds({});
-            }
-          }}
-        />
+      <ListControls
+        searchPlaceholder="Search by name, email or phone"
+        searchQuery={searchQuery}
+        onSearchChange={(v) => {
+          setSearchQuery(v);
+          resetPage();
+        }}
+        viewType={viewType}
+        onViewTypeChange={setViewType}
+        sortOptions={SORT_OPTIONS}
+        selectedSort={selectedSort}
+        onSortChange={(v) => {
+          setSelectedSort(v);
+          resetPage();
+        }}
+        filterOptions={STATUS_OPTIONS}
+        selectedFilter={selectedStatus}
+        onFilterChange={(v) => {
+          setSelectedStatus(v);
+          resetPage();
+        }}
+        filterTitle="Status"
+      />
 
-        {renderContent()}
-
-        <AddEmployeeWizard
-          open={isAddWizardOpen || !!editEmployeeId}
-          onClose={() => {
-            setIsAddWizardOpen(false);
-            setEditEmployeeId(null);
-          }}
-          editEmployeeId={editEmployeeId || undefined}
-        />
-
-        <WarningModal
-          isOpen={!!employeeToDelete}
-          onClose={() => setEmployeeToDelete(null)}
-          title="Delete Employee"
-          description={
-            employeeToDelete
-              ? `Are you sure you want to delete ${employeeToDelete.firstName} ${employeeToDelete.lastName}? This action can be undone by an administrator.`
-              : ''
-          }
-          actionLabel="Delete Employee"
-          actionVariant="danger"
-          isActionLoading={deleteMutation.isPending}
-          onAction={() => {
-            if (employeeToDelete) {
-              deleteMutation.mutate(employeeToDelete.id);
-            }
-          }}
-        />
+      <div className={styles.filterRow}>
+        <div className={styles.filter}>
+          <Select
+            options={departmentOptions}
+            value={departmentId}
+            onChange={(v) => {
+              setDepartmentId(String(v));
+              setDesignationId(ALL);
+              resetPage();
+            }}
+            placeholder="All departments"
+            labelPrefix="Department:"
+          />
+        </div>
+        <div className={styles.filter}>
+          <Select
+            options={designationOptions}
+            value={designationId}
+            onChange={(v) => {
+              setDesignationId(String(v));
+              resetPage();
+            }}
+            placeholder="All designations"
+            labelPrefix="Designation:"
+          />
+        </div>
+        {hasFilters && (
+          <button type="button" className={styles.linkButton} onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
       </div>
-    </WizardProvider>
+
+      {selectedList.length > 0 && (
+        <div className={styles.selectionBar} role="status">
+          <span>{selectedList.length} selected</span>
+          <button type="button" className={styles.linkButton} onClick={() => setSelectedIds({})}>
+            Clear selection
+          </button>
+        </div>
+      )}
+
+      {renderContent()}
+
+      {isAddOpen && quickAdd}
+
+      <WarningModal
+        isOpen={!!employeeToDelete}
+        onClose={() => setEmployeeToDelete(null)}
+        title={
+          employeeToDelete
+            ? `Delete ${employeeToDelete.firstName} ${employeeToDelete.lastName}?`
+            : 'Delete employee?'
+        }
+        description="They lose access straight away and are removed from the directory. This can't be undone. To keep their records, offboard them from their profile instead."
+        actionLabel="Delete employee"
+        actionVariant="danger"
+        isActionLoading={deleteMutation.isPending}
+        onAction={() => {
+          if (employeeToDelete) deleteMutation.mutate(employeeToDelete.id);
+        }}
+      />
+    </div>
   );
 };
 

@@ -1,15 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Outlet,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   BarChart3,
   CalendarRange,
   ChevronLeft,
   FileText,
+  Inbox,
   Kanban,
-  LayoutDashboard,
   ListTodo,
   Plus,
   Rows3,
+  Settings,
 } from 'lucide-react';
 
 import { Button } from '../../components/ui/Button/Button';
@@ -39,28 +48,35 @@ import { cx } from '../../features/work/utils/cx';
 import styles from '../../features/work/components/layout/WorkLayout.module.scss';
 import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
-const VIEW_TABS: Array<{ id: WorkViewId; label: string; icon: typeof Kanban }> = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+interface ViewTab {
+  id: WorkViewId;
+  label: string;
+  icon: typeof Kanban;
+  /** Sprints mode only */
+  sprintsOnly?: boolean;
+}
+
+const VIEW_TABS: ViewTab[] = [
   { id: 'board', label: 'Board', icon: Kanban },
   { id: 'list', label: 'List', icon: Rows3 },
-  { id: 'backlog', label: 'Backlog', icon: ListTodo },
+  { id: 'backlog', label: 'Backlog', icon: ListTodo, sprintsOnly: true },
   { id: 'timeline', label: 'Timeline', icon: CalendarRange },
   { id: 'docs', label: 'Docs', icon: FileText },
-  { id: 'insights', label: 'Insights', icon: BarChart3 },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
 ];
 
-/** Views reached from the sidebar (Inbox) or the header gear, not a tab */
-const OFF_TAB_TITLES: Partial<Record<WorkViewId, string>> = {
-  triage: 'Inbox',
-  settings: 'Project settings',
-};
+/** Where "Back" on the settings page returns to; set by the gear link */
+interface SettingsLinkState {
+  from?: string;
+}
 
 export const WorkProjectLayout = () => {
   const { projectId = '' } = useParams<{ projectId: string }>();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { board, topLevelTasks, isLoading, isError, refetch, error } = useWorkBoard(projectId);
-  const { canCreate } = useWorkPermissions();
+  const { board, topLevelTasks, sprintsEnabled, isLoading, isError, refetch, error } =
+    useWorkBoard(projectId);
+  const { canCreate, canEdit } = useWorkPermissions();
   useBreadcrumbLabel(projectId, board?.project.name);
 
   const [createState, setCreateState] = useState<{ open: boolean; defaults?: CreateTaskDefaults }>({
@@ -159,10 +175,25 @@ export const WorkProjectLayout = () => {
     );
   }
 
+  // Simple projects have no backlog; old links land on the board
+  if (activeView === 'backlog' && !sprintsEnabled) {
+    return <Navigate to={`/work/${projectId}/board`} replace />;
+  }
+
   const { project } = board;
   const health = HEALTH_META[project.health_status] ?? HEALTH_META.ON_TRACK;
   const itemCount = topLevelTasks.filter((t) => !t.is_triage).length;
-  const offTabTitle = OFF_TAB_TITLES[activeView];
+  const inboxCount = topLevelTasks.length - itemCount;
+  const isSettings = activeView === 'settings';
+  const backTo = (location.state as SettingsLinkState | null)?.from ?? `/work/${projectId}/board`;
+
+  const tabs: ViewTab[] = [
+    ...VIEW_TABS.filter((t) => !t.sprintsOnly || sprintsEnabled),
+    // The inbox only earns a tab while something is waiting in it
+    ...(inboxCount > 0 || activeView === 'triage'
+      ? [{ id: 'triage' as const, label: 'Inbox', icon: Inbox }]
+      : []),
+  ];
 
   return (
     <div className={styles.page}>
@@ -185,31 +216,45 @@ export const WorkProjectLayout = () => {
             </div>
             <p className={styles.projectDescription}>
               {project.description ||
-                `${project.key_prefix} · ${itemCount} work ${itemCount === 1 ? 'item' : 'items'}`}
+                `${project.key_prefix} · ${itemCount} ${itemCount === 1 ? 'task' : 'tasks'}`}
             </p>
           </div>
 
           <div className={styles.projectActions}>
+            {canEdit && !isSettings && (
+              <Link
+                to={`/work/${projectId}/settings`}
+                state={{ from: `${location.pathname}${location.search}` } as SettingsLinkState}
+                className={styles.iconButton}
+                aria-label="Project settings"
+                title="Project settings"
+              >
+                <Settings size={18} aria-hidden />
+              </Link>
+            )}
             {canCreate && (
               <Button onClick={() => openCreate()} title="Create task (C)">
                 <Plus size={16} aria-hidden />
                 Create
+                <kbd className={styles.shortcut} aria-hidden>
+                  C
+                </kbd>
               </Button>
             )}
           </div>
         </div>
 
-        {offTabTitle ? (
+        {isSettings ? (
           <div className={styles.offTabBar}>
-            <Link to={`/work/${projectId}/board`} className={styles.backLink}>
+            <Link to={backTo} className={styles.backLink}>
               <ChevronLeft size={16} aria-hidden />
-              Back to board
+              Back
             </Link>
-            <h2 className={styles.offTabTitle}>{offTabTitle}</h2>
+            <h2 className={styles.offTabTitle}>Project settings</h2>
           </div>
         ) : (
           <nav className={styles.tabs} aria-label="Project views">
-            {VIEW_TABS.map(({ id, label, icon: Icon }) => (
+            {tabs.map(({ id, label, icon: Icon }) => (
               <NavLink
                 key={id}
                 to={{
@@ -221,6 +266,9 @@ export const WorkProjectLayout = () => {
               >
                 <Icon size={16} aria-hidden />
                 {label}
+                {id === 'triage' && inboxCount > 0 && (
+                  <span className={styles.tabCount}>{inboxCount}</span>
+                )}
               </NavLink>
             ))}
           </nav>

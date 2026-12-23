@@ -2,8 +2,10 @@ import React from 'react';
 import { X, Mail, Download, CreditCard } from 'lucide-react';
 
 import { Modal } from '../../../../components/common/Modal/Modal';
-import { Button } from '../../../../components/ui/Button/Button';
+import { Button } from '../../../../components/common/Button/Button';
 import { InvoiceStatus } from '../../types';
+
+import type { Invoice } from '../../types';
 
 interface InvoiceDetailModalProps {
   invoice: Invoice | null;
@@ -16,11 +18,11 @@ interface InvoiceDetailModalProps {
   isPaying: boolean;
   isPaymentInFlight: boolean;
   styles: Record<string, string>;
-  fmtDate: (iso?: string | null) => string;
+  fmtDate: (iso: string) => string;
   fmtCurrency: (amount: number, currency?: string) => string;
   getDueLabel: (
     dueDateStr: string,
-  ) => { label: string; variant: 'overdue' | 'today' | 'upcoming' } | null;
+  ) => { label: string; variant: 'warning' | 'danger' | 'success' } | null;
   isPayableStatus: (status: InvoiceStatus) => boolean;
   statusLabels: Record<InvoiceStatus, string>;
   statusClass: Record<InvoiceStatus, string>;
@@ -89,11 +91,11 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
           <div className={styles.modalMetaGrid}>
             <div className={styles.modalMetaItem}>
-              <span className={styles.metaLabel}>Invoice Date</span>
+              <span className={styles.metaLabel}>Invoice date</span>
               <span className={styles.metaValue}>{fmtDate(invoice.invoice_date)}</span>
             </div>
             <div className={styles.modalMetaItem}>
-              <span className={styles.metaLabel}>{invoice.paid_at ? 'Paid Date' : 'Due Date'}</span>
+              <span className={styles.metaLabel}>{invoice.paid_at ? 'Paid on' : 'Due on'}</span>
               <span className={styles.metaValue}>
                 {fmtDate(invoice.paid_at ?? invoice.due_date)}
               </span>
@@ -115,7 +117,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 <tr>
                   <th className={styles.thDesc}>Description</th>
                   <th className={styles.thNum}>Qty</th>
-                  <th className={styles.thNum}>Unit Price</th>
+                  <th className={styles.thNum}>Unit price</th>
                   <th className={styles.thNum}>Amount</th>
                 </tr>
               </thead>
@@ -165,7 +167,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               disabled={isSendingEmail}
             >
               <Mail size={16} />
-              Send Email
+              Email invoice
             </Button>
             <Button
               variant="outline"
@@ -175,7 +177,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               disabled={isDownloading}
             >
               <Download size={16} />
-              Download Pdf
+              Download PDF
             </Button>
 
             {modalCanPay && (
@@ -187,7 +189,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 disabled={isPaymentInFlight}
               >
                 <CreditCard size={16} />
-                {isPaying ? 'Redirecting…' : 'Pay Now'}
+                {isPaying ? 'Redirecting…' : 'Pay now'}
               </Button>
             )}
           </div>

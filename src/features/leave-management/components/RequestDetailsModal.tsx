@@ -2,6 +2,7 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
 
 import { Dialog, Button } from '../../../components/common';
 import { Loader } from '../../../components/common/Loader/Loader';
@@ -11,7 +12,10 @@ import {
   useApproveLeaveRequest,
   useRejectLeaveRequest,
 } from '../../../hooks/useLeaveRequests';
+import { getLeaveRequests } from '../../../api/leaveRequests';
+import { useEmployeeLeaveBalance } from '../../../hooks/useLeaveBalances';
 import { LeaveRequestStatus } from '../../../types/leaveRequest';
+import { formatDays } from '../utils/formatDays';
 
 const rejectFormSchema = z.object({
   comment: z
@@ -48,10 +52,41 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
     requestId || '',
     !!requestId && isOpen,
   );
+  const isPendingRequest = request?.status === LeaveRequestStatus.PENDING;
+  const { data: employeeBalance } = useEmployeeLeaveBalance(
+    isPendingRequest ? request.employee_id : '',
+  );
+  const overlapQuery = isPendingRequest
+    ? {
+        status: [LeaveRequestStatus.APPROVED, LeaveRequestStatus.PENDING],
+        from_date: request.from_date.slice(0, 10),
+        to_date: request.to_date.slice(0, 10),
+        page: 1,
+        limit: 20,
+      }
+    : undefined;
+  const { data: overlapping } = useQuery({
+    queryKey: ['leaveRequests', 'overlapping', overlapQuery],
+    queryFn: () => getLeaveRequests(overlapQuery),
+    enabled: !!overlapQuery,
+  });
   const { mutate: approveRequest, isPending: isApproving } = useApproveLeaveRequest();
   const { mutate: rejectRequest, isPending: isRejecting } = useRejectLeaveRequest();
 
   if (!isOpen) return null;
+
+  // available_days already excludes pending requests, so it is the balance once this is approved
+  const typeBalance = isPendingRequest
+    ? employeeBalance?.balances?.find?.((b) => b.leave_type_id === request.leave_type.id)
+    : undefined;
+  const balanceAfter = typeBalance
+    ? typeBalance.is_unlimited
+      ? 'Unlimited'
+      : formatDays(typeBalance.available_days ?? 0)
+    : null;
+  const othersOff = Array.isArray(overlapping?.data)
+    ? overlapping.data.filter((r) => r.id !== request?.id && r.employee_id !== request?.employee_id)
+    : [];
 
   const handleApprove = () => {
     if (!requestId) return;
@@ -98,7 +133,7 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
 
   return (
     <Dialog
-      title="Request Details"
+      title="Request details"
       open={isOpen}
       onClose={onClose}
       actions={actions}
@@ -127,15 +162,15 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
           </div>
 
           <div className={styles.section}>
-            <span className={styles.sectionTitle}>Leave Information</span>
+            <span className={styles.sectionTitle}>Leave information</span>
             <div className={styles.infoGrid}>
               <div className={styles.infoItem}>
-                <label>Leave Type</label>
+                <label>Leave type</label>
                 <div className={styles.box}>{request.leave_type.name}</div>
               </div>
               <div className={styles.infoItem}>
-                <label>Total Days</label>
-                <div className={styles.box}>{request.total_days} Days</div>
+                <label>Total days</label>
+                <div className={styles.box}>{formatDays(request.total_days)}</div>
               </div>
               <div className={styles.infoItem}>
                 <label>From</label>
@@ -148,6 +183,41 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
             </div>
           </div>
 
+          {isPendingRequest && (
+            <div className={styles.section}>
+              <span className={styles.sectionTitle}>Before you decide</span>
+              <div className={styles.infoGrid}>
+                <div className={styles.infoItem}>
+                  <label>Balance after approval</label>
+                  <div className={styles.box}>{balanceAfter ?? '—'}</div>
+                </div>
+                <div className={styles.infoItem}>
+                  <label>Others off on these dates</label>
+                  <div className={styles.box}>
+                    {othersOff.length === 0 ? 'No one' : `${othersOff.length}`}
+                  </div>
+                </div>
+              </div>
+              {othersOff.length > 0 && (
+                <ul className={styles.othersList}>
+                  {othersOff.map((r) => (
+                    <li key={r.id}>
+                      <span>{r.employee_name}</span>
+                      <span className={styles.othersMeta}>
+                        {r.department_name ? `${r.department_name} · ` : ''}
+                        {new Date(r.from_date).toLocaleDateString()}
+                        {r.from_date !== r.to_date
+                          ? ` - ${new Date(r.to_date).toLocaleDateString()}`
+                          : ''}
+                        {r.status === LeaveRequestStatus.PENDING ? ' · pending' : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
           <div className={styles.section}>
             <span className={styles.sectionTitle}>Reason</span>
             <div className={styles.reasonBox}>{request.reason || 'No reason provided.'}</div>
@@ -155,7 +225,7 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
 
           {request.status === LeaveRequestStatus.PENDING && (
             <div className={styles.reviewNotes}>
-              <label>Review Notes (required to reject)</label>
+              <label>Note to employee (required to reject)</label>
               <textarea
                 placeholder="Add a comment or note for the employee..."
                 {...register('comment')}

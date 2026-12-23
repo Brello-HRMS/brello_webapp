@@ -2,6 +2,14 @@
   max-width: 56.25rem;
   margin: 0 auto;
   padding: var(--spacing-6);
+
+  @media (max-width: 640px) {
+    padding: var(--spacing-4) 0;
+  }
+}
+
+.wide {
+  max-width: 72rem;
 }
 
 .stepper {

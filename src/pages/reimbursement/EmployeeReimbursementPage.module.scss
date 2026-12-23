@@ -4,43 +4,19 @@
   gap: var(--spacing-4);
 }
 
-.loader {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 12.5rem;
-}
-
-.spin {
-  color: var(--color-primary-purple);
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .addBtn {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
 }
 
-.filters {
+.empty {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
   gap: var(--spacing-3);
-}
-
-.filterWide {
-  min-width: 11.25rem;
-}
-
-.filterNarrow {
-  min-width: 10rem;
+  padding: var(--spacing-6) var(--spacing-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
 }

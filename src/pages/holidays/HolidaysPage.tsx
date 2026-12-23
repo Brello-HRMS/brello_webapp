@@ -5,9 +5,12 @@ import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/common/Button/Button';
 import { NoDataFound } from '../../components/common/NoDataFound/NoDataFound';
 import { WarningModal } from '../../components/common/WarningModal/WarningModal';
+import { ErrorState } from '../../components/common/ErrorState/ErrorState';
+import { Loader } from '../../components/common/Loader/Loader';
 import {
   useCalendars,
   useActivateCalendar,
+  useDeactivateCalendar,
   useDeleteCalendar,
 } from '../../features/holidays/hooks/useHolidays';
 import { HolidayCard } from '../../features/holidays/components/HolidayCard';
@@ -22,8 +25,9 @@ const HolidaysPage: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingCalendar, setEditingCalendar] = useState<Calendar | null>(null);
   const [calendarToDelete, setCalendarToDelete] = useState<string | null>(null);
-  const { data: calendarsResponse, isLoading } = useCalendars();
+  const { data: calendarsResponse, isLoading, isError, refetch } = useCalendars();
   const activateCalendarMutation = useActivateCalendar();
+  const deactivateCalendarMutation = useDeactivateCalendar();
   const deleteCalendarMutation = useDeleteCalendar();
 
   const calendars = calendarsResponse?.data || [];
@@ -53,17 +57,21 @@ const HolidaysPage: React.FC = () => {
     activateCalendarMutation.mutate(id);
   };
 
+  const handleDeactivateCalendar = (id: string) => {
+    deactivateCalendarMutation.mutate(id);
+  };
+
   return (
     <div className={styles.container}>
       {calendars.length !== 0 && (
         <PageHeader
           title="Holidays"
-          subtitle="Manage company holiday calendar"
+          subtitle="One active calendar per year is shown to employees"
           actions={
             <Button onClick={handleAddCalendar} variant="primary">
               <div className={styles.btnContent}>
                 <Plus size={18} />
-                <span>Add Holiday Calendar</span>
+                <span>Add calendar</span>
               </div>
             </Button>
           }
@@ -72,12 +80,21 @@ const HolidaysPage: React.FC = () => {
 
       <div className={styles.content}>
         {isLoading ? (
-          <div>Loading...</div>
+          <div className={styles.loading}>
+            <Loader size="md" />
+          </div>
+        ) : isError ? (
+          <ErrorState
+            title="Couldn't load holiday calendars"
+            onRetry={() => {
+              void refetch();
+            }}
+          />
         ) : calendars.length === 0 ? (
           <NoDataFound
-            title="No Calendars Added Yet"
-            description="Create your first calendar to manage holidays, events, and working days for your organization."
-            buttonText="Add Holiday Calendar"
+            title="No calendars yet"
+            description="Create a calendar for the year, add your holidays, then set it as active so employees can see it."
+            buttonText="Add calendar"
             onButtonClick={handleAddCalendar}
             noDataImage={noCalendarFoundImage}
             noDataImageAlt="No calendars"
@@ -91,6 +108,11 @@ const HolidaysPage: React.FC = () => {
                 onEdit={handleEditCalendar}
                 onDelete={handleDeleteCalendar}
                 onActivate={handleActivateCalendar}
+                onDeactivate={handleDeactivateCalendar}
+                isActivating={
+                  activateCalendarMutation.isPending &&
+                  activateCalendarMutation.variables === calendar.id
+                }
               />
             ))}
           </div>
@@ -110,8 +132,8 @@ const HolidaysPage: React.FC = () => {
       <WarningModal
         isOpen={Boolean(calendarToDelete)}
         onClose={() => setCalendarToDelete(null)}
-        title="Delete Holiday Calendar"
-        description="Are you sure you want to delete this calendar? All holidays in this calendar will be removed."
+        title="Delete calendar?"
+        description="This calendar and all of its holidays will be removed."
         actionLabel="Delete"
         actionVariant="danger"
         onAction={handleConfirmDeleteCalendar}

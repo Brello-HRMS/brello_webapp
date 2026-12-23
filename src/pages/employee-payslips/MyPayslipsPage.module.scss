@@ -4,24 +4,6 @@
   gap: var(--spacing-5);
 }
 
-.summaryGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--spacing-4);
-  margin-bottom: var(--spacing-5);
-
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.card {
-  background: var(--color-white);
-  border: 1px solid var(--color-gray-200);
-  border-radius: var(--radius-lg);
-  padding: var(--spacing-4) var(--spacing-5);
-}
-
 .cardLabel {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
@@ -29,7 +11,6 @@
 }
 
 .cardValue {
-  margin-top: var(--spacing-1);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -78,33 +59,59 @@
   }
 }
 
-.actions {
-  display: flex;
-  gap: var(--spacing-2);
-}
-
-.badgePaid {
-  display: inline-flex;
-  padding: 0.125rem var(--spacing-2);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  background: var(--color-success-50);
-  color: var(--color-success-700);
-}
-
-.badgePending {
-  display: inline-flex;
-  padding: 0.125rem var(--spacing-2);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  background: var(--color-warning-50);
-  color: var(--color-warning-700);
-}
-
 .loader {
   display: flex;
   justify-content: center;
   padding: 4rem 0;
+}
+
+.latestCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4) var(--spacing-5);
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-lg);
+}
+
+.latestInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.latestLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: var(--font-size-lg);
+  color: var(--color-text-primary);
+}
+
+.dot {
+  color: var(--color-gray-400);
+}
+
+.netLabel {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+}
+
+.ctcLine {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+}
+
+.clickableRow {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus-ring);
+  }
 }

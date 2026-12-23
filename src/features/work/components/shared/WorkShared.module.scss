@@ -324,6 +324,24 @@
   text-align: center;
 }
 
+.pickerHeader {
+  border-bottom: 1px solid var(--color-border-light);
+  padding: 0.25rem;
+}
+
+.pickerGroup {
+  padding: 0.5rem 0.5rem 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  &:first-child {
+    padding-top: 0.25rem;
+  }
+}
+
 .pickerFooter {
   border-top: 1px solid var(--color-border-light);
   padding: 0.25rem;

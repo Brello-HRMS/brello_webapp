@@ -8,6 +8,8 @@ export enum DashboardWidget {
   HOLIDAYS = 'HOLIDAYS',
   NEW_HIRES = 'NEW_HIRES',
   SETUP_GUIDE = 'SETUP_GUIDE',
+  QUICK_ACTIONS = 'QUICK_ACTIONS',
+  MY_REQUESTS = 'MY_REQUESTS',
 }
 
 export const AppWidgetMapping: Record<string, DashboardWidget[]> = {
@@ -22,6 +24,8 @@ export const AppWidgetMapping: Record<string, DashboardWidget[]> = {
     DashboardWidget.SETUP_GUIDE,
   ],
   EMPLOYEE: [
+    DashboardWidget.QUICK_ACTIONS,
+    DashboardWidget.MY_REQUESTS,
     DashboardWidget.BIRTHDAYS,
     DashboardWidget.ANNOUNCEMENTS,
     DashboardWidget.EMPLOYEE_DAILY_ATTENDANCE,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { FileText, Pencil, Trash2 } from 'lucide-react';
 
 import { Button } from '../../../../components/common/Button/Button';
 
@@ -12,6 +12,10 @@ interface SalaryTemplatesProps {
   onCreateTemplate: () => void;
   onEditTemplate: (template: SalaryTemplate) => void;
   onDeleteTemplate: (template: SalaryTemplate) => void;
+  /** Creates a ready-made template from the active components (shown when there are none). */
+  onCreateStandardTemplate?: () => void;
+  isCreatingStandard?: boolean;
+  canCreateStandard?: boolean;
 }
 
 export const SalaryTemplates: React.FC<SalaryTemplatesProps> = ({
@@ -19,7 +23,40 @@ export const SalaryTemplates: React.FC<SalaryTemplatesProps> = ({
   onCreateTemplate,
   onEditTemplate,
   onDeleteTemplate,
+  onCreateStandardTemplate,
+  isCreatingStandard = false,
+  canCreateStandard = true,
 }) => {
+  if (templates.length === 0) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.emptyState}>
+          <FileText size={32} className={styles.emptyIcon} aria-hidden />
+          <p className={styles.emptyTitle}>No salary templates yet</p>
+          <p className={styles.emptyDesc}>
+            A template decides which components make up a salary. Start from the standard one and
+            adjust it later, or build your own.
+          </p>
+          <div className={styles.emptyActions}>
+            {onCreateStandardTemplate && (
+              <Button
+                onClick={onCreateStandardTemplate}
+                isLoading={isCreatingStandard}
+                disabled={!canCreateStandard}
+                title={canCreateStandard ? undefined : 'Add salary components first'}
+              >
+                Create from standard template
+              </Button>
+            )}
+            <Button variant="outline" onClick={onCreateTemplate}>
+              Create custom template
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.container}>
       <div className={styles.toolbar}>
@@ -65,9 +102,9 @@ const TemplateCard: React.FC<TemplateCardProps> = ({ template, onEdit, onDelete 
           <p className={styles.cardDescription}>{template.description}</p>
 
           <div className={styles.tagRow}>
-            <span className={`${styles.tag} ${styles.tagBlue}`}>{totalComponents} Components</span>
-            <span className={`${styles.tag} ${styles.tagGreen}`}>{earningCount} Earning</span>
-            <span className={`${styles.tag} ${styles.tagRed}`}>{deductionCount} Deductions</span>
+            <span className={`${styles.tag} ${styles.tagBlue}`}>{totalComponents} components</span>
+            <span className={`${styles.tag} ${styles.tagGreen}`}>{earningCount} earnings</span>
+            <span className={`${styles.tag} ${styles.tagRed}`}>{deductionCount} deductions</span>
             <span className={`${styles.tag} ${styles.tagActive}`}>
               ● {isActive ? 'Active' : 'Inactive'}
             </span>

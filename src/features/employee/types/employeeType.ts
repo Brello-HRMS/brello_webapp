@@ -13,8 +13,14 @@ export interface Employee {
   avatar: string | null;
   memberAvatars: string[];
 
+  /** Department / designation names and ids, as returned by GET /employees */
+  department?: string | null;
+  departmentId?: string | null;
+  designation?: string | null;
+  designationId?: string | null;
+  reportsToId?: string | null;
+
   // Fallback fields per user request, API currently doesn't provide them
-  department?: string;
   type?: string;
   location?: string;
   role?: string;
@@ -51,14 +57,24 @@ export interface CreateEmployeeDto {
   email: string;
   middleName?: string;
   phone?: string;
+  reportsTo?: string;
+  departmentId?: string;
+  designationId?: string;
+  profile?: {
+    joiningDate?: string;
+    workLocation?: string;
+    employmentType?: string;
+  };
 }
 
 export interface EmploymentDetailsDto {
   departmentId?: string;
   designationId?: string;
   reportsTo?: string;
+  /** Kept equal to joiningDate: the UI shows one "Date of joining" field */
   employmentDate?: string;
   joiningDate?: string;
+  employmentType?: string;
   workLocation?: string;
   probationPeriod?: string;
   notes?: string;
@@ -94,6 +110,7 @@ export interface ExperienceDto {
   company: string;
   designation: string;
   fromDate: string;
+  toDate?: string;
   isCurrent: boolean;
   description?: string;
 }
@@ -131,9 +148,17 @@ export enum BloodGroup {
 
 export interface EmployeeProfile {
   employeeId: string | null;
+  /** DRAFT | INVITED | ACTIVE | OFFBOARDING … */
+  employeeStatus?: string | null;
+  probationPeriod?: string | null;
+  workLocation?: string | null;
+  presentAddress?: string | null;
   type: string;
   dob: string | null;
   gender: string | null;
+  maritalStatus?: string | null;
+  bloodGroup?: string | null;
+  permanentAddress?: string | null;
   joiningDate: string | null;
   noticePeriod: number | null;
   currentSalary: string | null;
@@ -271,6 +296,8 @@ export interface MapUsersPayload {
 
 export interface MapMultipleUsersPayload {
   userIds: string[];
+  /** Users who already belong to another department/designation: removed from it first */
+  moveUserIds?: string[];
   departmentId?: string;
   designationId?: string;
 }

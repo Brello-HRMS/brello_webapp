@@ -4,20 +4,16 @@ import styles from '../../../pages/client/ClientDetailPage.module.scss';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Project } from '../types/projectType';
 
+/** Columns for a client's projects. Rows open the project on click. */
 interface ProjectColumnProps {
-  onView: (project: Project) => void;
   onEdit?: (project: Project) => void;
   onDelete?: (project: Project) => void;
 }
 
-export const projectColumns = ({
-  onView,
-  onEdit,
-  onDelete,
-}: ProjectColumnProps): ColumnDef<Project>[] => [
+export const projectColumns = ({ onEdit, onDelete }: ProjectColumnProps): ColumnDef<Project>[] => [
   {
     accessorKey: 'name',
-    header: 'Project Name',
+    header: 'Project',
     size: 250,
     cell: (info) => (
       <span style={{ fontWeight: '600', color: 'var(--color-text-primary-500)' }}>
@@ -27,7 +23,7 @@ export const projectColumns = ({
   },
   {
     accessorKey: 'project_type',
-    header: 'Project Type',
+    header: 'Type',
     size: 150,
     cell: (info) => (
       <span style={{ color: 'var(--color-secondary)' }}>{info.getValue() as string}</span>
@@ -61,16 +57,20 @@ export const projectColumns = ({
     header: 'Priority',
     size: 120,
     cell: (info) => {
-      const priority = info.getValue() as string;
+      const priority = ((info.getValue() as string) || '').toUpperCase();
       const priorityClass =
-        priority === 'High'
+        priority === 'HIGH'
           ? styles.high
-          : priority === 'Medium'
+          : priority === 'MEDIUM'
             ? styles.medium
-            : priority === 'Low'
+            : priority === 'LOW'
               ? styles.low
               : '';
-      return <span className={`${styles.priorityTag} ${priorityClass}`}>{priority}</span>;
+      return (
+        <span className={`${styles.priorityTag} ${priorityClass}`}>
+          {priority.charAt(0) + priority.slice(1).toLowerCase()}
+        </span>
+      );
     },
   },
   {
@@ -82,23 +82,17 @@ export const projectColumns = ({
     ),
   },
   {
-    accessorKey: 'last_updated',
-    header: 'Last Updated',
-    size: 150,
-    cell: (info) => (
-      <span style={{ color: 'var(--color-secondary)' }}>{info.getValue() as string}</span>
-    ),
-  },
-  {
     id: 'actions',
     header: 'Actions',
     size: 140,
     cell: (info) => (
-      <TableActions
-        onView={() => onView(info.row.original)}
-        onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
-        onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
-      />
+      // Keep Edit/Delete clicks from also opening the row.
+      <div onClick={(e) => e.stopPropagation()} role="presentation">
+        <TableActions
+          onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
+          onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
+        />
+      </div>
     ),
   },
 ];

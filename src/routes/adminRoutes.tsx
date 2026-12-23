@@ -5,7 +5,6 @@ import { getCookie } from '../utils/cookieUtils';
 import { isAdminApp } from '../utils/authUtils';
 import { RequireAccess } from '../components/common';
 import { ModuleCode } from '../enum/modules';
-import { FeedbackType } from '../features/feedback/types/feedbackTypes';
 
 import type { RouteObject } from 'react-router-dom';
 
@@ -44,7 +43,6 @@ const LeaveManagementPage = lazy(() => import('../pages/attendance/LeaveManageme
 const LeaveRequestsPage = lazy(() => import('../pages/attendance/LeaveRequestsPage'));
 const BillingPlanPage = lazy(() => import('../pages/billing/BillingPlanPage'));
 const BillingInvoicePage = lazy(() => import('../pages/billing/BillingInvoicePage'));
-const FeedbackPage = lazy(() => import('../pages/feedback/FeedbackPage'));
 const AuditPage = lazy(() => import('../pages/audit/AuditPage'));
 const OrganizationProfilePage = lazy(() => import('../pages/organization/OrganizationProfilePage'));
 const TimesheetPage = lazy(() => import('../pages/project/timesheet/TimesheetPage'));
@@ -58,10 +56,31 @@ const OfferDetailPage = lazy(() => import('../pages/offer-management/OfferDetail
 const OfferApprovalsPage = lazy(() => import('../pages/offer-management/OfferApprovalsPage'));
 const OfferAnalyticsPage = lazy(() => import('../pages/offer-management/OfferAnalyticsPage'));
 const OfferSettingsPage = lazy(() => import('../pages/offer-management/OfferSettingsPage'));
+const ApprovalsPage = lazy(() => import('../pages/approvals/ApprovalsPage'));
 const CompanyStructurePage = lazy(() => import('../pages/company-structure/CompanyStructurePage'));
 
 export const adminRoutes: RouteObject[] = [
   { path: '/dashboard', element: <HomePage /> },
+
+  // One inbox for every approval (leave, corrections, reimbursements, timesheets, offers)
+  {
+    path: 'approvals',
+    element: (
+      <RequireAccess
+        module={[
+          ModuleCode.LEAVE_REQUESTS,
+          ModuleCode.ATTENDANCE,
+          ModuleCode.ATTENDANCE_DAILY,
+          ModuleCode.REIMBURSEMENT,
+          ModuleCode.PROJECT_TIMESHEET,
+          ModuleCode.OFFER_CANDIDATES,
+          ModuleCode.OFFER_APPROVALS,
+        ]}
+      >
+        <ApprovalsPage />
+      </RequireAccess>
+    ),
+  },
 
   // ── Organisation ─────────────────────────────────────────────────────────
   {
@@ -154,6 +173,23 @@ export const adminRoutes: RouteObject[] = [
     ),
   },
 
+  // ── Leave ─────────────────────────────────────────────────────────────────
+  {
+    path: 'leave/requests',
+    element: (
+      <RequireAccess module={ModuleCode.LEAVE_REQUESTS}>
+        <LeaveRequestsPage />
+      </RequireAccess>
+    ),
+  },
+  {
+    path: 'leave/balances',
+    element: (
+      <RequireAccess module={ModuleCode.LEAVE_BALANCE}>
+        <LeaveManagementPage />
+      </RequireAccess>
+    ),
+  },
   {
     path: 'organisation/leave-config',
     element: (
@@ -192,22 +228,9 @@ export const adminRoutes: RouteObject[] = [
   },
 
   // ── Attendance ────────────────────────────────────────────────────────────
-  {
-    path: 'attendance/balance',
-    element: (
-      <RequireAccess module={ModuleCode.LEAVE_BALANCE}>
-        <LeaveManagementPage />
-      </RequireAccess>
-    ),
-  },
-  {
-    path: 'attendance/requests',
-    element: (
-      <RequireAccess module={ModuleCode.LEAVE_REQUESTS}>
-        <LeaveRequestsPage />
-      </RequireAccess>
-    ),
-  },
+  // Leave lives under /leave/*; the old /attendance/* addresses redirect there
+  { path: 'attendance/balance', element: <Navigate to="/leave/balances" replace /> },
+  { path: 'attendance/requests', element: <Navigate to="/leave/requests" replace /> },
   {
     path: 'attendance/daily',
     element: (
@@ -401,31 +424,16 @@ export const adminRoutes: RouteObject[] = [
 
   // ── Audit ─────────────────────────────────────────────────────────────────
   {
-    path: 'audit-logs',
+    path: 'audit',
     element: (
       <RequireAccess module={ModuleCode.AUDIT_LOG}>
         <AuditPage />
       </RequireAccess>
     ),
   },
+  { path: 'audit-logs', element: <Navigate to="/audit" replace /> },
 
   // ── Support ───────────────────────────────────────────────────────────────
-  {
-    path: 'support/feedback',
-    element: (
-      <RequireAccess module={ModuleCode.SUPPORT_FEEDBACK}>
-        <FeedbackPage defaultType={FeedbackType.FEEDBACK} />
-      </RequireAccess>
-    ),
-  },
-  {
-    path: 'support/report',
-    element: (
-      <RequireAccess module={ModuleCode.SUPPORT_REPORT}>
-        <FeedbackPage defaultType={FeedbackType.ISSUE_REPORT} />
-      </RequireAccess>
-    ),
-  },
 
   {
     path: 'project/timesheet',

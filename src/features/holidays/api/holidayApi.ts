@@ -10,6 +10,7 @@ import type {
   EmployeeHolidaysResponse,
   CreateCalendarRequest,
   AddHolidayRequest,
+  UpdateHolidayRequest,
 } from '../types';
 
 // --- API Functions ---
@@ -38,6 +39,10 @@ export const activateCalendar = async (id: string): Promise<SingleCalendarRespon
   return apiClient.post(`${envVars.BRELLO_BASE_API}/holidays/calendars/${id}/activate`);
 };
 
+export const deactivateCalendar = async (id: string): Promise<{ success: boolean }> => {
+  return apiClient.post(`${envVars.BRELLO_BASE_API}/holidays/calendars/${id}/deactivate`);
+};
+
 export const deleteCalendar = async (id: string): Promise<{ success: boolean }> => {
   return apiClient.delete(`${envVars.BRELLO_BASE_API}/holidays/calendars/${id}`);
 };
@@ -45,10 +50,13 @@ export const deleteCalendar = async (id: string): Promise<{ success: boolean }> 
 export const getCalendarHolidays = async (
   id: string,
   month?: number,
+  year?: number,
 ): Promise<MonthViewResponse | HolidayResponse> => {
+  // The month view requires both month and year
+  const yearParam = year !== undefined ? `&year=${year}` : '';
   const url =
     month !== undefined
-      ? `${envVars.BRELLO_BASE_API}/holidays/calendars/${id}/month-view?month=${month}`
+      ? `${envVars.BRELLO_BASE_API}/holidays/calendars/${id}/month-view?month=${month}${yearParam}`
       : `${envVars.BRELLO_BASE_API}/holidays/calendars/${id}/holidays`;
   return apiClient.get(url);
 };
@@ -58,6 +66,13 @@ export const addHoliday = async (
   data: AddHolidayRequest,
 ): Promise<{ success: boolean; data: Holiday }> => {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/holidays/calendars/${id}/holidays`, data);
+};
+
+export const updateHoliday = async (
+  holidayId: string,
+  data: UpdateHolidayRequest,
+): Promise<{ success: boolean; data: Holiday }> => {
+  return apiClient.patch(`${envVars.BRELLO_BASE_API}/holidays/${holidayId}`, data);
 };
 
 export const deleteHoliday = async (holidayId: string): Promise<{ success: boolean }> => {

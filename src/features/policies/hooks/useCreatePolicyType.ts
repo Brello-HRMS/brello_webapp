@@ -13,7 +13,8 @@ export const useCreatePolicyType = () => {
     mutationFn: (params: CreatePolicyTypeParams) => createPolicyType(params),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['policy-types'] });
-      showToast('Policy type created successfully', 'success');
+      queryClient.invalidateQueries({ queryKey: ['policies-grouped'] });
+      showToast('Category created', 'success');
     },
     onError: (error: ApiError) => {
       const message = error?.data?.message || 'Failed to create policy type';

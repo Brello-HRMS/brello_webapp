@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CheckCircle2, ChevronDown, ChevronRight, Pencil, Play, Plus, Trash2 } from 'lucide-react';
@@ -33,7 +34,10 @@ interface BacklogSectionProps {
   moveOptions: PickerOption[];
   onMoveTask: (taskId: string, sectionId: string) => void;
   onOpenTask: (taskId: string) => void;
-  onCreateIssue: () => void;
+  /** Creates a task from the inline title input */
+  onQuickCreate: (title: string) => Promise<unknown>;
+  /** Opens the full create form */
+  onCreateTask: () => void;
   onStartSprint?: () => void;
   onCompleteSprint?: () => void;
   onEditSprint?: () => void;
@@ -63,13 +67,32 @@ export const BacklogSection = ({
   moveOptions,
   onMoveTask,
   onOpenTask,
-  onCreateIssue,
+  onQuickCreate,
+  onCreateTask,
   onStartSprint,
   onCompleteSprint,
   onEditSprint,
   onDeleteSprint,
   isStarting = false,
 }: BacklogSectionProps) => {
+  const [isAdding, setIsAdding] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  async function handleQuickCreate() {
+    const value = draft.trim();
+    if (!value || isSaving) return;
+    setIsSaving(true);
+    try {
+      await onQuickCreate(value);
+      setDraft('');
+    } catch {
+      // The mutation hook already showed the error; keep the text so it can be retried
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   const { setNodeRef } = useDroppable({ id: toSectionDropId(sectionId), disabled: readOnly });
   const title = sprint?.name ?? 'Backlog';
   const dateRange =
@@ -77,8 +100,8 @@ export const BacklogSection = ({
       ? `${formatShortDate(sprint.start_date) || '…'} – ${formatShortDate(sprint.end_date) || '…'}`
       : null;
   const countLabel = isFiltered
-    ? `${rows.length} of ${totals.count} issues`
-    : `${totals.count} ${totals.count === 1 ? 'issue' : 'issues'}`;
+    ? `${rows.length} of ${totals.count} tasks`
+    : `${totals.count} ${totals.count === 1 ? 'task' : 'tasks'}`;
 
   return (
     <section
@@ -207,19 +230,61 @@ export const BacklogSection = ({
           {rows.length === 0 && (
             <p className={styles.sectionEmpty}>
               {isFiltered
-                ? 'No issues match the current filters.'
+                ? 'No tasks match the current filters.'
                 : sprint
-                  ? 'Plan this sprint by dragging issues here from the backlog.'
+                  ? 'Plan this sprint by dragging tasks here from the backlog.'
                   : 'Your backlog is empty. Everything is planned into sprints.'}
             </p>
           )}
 
-          {!readOnly && canCreate && (
-            <button type="button" className={styles.quickAdd} onClick={onCreateIssue}>
-              <Plus size={14} aria-hidden />
-              Create issue
-            </button>
-          )}
+          {!readOnly &&
+            canCreate &&
+            (isAdding ? (
+              <form
+                className={styles.quickAddForm}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleQuickCreate();
+                }}
+              >
+                <input
+                  autoFocus
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      setIsAdding(false);
+                      setDraft('');
+                    }
+                  }}
+                  onBlur={() => {
+                    if (!draft.trim()) setIsAdding(false);
+                  }}
+                  placeholder="Task title, then Enter"
+                  aria-label={`New task in ${title}`}
+                  disabled={isSaving}
+                />
+                <button
+                  type="button"
+                  className={styles.quickAddMore}
+                  // Keep focus handling simple: mousedown fires before the input blurs
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setIsAdding(false);
+                    setDraft('');
+                    onCreateTask();
+                  }}
+                >
+                  More options
+                </button>
+              </form>
+            ) : (
+              <button type="button" className={styles.quickAdd} onClick={() => setIsAdding(true)}>
+                <Plus size={14} aria-hidden />
+                Create task
+              </button>
+            ))}
         </div>
       )}
     </section>

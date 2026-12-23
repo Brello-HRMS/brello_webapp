@@ -95,7 +95,5 @@ export interface PolicyFormData {
   title: string;
   description: string;
   policyType: string; // maps to type_id
-  sortBy: string;
-  iconColor: string; // selected icon id in the picker
   content: string;
 }

@@ -46,7 +46,8 @@ export const MainLayout = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+      // ⌘K is the common search shortcut; ⌘/ is kept for people used to it
+      if ((e.metaKey || e.ctrlKey) && (e.key === '/' || e.key.toLowerCase() === 'k')) {
         e.preventDefault();
         toggleModal();
       }

@@ -1,16 +1,12 @@
-import { TableActions } from '../../../components/common';
 import styles from '../../../pages/client/ClientDetailPage.module.scss';
 
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Project } from '../types/projectType';
 
-interface ProjectColumnProps {
-  onView: (project: Project) => void;
-}
-
-export const allProjectColumns = ({ onView }: ProjectColumnProps): ColumnDef<Project>[] => [
+/** Columns for the client-projects list. Rows open the project on click. */
+export const allProjectColumns = (): ColumnDef<Project>[] => [
   {
-    header: 'Client Name',
+    header: 'Client',
     accessorFn: (row: Project) => row.client?.name || '-',
     id: 'client_name',
     size: 250,
@@ -22,7 +18,7 @@ export const allProjectColumns = ({ onView }: ProjectColumnProps): ColumnDef<Pro
   },
   {
     accessorKey: 'name',
-    header: 'Project Name',
+    header: 'Project',
     size: 250,
     cell: (info) => (
       <span style={{ fontWeight: '600', color: 'var(--color-text-primary-500)' }}>
@@ -32,11 +28,16 @@ export const allProjectColumns = ({ onView }: ProjectColumnProps): ColumnDef<Pro
   },
   {
     accessorKey: 'project_type',
-    header: 'Project Type',
+    header: 'Type',
     size: 150,
-    cell: (info) => (
-      <span style={{ color: 'var(--color-secondary)' }}>{info.getValue() as string}</span>
-    ),
+    cell: (info) => {
+      const type = (info.getValue() as string) || '';
+      return (
+        <span style={{ color: 'var(--color-secondary)' }}>
+          {type.charAt(0) + type.slice(1).toLowerCase()}
+        </span>
+      );
+    },
   },
   {
     accessorKey: 'project_status',
@@ -66,16 +67,20 @@ export const allProjectColumns = ({ onView }: ProjectColumnProps): ColumnDef<Pro
     header: 'Priority',
     size: 120,
     cell: (info) => {
-      const priority = info.getValue() as string;
+      const priority = ((info.getValue() as string) || '').toUpperCase();
       const priorityClass =
-        priority === 'High'
+        priority === 'HIGH'
           ? styles.high
-          : priority === 'Medium'
+          : priority === 'MEDIUM'
             ? styles.medium
-            : priority === 'Low'
+            : priority === 'LOW'
               ? styles.low
               : '';
-      return <span className={`${styles.priorityTag} ${priorityClass}`}>{priority}</span>;
+      return (
+        <span className={`${styles.priorityTag} ${priorityClass}`}>
+          {priority.charAt(0) + priority.slice(1).toLowerCase()}
+        </span>
+      );
     },
   },
   {
@@ -85,19 +90,5 @@ export const allProjectColumns = ({ onView }: ProjectColumnProps): ColumnDef<Pro
     cell: (info) => (
       <span style={{ color: 'var(--color-secondary)' }}>{info.getValue() as string}</span>
     ),
-  },
-  {
-    accessorKey: 'last_updated',
-    header: 'Last Updated',
-    size: 150,
-    cell: (info) => (
-      <span style={{ color: 'var(--color-secondary)' }}>{info.getValue() as string}</span>
-    ),
-  },
-  {
-    id: 'actions',
-    header: 'Actions',
-    size: 140,
-    cell: (info) => <TableActions onView={() => onView(info.row.original)} />,
   },
 ];

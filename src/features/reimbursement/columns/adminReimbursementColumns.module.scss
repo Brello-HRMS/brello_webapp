@@ -111,3 +111,68 @@
   font-size: var(--font-size-sm);
   color: var(--color-gray-500);
 }
+
+.statusPaid {
+  background: var(--color-primary-50);
+  color: var(--color-primary-purple);
+}
+
+.attachmentCount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.noAttachment {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
+.approveBtn,
+.rejectBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-3);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.approveBtn {
+  color: var(--color-success-700);
+
+  &:hover {
+    border-color: var(--color-success-700);
+    background: var(--color-success-50);
+  }
+}
+
+.rejectBtn {
+  color: var(--color-error-700);
+
+  &:hover {
+    border-color: var(--color-error-700);
+    background: var(--color-error-50);
+  }
+}

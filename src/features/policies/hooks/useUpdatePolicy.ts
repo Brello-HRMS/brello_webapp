@@ -6,7 +6,8 @@ import { showToast } from '../../ToastFeature/ShowToast';
 import type { ApiError } from '../../../types/common';
 import type { UpdatePolicyParams } from '../types/policyType';
 
-export const useUpdatePolicy = () => {
+/** Pass `silent: true` when the caller shows its own success toast (e.g. with Undo). */
+export const useUpdatePolicy = ({ silent = false }: { silent?: boolean } = {}) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -15,7 +16,7 @@ export const useUpdatePolicy = () => {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ['policies-grouped'] });
       queryClient.invalidateQueries({ queryKey: ['policy', id] });
-      showToast('Policy updated successfully', 'success');
+      if (!silent) showToast('Policy updated', 'success');
     },
     onError: (error: ApiError) => {
       const message = error?.data?.message || 'Failed to update policy';

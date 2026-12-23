@@ -69,19 +69,45 @@ describe('useDashboard', () => {
       expect(result.current.stats.payrollAmount).toBe('₹4,50,000');
       expect(result.current.approvalItems).toEqual([
         {
-          label: 'Leave Approvals',
+          label: 'Leave requests',
           count: 3,
           iconType: 'leave',
-          path: '/attendance/requests',
+          path: '/approvals?tab=leave',
         },
         {
-          label: 'Attendance Corrections',
+          label: 'Attendance corrections',
           count: 2,
           iconType: 'attendance',
-          path: '/attendance/daily',
+          path: '/approvals?tab=corrections',
         },
       ]);
       expect(result.current.announcementCount).toBe(1);
+      expect(result.current.latestAnnouncements.map((a) => a.title)).toEqual(['Townhall', 'Old']);
     });
+  });
+
+  it('hides the payroll amount instead of showing ₹0 when the user cannot view payroll', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/permissions')) {
+        return { data: [{ module_code: ModuleCode.LEAVE_REQUESTS, action_code: 'VIEW' }] } as never;
+      }
+      if (url.includes('/leave-requests')) {
+        return { data: { data: [], pagination: { page: 1, limit: 1, total: 0 } } } as never;
+      }
+      return { data: {} } as never;
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useDashboard(), { wrapper });
+    await waitFor(() => {
+      expect(result.current.approvalItems.map((i) => i.label)).toEqual(['Leave requests']);
+    });
+    expect(result.current.stats.payrollAmount).toBeNull();
+    expect(apiClient.get).not.toHaveBeenCalledWith(
+      expect.stringContaining('/payroll/runs'),
+      expect.anything(),
+    );
   });
 });

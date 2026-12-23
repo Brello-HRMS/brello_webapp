@@ -35,6 +35,7 @@ export const DataTable = <TData, TValue>({
   onRowSelectionChange,
   onRowClick,
   isLoading = false,
+  emptyMessage,
 }: DataTableProps<TData, TValue>) => {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
@@ -61,12 +62,15 @@ export const DataTable = <TData, TValue>({
           />
         ),
         cell: ({ row }) => (
-          <Checkbox
-            checked={row.getIsSelected()}
-            disabled={!row.getCanSelect()}
-            indeterminate={row.getIsSomeSelected()}
-            onChange={row.getToggleSelectedHandler()}
-          />
+          // Ticking a row must not also trigger the row's onRowClick
+          <span onClick={(e) => e.stopPropagation()}>
+            <Checkbox
+              checked={row.getIsSelected()}
+              disabled={!row.getCanSelect()}
+              indeterminate={row.getIsSomeSelected()}
+              onChange={row.getToggleSelectedHandler()}
+            />
+          </span>
         ),
         size: 50,
         enableResizing: false,
@@ -123,7 +127,12 @@ export const DataTable = <TData, TValue>({
       <div className={styles.tableWrapper}>
         <table className={styles.table} style={{ width: '100%', minWidth: table.getTotalSize() }}>
           <TableHead table={table} />
-          <TableBody table={table} onRowClick={onRowClick} isLoading={isLoading} />
+          <TableBody
+            table={table}
+            onRowClick={onRowClick}
+            isLoading={isLoading}
+            emptyMessage={emptyMessage}
+          />
         </table>
       </div>
 

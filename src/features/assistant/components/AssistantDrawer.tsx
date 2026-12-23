@@ -7,6 +7,8 @@ import {
   sendAssistantMessage,
   type AssistantPendingAction,
 } from '../api/assistantApi';
+import { isAdminApp } from '../../../utils/authUtils';
+import { ASK_ASSISTANT_EVENT, type AskAssistantDetail } from '../askAssistant';
 
 import styles from './AssistantDrawer.module.scss';
 
@@ -17,12 +19,19 @@ interface ChatMessage {
   pendingAction?: (AssistantPendingAction & { resolved?: boolean }) | null;
 }
 
-const QUICK_PROMPTS = [
+// Only prompts the assistant can actually answer (see the server's assistant tools).
+const EMPLOYEE_PROMPTS = [
   'What is my leave balance?',
   'When is the next holiday?',
   'Did I check in today?',
-  'What is our WFH policy?',
   'Apply casual leave tomorrow',
+];
+
+const ADMIN_PROMPTS = [
+  'Which leave requests are waiting for me?',
+  'When is the next holiday?',
+  'What is our WFH policy?',
+  'What tasks are assigned to me?',
 ];
 
 const extractErrorInfo = (err: unknown): { message?: string; status?: number } => {
@@ -59,11 +68,14 @@ export const AssistantDrawer = () => {
     {
       id: 'welcome',
       isUser: false,
-      text: "Hi! I'm Brello AI. Ask me about your leave balance, attendance, holidays, payslips, policies, or tell me to apply for leave or submit a ticket.",
+      text: "Hi! I'm Brello AI. Ask about leave, attendance, holidays, payslips or policies, or ask me to apply for leave. I'll always check with you before doing anything.",
     },
   ]);
 
   const listRef = useRef<HTMLDivElement | null>(null);
+  const quickPrompts = isAdminApp() ? ADMIN_PROMPTS : EMPLOYEE_PROMPTS;
+  // Suggestions help people start; once they're chatting they only take up room.
+  const hasChatted = messages.some((m) => m.isUser);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -81,6 +93,19 @@ export const AssistantDrawer = () => {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [messages, open, sending]);
+
+  const handleSendRef = useRef<(preset?: string) => Promise<void>>(async () => {});
+
+  // Other parts of the app (e.g. search) can hand a question over to the assistant.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const text = (e as CustomEvent<AskAssistantDetail>).detail?.text?.trim();
+      setOpen(true);
+      if (text) void handleSendRef.current(text);
+    };
+    window.addEventListener(ASK_ASSISTANT_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_ASSISTANT_EVENT, onAsk);
+  }, []);
 
   const handleSend = async (preset?: string) => {
     const text = (preset ?? input).trim();
@@ -109,13 +134,17 @@ export const AssistantDrawer = () => {
         {
           id: `e_${Date.now()}`,
           isUser: false,
-          text: apiMsg || 'Unable to reach Brello AI right now. Please try again.',
+          text: apiMsg || "Brello AI isn't responding right now. Try again in a moment.",
         },
       ]);
     } finally {
       setSending(false);
     }
   };
+
+  useEffect(() => {
+    handleSendRef.current = handleSend;
+  });
 
   const handleAction = async (msgId: string, confirm: boolean) => {
     const target = messages.find((m) => m.id === msgId);
@@ -138,9 +167,7 @@ export const AssistantDrawer = () => {
         {
           id: `s_${Date.now()}`,
           isUser: false,
-          text: confirm
-            ? `Done: "${action.title}" has been executed.`
-            : `Cancelled: "${action.title}".`,
+          text: confirm ? `Done: ${action.title}.` : `Cancelled: ${action.title}.`,
         },
       ]);
     } catch (err: unknown) {
@@ -154,7 +181,7 @@ export const AssistantDrawer = () => {
         {
           id: `ae_${Date.now()}`,
           isUser: false,
-          text: apiMsg || 'Failed to process confirmation. Please try again.',
+          text: apiMsg || "That didn't go through. Try again.",
         },
       ]);
     } finally {
@@ -192,19 +219,21 @@ export const AssistantDrawer = () => {
             </button>
           </div>
 
-          <div className={styles.prompts}>
-            {QUICK_PROMPTS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={sending}
-                onClick={() => handleSend(q)}
-                className={styles.promptChip}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
+          {!hasChatted && (
+            <div className={styles.prompts}>
+              {quickPrompts.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={sending}
+                  onClick={() => handleSend(q)}
+                  className={styles.promptChip}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div ref={listRef} className={styles.messages}>
             {messages.map((msg) => (
@@ -250,7 +279,7 @@ export const AssistantDrawer = () => {
                 )}
               </div>
             ))}
-            {sending && <div className={styles.thinking}>Thinking...</div>}
+            {sending && <div className={styles.thinking}>Thinking…</div>}
           </div>
 
           <form
@@ -264,7 +293,7 @@ export const AssistantDrawer = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything or give a command..."
+              placeholder="Ask a question or tell me what to do…"
               className={styles.input}
             />
             <button

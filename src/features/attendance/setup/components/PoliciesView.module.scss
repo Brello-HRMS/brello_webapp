@@ -1,0 +1,28 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.name {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary-900);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-6) var(--spacing-4);
+  text-align: center;
+  color: var(--color-text-secondary);
+
+  strong {
+    color: var(--color-text-primary-900);
+  }
+}
+
+.dangerItem {
+  color: var(--color-error-600);
+}

@@ -23,7 +23,7 @@ import {
   useWorkSprints,
 } from '../../hooks/useWorkProjectResources';
 import { WarningModal } from '../../../../components/common/WarningModal/WarningModal';
-import { useUpdateWorkTask } from '../../hooks/useWorkTaskMutations';
+import { useCreateWorkTask, useUpdateWorkTask } from '../../hooks/useWorkTaskMutations';
 import { countActiveFilters, matchesFilters, sortTasks } from '../../utils/taskFilters';
 import { useWorkProjectContext } from '../layout/workOutletContext';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
@@ -61,6 +61,7 @@ export const BacklogView = () => {
   } = useWorkBoard(projectId);
   const sprintsQuery = useWorkSprints(projectId);
   const updateTask = useUpdateWorkTask(projectId);
+  const createTask = useCreateWorkTask(projectId);
   const startSprint = useStartWorkSprint(projectId);
   const deleteSprint = useDeleteWorkSprint(projectId);
   const { canCreate, canEdit, canDelete } = useWorkPermissions();
@@ -209,12 +210,12 @@ export const BacklogView = () => {
         <WorkEmptyState
           icon={<Layers size={32} />}
           title="Plan your first sprint"
-          description="Create issues in the backlog, then group them into time-boxed sprints to plan and track delivery."
+          description="Create tasks in the backlog, then group them into time-boxed sprints to plan and track delivery."
           action={
             canCreate ? (
               <div className={styles.emptyActions}>
                 <Button variant="outline" onClick={() => openCreate({ sprint_id: null })}>
-                  Create issue
+                  Create task
                 </Button>
                 <Button onClick={() => setShowCreateSprint(true)}>Create sprint</Button>
               </div>
@@ -250,7 +251,8 @@ export const BacklogView = () => {
       moveOptions={moveOptions}
       onMoveTask={(taskId, target) => moveTask(taskId, target)}
       onOpenTask={openTask}
-      onCreateIssue={() => openCreate({ sprint_id: sprint.id })}
+      onQuickCreate={(title) => createTask.mutateAsync({ title, sprint_id: sprint.id })}
+      onCreateTask={() => openCreate({ sprint_id: sprint.id })}
       onStartSprint={() => startSprint.mutate(sprint.id)}
       onCompleteSprint={() => setCompleting(sprint)}
       onEditSprint={canEdit ? () => setEditingSprint(sprint) : undefined}
@@ -263,7 +265,7 @@ export const BacklogView = () => {
     <div className={styles.view}>
       <div className={styles.toolbar}>
         <p className={styles.toolbarHint}>
-          Drag issues between sprints and the backlog, or use the move menu on each row.
+          Drag tasks between sprints and the backlog, or use the move menu on each row.
         </p>
         {canCreate && (
           <Button variant="outline" size="sm" onClick={() => setShowCreateSprint(true)}>
@@ -302,7 +304,8 @@ export const BacklogView = () => {
             moveOptions={moveOptions}
             onMoveTask={(taskId, target) => moveTask(taskId, target)}
             onOpenTask={openTask}
-            onCreateIssue={() => openCreate({ sprint_id: null })}
+            onQuickCreate={(title) => createTask.mutateAsync({ title, sprint_id: null })}
+            onCreateTask={() => openCreate({ sprint_id: null })}
           />
         </div>
 
@@ -333,7 +336,8 @@ export const BacklogView = () => {
                 moveOptions={[]}
                 onMoveTask={() => undefined}
                 onOpenTask={openTask}
-                onCreateIssue={() => undefined}
+                onQuickCreate={() => Promise.resolve()}
+                onCreateTask={() => undefined}
               />
             ))}
           </div>
@@ -363,8 +367,8 @@ export const BacklogView = () => {
         title={`Delete ${deletingSprint?.name ?? 'sprint'}?`}
         description={
           deletingSprint && totalsFor(deletingSprint.id).count > 0
-            ? `Its ${totalsFor(deletingSprint.id).count} ${totalsFor(deletingSprint.id).count === 1 ? 'issue moves' : 'issues move'} back to the backlog. The issues themselves are not deleted.`
-            : 'The sprint is empty, so no issues are affected.'
+            ? `Its ${totalsFor(deletingSprint.id).count} ${totalsFor(deletingSprint.id).count === 1 ? 'task moves' : 'tasks move'} back to the backlog. The tasks themselves are not deleted.`
+            : 'The sprint is empty, so no tasks are affected.'
         }
         actionLabel="Delete sprint"
         actionVariant="danger"

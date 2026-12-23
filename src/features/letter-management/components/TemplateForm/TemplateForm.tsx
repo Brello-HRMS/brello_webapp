@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import { Button, Checkbox, Select } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
@@ -10,7 +11,11 @@ import { InsertVariableDropdown } from '../InsertVariableDropdown/InsertVariable
 import { letterTemplateSchema } from '../../validation/letterSchemas';
 import { useLetterCategories } from '../../hooks/useLetterCategories';
 import { useSignatories } from '../../hooks/useSignatories';
-import { useCreateLetterTemplate, useUpdateLetterTemplate } from '../../hooks/useLetterTemplates';
+import {
+  useCreateLetterTemplate,
+  usePublishLetterTemplate,
+  useUpdateLetterTemplate,
+} from '../../hooks/useLetterTemplates';
 
 import styles from './TemplateForm.module.scss';
 
@@ -59,7 +64,12 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
 
   const { mutate: createTemplate, isPending: isCreating } = useCreateLetterTemplate();
   const { mutate: updateTemplate, isPending: isUpdating } = useUpdateLetterTemplate();
-  const isPending = isCreating || isUpdating;
+  const { mutate: publishTemplate, isPending: isPublishing } = usePublishLetterTemplate();
+  const isPending = isCreating || isUpdating || isPublishing;
+  // Set by the "Save & publish" button right before the form submits.
+  const publishAfterSaveRef = useRef(false);
+  const canPublish = !template || template.template_status === 'DRAFT';
+  const categoriesLoaded = !!categoriesResponse;
 
   const {
     register,
@@ -115,6 +125,15 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
       { shouldDirty: true },
     );
 
+  /** Moves an item up (-1) or down (+1) within its list. */
+  const moveItem = (field: 'paragraphs' | 'bullet_list', index: number, direction: -1 | 1) => {
+    const list = field === 'paragraphs' ? [...paragraphs] : [...bulletList];
+    const target = index + direction;
+    if (target < 0 || target >= list.length) return;
+    [list[index], list[target]] = [list[target], list[index]];
+    setValue(field, list, { shouldDirty: true });
+  };
+
   const addBullet = () => setValue('bullet_list', [...bulletList, ''], { shouldDirty: true });
   const removeBullet = (index: number) =>
     setValue(
@@ -138,13 +157,27 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
       signatory_id: data.signatory_id || undefined,
     };
 
+    const shouldPublish = publishAfterSaveRef.current;
+    publishAfterSaveRef.current = false;
+    const afterSave = (saved: LetterTemplate) => {
+      if (!shouldPublish) {
+        onSaved?.(saved);
+        return;
+      }
+      publishTemplate(saved.id, {
+        onSuccess: (response) => onSaved?.(response.data),
+        // Saved but not published — still hand it back so the page moves on.
+        onError: () => onSaved?.(saved),
+      });
+    };
+
     if (isEdit && template) {
       updateTemplate(
         { id: template.id, params: payload },
-        { onSuccess: (response) => onSaved?.(response.data) },
+        { onSuccess: (response) => afterSave(response.data) },
       );
     } else {
-      createTemplate(payload, { onSuccess: (response) => onSaved?.(response.data) });
+      createTemplate(payload, { onSuccess: (response) => afterSave(response.data) });
     }
   };
 
@@ -166,11 +199,17 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
             />
           )}
         />
+        {categoriesLoaded && categoryOptions.length === 0 && (
+          <p className={styles.mutedText}>
+            No categories yet.{' '}
+            <Link to="/letter-management/setup?tab=categories">Create a category</Link>
+          </p>
+        )}
       </div>
 
       <div className={styles.formGroup}>
         <Input
-          label="Template Name"
+          label="Template name"
           required
           placeholder="e.g., Standard Offer Letter"
           {...register('name')}
@@ -195,7 +234,7 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
           <label className={styles.label}>Paragraphs</label>
           <Button type="button" variant="secondary" size="sm" onClick={addParagraph}>
             <Plus size={14} />
-            Add Paragraph
+            Add paragraph
           </Button>
         </div>
         {paragraphs.length === 0 && <p className={styles.mutedText}>No paragraphs added yet.</p>}
@@ -205,6 +244,12 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
               <span className={styles.rowIndex}>Paragraph {index + 1}</span>
               <div className={styles.rowActions}>
                 <InsertVariableDropdown onInsert={(key) => handleParagraphInsert(index, key)} />
+                <ReorderButtons
+                  index={index}
+                  count={paragraphs.length}
+                  label="paragraph"
+                  onMove={(direction) => moveItem('paragraphs', index, direction)}
+                />
                 <button
                   type="button"
                   className={styles.removeButton}
@@ -229,10 +274,10 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
 
       <div className={styles.formGroup}>
         <div className={styles.labelRow}>
-          <label className={styles.label}>Bullet List</label>
+          <label className={styles.label}>Bullet points</label>
           <Button type="button" variant="secondary" size="sm" onClick={addBullet}>
             <Plus size={14} />
-            Add Bullet
+            Add bullet
           </Button>
         </div>
         {bulletList.length === 0 && <p className={styles.mutedText}>No bullet points added yet.</p>}
@@ -242,6 +287,12 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
               <span className={styles.rowIndex}>Bullet {index + 1}</span>
               <div className={styles.rowActions}>
                 <InsertVariableDropdown onInsert={(key) => handleBulletInsert(index, key)} />
+                <ReorderButtons
+                  index={index}
+                  count={bulletList.length}
+                  label="bullet"
+                  onMove={(direction) => moveItem('bullet_list', index, direction)}
+                />
                 <button
                   type="button"
                   className={styles.removeButton}
@@ -270,7 +321,7 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
           control={control}
           render={({ field }) => (
             <Checkbox
-              label="Include Salary Table"
+              label="Include salary table"
               checked={!!field.value}
               onChange={(e) => field.onChange(e.target.checked)}
             />
@@ -296,10 +347,65 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
       </div>
 
       <div className={styles.formActions}>
-        <Button type="submit" variant="primary" isLoading={isPending}>
-          {isEdit ? 'Save Changes' : 'Create Template'}
+        <Button
+          type="submit"
+          variant={canPublish ? 'secondary' : 'primary'}
+          isLoading={isPending && !publishAfterSaveRef.current}
+          disabled={isPending}
+          onClick={() => {
+            publishAfterSaveRef.current = false;
+          }}
+        >
+          {isEdit ? 'Save changes' : 'Save as draft'}
         </Button>
+        {canPublish && (
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={isPending}
+            onClick={() => {
+              publishAfterSaveRef.current = true;
+            }}
+          >
+            Save &amp; publish
+          </Button>
+        )}
       </div>
     </form>
   );
 };
+
+const ReorderButtons = ({
+  index,
+  count,
+  label,
+  onMove,
+}: {
+  index: number;
+  count: number;
+  label: string;
+  onMove: (direction: -1 | 1) => void;
+}) => (
+  <>
+    <button
+      type="button"
+      className={styles.moveButton}
+      onClick={() => onMove(-1)}
+      disabled={index === 0}
+      title={`Move ${label} up`}
+      aria-label={`Move ${label} ${index + 1} up`}
+    >
+      <ArrowUp size={14} />
+    </button>
+    <button
+      type="button"
+      className={styles.moveButton}
+      onClick={() => onMove(1)}
+      disabled={index === count - 1}
+      title={`Move ${label} down`}
+      aria-label={`Move ${label} ${index + 1} down`}
+    >
+      <ArrowDown size={14} />
+    </button>
+  </>
+);

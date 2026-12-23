@@ -31,6 +31,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {icon && <span className={styles.icon}>{icon}</span>}
           <input
             {...props}
+            id={props.id ?? props.name}
             type={inputType}
             ref={ref}
             onChange={(e) => {

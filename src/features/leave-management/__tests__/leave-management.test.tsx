@@ -11,6 +11,8 @@ import LeaveRequestsPage from '../../../pages/attendance/LeaveRequestsPage';
 import LeaveManagementPage from '../../../pages/attendance/LeaveManagementPage';
 import { RequestDetailsModal } from '../components/RequestDetailsModal';
 import { EmployeeBalanceModal } from '../components/EmployeeBalanceModal';
+import { LeaveRequestsListView } from '../components/LeaveRequestsListView';
+import { showToast } from '../../ToastFeature/ShowToast';
 import { LeaveRequestStatus, SortOrder } from '../../../types/leaveRequest';
 
 vi.mock('../../../lib/axios', () => ({
@@ -22,6 +24,8 @@ vi.mock('../../../lib/axios', () => ({
     delete: vi.fn(),
   },
 }));
+
+vi.mock('../../ToastFeature/ShowToast', () => ({ showToast: vi.fn() }));
 
 const okResponse = <T,>(data: T) => data as never;
 
@@ -200,16 +204,20 @@ describe('Leave Management Feature API, Components & Pages', () => {
       expect(screen.getByText('Liam Chen')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Leave Requests')).toBeInTheDocument();
-    expect(screen.getByText('2 Days')).toBeInTheDocument();
-    expect(screen.getByText('APPROVED')).toBeInTheDocument();
+    expect(screen.getByText('Leave requests')).toBeInTheDocument();
+    expect(screen.getByText('2 days')).toBeInTheDocument();
+    expect(screen.getByText('Approved', { selector: 'span' })).toBeInTheDocument();
+    // Admin list opens on pending requests
+    expect(apiClient.get).toHaveBeenCalledWith('/leave-requests', {
+      params: { page: 1, limit: 10, status: ['PENDING'] },
+    });
 
     fireEvent.change(screen.getByPlaceholderText('Search employee name or ID...'), {
       target: { value: 'Maya' },
     });
     await waitFor(() => {
       expect(apiClient.get).toHaveBeenCalledWith('/leave-requests', {
-        params: { page: 1, limit: 10, search: 'Maya' },
+        params: { page: 1, limit: 10, search: 'Maya', status: ['PENDING'] },
       });
     });
 
@@ -217,18 +225,19 @@ describe('Leave Management Feature API, Components & Pages', () => {
       expect(screen.getByText('Maya Patel')).toBeInTheDocument();
     });
 
-    // Click employee cell to open RequestDetailsModal
+    // Clicking the row opens RequestDetailsModal
     fireEvent.click(screen.getByText('Maya Patel'));
 
     await waitFor(() => {
-      expect(screen.getByText('Request Details')).toBeInTheDocument();
+      expect(screen.getByText('Request details')).toBeInTheDocument();
+      expect(screen.getByText('Balance after approval')).toBeInTheDocument();
       expect(screen.getByText('Family trip')).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByPlaceholderText('Add a comment or note for the employee...'), {
       target: { value: 'Enjoy your trip!' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Approve leave/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve leave' }));
 
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith('/leave-requests/req-1/approve', {
@@ -367,7 +376,7 @@ describe('Leave Management Feature API, Components & Pages', () => {
     await waitFor(() => {
       expect(screen.getByText('Maya Patel')).toBeInTheDocument();
     });
-    expect(screen.getByText('Leave Balance')).toBeInTheDocument();
+    expect(screen.getByText('Leave balances')).toBeInTheDocument();
     expect(screen.getByText('12.0 / 18.0')).toBeInTheDocument();
 
     // Filter by department
@@ -407,10 +416,11 @@ describe('Leave Management Feature API, Components & Pages', () => {
       </WrapperModal>,
     );
 
-    expect(screen.getByText('Employee Leave Balance')).toBeInTheDocument();
+    expect(screen.getByText('Leave balance')).toBeInTheDocument();
     expect(screen.getByText('Senior Engineer')).toBeInTheDocument();
     expect(screen.getByText('CL')).toBeInTheDocument();
-    expect(screen.getByText('10 Days')).toBeInTheDocument();
+    expect(screen.getByText('10 days')).toBeInTheDocument();
+    expect(screen.getByText('Unlimited')).toBeInTheDocument();
 
     const editIcon =
       document.querySelector('svg.lucide-square-pen, svg.lucide-edit-2') ||
@@ -434,5 +444,77 @@ describe('Leave Management Feature API, Components & Pages', () => {
         { allocated_days: 15, reason: 'Administrative update' },
       );
     });
+  });
+
+  const pendingList = {
+    data: {
+      data: [
+        {
+          id: 'req-1',
+          employee_id: 'emp-1',
+          employee_code: 'EMP-101',
+          employee_name: 'Maya Patel',
+          department_name: 'Engineering',
+          leave_type_name: 'Casual Leave',
+          from_date: '2026-06-18',
+          to_date: '2026-06-19',
+          total_days: 2.5,
+          status: LeaveRequestStatus.PENDING,
+          reason: 'Family trip',
+          manager_note: null,
+          submitted_at: '2026-06-10T10:00:00.000Z',
+        },
+      ],
+      pagination: { page: 1, limit: 10, total: 1 },
+    },
+  };
+
+  it('approves inline straight away and confirms with a toast', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(okResponse(pendingList));
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ data: { success: true } }));
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <LeaveRequestsListView />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Maya Patel')).toBeInTheDocument());
+    expect(screen.getByText('2.5 days')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve leave for Maya Patel' }));
+
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith('Leave approved for Maya Patel', 'success'),
+    );
+  });
+
+  it('bulk approves selected requests and shows one summary toast', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(okResponse(pendingList));
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ data: { success: true } }));
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <LeaveRequestsListView />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Maya Patel')).toBeInTheDocument());
+
+    // [0] is the select-all checkbox in the header
+    fireEvent.click(screen.getAllByRole('checkbox')[1]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve selected' }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith('/leave-requests/req-1/approve', {
+        comment: undefined,
+      });
+      expect(showToast).toHaveBeenCalledWith('1 request approved', 'success');
+    });
+    // Ticking the checkbox must not open the request
+    expect(screen.queryByText('Request details')).not.toBeInTheDocument();
   });
 });

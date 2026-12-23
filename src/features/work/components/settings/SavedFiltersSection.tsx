@@ -67,11 +67,11 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
       <header className={styles.sectionHeader}>
         <div>
           <h2 id="settings-filters-title" className={styles.sectionTitle}>
-            Saved filters
+            Saved views
           </h2>
           <p className={styles.sectionHint}>
-            Save a filter from the filter bar on the Board, List, Backlog or Timeline views. Private
-            filters are only visible to you; shared filters appear for everyone in the project.
+            Save a view from the Filter menu on the Board, List, Backlog or Timeline. Private views
+            are only visible to you; shared views appear for everyone in the project.
           </p>
         </div>
       </header>
@@ -83,8 +83,8 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
       ) : filters.length === 0 ? (
         <WorkEmptyState
           icon={<Bookmark size={28} />}
-          title="No saved filters"
-          description="Set filters on any task view, then choose Saved filters → Save current filters."
+          title="No saved views"
+          description="Set filters on the board or list, then open Filter → Save current filters as a view."
         />
       ) : (
         <ul className={styles.ruleList}>
@@ -142,7 +142,7 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
                     type="button"
                     className={cx(styles.iconButton, styles.iconButtonDanger)}
                     onClick={() => setToDelete(filter)}
-                    aria-label={`Delete saved filter ${filter.name}`}
+                    aria-label={`Delete saved view ${filter.name}`}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -158,8 +158,8 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
         title={`Delete “${toDelete?.name ?? ''}”?`}
         description={
           toDelete?.is_shared
-            ? "This removes the saved filter for everyone in the project. Tasks aren't affected."
-            : "This removes your saved filter. Tasks aren't affected."
+            ? "This removes the saved view for everyone in the project. Tasks aren't affected."
+            : "This removes your saved view. Tasks aren't affected."
         }
         isLoading={deleteFilter.isPending}
         onClose={() => setToDelete(null)}

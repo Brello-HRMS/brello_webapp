@@ -5,6 +5,7 @@ import type {
   Designation,
   GetDesignationsParams,
   GetDesignationsResponse,
+  GetDesignationResponse,
   UpdateDesignationParams,
   CreateDesignationParams,
 } from '../types/designationType';
@@ -26,7 +27,7 @@ export const updateDesignation = async (
   return apiClient.patch(`${envVars.BRELLO_BASE_API}/designations/${id}`, params);
 };
 
-export const getDesignationById = async (id: string): Promise<Designation> => {
+export const getDesignationById = async (id: string): Promise<GetDesignationResponse> => {
   return apiClient.get(`${envVars.BRELLO_BASE_API}/designations/${id}`);
 };
 

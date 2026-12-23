@@ -10,6 +10,7 @@ import type {
   AttendanceCheckInPayload,
   AttendanceCheckOutPayload,
   AttendanceManualEntryPayload,
+  AttendanceUpdatePayload,
 } from '../types';
 
 export const getDailyPreview = async (
@@ -20,6 +21,7 @@ export const getDailyPreview = async (
   if (params?.page) queryParams.append('page', params.page.toString());
   if (params?.limit) queryParams.append('limit', params.limit.toString());
   if (params?.search) queryParams.append('search', params.search);
+  if (params?.attendance_status) queryParams.append('attendance_status', params.attendance_status);
 
   const queryString = queryParams.toString();
   const url = `${envVars.BRELLO_BASE_API}/attendance/admin/daily-preview${
@@ -39,4 +41,17 @@ export const checkOut = async (payload: AttendanceCheckOutPayload) => {
 
 export const manualEntry = async (payload: AttendanceManualEntryPayload) => {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/attendance/admin/manual-entry`, payload);
+};
+
+/** Admin edit of one attendance record (times, mode, notes). */
+export const updateAttendanceRecord = async (
+  attendanceId: string,
+  payload: AttendanceUpdatePayload,
+) => {
+  return apiClient.put(`${envVars.BRELLO_BASE_API}/attendance/admin/${attendanceId}`, payload);
+};
+
+/** Admin delete of one attendance record. */
+export const deleteAttendanceRecord = async (attendanceId: string) => {
+  return apiClient.delete(`${envVars.BRELLO_BASE_API}/attendance/admin/${attendanceId}`);
 };

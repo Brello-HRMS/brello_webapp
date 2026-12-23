@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import React, { useEffect, useMemo } from 'react';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import moment from 'moment';
 import { z } from 'zod';
@@ -10,48 +10,116 @@ import { Select } from '../../../../components/ui/Select/Select';
 import { DatePicker } from '../../../../components/ui/DatePicker/DatePicker';
 import { TimePicker } from '../../../../components/common/TimePicker/TimePicker';
 import { TextArea } from '../../../../components/ui/TextArea/TextArea';
-import { getAuthUser } from '../../../../utils/authUtils';
 import { TIME_24H_REGEX } from '../../../../utils/validation';
+import {
+  isLockedTimesheetStatus,
+  timesheetStatusLabel,
+} from '../../../../features/project/utils/timesheetStatus';
 import styles from '../TimesheetPage.module.scss';
 
 import type { ProjectData, TimesheetEntryData } from './ProjectHoursTable';
 
+const LAST_TIMESHEET_PROJECT_KEY = 'brello_timesheet_last_project';
+const DEFAULT_START = '09:00';
+const MINUTES_PER_DAY = 24 * 60;
+
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+};
+const toHHMM = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+/** Accepts "2", "2.5", "2,5" or "2:30". Returns minutes, or null if invalid. */
+const parseHoursInput = (value: string): number | null => {
+  const v = value.trim().replace(',', '.');
+  if (!v) return null;
+  const hm = /^(\d{1,2}):([0-5]\d)$/.exec(v);
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(v)) return null;
+  return Math.round(Number(v) * 60);
+};
+
+const formatHours = (minutes: number) => {
+  const h = minutes / 60;
+  return h % 1 === 0 ? String(h) : h.toFixed(2).replace(/0$/, '');
+};
+
 const timesheetEntrySchema = z
   .object({
-    project: z.string().trim().min(1, 'Project is required.'),
+    project: z.string().trim().min(1, 'Choose a project.'),
     date: z.string().trim().min(1, 'Date is required.'),
-    startTime: z.string().trim().regex(TIME_24H_REGEX, 'Start time is required.'),
-    endTime: z.string().trim().regex(TIME_24H_REGEX, 'End time is required.'),
-    description: z.string().trim().min(1, 'Work description is required.').max(1000, 'Too long'),
+    useTimes: z.boolean(),
+    hours: z.string(),
+    startTime: z.string(),
+    endTime: z.string(),
+    description: z.string().trim().min(1, 'Describe the work done.').max(1000, 'Too long'),
     notes: z.string().trim().max(500, 'Notes must be at most 500 characters').optional(),
+    submitNow: z.boolean(),
   })
-  .refine(
-    (data) => {
-      const [startH, startM] = data.startTime.split(':').map(Number);
-      const [endH, endM] = data.endTime.split(':').map(Number);
-      return endH * 60 + endM > startH * 60 + startM;
-    },
-    { message: 'End time must be strictly after start time.', path: ['endTime'] },
-  );
+  .superRefine((data, ctx) => {
+    if (data.useTimes) {
+      if (!TIME_24H_REGEX.test(data.startTime)) {
+        ctx.addIssue({ code: 'custom', message: 'Start time is required.', path: ['startTime'] });
+        return;
+      }
+      if (!TIME_24H_REGEX.test(data.endTime)) {
+        ctx.addIssue({ code: 'custom', message: 'End time is required.', path: ['endTime'] });
+        return;
+      }
+      if (toMinutes(data.endTime) <= toMinutes(data.startTime)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'End time must be after start time.',
+          path: ['endTime'],
+        });
+      }
+      return;
+    }
+    const minutes = parseHoursInput(data.hours);
+    if (minutes == null || minutes <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter hours, e.g. 2.5 or 2:30.',
+        path: ['hours'],
+      });
+    } else if (minutes > MINUTES_PER_DAY) {
+      ctx.addIssue({ code: 'custom', message: 'That is more than a day.', path: ['hours'] });
+    }
+  });
 
 type TimesheetEntryFormData = z.infer<typeof timesheetEntrySchema>;
+
+export interface TimesheetEntryFormResult {
+  id?: string;
+  projectId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  description: string;
+  notes?: string;
+  /** Send for approval straight after saving. */
+  submitNow: boolean;
+}
 
 interface TimesheetEntryModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (
-    entry: Omit<TimesheetEntryData, 'id' | 'projectName' | 'hours' | 'status'> & {
-      id?: string;
-      notes?: string;
-    },
-  ) => void;
+  onSave: (entry: TimesheetEntryFormResult) => void;
   onDelete?: (id: string) => void;
   entry?: TimesheetEntryData | null;
   projects: ProjectData[];
+  /** Existing entries, used to place hours-only entries after the day's last entry. */
+  entries?: TimesheetEntryData[];
   preselectedSlot?: { date: string; startTime: string; endTime: string } | null;
   isSaving?: boolean;
   isDeleting?: boolean;
 }
+
+const rememberedProject = (projects: ProjectData[]) => {
+  const last = localStorage.getItem(LAST_TIMESHEET_PROJECT_KEY);
+  return projects.find((p) => p.id === last)?.id ?? projects[0]?.id ?? '';
+};
 
 export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
   isOpen,
@@ -60,6 +128,7 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
   onDelete,
   entry,
   projects,
+  entries = [],
   preselectedSlot,
   isSaving = false,
   isDeleting = false,
@@ -67,8 +136,9 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
   const {
     register,
     control,
-    watch,
     reset,
+    setValue,
+    getValues,
     handleSubmit,
     formState: { errors },
   } = useForm<TimesheetEntryFormData>({
@@ -76,94 +146,114 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
     defaultValues: {
       project: '',
       date: moment().format('YYYY-MM-DD'),
-      startTime: '09:00',
+      useTimes: false,
+      hours: '',
+      startTime: DEFAULT_START,
       endTime: '17:00',
       description: '',
       notes: '',
+      submitNow: true,
     },
   });
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const startTime = watch('startTime');
-  const endTime = watch('endTime');
+  const useTimes = useWatch({ control, name: 'useTimes' });
+  const startTime = useWatch({ control, name: 'startTime' });
+  const endTime = useWatch({ control, name: 'endTime' });
+  const date = useWatch({ control, name: 'date' });
+  const submitNow = useWatch({ control, name: 'submitNow' });
 
   useEffect(() => {
+    if (!isOpen) return;
     if (entry) {
       reset({
         project: entry.projectId,
         date: entry.date,
+        useTimes: false,
+        hours: formatHours(toMinutes(entry.endTime) - toMinutes(entry.startTime)),
         startTime: entry.startTime,
         endTime: entry.endTime,
         description: entry.description,
         notes: entry.notes || '',
+        submitNow: entry.status === 'REJECTED',
       });
     } else if (preselectedSlot) {
+      const isAllDay =
+        preselectedSlot.startTime === DEFAULT_START && preselectedSlot.endTime === '17:00';
       reset({
-        project: projects[0]?.id || '',
+        project: rememberedProject(projects),
         date: preselectedSlot.date,
+        // A dragged time range on the week/day view keeps its times.
+        useTimes: !isAllDay,
+        hours: isAllDay
+          ? ''
+          : formatHours(toMinutes(preselectedSlot.endTime) - toMinutes(preselectedSlot.startTime)),
         startTime: preselectedSlot.startTime,
         endTime: preselectedSlot.endTime,
         description: '',
         notes: '',
+        submitNow: true,
       });
     } else {
       reset({
-        project: projects[0]?.id || '',
+        project: rememberedProject(projects),
         date: moment().format('YYYY-MM-DD'),
-        startTime: '09:00',
+        useTimes: false,
+        hours: '',
+        startTime: DEFAULT_START,
         endTime: '17:00',
         description: '',
         notes: '',
+        submitNow: true,
       });
     }
   }, [entry, isOpen, projects, preselectedSlot, reset]);
 
-  const currentUser = getAuthUser();
-  const employeeDisplayName = currentUser
-    ? `${currentUser.first_name ?? ''} ${currentUser.last_name ?? ''}`.trim() || currentUser.email
-    : 'You';
-  const isEntryLocked =
-    entry?.status === 'SUBMITTED' ||
-    entry?.status === 'PENDING_APPROVAL' ||
-    entry?.status === 'APPROVED';
+  const isEntryLocked = isLockedTimesheetStatus(entry?.status);
 
-  // Recalculate hours dynamically on render
-  const totalHours = React.useMemo(() => {
-    if (!startTime || !endTime) return 0;
+  /** Where an hours-only entry starts: its old start, or after the day's last entry. */
+  const autoStart = useMemo(() => {
+    if (entry && entry.date === date) return entry.startTime;
+    const sameDay = entries.filter((e) => e.date === date && e.id !== entry?.id);
+    if (sameDay.length === 0) return DEFAULT_START;
+    const lastEnd = Math.max(...sameDay.map((e) => toMinutes(e.endTime)));
+    return toHHMM(Math.max(lastEnd, toMinutes(DEFAULT_START)));
+  }, [entries, date, entry]);
 
-    const [startH, startM] = startTime.split(':').map(Number);
-    const [endH, endM] = endTime.split(':').map(Number);
-
-    const startMinutes = startH * 60 + startM;
-    const endMinutes = endH * 60 + endM;
-
-    if (endMinutes <= startMinutes) {
-      return 0;
-    }
-
-    return (endMinutes - startMinutes) / 60;
+  const timedMinutes = useMemo(() => {
+    if (!TIME_24H_REGEX.test(startTime) || !TIME_24H_REGEX.test(endTime)) return 0;
+    return Math.max(0, toMinutes(endTime) - toMinutes(startTime));
   }, [startTime, endTime]);
 
   const onSubmit = handleSubmit((data) => {
     if (isEntryLocked || isSaving) return;
 
+    let start = data.startTime;
+    let end = data.endTime;
+    if (!data.useTimes) {
+      const minutes = parseHoursInput(data.hours) ?? 0;
+      const startMin = toMinutes(autoStart);
+      // Keep the entry inside the day; shift it earlier when needed.
+      const safeStart = Math.min(startMin, MINUTES_PER_DAY - 1 - minutes);
+      start = toHHMM(Math.max(0, safeStart));
+      end = toHHMM(Math.min(MINUTES_PER_DAY - 1, Math.max(0, safeStart) + minutes));
+    }
+
+    localStorage.setItem(LAST_TIMESHEET_PROJECT_KEY, data.project);
     onSave({
       id: entry?.id,
       projectId: data.project,
       date: data.date,
-      startTime: data.startTime,
-      endTime: data.endTime,
+      startTime: start,
+      endTime: end,
       description: data.description,
       notes: data.notes ?? '',
+      submitNow: data.submitNow,
     });
   });
 
-  const projectOptions = projects.map((p) => ({
-    value: p.id,
-    label: p.name,
-  }));
-
+  const projectOptions = projects.map((p) => ({ value: p.id, label: p.name }));
   const isBusy = isSaving || isDeleting;
+  const canSubmitForApproval = !entry || entry.status === 'DRAFT' || entry.status === 'REJECTED';
 
   const actions = (
     <>
@@ -176,7 +266,7 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
           disabled={isBusy}
           style={{ marginRight: 'auto' }}
         >
-          Delete Log
+          Delete
         </Button>
       )}
       <Button type="button" variant="outline" onClick={onClose} disabled={isBusy}>
@@ -190,7 +280,7 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
           isLoading={isSaving}
           disabled={isBusy}
         >
-          {entry ? 'Update Log' : 'Save Log'}
+          {submitNow && canSubmitForApproval ? 'Save and submit' : 'Save'}
         </Button>
       )}
     </>
@@ -202,124 +292,156 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
       onClose={onClose}
       title={
         isEntryLocked
-          ? `Timesheet Entry (${entry?.status})`
+          ? `Time entry · ${timesheetStatusLabel(entry?.status)}`
           : entry
-            ? 'Edit Timesheet Entry'
-            : 'Add Timesheet Entry'
+            ? 'Edit time entry'
+            : 'Log time'
       }
       maxWidth="500px"
       position="right"
       actions={actions}
     >
       <form id="timesheet-form" onSubmit={onSubmit} className={styles.modalForm}>
-        {/* Employee - Read-only */}
-        <div className={styles.formRow}>
-          <Input
-            label="Employee"
-            value={employeeDisplayName}
-            disabled
-            className={styles.readOnlyInput}
-          />
-        </div>
-
-        {/* Project Select */}
-        <div className={styles.formRow}>
-          <Controller
-            name="project"
-            control={control}
-            render={({ field }) => (
-              <Select
-                label="Project *"
-                value={field.value}
-                onChange={(e) => field.onChange(e.target.value)}
-                options={projectOptions}
-                placeholder="Select project"
-                error={errors.project?.message}
-              />
-            )}
-          />
-        </div>
-
-        {/* Date Picker */}
-        <div className={styles.formRow}>
-          <Controller
-            name="date"
-            control={control}
-            render={({ field }) => (
-              <DatePicker
-                label="Date"
-                required
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.date?.message}
-              />
-            )}
-          />
-        </div>
-
-        {/* Start and End Time Pickers */}
-        <div className={styles.formTimeRow}>
-          <div className={styles.timePickerCol}>
+        <fieldset disabled={isEntryLocked} className={styles.modalFieldset}>
+          <div className={styles.formRow}>
             <Controller
-              name="startTime"
+              name="project"
               control={control}
               render={({ field }) => (
-                <TimePicker
-                  label="Start Time *"
+                <Select
+                  label="Project *"
                   value={field.value}
-                  onChange={field.onChange}
-                  error={errors.startTime?.message}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  options={projectOptions}
+                  placeholder="Select project"
+                  error={errors.project?.message}
                 />
               )}
             />
           </div>
-          <div className={styles.timePickerCol}>
-            <Controller
-              name="endTime"
-              control={control}
-              render={({ field }) => (
-                <TimePicker
-                  label="End Time *"
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.endTime?.message}
+
+          <div className={styles.formTimeRow}>
+            <div className={styles.timePickerCol}>
+              <Controller
+                name="date"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    label="Date"
+                    required
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.date?.message}
+                  />
+                )}
+              />
+            </div>
+            <div className={styles.timePickerCol}>
+              {useTimes ? (
+                <Input
+                  label="Hours"
+                  value={formatHours(timedMinutes)}
+                  disabled
+                  className={styles.readOnlyInput}
+                />
+              ) : (
+                <Input
+                  label="Hours *"
+                  placeholder="e.g. 2.5 or 2:30"
+                  inputMode="decimal"
+                  {...register('hours')}
+                  error={errors.hours?.message}
                 />
               )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className={styles.linkToggle}
+            onClick={() => {
+              if (!useTimes) {
+                // Seed the pickers from the hours typed so far.
+                const minutes = parseHoursInput(getValues('hours')) ?? 60;
+                setValue('startTime', autoStart);
+                setValue(
+                  'endTime',
+                  toHHMM(Math.min(MINUTES_PER_DAY - 1, toMinutes(autoStart) + minutes)),
+                );
+              } else {
+                setValue('hours', formatHours(timedMinutes));
+              }
+              setValue('useTimes', !useTimes);
+            }}
+          >
+            {useTimes ? 'Just enter hours' : 'Set start and end time'}
+          </button>
+
+          {useTimes && (
+            <div className={styles.formTimeRow}>
+              <div className={styles.timePickerCol}>
+                <Controller
+                  name="startTime"
+                  control={control}
+                  render={({ field }) => (
+                    <TimePicker
+                      label="Start time *"
+                      value={field.value}
+                      onChange={field.onChange}
+                      error={errors.startTime?.message}
+                    />
+                  )}
+                />
+              </div>
+              <div className={styles.timePickerCol}>
+                <Controller
+                  name="endTime"
+                  control={control}
+                  render={({ field }) => (
+                    <TimePicker
+                      label="End time *"
+                      value={field.value}
+                      onChange={field.onChange}
+                      error={errors.endTime?.message}
+                    />
+                  )}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className={styles.formRow}>
+            <TextArea
+              label="Work done *"
+              placeholder="What did you work on?"
+              {...register('description')}
+              required
+              rows={3}
+              error={errors.description?.message}
             />
           </div>
-        </div>
 
-        {/* Auto-calculated Total Hours - Read-only */}
-        <div className={styles.formRow}>
-          <Input
-            label="Total Hours (Auto-calculated)"
-            value={totalHours % 1 === 0 ? `${totalHours} hrs` : `${totalHours.toFixed(2)} hrs`}
-            disabled
-            className={styles.readOnlyInput}
-          />
-        </div>
+          <div className={styles.formRow}>
+            <Input
+              label="Notes (optional)"
+              placeholder="Anything your approver should know"
+              {...register('notes')}
+              error={errors.notes?.message}
+            />
+          </div>
 
-        {/* Task Description */}
-        <div className={styles.formRow}>
-          <TextArea
-            label="Task Description / Work Done *"
-            placeholder="Please describe the tasks completed..."
-            {...register('description')}
-            required
-            rows={4}
-            error={errors.description?.message}
-          />
-        </div>
-
-        {/* Notes (Optional) */}
-        <div className={styles.formRow}>
-          <Input
-            label="Notes (Optional)"
-            placeholder="Any additional notes or comments..."
-            {...register('notes')}
-            error={errors.notes?.message}
-          />
-        </div>
+          {canSubmitForApproval && !isEntryLocked && (
+            <label className={styles.submitToggle}>
+              <input type="checkbox" {...register('submitNow')} />
+              <span>
+                Submit for approval
+                <span className={styles.submitHint}>
+                  Untick to keep it as a draft and submit later.
+                </span>
+              </span>
+            </label>
+          )}
+        </fieldset>
       </form>
     </Dialog>
   );

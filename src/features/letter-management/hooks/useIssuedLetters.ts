@@ -74,10 +74,10 @@ export const useGenerateIssuedLetter = () => {
     }) => generateIssuedLetter(params, idempotencyKey),
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['issued-letters'] });
-      showToast(`Letter ${response.data.letterNumber} generated successfully`, 'success');
+      showToast(`Letter ${response.data.letterNumber} issued`, 'success');
     },
     onError: (error: ApiError) => {
-      const message = error?.data?.message || 'Failed to generate letter';
+      const message = error?.data?.message || 'Failed to issue letter';
       showToast(message, 'error');
     },
   });

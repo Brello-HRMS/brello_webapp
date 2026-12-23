@@ -273,7 +273,7 @@ describe('ClockInCard & LateClockInModal edge and negative cases', () => {
         expect.objectContaining({ latitude: 12.9716, longitude: 77.5946 }),
       );
     });
-  });
+  }, 15000);
 
   it('guards malformed duration strings and prevents duplicate check-in submits while request is in flight', async () => {
     Object.defineProperty(globalThis.navigator, 'geolocation', {

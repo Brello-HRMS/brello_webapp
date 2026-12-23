@@ -18,11 +18,13 @@ import type { OrganizationProfile } from '../../types';
 
 interface OrgCompanyCardProps {
   profile: OrganizationProfile;
+  /** Hide the Edit button for users without edit permission */
+  canEdit?: boolean;
 }
 
 type FormState = z.infer<typeof orgCompanySchema>;
 
-export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
+export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile, canEdit = true }) => {
   const [isEditing, setIsEditing] = useState(false);
 
   const orgId = getOrganizationId() ?? '';
@@ -83,13 +85,13 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
   };
 
   const rows = [
-    { icon: <Building2 size={16} />, label: 'Legal Name', value: profile.name },
+    { icon: <Building2 size={16} />, label: 'Legal name', value: profile.name },
     {
       icon: <FileText size={16} />,
-      label: 'Registration No',
+      label: 'Registration no.',
       value: profile.registration_no || '—',
     },
-    { icon: <Hash size={16} />, label: 'GST Number', value: profile.gst_no || '—' },
+    { icon: <Hash size={16} />, label: 'GST number', value: profile.gst_no || '—' },
     { icon: <Globe size={16} />, label: 'Website', value: profile.domain || '—' },
     {
       icon: <Building2 size={16} />,
@@ -101,8 +103,8 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
-        <h3 className={styles.title}>Company Details</h3>
-        {!isEditing && (
+        <h3 className={styles.title}>Company details</h3>
+        {canEdit && !isEditing && (
           <button className={styles.editBtn} onClick={handleEdit}>
             <Pencil size={13} /> Edit
           </button>
@@ -111,13 +113,13 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
 
       {isEditing ? (
         <form className={styles.form} onSubmit={handleSubmit(onSave)} noValidate>
-          <Input label="Legal Name *" {...register('name')} error={errors.name?.message} />
+          <Input label="Legal name *" {...register('name')} error={errors.name?.message} />
           <Input
-            label="Registration No *"
+            label="Registration no. *"
             {...register('registration_no')}
             error={errors.registration_no?.message}
           />
-          <Input label="GST Number" {...register('gst_no')} error={errors.gst_no?.message} />
+          <Input label="GST number" {...register('gst_no')} error={errors.gst_no?.message} />
           <Input
             label="Website"
             placeholder="https://example.com"

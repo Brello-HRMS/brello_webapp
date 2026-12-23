@@ -33,6 +33,11 @@ vi.mock('../../../utils/authUtils', () => ({
   getOrganizationId: vi.fn(() => 'org-1'),
 }));
 
+const mockAccess = vi.hoisted(() => ({ hasEditAccess: true }));
+vi.mock('../../../hooks/useModuleAccess', () => ({
+  useModuleAccess: () => ({ ...mockAccess, isLoading: false }),
+}));
+
 vi.mock('../../ToastFeature/ShowToast', () => ({
   showToast: vi.fn(),
 }));
@@ -123,7 +128,8 @@ describe('Organization Feature API, Cards & Profile Page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Failed to load organisation profile.')).toBeInTheDocument();
+      expect(screen.getByText("Couldn't load the organisation profile")).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Try again/i })).toBeInTheDocument();
     });
     unmount();
 
@@ -151,18 +157,46 @@ describe('Organization Feature API, Cards & Profile Page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Organisation Profile')).toBeInTheDocument();
-      expect(screen.getByText('Brello')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Brello' })).toBeInTheDocument();
       expect(screen.getByText('brello.brello.co.in')).toBeInTheDocument();
       expect(screen.getByText('Legal name: Brello Technologies Pvt Ltd')).toBeInTheDocument();
       expect(screen.getByText('48')).toBeInTheDocument();
       expect(screen.getByText(/100 Feet Road, Indiranagar, Bengaluru/)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /View Plan/i }));
+    // Users with edit access see Edit on every card and can change the logo
+    expect(screen.getAllByRole('button', { name: /^Edit$/i })).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /Change company logo/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /View plan/i }));
     await waitFor(() => {
       expect(screen.getByText('Billing Plan Page')).toBeInTheDocument();
     });
+  });
+
+  it('hides edit controls from users without edit permission', async () => {
+    mockAccess.hasEditAccess = false;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/organization-profiles/organization/org-1')) {
+        return okResponse(sampleProfile);
+      }
+      return okResponse({ employee_count: 3 });
+    });
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <OrganizationProfilePage />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Brello' })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /^Edit$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change company logo/i })).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+    mockAccess.hasEditAccess = true;
   });
 
   it('edits and saves OrgCompanyCard, OrgContactCard, and OrgAddressCard', async () => {

@@ -1,181 +1,157 @@
-import React, { useMemo } from 'react';
-import {
-  TrendingUp,
-  CheckCircle2,
-  Handshake,
-  FileEdit,
-  Send,
-  Eye,
-  XCircle,
-  Hourglass,
-  ArchiveX,
-  ArrowUpRight,
-  BarChart2,
-  PieChart,
-} from 'lucide-react';
-import { motion, type Variants } from 'framer-motion';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-import { NoDataFound, PageHeader } from '../../components/common';
+import { DataTable, ErrorState, NoDataFound, PageHeader, Select } from '../../components/common';
 import { Loader } from '../../components/common/Loader/Loader';
-import { useOfferAnalytics } from '../../features/offer-management/hooks/useOffers';
+import { OfferStatusBadge } from '../../features/offer-management/components/OfferStatusBadge/OfferStatusBadge';
+import { useOffers } from '../../features/offer-management/hooks/useOffers';
 
 import styles from './OfferAnalyticsPage.module.scss';
 
-// Animation variants
-const containerVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
+import type { ColumnDef } from '@tanstack/react-table';
+import type { Offer, OfferStatus } from '../../features/offer-management/types/offerTypes';
+
+/**
+ * Offer analytics, computed from the offers themselves so it can be filtered
+ * by date. GET /offer-management/analytics only returns all-time totals, so it
+ * can't answer "how did we do this quarter".
+ */
+
+const OFFER_FETCH_LIMIT = 200;
+
+type RangeKey = '30' | '90' | '365' | 'all';
+const RANGE_OPTIONS: { label: string; value: RangeKey }[] = [
+  { label: 'Last 30 days', value: '30' },
+  { label: 'Last 90 days', value: '90' },
+  { label: 'Last 12 months', value: '365' },
+  { label: 'All time', value: 'all' },
+];
+
+type StageKey = 'sent' | 'viewed' | 'accepted' | 'joined' | 'awaiting';
+
+const NOT_SENT: OfferStatus[] = ['DRAFT', 'PENDING_APPROVAL', 'APPROVED'];
+const SEEN: OfferStatus[] = ['VIEWED', 'NEGOTIATING', 'ACCEPTED', 'REJECTED', 'SYNCED'];
+const ACCEPTED: OfferStatus[] = ['ACCEPTED', 'SYNCED'];
+const AWAITING: OfferStatus[] = ['SENT', 'VIEWED', 'NEGOTIATING'];
+
+const sentDate = (o: Offer) => (o.sent_at ? new Date(o.sent_at) : new Date(o.created_at));
+
+const isViewed = (o: Offer) => !!o.viewed_at || SEEN.includes(o.offer_status);
+const isAccepted = (o: Offer) => !!o.accepted_at || ACCEPTED.includes(o.offer_status);
+const isJoined = (o: Offer) => !!o.synced_at || o.offer_status === 'SYNCED';
+
+const STAGE_FILTERS: Record<StageKey, (o: Offer) => boolean> = {
+  sent: () => true,
+  viewed: isViewed,
+  accepted: isAccepted,
+  joined: isJoined,
+  awaiting: (o) => AWAITING.includes(o.offer_status),
+};
+
+const STAGE_LABELS: Record<StageKey, string> = {
+  sent: 'Sent',
+  viewed: 'Viewed',
+  accepted: 'Accepted',
+  joined: 'Joined',
+  awaiting: 'Awaiting response',
+};
+
+const FUNNEL: StageKey[] = ['sent', 'viewed', 'accepted', 'joined'];
+
+const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+const columns: ColumnDef<Offer>[] = [
+  {
+    id: 'candidate',
+    header: 'Candidate',
+    cell: ({ row }) =>
+      row.original.candidate
+        ? `${row.original.candidate.first_name} ${row.original.candidate.last_name}`
+        : '—',
   },
-};
-
-const cardVariants: Variants = {
-  hidden: { y: 20, opacity: 0 },
-  visible: {
-    y: 0,
-    opacity: 1,
-    transition: { type: 'spring', stiffness: 100, damping: 15 },
+  { id: 'position', header: 'Position', cell: ({ row }) => row.original.position ?? '—' },
+  {
+    id: 'status',
+    header: 'Status',
+    cell: ({ row }) => <OfferStatusBadge status={row.original.offer_status} />,
   },
-};
-
-const barVariants: Variants = {
-  hidden: { width: 0 },
-  visible: (width: string) => ({
-    width,
-    transition: { duration: 1, ease: 'easeOut', delay: 0.2 },
-  }),
-};
-
-// Mock Sparkline Component for KPI Cards
-const Sparkline = ({ color, data }: { color: string; data: number[] }) => {
-  const max = Math.max(...data);
-  const min = Math.min(...data);
-  const range = max - min || 1;
-  const width = 100;
-  const height = 30;
-  const step = width / (data.length - 1);
-
-  const points = data
-    .map((val, i) => {
-      const x = i * step;
-      const y = height - ((val - min) / range) * height;
-      return `${x},${y}`;
-    })
-    .join(' L ');
-
-  const pathD = `M ${points}`;
-  const fillPathD = `M 0,${height} L ${points} L ${width},${height} Z`;
-
-  return (
-    <svg width="100%" height="40" viewBox="0 -5 100 40" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id={`fill-${color}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={fillPathD} fill={`url(#fill-${color})`} />
-      <path
-        d={pathD}
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-};
-
-// Donut Chart Component
-const DonutChart = ({
-  data,
-  total,
-}: {
-  data: { label: string; value: number; color: string }[];
-  total: number;
-}) => {
-  const radius = 60;
-  const circumference = 2 * Math.PI * radius;
-
-  const { arcs } = data.reduce(
-    (acc, item) => {
-      const arcLength = (item.value / total) * circumference;
-      const strokeDashoffset = -acc.offset;
-      acc.arcs.push({
-        ...item,
-        strokeDasharray: `${arcLength} ${circumference}`,
-        strokeDashoffset,
-      });
-      acc.offset += arcLength;
-      return acc;
-    },
-    {
-      arcs: [] as Array<(typeof data)[0] & { strokeDasharray: string; strokeDashoffset: number }>,
-      offset: 0,
-    },
-  );
-
-  return (
-    <div className={styles.donutContainer}>
-      <svg width="160" height="160" viewBox="0 0 160 160">
-        <circle
-          cx="80"
-          cy="80"
-          r={radius}
-          fill="none"
-          stroke="var(--color-gray-100)"
-          strokeWidth="16"
-        />
-        {arcs.map((item, i) => {
-          if (item.value === 0) return null;
-
-          return (
-            <motion.circle
-              key={i}
-              cx="80"
-              cy="80"
-              r={radius}
-              fill="none"
-              stroke={item.color}
-              strokeWidth="16"
-              strokeDasharray={item.strokeDasharray}
-              strokeDashoffset={item.strokeDashoffset}
-              strokeLinecap="round"
-              initial={{ strokeDasharray: `0 ${circumference}` }}
-              animate={{ strokeDasharray: item.strokeDasharray }}
-              transition={{ duration: 1, ease: 'easeOut', delay: i * 0.1 }}
-              style={{ transformOrigin: 'center', transform: 'rotate(-90deg)' }}
-            />
-          );
-        })}
-      </svg>
-      <div className={styles.donutCenter}>
-        <span className={styles.donutTotal}>{total}</span>
-        <span className={styles.donutLabel}>Total</span>
-      </div>
-    </div>
-  );
-};
+  {
+    id: 'sent',
+    header: 'Sent',
+    cell: ({ row }) => sentDate(row.original).toLocaleDateString(),
+  },
+];
 
 const OfferAnalyticsPage = () => {
-  const { data: response, isLoading, isError } = useOfferAnalytics();
-  const analytics = response?.data;
+  const navigate = useNavigate();
+  const [range, setRange] = useState<RangeKey>('90');
+  const [selectedStage, setSelectedStage] = useState<StageKey | null>(null);
 
-  const chartData = useMemo(() => {
-    if (!analytics) return [];
-    const { by_status: byStatus } = analytics;
-    return STATUS_CONFIG.map((conf) => ({
-      ...conf,
-      value: byStatus[conf.key] ?? 0,
-    })).filter((c) => c.value > 0);
-  }, [analytics]);
+  const { data: response, isLoading, isError, refetch } = useOffers({ limit: OFFER_FETCH_LIMIT });
+  const allOffers = useMemo(() => response?.data?.data ?? [], [response]);
+  const totalOffers = response?.data?.meta?.total ?? allOffers.length;
+
+  // Fixed for the life of the page so the period doesn't drift between renders.
+  const [now] = useState(() => Date.now());
+
+  const sentOffers = useMemo(() => {
+    const since = range === 'all' ? null : now - Number(range) * 24 * 60 * 60 * 1000;
+    return allOffers.filter(
+      (o) => !NOT_SENT.includes(o.offer_status) && (!since || sentDate(o).getTime() >= since),
+    );
+  }, [allOffers, range, now]);
+
+  const counts = useMemo(() => {
+    const result = {} as Record<StageKey, number>;
+    (Object.keys(STAGE_FILTERS) as StageKey[]).forEach((key) => {
+      result[key] = sentOffers.filter(STAGE_FILTERS[key]).length;
+    });
+    return result;
+  }, [sentOffers]);
+
+  const avgDaysToAccept = useMemo(() => {
+    const durations = sentOffers
+      .filter((o) => o.accepted_at && o.sent_at)
+      .map(
+        (o) =>
+          (new Date(o.accepted_at!).getTime() - new Date(o.sent_at!).getTime()) /
+          (24 * 60 * 60 * 1000),
+      );
+    if (durations.length === 0) return null;
+    return Math.round((durations.reduce((a, b) => a + b, 0) / durations.length) * 10) / 10;
+  }, [sentOffers]);
+
+  const selectedOffers = useMemo(
+    () => (selectedStage ? sentOffers.filter(STAGE_FILTERS[selectedStage]) : []),
+    [sentOffers, selectedStage],
+  );
+
+  const toggleStage = (stage: StageKey) =>
+    setSelectedStage((current) => (current === stage ? null : stage));
+
+  const header = (
+    <PageHeader
+      title="Offer analytics"
+      subtitle="How offers move from sent to joined."
+      actions={
+        <Select
+          className={styles.rangeSelect}
+          options={RANGE_OPTIONS}
+          value={range}
+          onChange={(value) => {
+            setRange(value as RangeKey);
+            setSelectedStage(null);
+          }}
+          labelPrefix="Period: "
+        />
+      }
+    />
+  );
 
   if (isLoading) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Offer Analytics" subtitle="Performance dashboard" />
+        {header}
         <div className={styles.loading}>
           <Loader size="md" />
         </div>
@@ -183,229 +159,144 @@ const OfferAnalyticsPage = () => {
     );
   }
 
-  if (isError || !analytics) {
+  if (isError) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Offer Analytics" subtitle="Performance dashboard" />
-        <NoDataFound
-          title="Unable to Load Analytics"
-          description="We could not retrieve offer analytics right now. Please try again later."
-        />
+        {header}
+        <ErrorState title="Couldn't load offer analytics" onRetry={() => refetch()} />
       </div>
     );
   }
 
-  const { by_status: byStatus, weekly_counts } = analytics;
-
-  const currentWeek = weekly_counts.length > 0 ? weekly_counts[weekly_counts.length - 1].count : 0;
-  const previousWeek = weekly_counts.length > 1 ? weekly_counts[weekly_counts.length - 2].count : 0;
-
-  const getTrend = (current: number, previous: number) => {
-    if (previous === 0) return current > 0 ? '+100%' : '0%';
-    const pct = Math.round(((current - previous) / previous) * 100);
-    return pct > 0 ? `+${pct}%` : `${pct}%`;
-  };
-
-  const totalTrend = getTrend(currentWeek, previousWeek);
-  const sparklineData =
-    weekly_counts.length > 0 ? weekly_counts.map((w) => w.count) : [0, 0, 0, 0, 0, 0, 0];
-  // Extend sparkline if not enough data points
-  while (sparklineData.length < 7) {
-    sparklineData.unshift(0);
-  }
-
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Offer Analytics"
-        titleExtra={
-          <span className={styles.pageBadge}>
-            <BarChart2 size={16} /> Live Data
-          </span>
-        }
-        subtitle="Comprehensive breakdown of offer pipeline and hiring metrics."
-      />
+      {header}
 
-      <motion.div
-        className={styles.dashboardGrid}
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-      >
-        {/* KPI Row */}
-        <div className={styles.kpiRow}>
-          <KpiCard
-            title="Total Offers"
-            value={analytics.total}
-            trend={totalTrend}
-            color="#3b82f6"
-            sparklineData={sparklineData}
-          />
-          <KpiCard
-            title="Acceptance Rate"
-            value={`${analytics.acceptance_rate}%`}
-            trend=""
-            color="#10b981"
-            sparklineData={[]}
-          />
-          <KpiCard
-            title="Negotiation Rate"
-            value={`${analytics.negotiation_rate}%`}
-            trend=""
-            color="#f59e0b"
-            sparklineData={[]}
-            trendDownIsGood
-          />
-          <KpiCard
-            title="Avg. Acceptance Days"
-            value={analytics.avg_acceptance_days != null ? analytics.avg_acceptance_days : '-'}
-            suffix=" days"
-            trend=""
-            color="#8b5cf6"
-            sparklineData={[]}
-            trendDownIsGood
-          />
-        </div>
+      {totalOffers > allOffers.length && (
+        <p className={styles.note}>Based on the {allOffers.length} most recently updated offers.</p>
+      )}
 
-        {/* Charts Row */}
-        <div className={styles.chartsRow}>
-          {/* Pipeline Funnel / Bar Chart */}
-          <motion.div className={styles.chartCard} variants={cardVariants}>
-            <div className={styles.cardHeader}>
-              <h3 className={styles.cardTitle}>
-                <TrendingUp size={18} className={styles.cardIcon} />
-                Conversion Pipeline
-              </h3>
-            </div>
-            <div className={styles.barChart}>
-              {STATUS_CONFIG.map(({ key, label, color, icon: Icon }) => {
-                const count = byStatus[key] ?? 0;
-                const percentage =
-                  analytics.total > 0 ? ((count / analytics.total) * 100).toFixed(1) : '0';
-                const widthString = `${percentage}%`;
+      {sentOffers.length === 0 ? (
+        <NoDataFound
+          title="No offers sent in this period"
+          description="Send an offer, or pick a longer period."
+          buttonText={range !== 'all' ? 'Show all time' : undefined}
+          onButtonClick={range !== 'all' ? () => setRange('all') : undefined}
+        />
+      ) : (
+        <>
+          <div className={styles.kpiRow}>
+            <Kpi
+              label="Offers sent"
+              value={counts.sent}
+              onClick={() => toggleStage('sent')}
+              isActive={selectedStage === 'sent'}
+            />
+            <Kpi
+              label="Acceptance rate"
+              value={`${pct(counts.accepted, counts.sent)}%`}
+              hint={`${counts.accepted} of ${counts.sent} accepted`}
+              onClick={() => toggleStage('accepted')}
+              isActive={selectedStage === 'accepted'}
+            />
+            <Kpi
+              label="Avg. days to accept"
+              value={avgDaysToAccept ?? '—'}
+              hint={avgDaysToAccept != null ? 'From sent to accepted' : 'No acceptances yet'}
+            />
+            <Kpi
+              label="Awaiting response"
+              value={counts.awaiting}
+              onClick={() => toggleStage('awaiting')}
+              isActive={selectedStage === 'awaiting'}
+            />
+          </div>
 
+          <section className={styles.chartCard} aria-labelledby="funnel-title">
+            <h3 id="funnel-title" className={styles.cardTitle}>
+              Funnel
+            </h3>
+            <p className={styles.cardHint}>
+              Share of offers sent in this period. Click a stage to see the offers.
+            </p>
+            <div className={styles.funnel}>
+              {FUNNEL.map((stage) => {
+                const share = pct(counts[stage], counts.sent);
                 return (
-                  <div key={key} className={styles.barItem}>
-                    <div className={styles.barLabelGroup}>
-                      <Icon size={14} color={color} />
-                      <span className={styles.barLabel}>{label}</span>
-                    </div>
-                    <div className={styles.barTrack}>
-                      <motion.div
-                        className={styles.barFill}
-                        style={{ backgroundColor: color }}
-                        custom={widthString}
-                        variants={barVariants}
-                      />
-                    </div>
-                    <div className={styles.barMetrics}>
-                      <span className={styles.barCount}>{count}</span>
-                      <span className={styles.barPercentage}>{percentage}%</span>
-                    </div>
-                  </div>
+                  <button
+                    key={stage}
+                    type="button"
+                    className={`${styles.funnelRow} ${selectedStage === stage ? styles.funnelRowActive : ''}`}
+                    onClick={() => toggleStage(stage)}
+                    aria-pressed={selectedStage === stage}
+                  >
+                    <span className={styles.funnelLabel}>{STAGE_LABELS[stage]}</span>
+                    <span className={styles.funnelTrack}>
+                      <span className={styles.funnelFill} style={{ width: `${share}%` }} />
+                    </span>
+                    <span className={styles.funnelCount}>{counts[stage]}</span>
+                    <span className={styles.funnelPct}>{share}%</span>
+                  </button>
                 );
               })}
             </div>
-          </motion.div>
+          </section>
 
-          {/* Donut Chart for Distribution */}
-          <motion.div className={styles.chartCard} variants={cardVariants}>
-            <div className={styles.cardHeader}>
-              <h3 className={styles.cardTitle}>
-                <PieChart size={18} className={styles.cardIcon} />
-                Status Distribution
+          {selectedStage && (
+            <section className={styles.chartCard} aria-labelledby="stage-list-title">
+              <h3 id="stage-list-title" className={styles.cardTitle}>
+                {STAGE_LABELS[selectedStage]} ({selectedOffers.length})
               </h3>
-            </div>
-            <div className={styles.donutLayout}>
-              {chartData.length > 0 ? (
-                <>
-                  <DonutChart data={chartData} total={analytics.total} />
-                  <div className={styles.donutLegend}>
-                    {chartData.map((item) => (
-                      <div key={item.key} className={styles.legendItem}>
-                        <span
-                          className={styles.legendDot}
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className={styles.legendLabel}>{item.label}</span>
-                        <span className={styles.legendValue}>{item.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className={styles.emptyChart}>No data available</div>
-              )}
-            </div>
-          </motion.div>
-        </div>
-      </motion.div>
+              <DataTable
+                columns={columns}
+                data={selectedOffers}
+                emptyMessage="No offers at this stage."
+                onRowClick={(offer: Offer) =>
+                  navigate(`/offer-management/offers/${offer.id}`, {
+                    state: { from: '/offer-management/analytics', fromLabel: 'Back to analytics' },
+                  })
+                }
+              />
+            </section>
+          )}
+        </>
+      )}
     </div>
   );
 };
 
-const KpiCard = ({
-  title,
+const Kpi = ({
+  label,
   value,
-  suffix = '',
-  trend,
-  color,
-  sparklineData,
-  trendDownIsGood = false,
+  hint,
+  onClick,
+  isActive,
 }: {
-  title: string;
+  label: string;
   value: string | number;
-  suffix?: string;
-  trend: string;
-  color: string;
-  sparklineData: number[];
-  trendDownIsGood?: boolean;
+  hint?: string;
+  onClick?: () => void;
+  isActive?: boolean;
 }) => {
-  const isPositiveTrend = trend.startsWith('+');
-  const isGood = isPositiveTrend ? !trendDownIsGood : trendDownIsGood;
-
-  return (
-    <motion.div className={styles.analyticCard} variants={cardVariants}>
-      <div className={styles.analyticHeader}>
-        <span className={styles.analyticTitle}>{title}</span>
-        {trend && (
-          <div
-            className={`${styles.trendBadge} ${isGood ? styles.trendGood : styles.trendBad}`}
-            style={{ '--trend-color': color } as React.CSSProperties}
-          >
-            {isPositiveTrend ? (
-              <ArrowUpRight size={14} />
-            ) : (
-              <ArrowUpRight size={14} style={{ transform: 'rotate(90deg)' }} />
-            )}
-            {trend}
-          </div>
-        )}
-      </div>
-      <div className={styles.analyticBody}>
-        <div className={styles.analyticValueGroup}>
-          <span className={styles.analyticValue}>{value}</span>
-          {suffix && <span className={styles.analyticSuffix}>{suffix}</span>}
-        </div>
-        {sparklineData.length > 0 && (
-          <div className={styles.sparklineContainer}>
-            <Sparkline color={color} data={sparklineData} />
-          </div>
-        )}
-      </div>
-    </motion.div>
+  const content = (
+    <>
+      <span className={styles.kpiLabel}>{label}</span>
+      <span className={styles.kpiValue}>{value}</span>
+      {hint && <span className={styles.kpiHint}>{hint}</span>}
+    </>
+  );
+  return onClick ? (
+    <button
+      type="button"
+      className={`${styles.kpi} ${styles.kpiClickable} ${isActive ? styles.kpiActive : ''}`}
+      onClick={onClick}
+      aria-pressed={isActive}
+    >
+      {content}
+    </button>
+  ) : (
+    <div className={styles.kpi}>{content}</div>
   );
 };
-
-const STATUS_CONFIG = [
-  { key: 'DRAFT' as const, label: 'Draft', color: '#64748b', icon: FileEdit },
-  { key: 'SENT' as const, label: 'Sent', color: '#3b82f6', icon: Send },
-  { key: 'VIEWED' as const, label: 'Viewed', color: '#8b5cf6', icon: Eye },
-  { key: 'NEGOTIATING' as const, label: 'Negotiating', color: '#f59e0b', icon: Handshake },
-  { key: 'ACCEPTED' as const, label: 'Accepted', color: '#10b981', icon: CheckCircle2 },
-  { key: 'REJECTED' as const, label: 'Rejected', color: '#ef4444', icon: XCircle },
-  { key: 'EXPIRED' as const, label: 'Expired', color: '#94a3b8', icon: Hourglass },
-  { key: 'WITHDRAWN' as const, label: 'Withdrawn', color: '#475569', icon: ArchiveX },
-];
 
 export default OfferAnalyticsPage;

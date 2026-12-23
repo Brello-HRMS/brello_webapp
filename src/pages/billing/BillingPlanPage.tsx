@@ -1,49 +1,79 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Loader2, Clock, TriangleAlert, X, CreditCard } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
-import { Button } from '../../components/ui/Button/Button';
-import { Modal } from '../../components/common/Modal/Modal';
+import { Button } from '../../components/common/Button/Button';
+import { ErrorState } from '../../components/common/ErrorState/ErrorState';
+import { WarningModal } from '../../components/common/WarningModal/WarningModal';
 import { CurrentPlanSummary } from '../../features/billing/components/CurrentPlanSummary/CurrentPlanSummary';
 import { PricingSection } from '../../features/billing/components/PricingSection/PricingSection';
+import { PlanChangeSheet } from '../../features/billing/components/PlanChangeSheet/PlanChangeSheet';
+import { PaymentSuccessModal } from '../../features/billing/components/PaymentSuccessModal/PaymentSuccessModal';
 import {
   useSubscription,
   useOrgPlans,
   useChangePlan,
   useCancelPendingChange,
 } from '../../features/billing/hooks';
+import { useInvoiceCheckout } from '../../features/billing/hooks/useInvoiceCheckout';
+import { useBillingProfileGate } from '../../features/billing/hooks/useBillingProfileGate';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { BillingCycle, SubscriptionStatus } from '../../features/billing/types';
+import { formatRupees } from '../../features/billing/utils/format';
+import { isScheduledAction } from '../../features/billing/utils/planAction';
+import { getAuthUser } from '../../utils/authUtils';
 
 import styles from './BillingPlanPage.module.scss';
 
+import type { PlanAction } from '../../features/billing/utils/planAction';
+import type { PlanData, VerifyPaymentData } from '../../features/billing/types';
+
+type PlanTarget = { plan: PlanData; action: PlanAction; cycle: BillingCycle };
+
+const fmtDate = (date: string, month: 'short' | 'long' = 'short') =>
+  new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month, year: 'numeric' });
+
+const PAGE_TITLE = 'Plan & subscription';
+const PAGE_SUBTITLE = 'Your plan, seats and what you pay.';
+
 const BillingPlanPage: React.FC = () => {
-  const navigate = useNavigate();
   const [selectedCycle, setSelectedCycle] = useState<BillingCycle | null>(null);
-  const [changingPlanId, setChangingPlanId] = useState<string | null>(null);
-  const [pendingDowngradeTarget, setPendingDowngradeTarget] = useState<{
-    planId: string;
-    planName: string;
-    cta: string;
-  } | null>(null);
+  const [payTarget, setPayTarget] = useState<PlanTarget | null>(null);
+  const [scheduleTarget, setScheduleTarget] = useState<PlanTarget | null>(null);
+  const [successData, setSuccessData] = useState<VerifyPaymentData | null>(null);
   const [now] = useState(Date.now);
 
-  const { data: subscriptionRes, isLoading: isSubLoading } = useSubscription();
+  const {
+    data: subscriptionRes,
+    isLoading: isSubLoading,
+    isError: isSubError,
+    refetch: refetchSub,
+  } = useSubscription();
   const overview = subscriptionRes?.data;
   const subscription = overview?.subscription;
   const cycle = selectedCycle ?? subscription?.billing_cycle ?? BillingCycle.MONTHLY;
 
-  const { data: plansRes, isLoading: isPlansLoading } = useOrgPlans(cycle);
+  const {
+    data: plansRes,
+    isLoading: isPlansLoading,
+    isError: isPlansError,
+    refetch: refetchPlans,
+  } = useOrgPlans(cycle);
 
-  const { mutate: doChangePlan } = useChangePlan();
+  const { mutate: doChangePlan, isPending: isScheduling } = useChangePlan();
   const { mutate: doCancelPending, isPending: isCancellingPending } = useCancelPendingChange();
+  const handlePaid = useCallback((data: VerifyPaymentData) => setSuccessData(data), []);
+  const { payInvoice, isPaying } = useInvoiceCheckout(handlePaid);
+  const { requireProfile, profileModal } = useBillingProfileGate();
 
   const plans = plansRes?.data?.plans ?? [];
   const pendingInvoice = overview?.pending_invoice ?? null;
+  const activeEmployees = overview?.employee_billing?.active_employees ?? 0;
 
   const hasSub = !!subscription?.id;
   const hasPendingChange = !!(subscription?.pending_plan_id || subscription?.pending_billing_cycle);
+  const isExpired = subscription?.sub_status === SubscriptionStatus.EXPIRED;
+  const isGrace = subscription?.sub_status === SubscriptionStatus.GRACE;
 
   const expiryDaysRemaining =
     overview?.expiry?.days_remaining !== undefined && overview?.expiry?.days_remaining !== null
@@ -55,87 +85,91 @@ const BillingPlanPage: React.FC = () => {
           )
         : null;
 
-  const isExpiredOrGrace =
-    subscription?.sub_status === SubscriptionStatus.EXPIRED ||
-    subscription?.sub_status === SubscriptionStatus.GRACE;
-
-  const showExpiryBanner =
+  const isExpiringSoon =
     hasSub &&
-    (isExpiredOrGrace ||
-      (overview?.expiry?.is_expiring_soon ??
-        (!!subscription?.renewal_cta && expiryDaysRemaining !== null && expiryDaysRemaining <= 3)));
+    (overview?.expiry?.is_expiring_soon ??
+      (!!subscription?.renewal_cta && expiryDaysRemaining !== null && expiryDaysRemaining <= 3));
 
-  const formattedExpiryDate = subscription?.end_date
-    ? new Date(subscription.end_date).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })
-    : null;
+  // Only the most urgent message is shown.
+  const banner: 'lapsed' | 'invoice' | 'expiring' | 'pending_change' | null =
+    hasSub && (isExpired || isGrace)
+      ? 'lapsed'
+      : pendingInvoice
+        ? 'invoice'
+        : isExpiringSoon
+          ? 'expiring'
+          : hasPendingChange
+            ? 'pending_change'
+            : null;
 
+  const currentPlanName = subscription?.plan?.name ?? 'current';
   const pendingPlanName =
     overview?.pending_change?.plan?.name ??
     (hasPendingChange && subscription?.pending_plan_id
       ? (plans.find((p) => p.id === subscription.pending_plan_id)?.name ?? 'a new plan')
       : null);
-
   const pendingCycleLabel =
     overview?.pending_change?.billing_cycle ?? subscription?.pending_billing_cycle ?? null;
 
   // ── Handlers ───────────────────────────────────────────────────────────────
 
-  const executePlanChange = (planId: string) => {
-    setChangingPlanId(planId);
+  const handlePayPendingInvoice = () => {
+    if (!pendingInvoice) return;
+    void requireProfile(() =>
+      payInvoice(pendingInvoice.id, `Invoice ${pendingInvoice.invoice_number}`),
+    );
+  };
+
+  const handleRenew = () => {
+    if (pendingInvoice) {
+      handlePayPendingInvoice();
+      return;
+    }
+    const planId = subscription?.pending_plan_id ?? subscription?.plan?.id;
+    const renewCycle =
+      (subscription?.pending_billing_cycle as BillingCycle | null) ??
+      subscription?.billing_cycle ??
+      cycle;
+    const plan = plans.find((p) => p.id === planId);
+    if (!plan) {
+      showToast('Pick a plan below to renew.', 'info');
+      return;
+    }
+    setPayTarget({ plan, action: 'renew', cycle: renewCycle });
+  };
+
+  const handleChangePlan = (planId: string, action: PlanAction) => {
+    const plan = plans.find((p) => p.id === planId);
+    if (!plan) return;
+    if (isScheduledAction(action)) {
+      setScheduleTarget({ plan, action, cycle });
+    } else {
+      setPayTarget({ plan, action, cycle });
+    }
+  };
+
+  const confirmSchedule = () => {
+    if (!scheduleTarget) return;
     doChangePlan(
-      { plan_id: planId, billing_cycle: cycle },
+      { plan_id: scheduleTarget.plan.id, billing_cycle: scheduleTarget.cycle },
       {
-        onSuccess: (res) => {
-          setPendingDowngradeTarget(null);
-          if (res.data.applied === 'immediate') {
-            if (res.data.invoice && Number(res.data.invoice.total) <= 0) {
-              showToast('Plan updated and activated!', 'success');
-              return;
-            }
-            showToast(
-              'Plan selected! An invoice has been generated — please pay to activate.',
-              'success',
-            );
-            navigate(
-              res.data.invoice?.id
-                ? `/billing/invoice?id=${res.data.invoice.id}`
-                : '/billing/invoice',
-            );
-          } else {
-            showToast('Plan change scheduled. It will take effect at your next cycle.', 'success');
-          }
+        onSuccess: () => {
+          setScheduleTarget(null);
+          showToast(
+            'Plan change scheduled. It takes effect when your current plan ends.',
+            'success',
+          );
         },
-        onSettled: () => setChangingPlanId(null),
       },
     );
   };
 
-  const handleChangePlan = (planId: string, cta: string) => {
-    if (cta === 'Downgrade Next Cycle' || cta === 'Switch to Monthly') {
-      const target = plans.find((p) => p.id === planId);
-      setPendingDowngradeTarget({
-        planId,
-        planName: target?.name ?? 'this plan',
-        cta,
-      });
-      return;
-    }
-    executePlanChange(planId);
-  };
-
-  // ── Loading ────────────────────────────────────────────────────────────────
+  // ── Loading / error ────────────────────────────────────────────────────────
 
   if (isSubLoading || isPlansLoading) {
     return (
       <div className={styles.page}>
-        <PageHeader
-          title="Plan & Subscription"
-          subtitle="Manage your subscription, seats, and plan tiers."
-        />
+        <PageHeader title={PAGE_TITLE} subtitle={PAGE_SUBTITLE} />
         <div className={styles.loader}>
           <Loader2 className={styles.spin} size={32} />
         </div>
@@ -143,34 +177,62 @@ const BillingPlanPage: React.FC = () => {
     );
   }
 
+  if (isSubError || isPlansError) {
+    return (
+      <div className={styles.page}>
+        <PageHeader title={PAGE_TITLE} subtitle={PAGE_SUBTITLE} />
+        <ErrorState
+          title="Couldn't load your plan"
+          onRetry={() => {
+            void refetchSub();
+            void refetchPlans();
+          }}
+        />
+      </div>
+    );
+  }
+
+  const renewLabel = subscription?.is_trial ? 'Activate plan' : 'Renew now';
+  const scheduleEndDate = subscription?.end_date ? fmtDate(subscription.end_date) : null;
+
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Plan & Subscription"
-        subtitle="Manage your subscription, seats, and plan tiers."
-      />
+      <PageHeader title={PAGE_TITLE} subtitle={PAGE_SUBTITLE} />
 
-      {/* ── Pending invoice callout ─────────────────────────────────────────── */}
-      {pendingInvoice && (
+      {banner === 'lapsed' && (
+        <div className={styles.expiryBanner} data-testid="expiry-warning-banner">
+          <div className={styles.expiryLeft}>
+            <TriangleAlert size={20} className={styles.expiryIcon} />
+            <div>
+              <span className={styles.expiryTitle}>
+                Your <span className={styles.expiryPlanName}>{currentPlanName}</span> plan{' '}
+                {isExpired ? 'has expired' : 'has ended and is in its grace period'}
+              </span>
+              <span className={styles.expiryDesc}>
+                {isExpired
+                  ? 'Read-only mode is active: creating and editing is paused until you renew.'
+                  : 'Renew now to avoid switching to read-only mode.'}
+              </span>
+            </div>
+          </div>
+          <Button variant="primary" size="sm" isLoading={isPaying} onClick={handleRenew}>
+            {pendingInvoice ? `Pay ${formatRupees(pendingInvoice.total)}` : renewLabel}
+          </Button>
+        </div>
+      )}
+
+      {banner === 'invoice' && pendingInvoice && (
         <div className={styles.expiryBanner} data-testid="pending-invoice-banner">
           <div className={styles.expiryLeft}>
             <CreditCard size={20} className={styles.expiryIcon} />
             <div>
               <span className={styles.expiryTitle}>
-                Pending Invoice{' '}
-                <span className={styles.expiryPlanName}>{pendingInvoice.invoice_number}</span> (
-                {pendingInvoice.plan_name})
+                {formatRupees(pendingInvoice.total)} due for {pendingInvoice.plan_name}
               </span>
               <span className={styles.expiryDesc}>
-                Amount due: <strong>₹{Number(pendingInvoice.total).toFixed(2)}</strong> · Due{' '}
-                {new Date(pendingInvoice.due_date).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}{' '}
-                · Status: <strong>{pendingInvoice.invoice_status}</strong>
+                Invoice {pendingInvoice.invoice_number} · Due {fmtDate(pendingInvoice.due_date)}
               </span>
             </div>
           </div>
@@ -178,108 +240,68 @@ const BillingPlanPage: React.FC = () => {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => navigate(`/billing/invoice?id=${pendingInvoice.id}`)}
+              isLoading={isPaying}
+              onClick={handlePayPendingInvoice}
             >
-              Pay Invoice
+              Pay now
             </Button>
           </div>
         </div>
       )}
 
-      {/* ── Expiry warning banner ──────────────────────────────────────────── */}
-      {showExpiryBanner && (
+      {banner === 'expiring' && (
         <div className={styles.expiryBanner} data-testid="expiry-warning-banner">
           <div className={styles.expiryLeft}>
             <TriangleAlert size={20} className={styles.expiryIcon} />
             <div>
               <span className={styles.expiryTitle}>
-                {subscription?.sub_status === SubscriptionStatus.EXPIRED ? (
-                  <>
-                    Your{' '}
-                    <span className={styles.expiryPlanName}>
-                      {subscription?.plan?.name ?? 'current'}
-                    </span>{' '}
-                    Plan has expired!
-                  </>
-                ) : subscription?.sub_status === SubscriptionStatus.GRACE ? (
-                  <>
-                    Your{' '}
-                    <span className={styles.expiryPlanName}>
-                      {subscription?.plan?.name ?? 'current'}
-                    </span>{' '}
-                    Plan is in grace period!
-                  </>
-                ) : (
-                  <>
-                    Your{' '}
-                    <span className={styles.expiryPlanName}>
-                      {subscription?.plan?.name ?? 'current'}
-                    </span>{' '}
-                    Plan is going to expire!
-                  </>
-                )}
+                Your <span className={styles.expiryPlanName}>{currentPlanName}</span> plan ends{' '}
+                {expiryDaysRemaining === 0
+                  ? 'today'
+                  : expiryDaysRemaining !== null
+                    ? `in ${expiryDaysRemaining} day${expiryDaysRemaining === 1 ? '' : 's'}`
+                    : 'soon'}
               </span>
               <span className={styles.expiryDesc}>
-                {subscription?.sub_status === SubscriptionStatus.EXPIRED
-                  ? 'All create and update actions are paused in read-only mode. Renew or pay your invoice to restore full access.'
-                  : expiryDaysRemaining !== null && (
-                      <>
-                        Your current plan will expire in{' '}
-                        <strong className={styles.expiryDays}>
-                          {String(expiryDaysRemaining).padStart(2, '0')} days
-                        </strong>{' '}
-                        {formattedExpiryDate && (
-                          <>
-                            on <span className={styles.expiryDate}>{formattedExpiryDate}</span>
-                          </>
-                        )}
-                        . Renew now to avoid interruption.
-                      </>
-                    )}
+                {subscription?.end_date && (
+                  <>
+                    Ends on{' '}
+                    <span className={styles.expiryDate}>
+                      {fmtDate(subscription.end_date, 'long')}
+                    </span>
+                    .{' '}
+                  </>
+                )}
+                Renew now to avoid interruption.
               </span>
             </div>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!!changingPlanId}
-            isLoading={!!changingPlanId}
-            onClick={() => {
-              if (pendingInvoice) {
-                navigate(`/billing/invoice?id=${pendingInvoice.id}`);
-              } else if (subscription?.pending_plan_id || subscription?.plan?.id) {
-                executePlanChange(
-                  (subscription.pending_plan_id ?? subscription.plan!.id) as string,
-                );
-              } else {
-                navigate('/billing/invoice');
-              }
-            }}
-          >
-            {subscription?.renewal_cta ?? 'Renew Now'}
+          <Button variant="primary" size="sm" isLoading={isPaying} onClick={handleRenew}>
+            {renewLabel}
           </Button>
         </div>
       )}
 
-      {/* ── Pending plan-change banner ─────────────────────────────────────── */}
-      {hasPendingChange && (
+      {banner === 'pending_change' && (
         <div className={styles.pendingBanner} data-testid="pending-change-banner">
           <div className={styles.pendingLeft}>
             <Clock size={16} className={styles.pendingIcon} />
             <div>
               <span className={styles.pendingTitle}>Plan change scheduled</span>
               <span className={styles.pendingDesc}>
-                {pendingPlanName && (
+                {pendingPlanName ? (
                   <>
                     Switching to <strong>{pendingPlanName}</strong>
-                    {pendingCycleLabel && <> ({pendingCycleLabel})</>} when your current plan ends.
+                    {pendingCycleLabel && <> ({pendingCycleLabel.toLowerCase()})</>} when your
+                    current plan ends.
                   </>
-                )}
-                {!pendingPlanName && pendingCycleLabel && (
-                  <>
-                    Switching to <strong>{pendingCycleLabel}</strong> billing when your current plan
-                    ends.
-                  </>
+                ) : (
+                  pendingCycleLabel && (
+                    <>
+                      Switching to <strong>{pendingCycleLabel.toLowerCase()}</strong> billing when
+                      your current plan ends.
+                    </>
+                  )
                 )}
               </span>
             </div>
@@ -300,44 +322,51 @@ const BillingPlanPage: React.FC = () => {
 
       <PricingSection
         plans={plans}
-        activeEmployees={overview?.employee_billing?.active_employees ?? 0}
-        changingPlanId={changingPlanId}
+        activeEmployees={activeEmployees}
+        changingPlanId={isScheduling ? (scheduleTarget?.plan.id ?? null) : null}
         onChangePlan={handleChangePlan}
         billingCycle={cycle}
         onCycleChange={setSelectedCycle}
       />
 
-      {/* ── Downgrade confirmation modal ───────────────────────────────────── */}
-      <Modal isOpen={!!pendingDowngradeTarget} onClose={() => setPendingDowngradeTarget(null)}>
-        <div className={styles.cancelModalContent}>
-          <div className={styles.cancelIconWrap}>
-            <Clock size={32} className={styles.pendingIcon} />
-          </div>
-          <h3 className={styles.cancelTitle}>Schedule Plan Change?</h3>
-          <p className={styles.cancelDesc}>
-            You are scheduling a change to <strong>{pendingDowngradeTarget?.planName}</strong> (
-            {cycle}). Your current plan will remain active until its expiry date.
-          </p>
-          <div className={styles.cancelActions}>
-            <Button
-              variant="outline"
-              onClick={() => setPendingDowngradeTarget(null)}
-              disabled={!!changingPlanId}
-            >
-              Keep Current Plan
-            </Button>
-            <Button
-              variant="primary"
-              isLoading={!!changingPlanId}
-              onClick={() =>
-                pendingDowngradeTarget && executePlanChange(pendingDowngradeTarget.planId)
-              }
-            >
-              Confirm Schedule
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <PlanChangeSheet
+        isOpen={!!payTarget}
+        plan={payTarget?.plan ?? null}
+        action={payTarget?.action ?? null}
+        cycle={payTarget?.cycle ?? cycle}
+        activeEmployees={activeEmployees}
+        onClose={() => setPayTarget(null)}
+        onPaid={handlePaid}
+      />
+
+      <WarningModal
+        isOpen={!!scheduleTarget}
+        onClose={() => setScheduleTarget(null)}
+        title="Schedule plan change?"
+        description={
+          <>
+            You&apos;ll move to <strong>{scheduleTarget?.plan.name}</strong> (
+            {scheduleTarget?.cycle.toLowerCase()} billing) when your current plan ends
+            {scheduleEndDate ? ` on ${scheduleEndDate}` : ''}. Nothing is charged today, and you
+            keep your current plan until then.
+          </>
+        }
+        actionLabel="Schedule change"
+        actionVariant="primary"
+        isActionLoading={isScheduling}
+        onAction={confirmSchedule}
+      />
+
+      {profileModal}
+
+      {successData && (
+        <PaymentSuccessModal
+          isOpen={!!successData}
+          data={successData}
+          userEmail={getAuthUser()?.email ?? ''}
+          onBackToBilling={() => setSuccessData(null)}
+        />
+      )}
     </div>
   );
 };

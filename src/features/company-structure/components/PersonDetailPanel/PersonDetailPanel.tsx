@@ -1,5 +1,10 @@
-import { Mail, Phone, Users, X, ChevronRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Mail, Phone, Users, X, ChevronRight, ExternalLink, UserCog } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
+import { Button } from '../../../../components/common';
+import { ManagerSelect } from '../../../employee/components/ManagerSelect/ManagerSelect';
+import { useChangeManager } from '../../hooks/useChangeManager';
 import { PersonCard } from '../PersonCard/PersonCard';
 import { getAvatarColor, getInitials } from '../../utils/personUtils';
 
@@ -13,15 +18,49 @@ interface PersonDetailPanelProps {
   managers: HierarchyNode[];
   onClose: () => void;
   onSelect: (node: HierarchyNode) => void;
+  /** Show "Open profile" (admins with access to employee profiles) */
+  canOpenProfile?: boolean;
+  /** Show "Change manager" (admins who can edit employees) */
+  canChangeManager?: boolean;
 }
+
+/** Everyone in a subtree: they can't become the person's manager (it would make a loop). */
+const collectIds = (node: HierarchyNode, into: string[] = []): string[] => {
+  into.push(node.id);
+  node.children.forEach((c) => collectIds(c, into));
+  return into;
+};
 
 export const PersonDetailPanel = ({
   node,
   managers,
   onClose,
   onSelect,
+  canOpenProfile = false,
+  canChangeManager = false,
 }: PersonDetailPanelProps) => {
   const reportingLine = [...managers].reverse(); // top → direct manager
+  const navigate = useNavigate();
+  const [isChangingManager, setIsChangingManager] = useState(false);
+  const [managerId, setManagerId] = useState(node.reportsToId ?? '');
+  const { mutate: changeManager, isPending } = useChangeManager();
+  const excludeIds = useMemo(() => collectIds(node), [node]);
+
+  const startChange = () => {
+    setManagerId(node.reportsToId ?? '');
+    setIsChangingManager(true);
+  };
+
+  const saveManager = () => {
+    if (!managerId || managerId === node.reportsToId) {
+      setIsChangingManager(false);
+      return;
+    }
+    changeManager(
+      { employeeId: node.id, managerId },
+      { onSuccess: () => setIsChangingManager(false) },
+    );
+  };
 
   return (
     <aside className={styles.panel}>
@@ -44,6 +83,51 @@ export const PersonDetailPanel = ({
         <p className={styles.role}>{node.designation ?? 'No designation'}</p>
         {node.department && <span className={styles.dept}>{node.department}</span>}
       </div>
+
+      {(canOpenProfile || canChangeManager) && !isChangingManager && (
+        <div className={styles.panelActions}>
+          {canOpenProfile && (
+            <Button variant="secondary" onClick={() => navigate(`/employee/profile/${node.id}`)}>
+              <ExternalLink size={14} />
+              Open profile
+            </Button>
+          )}
+          {canChangeManager && (
+            <Button variant="secondary" onClick={startChange}>
+              <UserCog size={14} />
+              Change manager
+            </Button>
+          )}
+        </div>
+      )}
+
+      {isChangingManager && (
+        <div className={styles.changeManager}>
+          <ManagerSelect value={managerId} onChange={setManagerId} excludeIds={excludeIds} />
+          {!managerId && node.reportsToId && (
+            <p className={styles.hint}>
+              Removing a manager isn't supported yet. Pick a new manager instead.
+            </p>
+          )}
+          <div className={styles.changeActions}>
+            <Button
+              variant="secondary"
+              onClick={() => setIsChangingManager(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={saveManager}
+              isLoading={isPending}
+              disabled={!managerId || managerId === node.reportsToId}
+            >
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className={styles.contact}>
         <a className={styles.contactRow} href={`mailto:${node.email}`}>

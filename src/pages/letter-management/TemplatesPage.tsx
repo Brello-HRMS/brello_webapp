@@ -127,8 +127,13 @@ const TemplatesPage: React.FC<TemplatesPageProps> = ({ setHeaderActions }) => {
     if (templateList.length === 0) {
       return (
         <NoDataFound
-          title="No Templates Found"
-          description="We couldn't find any template matching your current search or filter."
+          title="No matches"
+          description="No templates match your search or filter."
+          buttonText="Clear filters"
+          onButtonClick={() => {
+            setSearchQuery('');
+            setSelectedCategoryId('');
+          }}
         />
       );
     }
@@ -162,7 +167,7 @@ const TemplatesPage: React.FC<TemplatesPageProps> = ({ setHeaderActions }) => {
       <PermissionGate module={ModuleCode.LETTER_TEMPLATES} action={ActionCode.CREATE}>
         <Button variant="primary" onClick={handleAddTemplate}>
           <Plus size={16} />
-          New Template
+          New template
         </Button>
       </PermissionGate>,
     );
@@ -171,9 +176,9 @@ const TemplatesPage: React.FC<TemplatesPageProps> = ({ setHeaderActions }) => {
   if (!isLoading && templateList.length === 0 && !debouncedSearchQuery && !selectedCategoryId) {
     return (
       <NoDataFound
-        title="No Letter Templates Yet"
-        description="Create your first letter template to start generating letters for your employees."
-        buttonText={hasCreateAccess ? 'New Template' : undefined}
+        title="No letter templates yet"
+        description="Create a template, then issue letters from it in a couple of clicks."
+        buttonText={hasCreateAccess ? 'New template' : undefined}
         onButtonClick={hasCreateAccess ? handleAddTemplate : undefined}
         showButtonIcon={hasCreateAccess}
       />
@@ -210,8 +215,8 @@ const TemplatesPage: React.FC<TemplatesPageProps> = ({ setHeaderActions }) => {
       <WarningModal
         isOpen={showArchiveModal}
         onClose={() => setShowArchiveModal(false)}
-        title="Archive Template"
-        description={`Are you sure you want to archive "${selectedTemplate?.name}"? Archived templates can no longer be used to generate letters.`}
+        title="Archive template"
+        description={`Are you sure you want to archive "${selectedTemplate?.name}"? Archived templates can't be used to issue letters.`}
         actionLabel="Archive"
         actionVariant="danger"
         onAction={handleArchive}
@@ -221,7 +226,7 @@ const TemplatesPage: React.FC<TemplatesPageProps> = ({ setHeaderActions }) => {
       <WarningModal
         isOpen={showUnarchiveModal}
         onClose={() => setShowUnarchiveModal(false)}
-        title="Restore Template"
+        title="Restore template"
         description={`Are you sure you want to restore "${selectedTemplate?.name}"? The template will be moved to draft status.`}
         actionLabel="Restore"
         actionVariant="primary"

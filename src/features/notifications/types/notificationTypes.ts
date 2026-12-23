@@ -7,7 +7,7 @@ export enum NotificationType {
   ATTENDANCE = 'attendance',
 }
 
-export type NotificationTab = 'all' | 'unread' | 'requires_action' | 'approvals' | 'attendance';
+export type NotificationTab = 'all' | 'unread' | 'requires_action';
 
 export type NotificationIconVariant = 'success' | 'warning' | 'error' | 'info';
 
@@ -34,6 +34,4 @@ export interface NotificationCounts {
   all: number;
   unread: number;
   requires_action: number;
-  approvals: number;
-  attendance: number;
 }

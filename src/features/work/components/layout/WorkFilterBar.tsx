@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Bookmark, ChevronDown, Flag, ListFilter, Search, UserRound, X } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Bookmark, Flag, ListFilter, Search, UserRound, X } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import {
@@ -28,6 +28,8 @@ import { PickerMenu } from '../shared/PickerMenu';
 
 import styles from './WorkLayout.module.scss';
 
+import type { WorkTaskPriority, WorkTaskType } from '../../types/workTypes';
+
 interface WorkFilterBarProps {
   projectId: string;
   filters: WorkTaskFilters;
@@ -36,14 +38,22 @@ interface WorkFilterBarProps {
   endSlotRef?: (el: HTMLDivElement | null) => void;
 }
 
-/** How many assignee avatars to show inline before collapsing into the picker */
-const INLINE_AVATARS = 5;
-
 const FLAGGED = 'flag:only';
 const HIDE_DONE = 'done:hide';
 
+interface ActiveChip {
+  key: string;
+  label: string;
+  icon?: ReactNode;
+  remove: () => void;
+}
+
+/**
+ * Search, a "Me" toggle and one Filter menu (saved views at the top, then
+ * People / Type / Priority / Label / Other). Active filters show as chips.
+ */
 export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: WorkFilterBarProps) => {
-  const { board, topLevelTasks, labels } = useWorkBoard(projectId);
+  const { board, topLevelTasks, labels, memberById } = useWorkBoard(projectId);
   const { data: savedFilters = [] } = useWorkFilters(projectId);
   const createFilter = useCreateWorkFilter(projectId);
   const deleteFilter = useDeleteWorkFilter(projectId);
@@ -52,7 +62,7 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
   const [shareFilter, setShareFilter] = useState(false);
   const currentUserId = getAuthUser()?.id;
 
-  // Show people who actually have work in this project first
+  // People who actually have work in this project come first
   const members = useMemo(() => {
     const counts = new Map<string, number>();
     topLevelTasks.forEach((t) => {
@@ -64,30 +74,45 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
   }, [board?.teamMembers, topLevelTasks]);
 
   const activeCount = countActiveFilters(filters);
-  const extraMembers = Math.max(0, members.length - INLINE_AVATARS);
-  const inlineIds = new Set(members.slice(0, INLINE_AVATARS).map((m) => m.id));
-  /** Selected people who are not visible as an avatar */
-  const hiddenAssignees = filters.assignees.filter((id) => !inlineIds.has(id)).length;
+  const isMine = !!currentUserId && filters.assignees.includes(currentUserId);
 
-  // Type, priority, label and the two toggles share one menu: values are prefixed by kind
+  // Every section shares one menu: values are prefixed by kind
   const filterOptions = [
+    {
+      value: `person:${UNASSIGNED}`,
+      label: 'Unassigned',
+      group: 'People',
+      icon: <MemberAvatar member={null} size="xs" />,
+    },
+    ...members.map((m) => ({
+      value: `person:${m.id}`,
+      label: m.id === currentUserId ? `${m.name} (me)` : m.name,
+      group: 'People',
+      icon: <MemberAvatar member={m} size="xs" />,
+    })),
     ...[...CREATABLE_TASK_TYPES, 'SUB_ITEM' as const].map((t) => ({
       value: `type:${t}`,
       label: TASK_TYPE_META[t].label,
-      hint: 'Type',
+      group: 'Type',
       icon: <TaskTypeIcon type={t} size={12} />,
     })),
     ...PRIORITY_ORDER.map((p) => ({
       value: `priority:${p}`,
       label: PRIORITY_META[p].label,
-      hint: 'Priority',
+      group: 'Priority',
       icon: <PriorityIcon priority={p} />,
     })),
-    ...labels.map((l) => ({ value: `label:${l}`, label: l, hint: 'Label' })),
-    { value: FLAGGED, label: 'Flagged only', icon: <Flag size={12} aria-hidden /> },
-    { value: HIDE_DONE, label: 'Hide done' },
+    ...labels.map((l) => ({ value: `label:${l}`, label: l, group: 'Label' })),
+    {
+      value: FLAGGED,
+      label: 'Flagged only',
+      group: 'Other',
+      icon: <Flag size={12} aria-hidden />,
+    },
+    { value: HIDE_DONE, label: 'Hide done', group: 'Other' },
   ];
   const filterValues = [
+    ...filters.assignees.map((a) => `person:${a}`),
     ...filters.types.map((t) => `type:${t}`),
     ...filters.priorities.map((p) => `priority:${p}`),
     ...filters.labels.map((l) => `label:${l}`),
@@ -101,6 +126,7 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
       values.filter((v) => v.startsWith(`${kind}:`)).map((v) => v.slice(kind.length + 1));
     onChange({
       ...filters,
+      assignees: pick('person'),
       types: pick('type') as WorkTaskFilters['types'],
       priorities: pick('priority') as WorkTaskFilters['priorities'],
       labels: pick('label'),
@@ -108,19 +134,19 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
       hideDone: values.includes(HIDE_DONE),
     });
   }
+
+  function toggleMe() {
+    if (!currentUserId) return;
+    onChange({
+      ...filters,
+      assignees: isMine
+        ? filters.assignees.filter((id) => id !== currentUserId)
+        : [...filters.assignees, currentUserId],
+    });
+  }
+
   const serialized = serializeFilters(filters);
   const activeSaved = savedFilters.find((f) => f.query === serialized);
-
-  const toggle = <K extends 'assignees' | 'priorities' | 'types' | 'labels'>(
-    key: K,
-    value: WorkTaskFilters[K][number],
-  ) => {
-    const list = filters[key] as string[];
-    const next = list.includes(value as string)
-      ? list.filter((v) => v !== value)
-      : [...list, value as string];
-    onChange({ ...filters, [key]: next });
-  };
 
   function handleSaveFilter() {
     const name = filterName.trim();
@@ -136,6 +162,139 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
       },
     );
   }
+
+  const chips: ActiveChip[] = [
+    // "Me" has its own toggle, so it needs no chip
+    ...filters.assignees
+      .filter((id) => id !== currentUserId)
+      .map((id) => {
+        const member = id === UNASSIGNED ? null : memberById.get(id);
+        return {
+          key: `person:${id}`,
+          label:
+            id === UNASSIGNED
+              ? 'Unassigned'
+              : id === currentUserId
+                ? 'Me'
+                : (member?.name ?? 'Former member'),
+          icon: <MemberAvatar member={member ?? null} size="xs" />,
+          remove: () =>
+            onChange({ ...filters, assignees: filters.assignees.filter((a) => a !== id) }),
+        };
+      }),
+    ...filters.types.map((t: WorkTaskType) => ({
+      key: `type:${t}`,
+      label: TASK_TYPE_META[t]?.label ?? t,
+      icon: <TaskTypeIcon type={t} size={12} />,
+      remove: () => onChange({ ...filters, types: filters.types.filter((x) => x !== t) }),
+    })),
+    ...filters.priorities.map((p: WorkTaskPriority) => ({
+      key: `priority:${p}`,
+      label: PRIORITY_META[p]?.label ?? p,
+      icon: <PriorityIcon priority={p} />,
+      remove: () => onChange({ ...filters, priorities: filters.priorities.filter((x) => x !== p) }),
+    })),
+    ...filters.labels.map((l) => ({
+      key: `label:${l}`,
+      label: l,
+      remove: () => onChange({ ...filters, labels: filters.labels.filter((x) => x !== l) }),
+    })),
+    ...(filters.flaggedOnly
+      ? [
+          {
+            key: FLAGGED,
+            label: 'Flagged only',
+            icon: <Flag size={12} aria-hidden />,
+            remove: () => onChange({ ...filters, flaggedOnly: false }),
+          },
+        ]
+      : []),
+    ...(filters.hideDone
+      ? [
+          {
+            key: HIDE_DONE,
+            label: 'Hide done',
+            remove: () => onChange({ ...filters, hideDone: false }),
+          },
+        ]
+      : []),
+  ];
+
+  const savedViews = (close: () => void) => (
+    <div className={styles.savedViews}>
+      <p className={styles.savedViewsTitle}>Saved views</p>
+      {savedFilters.length === 0 && !isSaving && (
+        <p className={styles.savedViewsEmpty}>Set some filters, then save them here.</p>
+      )}
+      {savedFilters.map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          className={cx(styles.savedAction, f.id === activeSaved?.id && styles.savedActionActive)}
+          onClick={() => {
+            onChange(deserializeFilters(f.query));
+            close();
+          }}
+        >
+          <Bookmark size={13} aria-hidden />
+          {f.name}
+          {f.is_shared && <span className={styles.savedShared}>Shared</span>}
+        </button>
+      ))}
+      {isSaving ? (
+        <form
+          className={styles.saveForm}
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSaveFilter();
+          }}
+        >
+          <input
+            autoFocus
+            value={filterName}
+            onChange={(e) => setFilterName(e.target.value)}
+            placeholder="View name"
+            maxLength={80}
+            aria-label="Saved view name"
+          />
+          <button type="submit" disabled={!filterName.trim() || createFilter.isPending}>
+            Save
+          </button>
+          <label className={styles.shareToggle}>
+            <input
+              type="checkbox"
+              checked={shareFilter}
+              onChange={(e) => setShareFilter(e.target.checked)}
+            />
+            Share with everyone in this project
+          </label>
+        </form>
+      ) : (
+        activeCount > 0 &&
+        !activeSaved && (
+          <button
+            type="button"
+            className={cx(styles.savedAction, styles.savedActionPrimary)}
+            onClick={() => setIsSaving(true)}
+          >
+            Save current filters as a view…
+          </button>
+        )
+      )}
+      {activeSaved && activeSaved.owner_id === currentUserId && (
+        <button
+          type="button"
+          className={cx(styles.savedAction, styles.savedActionDanger)}
+          onClick={() => {
+            deleteFilter.mutate(activeSaved.id);
+            close();
+          }}
+        >
+          Delete “{activeSaved.name}”
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className={styles.filterBar}>
@@ -159,56 +318,18 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
         )}
       </label>
 
-      <div className={styles.avatarFilter} role="group" aria-label="Filter by assignee">
-        {members.slice(0, INLINE_AVATARS).map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            className={cx(
-              styles.avatarToggle,
-              filters.assignees.includes(m.id) && styles.avatarToggleActive,
-            )}
-            onClick={() => toggle('assignees', m.id)}
-            aria-pressed={filters.assignees.includes(m.id)}
-            title={m.name}
-          >
-            <MemberAvatar member={m} size="sm" />
-          </button>
-        ))}
-        <PickerMenu
-          multiple
-          value={filters.assignees}
-          searchable
-          placeholder="Search people…"
-          options={[
-            ...(currentUserId ? [{ value: currentUserId, label: 'Me' }] : []),
-            {
-              value: UNASSIGNED,
-              label: 'Unassigned',
-              icon: <MemberAvatar member={null} size="xs" />,
-            },
-            ...members
-              .filter((m) => m.id !== currentUserId)
-              .map((m) => ({
-                value: m.id,
-                label: m.name,
-                icon: <MemberAvatar member={m} size="xs" />,
-              })),
-          ]}
-          onChange={(v) => onChange({ ...filters, assignees: v })}
-          trigger={() => (
-            <span
-              className={cx(
-                styles.peopleTrigger,
-                hiddenAssignees > 0 && styles.peopleTriggerActive,
-              )}
-              title="Filter by person"
-            >
-              {extraMembers > 0 ? `+${extraMembers}` : <UserRound size={14} aria-hidden />}
-            </span>
-          )}
-        />
-      </div>
+      {currentUserId && (
+        <button
+          type="button"
+          className={cx(styles.filterChip, isMine && styles.filterChipActive)}
+          aria-pressed={isMine}
+          onClick={toggleMe}
+          title="Only tasks assigned to me"
+        >
+          <UserRound size={14} aria-hidden />
+          Me
+        </button>
+      )}
 
       <PickerMenu
         multiple
@@ -217,98 +338,45 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
         value={filterValues}
         options={filterOptions}
         onChange={handleFilterMenu}
+        header={savedViews}
+        ariaLabel="Filter tasks"
         trigger={() => (
-          <span className={cx(styles.filterChip, menuCount > 0 && styles.filterChipActive)}>
+          <span
+            className={cx(
+              styles.filterChip,
+              (menuCount > 0 || !!activeSaved) && styles.filterChipActive,
+            )}
+          >
             <ListFilter size={14} aria-hidden />
-            Filter
+            {activeSaved ? activeSaved.name : 'Filter'}
             {menuCount > 0 && <span className={styles.count}>{menuCount}</span>}
           </span>
         )}
       />
 
-      {activeCount > 0 && (
+      {chips.map((chip) => (
+        <span key={chip.key} className={styles.activeChip}>
+          {chip.icon}
+          <span className={styles.activeChipLabel}>{chip.label}</span>
+          <button
+            type="button"
+            className={styles.activeChipRemove}
+            onClick={chip.remove}
+            aria-label={`Remove filter: ${chip.label}`}
+          >
+            <X size={12} aria-hidden />
+          </button>
+        </span>
+      ))}
+
+      {activeCount > 1 && (
         <button type="button" className={styles.clearAll} onClick={() => onChange(EMPTY_FILTERS)}>
-          Clear filters
+          Clear all
         </button>
       )}
 
       <div className={styles.filterBarEnd}>
         <div ref={endSlotRef} className={styles.viewSlot} />
-        <PickerMenu
-          value={activeSaved?.id ?? null}
-          align="right"
-          options={savedFilters.map((f) => ({
-            value: f.id,
-            label: f.is_shared ? `${f.name} (shared)` : f.name,
-          }))}
-          emptyText="No saved filters yet"
-          onChange={(id) => {
-            const saved = savedFilters.find((f) => f.id === id);
-            if (saved) onChange(deserializeFilters(saved.query));
-          }}
-          footer={(close) => (
-            <div className={styles.savedFooter}>
-              {isSaving ? (
-                <form
-                  className={styles.saveForm}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSaveFilter();
-                  }}
-                >
-                  <input
-                    autoFocus
-                    value={filterName}
-                    onChange={(e) => setFilterName(e.target.value)}
-                    placeholder="Filter name"
-                    maxLength={80}
-                    aria-label="Saved filter name"
-                  />
-                  <button type="submit" disabled={!filterName.trim() || createFilter.isPending}>
-                    Save
-                  </button>
-                  <label className={styles.shareToggle}>
-                    <input
-                      type="checkbox"
-                      checked={shareFilter}
-                      onChange={(e) => setShareFilter(e.target.checked)}
-                    />
-                    Share with everyone in this project
-                  </label>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.savedAction}
-                  disabled={activeCount === 0}
-                  title={activeCount === 0 ? 'Set some filters first' : undefined}
-                  onClick={() => setIsSaving(true)}
-                >
-                  Save current filters…
-                </button>
-              )}
-              {activeSaved && activeSaved.owner_id === currentUserId && (
-                <button
-                  type="button"
-                  className={cx(styles.savedAction, styles.savedActionDanger)}
-                  onClick={() => {
-                    deleteFilter.mutate(activeSaved.id);
-                    close();
-                  }}
-                >
-                  Delete “{activeSaved.name}”
-                </button>
-              )}
-            </div>
-          )}
-          trigger={() => (
-            <span className={cx(styles.filterChip, activeSaved && styles.filterChipActive)}>
-              <Bookmark size={13} aria-hidden />
-              {activeSaved ? activeSaved.name : 'Saved'}
-              <ChevronDown size={14} aria-hidden />
-            </span>
-          )}
-        />
       </div>
     </div>
   );

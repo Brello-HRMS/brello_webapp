@@ -9,6 +9,7 @@
   .header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--spacing-2);
     margin-bottom: var(--spacing-5);
 
@@ -114,4 +115,10 @@
       text-align: right;
     }
   }
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }

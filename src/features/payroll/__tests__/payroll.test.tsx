@@ -89,7 +89,7 @@ describe('Payroll Frontend API & Pages', () => {
         year: 2026,
         pay_period_from: '2026-06-01',
         pay_period_to: '2026-06-30',
-        run_status: 'completed',
+        run_status: 'locked',
         total_employees: 4,
         total_working_days: 30,
         total_gross: 200000,
@@ -97,7 +97,7 @@ describe('Payroll Frontend API & Pages', () => {
         total_net: 185000,
         total_reimbursement: 0,
         total_employer_contribution: 7200,
-        is_disbursed: false,
+        is_disbursed: true,
       },
     ];
     vi.mocked(apiClient.get).mockResolvedValue(okResponse(sampleRuns));
@@ -119,18 +119,51 @@ describe('Payroll Frontend API & Pages', () => {
       expect(screen.getByText(/June 2026/i)).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /New Payroll Run/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Create Monthly Payroll Run/i)).toBeTruthy();
-    });
+    // Shared status vocabulary: a locked, disbursed run is "Paid".
+    const row = screen.getByRole('row', { name: /Open June 2026 payroll/i });
+    expect(row.textContent).toContain('Paid');
 
-    fireEvent.click(screen.getByRole('button', { name: /Create Draft Run/i }));
+    // One click starts the month after the latest run.
+    fireEvent.click(screen.getByRole('button', { name: /Run payroll for July 2026/i }));
     await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/payroll/runs'), {
+        month: 'jul',
+        year: 2026,
+      });
       expect(screen.getByText(/Run Detail Target/i)).toBeTruthy();
     });
   });
 
-  it('renders PayrollRunDetailPage actions for prepare, process, adjustments, lock, and payslip modal', async () => {
+  it('lets the admin pick another month for a payroll run', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(okResponse([]));
+    vi.mocked(apiClient.post).mockResolvedValue(
+      okResponse({ id: 'run-mar', month: 'mar', year: 2026, run_status: 'draft' }),
+    );
+
+    const Wrapper = makeWrapper('/payroll/runs');
+    render(
+      <Wrapper>
+        <Routes>
+          <Route path="/payroll/runs" element={<PayrollRunsPage />} />
+          <Route path="/payroll/runs/:runId" element={<div>Run Detail Target</div>} />
+        </Routes>
+      </Wrapper>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Run payroll for another month/i }));
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: 'mar' } });
+    fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2026' } });
+    fireEvent.click(screen.getByRole('button', { name: /Start payroll run/i }));
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/payroll/runs'), {
+        month: 'mar',
+        year: 2026,
+      });
+      expect(screen.getByText(/Run Detail Target/i)).toBeTruthy();
+    });
+  });
+
+  it('opens a payslip from the row and confirms before approving & publishing', async () => {
     const run = {
       id: 'run-1',
       month: 'jun',
@@ -223,20 +256,114 @@ describe('Payroll Frontend API & Pages', () => {
       expect(screen.getByText(/Asha Rao/i)).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Payslip/i }));
+    fireEvent.click(screen.getByRole('row', { name: /View payslip for Asha Rao/i }));
     await waitFor(() => {
       expect(screen.getByText(/Payslip — June 2026/i)).toBeTruthy();
     });
     fireEvent.click(screen.getByRole('button', { name: /Close modal/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /Lock Run/i }));
+    // Publishing asks for confirmation with the period, headcount and net pay.
+    fireEvent.click(screen.getByRole('button', { name: /Approve & publish payslips/i }));
+    expect(await screen.findByText('Approve & publish payslips?')).toBeTruthy();
+    expect(apiClient.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /^Approve & publish$/i }));
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/runs/run-1/lock'));
     });
   });
 
-  it('renders MyPayslipsPage and opens payslip detail & PDF download', async () => {
-    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+  it('calculates a draft run by preparing the roster and then processing it', async () => {
+    const run = {
+      id: 'run-2',
+      month: 'jul',
+      year: 2026,
+      pay_period_from: '2026-07-01',
+      pay_period_to: '2026-07-31',
+      run_status: 'draft',
+      total_employees: 0,
+      total_working_days: 31,
+      total_gross: 0,
+      total_deductions: 0,
+      total_net: 0,
+      total_reimbursement: 0,
+      total_employer_contribution: 0,
+      is_disbursed: false,
+    };
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.endsWith('/runs/run-2')) return okResponse(run);
+      if (url.endsWith('/validation')) {
+        return okResponse({
+          run_id: 'run-2',
+          can_process: false,
+          counts: { pending: 0, processed: 0, error: 0 },
+          blocking: [],
+          attendance: {
+            finalized: true,
+            pending_approval_count: 0,
+            pending_approval_employee_ids: [],
+          },
+          corrections: { pending_count: 0, pending_employee_ids: [] },
+        });
+      }
+      if (url.endsWith('/items')) {
+        return okResponse({ data: [], pagination: { page: 1, limit: 200, total: 0 } });
+      }
+      return okResponse([]);
+    });
+    vi.mocked(apiClient.post).mockImplementation(async (url: string) => {
+      if (url.endsWith('/prepare')) {
+        return okResponse({
+          run_id: 'run-2',
+          total_employees: 3,
+          pending: 3,
+          errors: 0,
+          warnings: [],
+        });
+      }
+      return okResponse({
+        run_id: 'run-2',
+        queued: false,
+        total: 3,
+        processed: 3,
+        errors: 0,
+        totals: {},
+      });
+    });
+
+    const Wrapper = makeWrapper('/payroll/runs/run-2');
+    render(
+      <Wrapper>
+        <Routes>
+          <Route path="/payroll/runs/:runId" element={<PayrollRunDetailPage />} />
+        </Routes>
+      </Wrapper>,
+    );
+
+    expect(await screen.findByText('No employees yet')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Calculate payroll$/i }));
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledTimes(2);
+    });
+    const urls = vi.mocked(apiClient.post).mock.calls.map((c) => String(c[0]));
+    expect(urls[0]).toContain('/runs/run-2/prepare');
+    expect(urls[1]).toContain('/runs/run-2/process');
+  });
+
+  it('renders MyPayslipsPage and downloads the payslip PDF as a named file', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(['%PDF'], { type: 'application/pdf' }),
+    } as unknown as Response);
+    const createUrl = vi.fn(() => 'blob:payslip');
+    const revokeUrl = vi.fn();
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: revokeUrl });
+    const downloads: string[] = [];
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
       if (url.endsWith('/payroll/me/payslips')) {
         return okResponse([
@@ -298,11 +425,12 @@ describe('Payroll Frontend API & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/My Payslips/i)).toBeTruthy();
+      expect(screen.getByText(/My payslips/i)).toBeTruthy();
+      expect(screen.getByText(/Latest payslip/i)).toBeTruthy();
       expect(screen.getAllByText(/June 2026/i).length).toBeGreaterThan(0);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /View/i }));
+    fireEvent.click(screen.getByRole('row', { name: /View June 2026 payslip/i }));
     await waitFor(() => {
       expect(screen.getByText(/Payslip — June 2026/i)).toBeTruthy();
       expect(screen.getByText(/2\.0h/i)).toBeTruthy();
@@ -310,12 +438,10 @@ describe('Payroll Frontend API & Pages', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Download PDF/i }));
     await waitFor(() => {
-      expect(openSpy).toHaveBeenCalledWith(
-        'https://s3.local/payslip.pdf',
-        '_blank',
-        'noopener,noreferrer',
-      );
+      expect(fetchSpy).toHaveBeenCalledWith('https://s3.local/payslip.pdf');
+      expect(downloads).toContain('Payslip-June-2026.pdf');
     });
-    openSpy.mockRestore();
+    fetchSpy.mockRestore();
+    clickSpy.mockRestore();
   });
 });

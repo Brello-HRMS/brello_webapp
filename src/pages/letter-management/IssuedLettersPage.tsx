@@ -4,15 +4,15 @@ import { Plus, Send } from 'lucide-react';
 import {
   Button,
   DataTable,
+  ErrorState,
   ListControls,
   NoDataFound,
   PageHeader,
   PermissionGate,
   Select,
 } from '../../components/common';
-import { employeeLetterColumns } from '../../features/letter-management/columns/employeeLetterColumns';
+import { issuedLetterColumns } from '../../features/letter-management/columns/issuedLetterColumns';
 import { getIssuedLetterDownloadUrl } from '../../features/letter-management/api/issuedLetter';
-import { EmployeeLettersDrawer } from '../../features/letter-management/components/EmployeeLettersDrawer/EmployeeLettersDrawer';
 import { GenerateLetterDrawer } from '../../features/letter-management/components/GenerateLetterDrawer/GenerateLetterDrawer';
 import { LetterPreviewModal } from '../../features/letter-management/components/LetterPreviewModal/LetterPreviewModal';
 import { useLetterCategories } from '../../features/letter-management/hooks/useLetterCategories';
@@ -28,7 +28,6 @@ import { resolveAssetUrl } from '../../utils/assetUrl';
 
 import styles from './IssuedLettersPage.module.scss';
 
-import type { EmployeeLetterGroup } from '../../features/letter-management/columns/employeeLetterColumns';
 import type {
   IssuedLetter,
   IssuedLetterDeliveryStatus,
@@ -47,9 +46,6 @@ const IssuedLettersPage = () => {
   const [selectedDeliveryStatus, setSelectedDeliveryStatus] = useState('');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [previewingLetter, setPreviewingLetter] = useState<IssuedLetter | null>(null);
-  const [selectedEmployeeGroup, setSelectedEmployeeGroup] = useState<EmployeeLetterGroup | null>(
-    null,
-  );
 
   const { hasCreateAccess } = useModuleAccess(ModuleCode.LETTER_ISSUED);
 
@@ -75,7 +71,12 @@ const IssuedLettersPage = () => {
     [employeesResponse],
   );
 
-  const { data: response, isLoading } = useIssuedLetters({
+  const {
+    data: response,
+    isLoading,
+    isError,
+    refetch,
+  } = useIssuedLetters({
     category_id: selectedCategoryId || undefined,
     delivery_status: (selectedDeliveryStatus || undefined) as
       | IssuedLetterDeliveryStatus
@@ -85,41 +86,26 @@ const IssuedLettersPage = () => {
 
   const letterList = useMemo(() => response?.data || [], [response]);
 
-  const employeeGroups = useMemo<EmployeeLetterGroup[]>(() => {
-    const byEmployee = new Map<string, IssuedLetter[]>();
-    letterList.forEach((letter) => {
-      const existing = byEmployee.get(letter.employee_id);
-      if (existing) {
-        existing.push(letter);
-      } else {
-        byEmployee.set(letter.employee_id, [letter]);
-      }
-    });
+  // Flat list, newest first — one click opens a letter.
+  const filteredLetters = useMemo(() => {
+    const query = debouncedSearchQuery.trim().toLowerCase();
+    return [...letterList]
+      .filter(
+        (letter) =>
+          !query ||
+          (employeeNameById[letter.employee_id] || '').toLowerCase().includes(query) ||
+          letter.letter_number.toLowerCase().includes(query) ||
+          letter.title.toLowerCase().includes(query),
+      )
+      .sort((a, b) => new Date(b.generated_at).getTime() - new Date(a.generated_at).getTime());
+  }, [letterList, employeeNameById, debouncedSearchQuery]);
 
-    return Array.from(byEmployee.entries())
-      .map(([employeeId, letters]) => {
-        const sortedLetters = [...letters].sort(
-          (a, b) => new Date(b.generated_at).getTime() - new Date(a.generated_at).getTime(),
-        );
-        return {
-          employeeId,
-          employeeName: employeeNameById[employeeId] || '—',
-          letters: sortedLetters,
-          latestLetter: sortedLetters[0],
-        };
-      })
-      .sort((a, b) => a.employeeName.localeCompare(b.employeeName));
-  }, [letterList, employeeNameById]);
-
-  const filteredEmployeeGroups = useMemo(() => {
-    if (!debouncedSearchQuery) return employeeGroups;
-    const query = debouncedSearchQuery.toLowerCase();
-    return employeeGroups.filter(
-      (group) =>
-        group.employeeName.toLowerCase().includes(query) ||
-        group.letters.some((letter) => letter.letter_number.toLowerCase().includes(query)),
-    );
-  }, [employeeGroups, debouncedSearchQuery]);
+  const hasFilters = !!debouncedSearchQuery || !!selectedCategoryId || !!selectedDeliveryStatus;
+  const clearFilters = useCallback(() => {
+    setSearchQuery('');
+    setSelectedCategoryId('');
+    setSelectedDeliveryStatus('');
+  }, []);
 
   const handleOpenDrawer = useCallback(() => setIsDrawerOpen(true), []);
   const handleCloseDrawer = useCallback(() => setIsDrawerOpen(false), []);
@@ -132,7 +118,21 @@ const IssuedLettersPage = () => {
   );
 
   const handleClosePreview = useCallback(() => setPreviewingLetter(null), []);
-  const handleCloseEmployeeLetters = useCallback(() => setSelectedEmployeeGroup(null), []);
+
+  const columns = useMemo(
+    () =>
+      issuedLetterColumns({
+        employeeNameById,
+        categoryNameById,
+        onView: setPreviewingLetter,
+        onDownload: handleDownload,
+      }),
+    [employeeNameById, categoryNameById, handleDownload],
+  );
+
+  if (isError) {
+    return <ErrorState title="Couldn't load issued letters" onRetry={() => refetch()} />;
+  }
 
   if (
     !isLoading &&
@@ -144,9 +144,9 @@ const IssuedLettersPage = () => {
     return (
       <>
         <NoDataFound
-          title="No Letters Issued Yet"
-          description="No letters have been generated yet. Generate your first letter for an employee to get started."
-          buttonText={hasCreateAccess ? 'Generate Your First Letter' : undefined}
+          title="No letters issued yet"
+          description="Issue a letter to an employee from one of your templates."
+          buttonText={hasCreateAccess ? 'Issue letter' : undefined}
           onButtonClick={hasCreateAccess ? handleOpenDrawer : undefined}
           showButtonIcon={hasCreateAccess}
         />
@@ -158,18 +158,18 @@ const IssuedLettersPage = () => {
   return (
     <div className={`${styles.container} ${isLoading ? styles.loading : ''}`}>
       <PageHeader
-        title="Issued Letters"
+        title="Issued letters"
         titleExtra={
           <span className={styles.pageIcon}>
             <Send size={20} />
           </span>
         }
-        subtitle="View and manage letters that have been generated for employees."
+        subtitle="Every letter issued to an employee, newest first."
         actions={
           <PermissionGate module={ModuleCode.LETTER_ISSUED} action={ActionCode.CREATE}>
             <Button variant="primary" onClick={handleOpenDrawer}>
               <Plus size={16} />
-              Generate Letter
+              Issue letter
             </Button>
           </PermissionGate>
         }
@@ -182,7 +182,7 @@ const IssuedLettersPage = () => {
           showSort={false}
           showViewSwitcher={false}
           showMultiSelect={false}
-          searchPlaceholder="Search by employee name or letter number..."
+          searchPlaceholder="Search by employee, letter or number…"
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           filterOptions={categoryFilterOptions}
@@ -200,33 +200,31 @@ const IssuedLettersPage = () => {
         />
       </div>
 
-      {filteredEmployeeGroups.length === 0 ? (
-        <NoDataFound
-          title="No Letters Found"
-          description="We couldn't find any letter matching your current search or filter."
-        />
-      ) : (
-        <DataTable
-          columns={employeeLetterColumns({ onViewLetters: setSelectedEmployeeGroup })}
-          data={filteredEmployeeGroups}
-          rowIdField="employeeId"
-        />
-      )}
+      <DataTable
+        columns={columns}
+        data={filteredLetters}
+        rowIdField="id"
+        isLoading={isLoading && letterList.length === 0}
+        onRowClick={setPreviewingLetter}
+        emptyMessage={
+          hasFilters ? (
+            <span>
+              No letters match these filters.{' '}
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            </span>
+          ) : (
+            'No letters issued yet.'
+          )
+        }
+      />
 
       <GenerateLetterDrawer isOpen={isDrawerOpen} onClose={handleCloseDrawer} />
 
-      <EmployeeLettersDrawer
-        isOpen={!!selectedEmployeeGroup}
-        onClose={handleCloseEmployeeLetters}
-        employeeName={selectedEmployeeGroup?.employeeName ?? ''}
-        letters={selectedEmployeeGroup?.letters ?? []}
-        categoryNameById={categoryNameById}
-        onDownload={handleDownload}
-        onPreview={setPreviewingLetter}
-      />
-
       <LetterPreviewModal
         letterNumber={previewingLetter?.letter_number ?? ''}
+        title={previewingLetter?.title}
         isOpen={!!previewingLetter}
         onClose={handleClosePreview}
         fetchUrl={async () => {

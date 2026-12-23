@@ -176,42 +176,7 @@
 
 .editPanelRow {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 9.375rem;
-  gap: var(--spacing-4);
-  align-items: flex-end;
-}
-
-.calcButton {
-  height: 2.5rem;
-  padding: 0 var(--spacing-4);
-  border: 1px solid var(--color-primary-purple);
-  border-radius: var(--radius-md);
-  background: var(--color-primary-purple);
-  color: var(--color-white);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--duration-fast) ease;
-  white-space: nowrap;
-
-  &:hover:not(:disabled) {
-    background-color: var(--color-primary-purple-dark);
-    border-color: var(--color-primary-purple-dark);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-}
-
-.effectiveDateRow {
-  display: grid;
-  grid-template-columns: 15rem 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--spacing-4);
   align-items: flex-end;
 }
@@ -504,4 +469,24 @@
     box-shadow: none;
     border-color: var(--color-border) !important;
   }
+}
+
+.editPanelCompact .editPanelRow {
+  grid-template-columns: 1fr;
+}
+
+.previewing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin-left: var(--spacing-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-gray-500);
+}
+
+.drawerBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
 }

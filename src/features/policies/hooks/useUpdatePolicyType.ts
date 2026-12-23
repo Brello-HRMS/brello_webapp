@@ -14,7 +14,8 @@ export const useUpdatePolicyType = () => {
       updatePolicyType(id, params),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['policy-types'] });
-      showToast('Policy type updated successfully', 'success');
+      queryClient.invalidateQueries({ queryKey: ['policies-grouped'] });
+      showToast('Category updated', 'success');
     },
     onError: (error: ApiError) => {
       const message = error?.data?.message || 'Failed to update policy type';

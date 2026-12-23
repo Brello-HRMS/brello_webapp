@@ -75,9 +75,15 @@ type ApplyLeaveFormValues = z.infer<typeof schema>;
 interface ApplyLeaveModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Pre-selects this leave type, e.g. when opened from a balance card */
+  defaultLeaveTypeId?: string;
 }
 
-export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClose }) => {
+export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({
+  isOpen,
+  onClose,
+  defaultLeaveTypeId,
+}) => {
   const { mutateAsync: createLeaveRequest, isPending } = useCreateLeaveRequest();
   const [validationResult, setValidationResult] = useState<{
     key: string;
@@ -130,8 +136,21 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
   useEffect(() => {
     if (!isOpen) {
       reset();
+    } else if (defaultLeaveTypeId) {
+      setValue('leave_type_id', defaultLeaveTypeId);
     }
-  }, [isOpen, reset]);
+  }, [isOpen, reset, setValue, defaultLeaveTypeId]);
+
+  // Half day is a per-type setting; hide the option for types that don't allow it
+  const selectedBalance = balanceData?.balances?.find((b) => b.leave_type_id === leaveTypeId);
+  const allowHalfDay = selectedBalance?.allow_half_day !== false;
+
+  useEffect(() => {
+    if (!allowHalfDay && isHalfDay) {
+      setValue('is_half_day', false);
+      setValue('half_day_slot', undefined);
+    }
+  }, [allowHalfDay, isHalfDay, setValue]);
 
   useEffect(() => {
     if (isHalfDay && fromDate && toDate !== fromDate) {
@@ -189,13 +208,13 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
   const validationNotes = activeValidation?.notes ?? [];
   const hasValidationError = Boolean(activeValidation?.hasErrors);
 
-  const submitWithMode = async (data: ApplyLeaveFormValues, submit: boolean) => {
-    if (submit && hasValidationError) return;
+  const submitRequest = async (data: ApplyLeaveFormValues) => {
+    if (hasValidationError) return;
     try {
       await createLeaveRequest({
         ...data,
         half_day_slot: data.is_half_day ? data.half_day_slot : undefined,
-        submit,
+        submit: true,
       });
       onClose();
     } catch {
@@ -228,15 +247,6 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
         Cancel
       </Button>
       <Button
-        variant="secondary"
-        type="button"
-        onClick={handleSubmit((d) => submitWithMode(d, false))}
-        disabled={isPending}
-        style={{ flex: 1 }}
-      >
-        Save Draft
-      </Button>
-      <Button
         variant="primary"
         type="submit"
         form="apply-leave-form"
@@ -244,7 +254,7 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
         disabled={hasValidationError}
         style={{ flex: 1 }}
       >
-        Apply Leave
+        Apply
       </Button>
     </>
   );
@@ -253,21 +263,17 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
     <Dialog
       open={isOpen}
       onClose={onClose}
-      title="Apply Leave"
+      title="Apply for leave"
       position="right"
       actions={dialogActions}
     >
-      <form
-        id="apply-leave-form"
-        onSubmit={handleSubmit((d) => submitWithMode(d, true))}
-        className={styles.form}
-      >
+      <form id="apply-leave-form" onSubmit={handleSubmit(submitRequest)} className={styles.form}>
         <Controller
           name="leave_type_id"
           control={control}
           render={({ field }) => (
             <Select
-              label="Leave Type"
+              label="Leave type"
               options={leaveTypes}
               value={field.value}
               onChange={field.onChange}
@@ -282,7 +288,7 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
             control={control}
             render={({ field }) => (
               <DatePicker
-                label="From Date"
+                label="From"
                 value={field.value}
                 onChange={field.onChange}
                 error={errors.from_date?.message}
@@ -294,7 +300,7 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
             control={control}
             render={({ field }) => (
               <DatePicker
-                label="To Date"
+                label="To"
                 value={field.value}
                 onChange={field.onChange}
                 error={errors.to_date?.message}
@@ -308,17 +314,19 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
           <div className={styles.validationNotes}>{validationNotes.join(' · ')}</div>
         )}
 
-        <div className={styles.checkboxGroup}>
-          <Controller
-            name="is_half_day"
-            control={control}
-            render={({ field }) => (
-              <Checkbox label="Half Day" checked={field.value} onChange={field.onChange} />
-            )}
-          />
-        </div>
+        {allowHalfDay && (
+          <div className={styles.checkboxGroup}>
+            <Controller
+              name="is_half_day"
+              control={control}
+              render={({ field }) => (
+                <Checkbox label="Half day" checked={field.value} onChange={field.onChange} />
+              )}
+            />
+          </div>
+        )}
 
-        {isHalfDay && (
+        {allowHalfDay && isHalfDay && (
           <Controller
             name="half_day_slot"
             control={control}
@@ -326,8 +334,8 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
               <Select
                 label="Session"
                 options={[
-                  { value: 'FIRST_HALF', label: 'First Half (Morning)' },
-                  { value: 'SECOND_HALF', label: 'Second Half (Afternoon)' },
+                  { value: 'FIRST_HALF', label: 'First half (morning)' },
+                  { value: 'SECOND_HALF', label: 'Second half (afternoon)' },
                 ]}
                 value={field.value}
                 onChange={field.onChange}

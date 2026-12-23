@@ -7,14 +7,16 @@ import { addCandidateSchema } from '../../validation/offerSchemas';
 
 import styles from './AddCandidateModal.module.scss';
 
-import type { CreateOfferCandidateParams } from '../../types/offerTypes';
+import type { CreateOfferCandidateParams, OfferCandidate } from '../../types/offerTypes';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  /** Called with the new candidate, e.g. to offer "Create offer now". */
+  onCreated?: (candidate: OfferCandidate) => void;
 }
 
-export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
+export const AddCandidateModal = ({ isOpen, onClose, onCreated }: Props) => {
   const { mutate: createCandidate, isPending } = useCreateOfferCandidate();
 
   const {
@@ -49,9 +51,10 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
           : undefined,
     };
     createCandidate(payload, {
-      onSuccess: () => {
+      onSuccess: (res) => {
         reset();
         onClose();
+        if (res?.data) onCreated?.(res.data);
       },
     });
   };
@@ -67,7 +70,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
         Cancel
       </Button>
       <Button variant="primary" type="submit" form="add-candidate-form" disabled={isPending}>
-        {isPending ? 'Adding...' : 'Add Candidate'}
+        {isPending ? 'Adding...' : 'Add candidate'}
       </Button>
     </>
   );
@@ -76,7 +79,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
     <Dialog
       open={isOpen}
       onClose={handleClose}
-      title="Add Candidate"
+      title="Add candidate"
       maxWidth="600px"
       position="right"
       actions={actions}
@@ -84,7 +87,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
       <form id="add-candidate-form" onSubmit={handleSubmit(onSubmit)} className={styles.form}>
         <div className={styles.row}>
           <div className={styles.field}>
-            <label className={styles.label}>First Name *</label>
+            <label className={styles.label}>First name *</label>
             <input
               className={`${styles.input} ${errors.first_name ? styles.error : ''}`}
               {...register('first_name')}
@@ -95,7 +98,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
             )}
           </div>
           <div className={styles.field}>
-            <label className={styles.label}>Last Name *</label>
+            <label className={styles.label}>Last name *</label>
             <input
               className={`${styles.input} ${errors.last_name ? styles.error : ''}`}
               {...register('last_name')}
@@ -125,7 +128,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
             {errors.phone && <span className={styles.errorMsg}>{errors.phone.message}</span>}
           </div>
           <div className={styles.field}>
-            <label className={styles.label}>Applied For</label>
+            <label className={styles.label}>Applied for</label>
             <input
               className={styles.input}
               {...register('applied_for')}
@@ -136,7 +139,7 @@ export const AddCandidateModal = ({ isOpen, onClose }: Props) => {
 
         <div className={styles.row}>
           <div className={styles.field}>
-            <label className={styles.label}>Current Company</label>
+            <label className={styles.label}>Current company</label>
             <input
               className={styles.input}
               {...register('current_company')}

@@ -9,15 +9,13 @@ import type { RouteObject } from 'react-router-dom';
 
 const WorkHomePage = lazy(() => import('../pages/work/WorkHomePage'));
 const WorkProjectLayout = lazy(() => import('../pages/work/WorkProjectLayout'));
-const OverviewView = lazy(() => import('../features/work/components/overview/OverviewView'));
-const MyTasksPage = lazy(() => import('../pages/work/MyTasksPage'));
 const BoardView = lazy(() => import('../features/work/components/board/BoardView'));
 const ListView = lazy(() => import('../features/work/components/list/ListView'));
 const BacklogView = lazy(() => import('../features/work/components/backlog/BacklogView'));
 const TimelineView = lazy(() => import('../features/work/components/timeline/TimelineView'));
 const TriageView = lazy(() => import('../features/work/components/triage/TriageView'));
 const DocsView = lazy(() => import('../features/work/components/docs/DocsView'));
-const InsightsView = lazy(() => import('../features/work/components/insights/InsightsView'));
+const ReportsView = lazy(() => import('../features/work/components/reports/ReportsView'));
 const SettingsView = lazy(() => import('../features/work/components/settings/SettingsView'));
 
 const guard = (element: ReactNode) => (
@@ -32,20 +30,23 @@ const view = (element: ReactNode, variant: 'list' | 'board' = 'list') => (
 /** WORK app (project management). Mounted once under MainLayout. */
 export const workRoutes: RouteObject[] = [
   { path: 'work', element: guard(<WorkHomePage />) },
-  { path: 'work/my-tasks', element: guard(<MyTasksPage />) },
+  // "My tasks" is the top of the WORK home page now
+  { path: 'work/my-tasks', element: <Navigate to="/work" replace /> },
   {
     path: 'work/:projectId',
     element: guard(<WorkProjectLayout />),
     children: [
       { index: true, element: <Navigate to="board" replace /> },
-      { path: 'overview', element: view(<OverviewView />) },
+      { path: 'reports', element: view(<ReportsView />) },
+      // Overview and Insights were merged into Reports; keep old links working
+      { path: 'overview', element: <Navigate to="../reports" replace /> },
+      { path: 'insights', element: <Navigate to="../reports?section=insights" replace /> },
       { path: 'board', element: view(<BoardView />, 'board') },
       { path: 'list', element: view(<ListView />) },
       { path: 'backlog', element: view(<BacklogView />) },
       { path: 'timeline', element: view(<TimelineView />) },
       { path: 'triage', element: view(<TriageView />) },
       { path: 'docs', element: view(<DocsView />) },
-      { path: 'insights', element: view(<InsightsView />) },
       { path: 'settings', element: view(<SettingsView />) },
       { path: '*', element: <Navigate to="board" replace /> },
     ],

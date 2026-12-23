@@ -280,6 +280,9 @@
 }
 
 .attachmentCard {
+  width: 100%;
+  font: inherit;
+  text-align: left;
   border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-md);
   display: flex;
@@ -683,6 +686,144 @@
   color: var(--color-gray-500);
 }
 
+// ── Letterhead extras ───────────────────────────────────────────────────────
+
+.letterheadSub {
+  margin-top: var(--spacing-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+}
+
+.respondBy {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) 2.5rem;
+  background: var(--color-warning-50);
+  border-bottom: 1px solid var(--color-warning-200);
+  color: var(--color-warning-700);
+  font-size: var(--font-size-sm);
+}
+
+// ── Key facts ───────────────────────────────────────────────────────────────
+
+.keyFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-6);
+}
+
+.keyFact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+}
+
+.keyFactValue {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.keyFactHint {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+}
+
+// ── The letter ──────────────────────────────────────────────────────────────
+
+.letterSection {
+  margin-bottom: var(--spacing-6);
+}
+
+.letterFrameWrap {
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-gray-50);
+}
+
+.letterFrame {
+  display: block;
+  width: 100%;
+  height: 70vh;
+  min-height: 32rem;
+  border: 0;
+}
+
+.letterLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
+.salaryDetails {
+  margin-bottom: 2rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+
+  summary {
+    padding: var(--spacing-3) var(--spacing-4);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+  }
+}
+
+// ── Actions ─────────────────────────────────────────────────────────────────
+
+.actionBar {
+  display: flex;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+.actionMain {
+  min-width: 10rem;
+}
+
+.confirmFacts {
+  margin-bottom: var(--spacing-5);
+  border-top: 1px solid var(--color-gray-200);
+}
+
+.reasonChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-bottom: var(--spacing-4);
+}
+
+.reasonChip {
+  min-height: 2.5rem;
+  padding: 0 var(--spacing-4);
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--color-gray-700);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.reasonChipActive {
+  border-color: var(--color-error-500);
+  background: var(--color-error-50);
+  color: var(--color-error-700);
+}
+
 // ── Footer ───────────────────────────────────────────────────────────────────
 
 .pageFooter {
@@ -697,6 +838,52 @@
 @media (max-width: 600px) {
   .pageWrapper {
     padding: 1rem 0.75rem;
+  }
+  // Leave room for the fixed action bar.
+  .withActionBar {
+    padding-bottom: 6rem;
+  }
+  .letterhead {
+    padding: 1.25rem;
+  }
+  .respondBy {
+    padding: var(--spacing-3) 1.25rem;
+  }
+  .letterFrame {
+    height: 60vh;
+    min-height: 0;
+  }
+  // Accept / Request changes / Decline stay within thumb reach.
+  .actionBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-dropdown);
+    flex-wrap: nowrap;
+    gap: var(--spacing-2);
+    padding: var(--spacing-3);
+    padding-bottom: calc(var(--spacing-3) + env(safe-area-inset-bottom));
+    background: var(--color-white);
+    border-top: 1px solid var(--color-gray-200);
+    box-shadow: var(--shadow-lg);
+
+    .btn {
+      flex: 1;
+      padding: 0 var(--spacing-2);
+      min-width: 0;
+      font-size: var(--font-size-sm);
+    }
+  }
+  .actionMain {
+    flex: 1.4 !important;
+  }
+  .formActions {
+    flex-direction: column-reverse;
+
+    .btn {
+      width: 100%;
+    }
   }
   .documentBody {
     padding: 1.5rem 1.25rem;
@@ -725,6 +912,8 @@
     border: none;
   }
   .actionArea,
+  .respondBy,
+  .letterLinks,
   .attachmentsSection {
     display: none !important;
   }

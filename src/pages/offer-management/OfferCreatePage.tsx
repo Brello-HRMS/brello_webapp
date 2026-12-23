@@ -1,13 +1,12 @@
-import React, { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, FileText, Send } from 'lucide-react';
 
-import { PageHeader } from '../../components/common';
+import { Button, ErrorState, PageHeader, WarningModal } from '../../components/common';
+import { Loader } from '../../components/common/Loader/Loader';
 import { OfferWizardLayout } from '../../features/offer-management/components/OfferWizardLayout/OfferWizardLayout';
-import { Step1CandidateSelect } from '../../features/offer-management/components/wizard/Step1CandidateSelect';
-import { Step2OfferDetails } from '../../features/offer-management/components/wizard/Step2OfferDetails';
-import { Step3Compensation } from '../../features/offer-management/components/wizard/Step3Compensation';
-import { Step4Policies } from '../../features/offer-management/components/wizard/Step4Policies';
-import { Step5Preview } from '../../features/offer-management/components/wizard/Step5Preview';
+import { OfferFormStep } from '../../features/offer-management/components/wizard/OfferFormStep';
+import { OfferReviewStep } from '../../features/offer-management/components/wizard/OfferReviewStep';
 import {
   useOffer,
   useCreateOffer,
@@ -15,56 +14,112 @@ import {
   useUpdateOffer,
 } from '../../features/offer-management/hooks/useOffers';
 import { useOfferCandidate } from '../../features/offer-management/hooks/useOfferCandidates';
+import {
+  clearOfferDraft,
+  loadOfferDraft,
+  saveOfferDraft,
+} from '../../features/offer-management/utils/offerDraftStorage';
+import { useDryRun } from '../../features/payroll/hooks/useEmployeePayroll';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
+import styles from './OfferCreatePage.module.scss';
+
+import type { OfferFormValues } from '../../features/offer-management/validation/offerSchemas';
 import type {
+  Offer,
   OfferWizardState,
-  OfferDetailsParams,
-  OfferCompensationParams,
   UpdateOfferParams,
+  WorkMode,
 } from '../../features/offer-management/types/offerTypes';
 
-const STEP_TITLES = [
-  'Select Candidate',
-  'Offer Details',
-  'Compensation',
-  'Policies',
-  'Preview & Send',
-];
+const FORM_ID = 'offer-wizard-form';
 
-const LOCAL_STORAGE_KEY = 'offer_wizard_draft';
+const emptyState = (candidateId: string): OfferWizardState => ({
+  step: 1,
+  candidate_id: candidateId,
+  details: { employment_type: 'FULL_TIME' },
+  compensation: { salary_components: [] },
+  policy_ids: [],
+});
 
-const initState = (candidateId: string): OfferWizardState => {
-  try {
-    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      const savedAt = parsed.saved_at || 0;
-      const isExpired = Date.now() - savedAt > 7 * 24 * 60 * 60 * 1000; // 7 days
+const stateFromOffer = (offer: Offer): OfferWizardState => ({
+  step: 1,
+  candidate_id: offer.candidate_id,
+  template_id: offer.template_id ?? undefined,
+  details: {
+    position: offer.position ?? undefined,
+    department_id: offer.department_id ?? undefined,
+    designation_id: offer.designation_id ?? undefined,
+    employment_type: offer.employment_type ?? undefined,
+    joining_date: offer.joining_date ?? undefined,
+    reporting_manager_id: offer.reporting_manager_id ?? undefined,
+    work_mode: offer.work_mode ?? undefined,
+    work_location: offer.work_location ?? undefined,
+    office_address: offer.office_address ?? undefined,
+    probation_days: offer.probation_days ?? undefined,
+    notice_period_days: offer.notice_period_days ?? undefined,
+  },
+  compensation: {
+    salary_structure_id: offer.salary_structure_id ?? undefined,
+    ctc_annual: offer.ctc_annual ?? undefined,
+    monthly_take_home: offer.monthly_take_home ?? undefined,
+    salary_components: offer.salary_components ?? [],
+  },
+  policy_ids: offer.policy_ids ?? [],
+  custom_letter_html: offer.custom_letter_html ?? undefined,
+});
 
-      if (!isExpired) {
-        const draftState = parsed.state ? parsed.state : parsed; // Handle legacy format
-        // If we are given a preselected candidate, only use the draft if candidate matches
-        if (!candidateId || draftState.candidate_id === candidateId) {
-          return draftState;
-        }
-      } else {
-        // Clear expired draft
-        localStorage.removeItem(LOCAL_STORAGE_KEY);
-      }
-    }
-  } catch {
-    // Ignore parse errors
-  }
+const toNumber = (value: unknown): number | undefined => {
+  if (value === '' || value === null || value === undefined) return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+const toFormValues = (s: OfferWizardState): OfferFormValues => ({
+  candidate_id: s.candidate_id,
+  template_id: s.template_id ?? '',
+  position: s.details.position ?? '',
+  employment_type: s.details.employment_type ?? 'FULL_TIME',
+  joining_date: s.details.joining_date ?? '',
+  ctc_annual: s.compensation.ctc_annual,
+  salary_structure_id: s.compensation.salary_structure_id ?? '',
+  work_mode: s.details.work_mode ?? '',
+  work_location: s.details.work_location ?? '',
+  probation_days: s.details.probation_days,
+  notice_period_days: s.details.notice_period_days,
+  policy_ids: s.policy_ids,
+});
+
+const applyFormValues = (s: OfferWizardState, v: OfferFormValues): OfferWizardState => {
+  const ctc = toNumber(v.ctc_annual);
+  const structureId = v.salary_structure_id || undefined;
+  // A different CTC or structure invalidates the calculated breakdown.
+  const salaryChanged =
+    ctc !== s.compensation.ctc_annual || structureId !== s.compensation.salary_structure_id;
   return {
-    step: candidateId ? 2 : 1,
-    candidate_id: candidateId,
-    details: {},
-    compensation: { salary_components: [] },
-    policy_ids: [],
+    ...s,
+    candidate_id: v.candidate_id || s.candidate_id,
+    template_id: v.template_id || undefined,
+    details: {
+      ...s.details,
+      position: v.position?.trim() || undefined,
+      employment_type: v.employment_type || undefined,
+      joining_date: v.joining_date || undefined,
+      work_mode: (v.work_mode || undefined) as WorkMode | undefined,
+      work_location: v.work_location?.trim() || undefined,
+      probation_days: toNumber(v.probation_days),
+      notice_period_days: toNumber(v.notice_period_days),
+    },
+    compensation: salaryChanged
+      ? { salary_structure_id: structureId, ctc_annual: ctc, salary_components: [] }
+      : s.compensation,
+    policy_ids: v.policy_ids ?? [],
   };
 };
+
+const hasDraftContent = (s: OfferWizardState) =>
+  !!(s.details.position || s.details.joining_date || s.compensation.ctc_annual);
 
 const OfferCreatePage = () => {
   const navigate = useNavigate();
@@ -73,93 +128,127 @@ const OfferCreatePage = () => {
   const { id: editOfferId } = useParams<{ id: string }>();
   const isEditMode = !!editOfferId;
 
-  const [state, setState] = useState<OfferWizardState>(() => initState(preselectedCandidateId));
-  // In edit mode this is the offer we're revising, set as soon as we know it — never created
-  // fresh. In create mode it starts null and is filled in once the first draft save succeeds.
-  const [savedOfferId, setSavedOfferId] = useState<string | null>(editOfferId ?? null);
+  const [state, setState] = useState<OfferWizardState>(
+    () =>
+      (!isEditMode && loadOfferDraft(preselectedCandidateId)) || emptyState(preselectedCandidateId),
+  );
+  // Remounts the form when its values are replaced wholesale (draft restore / start over).
+  const [formKey, setFormKey] = useState(0);
   const [hasHydratedEdit, setHasHydratedEdit] = useState(false);
+  const [isConfirmingSend, setIsConfirmingSend] = useState(false);
+  const [isPreparingReview, setIsPreparingReview] = useState(false);
 
-  // Persist state to localStorage on every change (only for drafts, not edits)
-  React.useEffect(() => {
-    if (!isEditMode) {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({ state, saved_at: Date.now() }));
-    }
-  }, [state, isEditMode]);
-
-  const { data: editOfferResponse, isLoading: isLoadingEditOffer } = useOffer(editOfferId ?? '');
+  const {
+    data: editOfferResponse,
+    isLoading: isLoadingEditOffer,
+    isError: isEditOfferError,
+    refetch: refetchEditOffer,
+  } = useOffer(editOfferId ?? '');
   const editOffer = editOfferResponse?.data;
 
   const { data: candidateResponse } = useOfferCandidate(state.candidate_id);
-  const editCandidate = editOfferId ? candidateResponse?.data : undefined;
+  const candidate = candidateResponse?.data ?? null;
   useBreadcrumbLabel(
     editOfferId,
-    editCandidate ? `Offer · ${editCandidate.first_name} ${editCandidate.last_name}` : null,
+    isEditMode && candidate ? `Offer · ${candidate.first_name} ${candidate.last_name}` : null,
   );
-  const candidate = candidateResponse?.data ?? null;
 
   const { mutate: createOffer, isPending: isCreating } = useCreateOffer();
   const { mutate: updateOffer, isPending: isUpdating } = useUpdateOffer();
   const { mutate: sendOffer, isPending: isSending } = useSendOffer();
+  const { runDryRun } = useDryRun();
+  const isBusy = isCreating || isUpdating || isSending;
 
-  const isSaving = isCreating || isUpdating;
-
-  // Hydrate wizard state from the existing offer once, when editing.
+  // Hydrate from the existing offer once, when editing.
   if (isEditMode && editOffer && !hasHydratedEdit) {
     setHasHydratedEdit(true);
-
-    setState({
-      step: 2,
-      candidate_id: editOffer.candidate_id,
-      template_id: editOffer.template_id ?? undefined,
-      details: {
-        position: editOffer.position ?? undefined,
-        department_id: editOffer.department_id ?? undefined,
-        designation_id: editOffer.designation_id ?? undefined,
-        employment_type: editOffer.employment_type ?? undefined,
-        joining_date: editOffer.joining_date ?? undefined,
-        reporting_manager_id: editOffer.reporting_manager_id ?? undefined,
-        work_mode: editOffer.work_mode ?? undefined,
-        work_location: editOffer.work_location ?? undefined,
-        office_address: editOffer.office_address ?? undefined,
-        probation_days: editOffer.probation_days ?? undefined,
-        notice_period_days: editOffer.notice_period_days ?? undefined,
-      },
-      compensation: {
-        salary_structure_id: editOffer.salary_structure_id ?? undefined,
-        ctc_annual: editOffer.ctc_annual ?? undefined,
-        monthly_take_home: editOffer.monthly_take_home ?? undefined,
-        salary_components: editOffer.salary_components ?? [],
-      },
-      policy_ids: editOffer.policy_ids ?? [],
-      custom_letter_html: editOffer.custom_letter_html ?? undefined,
-    });
+    setState(stateFromOffer(editOffer));
   }
 
-  const goTo = (step: number) => setState((s) => ({ ...s, step }));
+  // Keep an unsent draft on this device, per candidate.
+  useEffect(() => {
+    if (!isEditMode && state.candidate_id && hasDraftContent(state)) saveOfferDraft(state);
+  }, [state, isEditMode]);
 
-  const handleSelectCandidate = useCallback((candidateId: string) => {
-    setState((s) => ({ ...s, candidate_id: candidateId }));
+  const startOver = useCallback((candidateId: string) => {
+    clearOfferDraft(candidateId);
+    setState(emptyState(candidateId));
+    setFormKey((k) => k + 1);
   }, []);
 
-  const handleStep2 = useCallback((details: OfferDetailsParams, template_id?: string) => {
-    setState((s) => ({ ...s, details, template_id, step: 3 }));
+  const announceRestoredDraft = useCallback(
+    (candidateId: string) =>
+      showToast('Restored your unsent draft for this candidate', 'info', {
+        label: 'Start over',
+        onClick: () => startOver(candidateId),
+      }),
+    [startOver],
+  );
+
+  // Tell the user when a draft was restored on page load.
+  const announcedRef = useRef(false);
+  useEffect(() => {
+    if (announcedRef.current) return;
+    announcedRef.current = true;
+    if (!isEditMode && preselectedCandidateId && hasDraftContent(state)) {
+      announceRestoredDraft(preselectedCandidateId);
+    }
+  }, [isEditMode, preselectedCandidateId, state, announceRestoredDraft]);
+
+  const handleCandidateChange = useCallback(
+    (candidateId: string) => {
+      const draft = loadOfferDraft(candidateId);
+      if (draft && hasDraftContent(draft)) {
+        setState(draft);
+        setFormKey((k) => k + 1);
+        announceRestoredDraft(candidateId);
+      } else {
+        setState((s) => ({ ...s, candidate_id: candidateId }));
+      }
+    },
+    [announceRestoredDraft],
+  );
+
+  const handleValuesChange = useCallback((values: OfferFormValues) => {
+    setState((s) => applyFormValues(s, values));
   }, []);
 
-  const handleStep3 = useCallback((compensation: OfferCompensationParams) => {
-    setState((s) => ({ ...s, compensation, step: 4 }));
-  }, []);
-
-  const handleStep4 = useCallback((policy_ids: string[]) => {
-    setState((s) => ({ ...s, policy_ids, step: 5 }));
-  }, []);
-
-  const handleHtmlChange = useCallback((html: string) => {
-    setState((s) => ({ ...s, custom_letter_html: html }));
-  }, []);
+  /** Moves to review, calculating the salary breakdown if it isn't there yet. */
+  const handleContinue = useCallback(
+    async (values: OfferFormValues) => {
+      let next = applyFormValues(state, values);
+      const { salary_structure_id, ctc_annual, salary_components } = next.compensation;
+      if (salary_structure_id && ctc_annual && !salary_components?.length) {
+        setIsPreparingReview(true);
+        try {
+          const result = await runDryRun({ template_id: salary_structure_id, ctc: ctc_annual });
+          next = {
+            ...next,
+            compensation: {
+              ...next.compensation,
+              monthly_take_home: result.net / 12,
+              // Earnings make up the CTC; deductions aren't part of the offered package.
+              salary_components: result.earnings.map((e) => ({
+                name: e.name,
+                amount: e.calculated_value,
+                type: 'fixed' as const,
+              })),
+            },
+          };
+        } catch {
+          // useDryRun already shows a toast; the offer can still go out without a breakdown.
+        } finally {
+          setIsPreparingReview(false);
+        }
+      }
+      setState({ ...next, step: 2 });
+      window.scrollTo({ top: 0 });
+    },
+    [state, runDryRun],
+  );
 
   // UpdateOfferDto (backend) has no candidate_id field — the global ValidationPipe
-  // (forbidNonWhitelisted: true) rejects the whole request if it's present, so the
-  // update payload must never include it, unlike the create payload.
+  // (forbidNonWhitelisted: true) rejects the whole request if it's present.
   const buildUpdatePayload = useCallback(
     (): UpdateOfferParams => ({
       template_id: state.template_id,
@@ -171,142 +260,194 @@ const OfferCreatePage = () => {
     [state],
   );
 
-  const afterMutation = useCallback(
+  const finish = useCallback(
     (offerId: string) => {
-      localStorage.removeItem(LOCAL_STORAGE_KEY);
+      clearOfferDraft(state.candidate_id);
       navigate(`/offer-management/offers/${offerId}`);
     },
-    [navigate],
+    [navigate, state.candidate_id],
+  );
+
+  /** Creates or updates the offer, then runs `then` with its id. */
+  const persist = useCallback(
+    (then: (offerId: string) => void) => {
+      if (editOfferId) {
+        updateOffer(
+          { id: editOfferId, params: buildUpdatePayload() },
+          { onSuccess: () => then(editOfferId) },
+        );
+        return;
+      }
+      createOffer(
+        {
+          candidate_id: state.candidate_id,
+          template_id: state.template_id,
+          details: state.details,
+          compensation: state.compensation,
+          policy_ids: state.policy_ids,
+          custom_letter_html: state.custom_letter_html,
+        },
+        { onSuccess: (res) => then(res.data.id) },
+      );
+    },
+    [editOfferId, state, createOffer, updateOffer, buildUpdatePayload],
   );
 
   const handleSaveDraft = useCallback(() => {
-    if (!state.candidate_id && !savedOfferId) {
-      showToast('Please select a candidate before saving', 'error');
+    if (!state.candidate_id) {
+      showToast('Choose a candidate before saving', 'error');
       return;
     }
-    if (savedOfferId) {
-      updateOffer(
-        { id: savedOfferId, params: buildUpdatePayload() },
-        { onSuccess: () => afterMutation(savedOfferId) },
-      );
-    } else {
-      createOffer(
-        {
-          candidate_id: state.candidate_id,
-          template_id: state.template_id,
-          details: state.details,
-          compensation: state.compensation,
-          policy_ids: state.policy_ids,
-          custom_letter_html: state.custom_letter_html,
-        },
-        {
-          onSuccess: (res) => {
-            setSavedOfferId(res.data.id);
-            afterMutation(res.data.id);
-          },
-        },
-      );
-    }
-  }, [state, savedOfferId, createOffer, updateOffer, buildUpdatePayload, afterMutation]);
+    persist((offerId) => {
+      if (editOfferId) showToast('Changes saved', 'success');
+      finish(offerId);
+    });
+  }, [state.candidate_id, persist, finish, editOfferId]);
 
-  const handleSend = useCallback(() => {
-    if (!state.candidate_id && !savedOfferId) {
-      showToast('Please select a candidate before sending', 'error');
-      return;
-    }
-    if (!state.details.position?.trim()) {
-      showToast('Position / Role is required before sending', 'error');
-      return;
-    }
-    const doSend = (offerId: string) => {
-      sendOffer({ id: offerId }, { onSuccess: () => afterMutation(offerId) });
-    };
-
-    if (savedOfferId) {
-      updateOffer(
-        { id: savedOfferId, params: buildUpdatePayload() },
-        { onSuccess: () => doSend(savedOfferId) },
-      );
-    } else {
-      createOffer(
+  const handleConfirmSend = useCallback(() => {
+    persist((offerId) =>
+      sendOffer(
+        { id: offerId },
         {
-          candidate_id: state.candidate_id,
-          template_id: state.template_id,
-          details: state.details,
-          compensation: state.compensation,
-          policy_ids: state.policy_ids,
-          custom_letter_html: state.custom_letter_html,
-        },
-        {
-          onSuccess: (res) => {
-            setSavedOfferId(res.data.id);
-            doSend(res.data.id);
+          onSuccess: () => {
+            setIsConfirmingSend(false);
+            finish(offerId);
           },
+          onError: () => setIsConfirmingSend(false),
         },
-      );
-    }
-  }, [state, savedOfferId, createOffer, updateOffer, sendOffer, buildUpdatePayload, afterMutation]);
+      ),
+    );
+  }, [persist, sendOffer, finish]);
 
   if (isEditMode && isLoadingEditOffer) {
-    return <div>Loading offer...</div>;
+    return (
+      <div className={styles.loading}>
+        <Loader size="md" />
+      </div>
+    );
+  }
+  if (isEditMode && (isEditOfferError || !editOffer)) {
+    return <ErrorState title="Couldn't load this offer" onRetry={() => refetchEditOffer()} />;
   }
 
-  const currentStep = state.step;
+  const step = state.step === 2 ? 2 : 1;
+  const candidateName = candidate
+    ? `${candidate.first_name} ${candidate.last_name}`
+    : 'the candidate';
+  const ctcLabel = state.compensation.ctc_annual
+    ? `₹${Math.round(state.compensation.ctc_annual).toLocaleString('en-IN')} a year`
+    : null;
+  const joiningLabel = state.details.joining_date
+    ? new Date(state.details.joining_date).toLocaleDateString()
+    : null;
 
   return (
-    <div>
+    <div className={styles.page}>
       <PageHeader
-        title={isEditMode ? 'Edit Offer' : 'Create Offer'}
+        title={isEditMode ? 'Edit offer' : 'Create offer'}
         subtitle={
           isEditMode
-            ? 'Revise the offer details and resend a new version to the candidate.'
-            : 'Fill in the details to create and send an offer to a candidate.'
+            ? 'Change the offer, then send the candidate a new version.'
+            : 'Fill in the essentials, check the letter, and send.'
         }
       />
 
-      <OfferWizardLayout currentStep={currentStep} title={STEP_TITLES[currentStep - 1]}>
-        {currentStep === 1 && !isEditMode && (
-          <Step1CandidateSelect
-            selectedCandidateId={state.candidate_id}
-            onSelect={handleSelectCandidate}
-            onNext={() => goTo(2)}
+      <OfferWizardLayout
+        currentStep={step}
+        title={step === 1 ? 'Offer' : 'Review & send'}
+        wide={step === 2}
+      >
+        {step === 1 && (!isEditMode || hasHydratedEdit) && (
+          <OfferFormStep
+            key={formKey}
+            formId={FORM_ID}
+            defaultValues={toFormValues(state)}
+            candidateLocked={isEditMode}
+            onValuesChange={handleValuesChange}
+            onCandidateChange={handleCandidateChange}
+            onSubmit={handleContinue}
           />
         )}
-        {currentStep === 2 && (
-          <Step2OfferDetails
-            defaultValues={state.details}
-            templateId={state.template_id}
-            onBack={() => goTo(1)}
-            onNext={handleStep2}
-          />
-        )}
-        {currentStep === 3 && (
-          <Step3Compensation
-            defaultValues={state.compensation}
-            onBack={() => goTo(2)}
-            onNext={handleStep3}
-          />
-        )}
-        {currentStep === 4 && (
-          <Step4Policies
-            selectedPolicyIds={state.policy_ids}
-            onBack={() => goTo(3)}
-            onNext={handleStep4}
-          />
-        )}
-        {currentStep === 5 && (
-          <Step5Preview
+        {step === 2 && (
+          <OfferReviewStep
             wizardState={state}
             candidate={candidate}
-            isSaving={isSaving}
-            isSending={isSending}
-            onBack={() => goTo(4)}
-            onSaveDraft={handleSaveDraft}
-            onSend={handleSend}
-            onHtmlChange={handleHtmlChange}
+            onEditDetails={() => setState((s) => ({ ...s, step: 1 }))}
+            onHtmlChange={(html) => setState((s) => ({ ...s, custom_letter_html: html }))}
           />
         )}
       </OfferWizardLayout>
+
+      <footer className={styles.footer}>
+        <div className={styles.footerInner}>
+          <div className={styles.footerStart}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSaveDraft}
+              disabled={isBusy || isPreparingReview || !state.candidate_id}
+            >
+              <FileText size={15} />
+              {isCreating || isUpdating ? 'Saving…' : 'Save draft'}
+            </Button>
+            {!isEditMode && state.candidate_id && (
+              <span className={styles.footerHint}>Unsent changes are kept on this device.</span>
+            )}
+          </div>
+          <div className={styles.footerEnd}>
+            {step === 1 ? (
+              <Button
+                type="submit"
+                form={FORM_ID}
+                variant="primary"
+                disabled={isBusy}
+                isLoading={isPreparingReview}
+              >
+                Continue to review <ArrowRight size={15} />
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setState((s) => ({ ...s, step: 1 }))}
+                  disabled={isBusy}
+                >
+                  <ArrowLeft size={15} /> Back
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => setIsConfirmingSend(true)}
+                  disabled={isBusy}
+                >
+                  <Send size={15} /> {isEditMode ? 'Send new version' : 'Send offer'}
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </footer>
+
+      <WarningModal
+        isOpen={isConfirmingSend}
+        onClose={() => setIsConfirmingSend(false)}
+        title={isEditMode ? 'Send the new version?' : 'Send this offer?'}
+        description={
+          <>
+            {candidateName}
+            {candidate?.email ? ` (${candidate.email})` : ''} will get an email with a link to view
+            and respond to the offer
+            {state.details.position ? ` for ${state.details.position}` : ''}
+            {ctcLabel ? ` at ${ctcLabel}` : ''}
+            {joiningLabel ? `, joining ${joiningLabel}` : ''}.
+          </>
+        }
+        actionLabel={isSending ? 'Sending…' : 'Send offer'}
+        actionVariant="primary"
+        onAction={handleConfirmSend}
+        isActionLoading={isBusy}
+      />
     </div>
   );
 };

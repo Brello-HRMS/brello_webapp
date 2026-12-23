@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Download, Eye, FileCheck2 } from 'lucide-react';
+import { Download, Eye, FileCheck2 } from 'lucide-react';
 
 import { IssuedLetterStatusBadge } from '../IssuedLetterStatusBadge/IssuedLetterStatusBadge';
 
@@ -10,44 +10,39 @@ import type { IssuedLetter } from '../../types/letterTypes';
 export interface MyLetterCardProps {
   letter: IssuedLetter;
   onDownload: () => void;
+  /** Opens the letter; letters awaiting acknowledgement are acknowledged from there. */
   onPreview: () => void;
-  onAcknowledge: () => void;
 }
 
-export const MyLetterCard: React.FC<MyLetterCardProps> = ({
-  letter,
-  onDownload,
-  onPreview,
-  onAcknowledge,
-}) => {
+export const MyLetterCard: React.FC<MyLetterCardProps> = ({ letter, onDownload, onPreview }) => {
+  const needsAcknowledgement = letter.delivery_status !== 'ACKNOWLEDGED';
+
   return (
     <div className={styles.card}>
       <div className={styles.header}>
         <div className={styles.iconWrapper}>
           <FileCheck2 size={24} />
         </div>
+        <IssuedLetterStatusBadge status={letter.delivery_status} />
       </div>
 
-      <div className={styles.content}>
-        <h3 className={styles.letterNumber}>{letter.letter_number}</h3>
-        <p className={styles.title}>{letter.title}</p>
-        <p className={styles.date}>{new Date(letter.generated_at).toLocaleDateString()}</p>
-      </div>
+      <button type="button" className={styles.content} onClick={onPreview}>
+        <h3 className={styles.title}>{letter.title}</h3>
+        <p className={styles.meta}>
+          {letter.letter_number} · {new Date(letter.generated_at).toLocaleDateString()}
+        </p>
+      </button>
 
       <div className={styles.footer}>
-        <IssuedLetterStatusBadge status={letter.delivery_status} />
+        {needsAcknowledgement ? (
+          <button type="button" className={styles.primaryAction} onClick={onPreview}>
+            Read and acknowledge
+          </button>
+        ) : (
+          <span />
+        )}
         <div className={styles.actions}>
-          {letter.delivery_status !== 'ACKNOWLEDGED' && (
-            <button
-              type="button"
-              className={styles.iconButton}
-              title="Acknowledge"
-              onClick={onAcknowledge}
-            >
-              <CheckCircle2 size={16} />
-            </button>
-          )}
-          <button type="button" className={styles.iconButton} title="Preview" onClick={onPreview}>
+          <button type="button" className={styles.iconButton} title="View" onClick={onPreview}>
             <Eye size={16} />
           </button>
           <button type="button" className={styles.iconButton} title="Download" onClick={onDownload}>

@@ -65,7 +65,7 @@ export const getOfferVersions = (id: string): Promise<ApiResponse<OfferVersion[]
 
 // ── Approval ─────────────────────────────────────────────────────────────────
 
-export const getApprovalSteps = (offerId: string) =>
+export const getApprovalSteps = (offerId: string): Promise<ApiResponse<OfferApprovalStep[]>> =>
   apiClient.get(`${BASE}/${offerId}/approval/steps`);
 
 export const submitForApproval = (offerId: string) =>

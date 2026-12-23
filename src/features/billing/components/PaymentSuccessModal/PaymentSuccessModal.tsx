@@ -2,8 +2,9 @@ import React from 'react';
 import { CheckCircle, Download } from 'lucide-react';
 
 import { Modal } from '../../../../components/common/Modal/Modal';
-import { Button } from '../../../../components/ui/Button/Button';
+import { Button } from '../../../../components/common/Button/Button';
 import { useInvoicePdfUrl } from '../../hooks';
+import { downloadFile, invoiceFileName } from '../../utils/downloadFile';
 
 import styles from './PaymentSuccessModal.module.scss';
 
@@ -47,7 +48,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
   const handleDownload = () => {
     fetchPdf(invoice.id, {
       onSuccess: (res) => {
-        window.open(res.data.url, '_blank', 'noopener,noreferrer');
+        void downloadFile(res.data.url, invoiceFileName(invoice.invoice_number));
       },
     });
   };
@@ -66,14 +67,14 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
           <CheckCircle className={styles.icon} size={56} strokeWidth={1.5} />
         </div>
 
-        <h2 className={styles.title}>Payment Successful!</h2>
+        <h2 className={styles.title}>Payment successful</h2>
         <p className={styles.subtitle}>Your payment has been received successfully.</p>
 
         <div className={styles.detailCard}>
-          {detail('Invoice Number', invoice.invoice_number)}
-          {detail('Amount Paid', fmtCurrency(invoice.total))}
-          {invoice.paid_at && detail('Payment Date', fmtDateTime(invoice.paid_at))}
-          {next_renewal_date && detail('Next Renewal Date', fmt(next_renewal_date))}
+          {detail('Invoice number', invoice.invoice_number)}
+          {detail('Amount paid', fmtCurrency(invoice.total))}
+          {invoice.paid_at && detail('Paid on', fmtDateTime(invoice.paid_at))}
+          {next_renewal_date && detail('Next renewal', fmt(next_renewal_date))}
         </div>
 
         <p className={styles.receiptNote}>
@@ -84,7 +85,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
 
         <div className={styles.actions}>
           <Button variant="outline" onClick={onBackToBilling} className={styles.backBtn}>
-            Back to Billing
+            Done
           </Button>
           <Button
             variant="primary"
@@ -93,7 +94,7 @@ export const PaymentSuccessModal: React.FC<PaymentSuccessModalProps> = ({
             className={styles.downloadBtn}
           >
             <Download size={16} />
-            Download Invoice
+            Download invoice
           </Button>
         </div>
       </div>

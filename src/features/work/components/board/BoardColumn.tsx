@@ -76,7 +76,7 @@ export const BoardColumn = ({
             title={
               status.wip_limit !== null
                 ? `${statusTotal} of ${status.wip_limit} (WIP limit)`
-                : `${statusTotal} ${statusTotal === 1 ? 'item' : 'items'}`
+                : `${statusTotal} ${statusTotal === 1 ? 'task' : 'tasks'}`
             }
           >
             {statusTotal}

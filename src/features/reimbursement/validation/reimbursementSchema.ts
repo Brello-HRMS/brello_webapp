@@ -44,3 +44,9 @@ export const editStatusSchema = z
   );
 
 export type EditStatusFormData = z.infer<typeof editStatusSchema>;
+
+export const rejectReasonSchema = z.object({
+  rejection_reason: z.string().trim().min(1, 'Add a reason so the employee knows what to fix'),
+});
+
+export type RejectReasonFormData = z.infer<typeof rejectReasonSchema>;

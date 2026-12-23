@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useForm, Controller, useWatch, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Dialog, Button, TimePicker, ToggleButton } from '../../../../components/common';
+import { AdvancedSection } from '../../components/AdvancedSection';
+import { hoursBetween } from '../../utils/attendanceFormat';
 import { Input } from '../../../../components/ui/Input/Input';
 import { useShifts } from '../hooks/useShifts';
 import { shiftSchema } from '../validation/shiftSchema';
@@ -52,13 +54,36 @@ const CreateShiftModal: React.FC<CreateShiftModalProps> = ({ isOpen, onClose, in
     handleSubmit,
     control,
     setError,
+    setValue,
+    getFieldState,
     formState: { errors },
   } = useForm<ShiftFormInput, unknown, ShiftFormOutput>({
     resolver: zodResolver(shiftSchema),
     defaultValues: getInitialForm(initialData),
   });
 
-  const isNightShift = useWatch({ control, name: 'is_night_shift' });
+  const startTime = useWatch({ control, name: 'start_time' });
+  const endTime = useWatch({ control, name: 'end_time' });
+  const fullDayHours = useWatch({ control, name: 'full_day_hours' });
+  const halfDayHours = useWatch({ control, name: 'half_day_hours' });
+  const graceMinutes = useWatch({ control, name: 'late_grace_minutes' });
+  const autoCheckout = useWatch({ control, name: 'auto_checkout_time' });
+  // A shift that ends before it starts runs past midnight
+  const isNightShift = !!startTime && !!endTime && endTime < startTime;
+
+  // Full-day hours follow the shift length unless changed under Advanced.
+  // Saved values are kept until the times themselves are changed.
+  const initialTimes = useRef(`${initialData?.start_time ?? ''}-${initialData?.end_time ?? ''}`);
+  useEffect(() => {
+    if (!startTime || !endTime || startTime === endTime) return;
+    if (isEditing && `${startTime}-${endTime}` === initialTimes.current) return;
+    if (getFieldState('full_day_hours').isDirty) return;
+    const derived = hoursBetween(startTime, endTime);
+    setValue('full_day_hours', derived);
+    if (!getFieldState('half_day_hours').isDirty) {
+      setValue('half_day_hours', Math.round((derived / 2) * 100) / 100);
+    }
+  }, [startTime, endTime, isEditing, getFieldState, setValue]);
 
   const onSubmit: SubmitHandler<ShiftFormOutput> = async (data) => {
     // Status change must succeed before saving other fields
@@ -73,10 +98,15 @@ const CreateShiftModal: React.FC<CreateShiftModalProps> = ({ isOpen, onClose, in
     }
 
     try {
+      const payload = {
+        ...data,
+        is_night_shift: data.end_time < data.start_time,
+        auto_checkout_time: data.auto_checkout_time || undefined,
+      };
       if (isEditing && initialData) {
-        await updateShift({ id: initialData.id, data });
+        await updateShift({ id: initialData.id, data: payload });
       } else {
-        await createShift(data);
+        await createShift(payload);
       }
       onClose();
     } catch (err) {
@@ -110,30 +140,19 @@ const CreateShiftModal: React.FC<CreateShiftModalProps> = ({ isOpen, onClose, in
     <Dialog
       open={isOpen}
       onClose={onClose}
-      title={isEditing ? 'Edit Shift' : 'Create Shift'}
+      title={isEditing ? 'Edit shift' : 'Create shift'}
       position="right"
       maxWidth="480px"
       actions={actions}
     >
       <div className={styles.formSection}>
-        <div className={styles.sectionTitle}>BASIC INFO</div>
         <div style={{ marginBottom: '16px' }}>
           <Input
-            label="Shift Name"
-            placeholder="e.g., General Shift"
+            label="Shift name"
+            placeholder="e.g., General shift"
             required
             error={errors.name?.message}
             {...register('name')}
-          />
-        </div>
-        <div className={styles.toggleRow}>
-          <span className={styles.toggleLabel}>Night Shift</span>
-          <Controller
-            name="is_night_shift"
-            control={control}
-            render={({ field }) => (
-              <ToggleButton checked={field.value ?? false} onChange={field.onChange} />
-            )}
           />
         </div>
         <div className={styles.row}>
@@ -142,7 +161,7 @@ const CreateShiftModal: React.FC<CreateShiftModalProps> = ({ isOpen, onClose, in
             control={control}
             render={({ field }) => (
               <TimePicker
-                label="Start Time"
+                label="Starts at"
                 value={field.value}
                 onChange={field.onChange}
                 required
@@ -155,7 +174,7 @@ const CreateShiftModal: React.FC<CreateShiftModalProps> = ({ isOpen, onClose, in
             control={control}
             render={({ field }) => (
               <TimePicker
-                label={isNightShift ? 'End Time (next day)' : 'End Time'}
+                label={isNightShift ? 'Ends at (next day)' : 'Ends at'}
                 value={field.value}
                 onChange={field.onChange}
                 required
@@ -164,63 +183,64 @@ const CreateShiftModal: React.FC<CreateShiftModalProps> = ({ isOpen, onClose, in
             )}
           />
         </div>
-      </div>
+        {startTime && endTime && startTime !== endTime && (
+          <p className={styles.hintText}>
+            Full day = {String(fullDayHours ?? '')} h{isNightShift ? ' · runs past midnight' : ''}
+          </p>
+        )}
+        {errors.full_day_hours?.message && (
+          <p className={styles.errorText}>{errors.full_day_hours.message}</p>
+        )}
 
-      <div className={styles.formSection}>
-        <div className={styles.sectionTitle}>CHECK-IN FLEXIBILITY</div>
-        <div style={{ marginBottom: '16px' }}>
+        <AdvancedSection
+          summary={`Late after ${graceMinutes || 0} min · half day ${String(halfDayHours ?? '')} h · ${
+            autoCheckout ? `auto check-out ${autoCheckout}` : 'no auto check-out'
+          }`}
+          defaultOpen={
+            !!errors.late_grace_minutes ||
+            !!errors.half_day_hours ||
+            !!errors.auto_checkout_time ||
+            !!errors.full_day_hours
+          }
+        >
           <Input
-            label="Late arrival grace period (mins)"
+            label="Late after (grace, minutes)"
             type="number"
-            required
             error={errors.late_grace_minutes?.message}
             {...register('late_grace_minutes', { valueAsNumber: true })}
           />
-        </div>
-      </div>
-
-      <div className={styles.formSection}>
-        <div className={styles.sectionTitle}>CHECK-OUT SETTINGS</div>
-        <div style={{ marginBottom: '16px' }}>
+          <div className={styles.row}>
+            <Input
+              label="Full day hours"
+              type="number"
+              error={errors.full_day_hours?.message}
+              {...register('full_day_hours', { valueAsNumber: true })}
+            />
+            <Input
+              label="Half day hours"
+              type="number"
+              error={errors.half_day_hours?.message}
+              {...register('half_day_hours', { valueAsNumber: true })}
+            />
+          </div>
           <Controller
             name="auto_checkout_time"
             control={control}
             render={({ field }) => (
               <TimePicker
-                label={isNightShift ? 'Auto Checkout Time (next day)' : 'Auto Checkout Time'}
+                label={isNightShift ? 'Auto check-out at (next day)' : 'Auto check-out at'}
                 value={field.value ?? ''}
                 onChange={field.onChange}
-                required
                 error={errors.auto_checkout_time?.message}
               />
             )}
           />
-        </div>
-      </div>
-
-      <div className={styles.formSection}>
-        <div className={styles.sectionTitle}>WORKING HOURS</div>
-        <div className={styles.row}>
-          <Input
-            label="Full Day Hours"
-            type="number"
-            required
-            error={errors.full_day_hours?.message}
-            {...register('full_day_hours', { valueAsNumber: true })}
-          />
-          <Input
-            label="Half Day Hours"
-            type="number"
-            required
-            error={errors.half_day_hours?.message}
-            {...register('half_day_hours', { valueAsNumber: true })}
-          />
-        </div>
+        </AdvancedSection>
       </div>
 
       {isEditing && (
         <div className={styles.formSection}>
-          <div className={styles.sectionTitle}>STATUS</div>
+          <div className={styles.sectionTitle}>Status</div>
           <div className={styles.toggleRow}>
             <div>
               <span className={styles.toggleLabel}>

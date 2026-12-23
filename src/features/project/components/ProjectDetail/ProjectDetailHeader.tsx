@@ -2,13 +2,16 @@ import { ProjectStatus, ProjectPriority } from '../../types/projectType';
 
 import styles from './ProjectDetailHeader.module.scss';
 
+import type { ReactNode } from 'react';
 import type { Project } from '../../types/projectType';
 
 interface ProjectDetailHeaderProps {
   project: Project;
+  /** Primary actions (Edit, Change status) shown at the top right. */
+  actions?: ReactNode;
 }
 
-export const ProjectDetailHeader = ({ project }: ProjectDetailHeaderProps) => {
+export const ProjectDetailHeader = ({ project, actions }: ProjectDetailHeaderProps) => {
   const getStatusClass = (status: string) => {
     switch (status) {
       case ProjectStatus.DRAFT:
@@ -40,7 +43,13 @@ export const ProjectDetailHeader = ({ project }: ProjectDetailHeaderProps) => {
   const formattedStatus = project.project_status
     .replace('_', ' ')
     .toLowerCase()
-    .replace(/\b\w/g, (l) => l.toUpperCase());
+    .replace(/^\w/, (l) => l.toUpperCase());
+  const formattedPriority = project.priority
+    ? `${project.priority.charAt(0)}${project.priority.slice(1).toLowerCase()} priority`
+    : '';
+  const formattedType = project.project_type
+    ? `${project.project_type.charAt(0)}${project.project_type.slice(1).toLowerCase()}`
+    : '';
 
   const formatDate = (dateString?: string | null) => {
     if (!dateString) return '-';
@@ -53,34 +62,39 @@ export const ProjectDetailHeader = ({ project }: ProjectDetailHeaderProps) => {
 
   return (
     <div className={styles.header}>
-      <div className={styles.titleSection}>
-        <div className={styles.badges}>
-          <span className={`${styles.statusTag} ${getStatusClass(project.project_status)}`}>
-            {formattedStatus}
-          </span>
-          <span className={`${styles.priorityTag} ${getPriorityClass(project.priority)}`}>
-            {project.priority}
-          </span>
-        </div>
+      <div className={styles.titleRow}>
+        <div className={styles.titleSection}>
+          <div className={styles.badges}>
+            <span className={`${styles.statusTag} ${getStatusClass(project.project_status)}`}>
+              {formattedStatus}
+            </span>
+            <span className={`${styles.priorityTag} ${getPriorityClass(project.priority)}`}>
+              {formattedPriority}
+            </span>
+          </div>
 
-        <h1 className={styles.title}>{project.name}</h1>
+          <h1 className={styles.title}>{project.name}</h1>
 
-        <div className={styles.metaInfo}>
-          <span className={styles.projectId}>{project.id.split('-')[0].toUpperCase()}</span>
-          <div className={styles.dot} />
-          <span>{project.client?.name}</span>
-          <div className={styles.dot} />
-          <span>{project.project_type}</span>
+          <div className={styles.metaInfo}>
+            {project.client?.name && (
+              <>
+                <span>{project.client.name}</span>
+                <div className={styles.dot} />
+              </>
+            )}
+            <span>{formattedType}</span>
+          </div>
         </div>
+        {actions && <div className={styles.headerActions}>{actions}</div>}
       </div>
 
       <div className={styles.dateSection}>
         <div className={styles.dateItem}>
-          <span className={styles.dateLabel}>Start Date</span>
+          <span className={styles.dateLabel}>Start date</span>
           <span className={styles.dateValue}>{formatDate(project.start_date)}</span>
         </div>
         <div className={styles.dateItem}>
-          <span className={styles.dateLabel}>End Date</span>
+          <span className={styles.dateLabel}>End date</span>
           <span className={styles.dateValue}>{formatDate(project.end_date)}</span>
         </div>
       </div>

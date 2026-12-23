@@ -8,8 +8,14 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  object-fit: cover;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-50);
+  color: var(--color-primary-purple);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .name {

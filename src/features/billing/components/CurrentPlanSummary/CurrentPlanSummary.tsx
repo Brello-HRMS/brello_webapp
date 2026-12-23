@@ -34,14 +34,11 @@ export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ overview
   const clampedTrialDays = trial.days_remaining !== null ? Math.max(0, trial.days_remaining) : null;
 
   const isExpired = subscription.sub_status === SubscriptionStatus.EXPIRED;
-  const isGrace = subscription.sub_status === SubscriptionStatus.GRACE;
 
-  let subtitle = 'Manage your organization subscription, billing cycle, and seat costs.';
-  if (isExpired) {
-    subtitle = 'Your plan has expired — read-only mode is active until you renew.';
-  } else if (isGrace) {
-    subtitle = 'Your plan has expired and is in a short grace window. Renew to avoid lock.';
-  } else if (trial.is_trial && clampedTrialDays !== null) {
+  // Expired / grace / expiring messages live in the page banner; here we only
+  // describe the plan so the same warning isn't shown twice.
+  let subtitle = 'Per-employee billing, renewed manually.';
+  if (trial.is_trial && clampedTrialDays !== null) {
     subtitle =
       clampedTrialDays === 0
         ? 'Trial ends today'
@@ -57,7 +54,7 @@ export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ overview
           </div>
           <div className={styles.planText}>
             <div className={styles.titleLine}>
-              <h2 className={styles.planName}>{subscription.plan?.name ?? 'No Active Plan'}</h2>
+              <h2 className={styles.planName}>{subscription.plan?.name ?? 'No active plan'}</h2>
               <span
                 className={`${styles.statusPill} ${getStatusBadgeClass(subscription.sub_status)}`}
               >
@@ -71,19 +68,19 @@ export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ overview
 
       <div className={styles.statsGrid}>
         <div className={styles.statItem}>
-          <span className={styles.statLabel}>Billing Cycle</span>
+          <span className={styles.statLabel}>Billing cycle</span>
           <span className={styles.statValue}>{subscription.billing_cycle ?? '-'}</span>
-          <span className={styles.statSub}>Per-seat billing</span>
+          <span className={styles.statSub}>Per employee</span>
         </div>
 
         <div className={styles.statItem}>
-          <span className={styles.statLabel}>Expiry Date</span>
+          <span className={styles.statLabel}>{isExpired ? 'Ended on' : 'Ends on'}</span>
           <span className={styles.statValue}>{formattedExpiryDate}</span>
-          <span className={styles.statSub}>{isExpired ? 'Expired' : 'Manual renewal'}</span>
+          <span className={styles.statSub}>Manual renewal</span>
         </div>
 
         <div className={styles.statItem}>
-          <span className={styles.statLabel}>Active Employees</span>
+          <span className={styles.statLabel}>Active employees</span>
           <span className={styles.statValue}>{employee_billing.active_employees}</span>
           <span className={styles.statSub}>
             ₹{employee_billing.price_per_employee} / {cycleUnit}
@@ -91,7 +88,7 @@ export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ overview
         </div>
 
         <div className={styles.statItem}>
-          <span className={styles.statLabel}>Estimated Cost</span>
+          <span className={styles.statLabel}>Estimated cost</span>
           <span className={`${styles.statValue} ${styles.highlight}`}>
             ₹{employee_billing.estimated_total.toFixed(2)}
           </span>

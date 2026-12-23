@@ -35,6 +35,12 @@ export interface GetDepartmentsResponse {
   timestamp: string;
 }
 
+export interface GetDepartmentResponse {
+  success: boolean;
+  data: Department;
+  timestamp: string;
+}
+
 export interface GetDepartmentsParams {
   status?: DepartmentStatus;
   sort_by?: string;

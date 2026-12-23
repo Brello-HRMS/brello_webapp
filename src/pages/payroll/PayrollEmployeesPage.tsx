@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Loader2, PlayCircle } from 'lucide-react';
+import { PlayCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '../../components/common/Button/Button';
+import { ErrorState } from '../../components/common/ErrorState/ErrorState';
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { DataTable } from '../../components/common/DataTable';
 import { employeePayrollColumns } from '../../features/payroll/columns/employeePayrollColumns';
@@ -29,23 +30,28 @@ const PayrollEmployeesPage: React.FC = () => {
     };
   }, [pagination, debouncedSearchQuery]);
 
-  const { employees, isLoading, page } = useEmployeeList(queryParams);
+  const { employees, isLoading, total, error, refetch } = useEmployeeList(queryParams);
 
   const handleView = useCallback(
     (emp: EmployeeWithSalary) => navigate(`/payroll/listing/${emp.id}`),
     [navigate],
   );
 
-  const columns = useMemo(() => employeePayrollColumns({ onView: handleView }), [handleView]);
+  const columns = useMemo(() => employeePayrollColumns(), []);
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  };
 
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Payroll List"
-        subtitle="View employees and salary details for payroll."
+        title="Employee salaries"
+        subtitle="Each employee's CTC and monthly pay. Click an employee to assign or change their salary."
         actions={
-          <Button onClick={() => navigate('/payroll/runs')}>
-            <PlayCircle size={15} /> Payroll Runs
+          <Button variant="outline" onClick={() => navigate('/payroll/runs')}>
+            <PlayCircle size={15} /> Payroll runs
           </Button>
         }
       />
@@ -53,16 +59,14 @@ const PayrollEmployeesPage: React.FC = () => {
       <ListControls
         searchPlaceholder="Search employee by name"
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={handleSearchChange}
         showFilters={false}
         showSort={false}
         showViewSwitcher={false}
       />
 
-      {isLoading ? (
-        <div className={styles.loader}>
-          <Loader2 className={styles.spin} size={28} />
-        </div>
+      {error ? (
+        <ErrorState title="Couldn't load employee salaries" onRetry={() => void refetch()} />
       ) : (
         <DataTable
           columns={columns}
@@ -70,7 +74,15 @@ const PayrollEmployeesPage: React.FC = () => {
           rowIdField="id"
           pagination={pagination}
           onPaginationChange={setPagination}
-          pageCount={page}
+          manualPagination
+          pageCount={Math.max(1, Math.ceil(total / pagination.pageSize))}
+          onRowClick={handleView}
+          isLoading={isLoading}
+          emptyMessage={
+            debouncedSearchQuery
+              ? `No employees match "${debouncedSearchQuery}"`
+              : 'No active employees yet. Add employees first, then assign their salaries here.'
+          }
         />
       )}
     </div>

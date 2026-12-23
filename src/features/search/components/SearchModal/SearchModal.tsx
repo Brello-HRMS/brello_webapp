@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 
 import { useDebounce } from '../../../../hooks/useDebounce';
 import { useSearch } from '../../hooks/useSearch';
@@ -14,6 +15,7 @@ import { SearchInput } from '../SearchInput/SearchInput';
 import { SearchResults } from '../SearchResults/SearchResults';
 import { RecentSearches } from '../RecentSearches/RecentSearches';
 import { normalizeSearchRoute } from '../../utils/route';
+import { askAssistant } from '../../../assistant/askAssistant';
 
 import styles from './SearchModal.module.scss';
 
@@ -227,7 +229,7 @@ export const SearchModal: React.FC = () => {
           {hasQuery ? (
             isSearchError && !searchData ? (
               <div className={styles.emptyState} role="alert">
-                <span>Unable to load search results. Please try again.</span>
+                <span>Couldn&apos;t load results. Try again.</span>
               </div>
             ) : (
               searchData && (
@@ -248,7 +250,7 @@ export const SearchModal: React.FC = () => {
             )
           ) : isRecentError && !recentItems ? (
             <div className={styles.emptyState} role="alert">
-              <span>Unable to load recent searches.</span>
+              <span>Couldn&apos;t load recent searches.</span>
             </div>
           ) : (
             <RecentSearches
@@ -260,6 +262,23 @@ export const SearchModal: React.FC = () => {
             />
           )}
         </div>
+
+        {query.trim() && (
+          <button
+            type="button"
+            className={styles.askAi}
+            onClick={() => {
+              const text = query.trim();
+              closeModal();
+              askAssistant(text);
+            }}
+          >
+            <Sparkles size={16} className={styles.askAiIcon} />
+            <span>
+              Ask Brello AI: <strong>&ldquo;{query.trim()}&rdquo;</strong>
+            </span>
+          </button>
+        )}
 
         <div className={styles.footer}>
           <span className={styles.hint}>

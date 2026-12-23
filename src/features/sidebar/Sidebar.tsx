@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Command, PanelLeftClose, PanelRightClose } from 'lucide-react';
+import { CheckCheck, Search, Command, PanelLeftClose, PanelRightClose } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 
 import { useSearchStore } from '../search/store/search.store';
@@ -9,6 +9,8 @@ import { useOrgSetupStatus } from '../dashboard/hooks/useOrgSetupStatus';
 import { isPathLocked } from '../../components/common/SetupGuard/SetupGuard';
 import { Logo } from '../../components/common/Logo/Logo';
 import { Loader } from '../../components/common/Loader/Loader';
+import { useModuleAccess } from '../../hooks/useModuleAccess';
+import { ModuleCode } from '../../enum/modules';
 
 import styles from './Sidebar.module.scss';
 import { NavItem } from './components/NavItem';
@@ -27,12 +29,24 @@ export interface SidebarProps {
   setIsCollapsed: (collapsed: boolean) => void;
 }
 
+/** Modules whose approvals appear in the Approvals inbox */
+const APPROVAL_MODULES = [
+  ModuleCode.LEAVE_REQUESTS,
+  ModuleCode.ATTENDANCE,
+  ModuleCode.ATTENDANCE_DAILY,
+  ModuleCode.REIMBURSEMENT,
+  ModuleCode.PROJECT_TIMESHEET,
+  ModuleCode.OFFER_CANDIDATES,
+  ModuleCode.OFFER_APPROVALS,
+];
+
 export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
   const [openMenus, setOpenMenus] = useState<string[]>([]);
   const [hoveredMenu, setHoveredMenu] = useState<string | null>(null);
   const [isHeaderHovered, setIsHeaderHovered] = useState(false);
   const location = useLocation();
-  const { data: menuResponse, isLoading, error } = useSidebarMenu();
+  const { data: menuResponse, isLoading, error, refetch } = useSidebarMenu();
+  const { hasViewAccess: canSeeApprovals } = useModuleAccess(APPROVAL_MODULES);
   // Setup locks only apply in the admin app; don't fetch the status elsewhere
   const { data: setupData } = useOrgSetupStatus({ enabled: isAdminApp() });
   // Selector: re-render only if the action changes, not on every open/close
@@ -42,7 +56,7 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
 
   const MENU_ITEMS: MenuItem[] = useMemo(() => {
     if (!menuResponse?.data?.length) return [];
-    return menuResponse.data.map((item) => {
+    const items: MenuItem[] = menuResponse.data.map((item) => {
       const children = item.children
         ?.filter(
           (child) =>
@@ -77,7 +91,16 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
         isLocked,
       };
     });
-  }, [menuResponse, isAdmin, setupData]);
+
+    // The Approvals inbox is a webapp page across modules, not a server menu module:
+    // show it right after the dashboard for anyone who can see one of its queues.
+    if (isAdmin && canSeeApprovals) {
+      const approvals: MenuItem = { label: 'Approvals', icon: CheckCheck, path: '/approvals' };
+      const dashboardIndex = items.findIndex((i) => i.path === '/' || i.path === '/dashboard');
+      items.splice(dashboardIndex + 1, 0, approvals);
+    }
+    return items;
+  }, [menuResponse, isAdmin, setupData, canSeeApprovals]);
 
   const toggleMenu = (label: string) => {
     if (isCollapsed) return;
@@ -161,7 +184,7 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
             <Search size={16} />
             <span className={styles.searchPlaceholder}>Search</span>
             <div className={styles.shortcut}>
-              <Command size={14} /> /
+              <Command size={14} /> K
             </div>
           </button>
         </div>
@@ -177,8 +200,11 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
             <Loader size="xs" />
           </div>
         ) : showError ? (
-          <div style={{ textAlign: 'center', padding: '1rem', color: 'red', fontSize: '14px' }}>
-            Failed to load menu
+          <div className={styles.menuError} role="alert">
+            <span>Couldn't load the menu.</span>
+            <button type="button" onClick={() => void refetch()}>
+              Try again
+            </button>
           </div>
         ) : (
           MENU_ITEMS.map((item) => (

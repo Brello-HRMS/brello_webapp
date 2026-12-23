@@ -2,3 +2,17 @@
   opacity: 0.6;
   pointer-events: none;
 }
+
+.linkButton {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-primary-purple);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

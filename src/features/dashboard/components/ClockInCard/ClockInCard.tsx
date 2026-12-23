@@ -39,6 +39,10 @@ export const ClockInCard: React.FC = () => {
     confirmCheckIn,
   } = useAttendance();
 
+  // Clock-out is sent straight away: holding it back for an undo window could
+  // lose it if the tab is closed, and there is no API to reverse a clock-out.
+  const requestClockOut = () => void checkOut();
+
   const { data: setupData, isLoading: isSetupLoading } = useOrgSetupStatus();
   const currentAppId = getCurrentAppId();
   const isAdmin = currentAppId === AppId.ADMIN;
@@ -106,7 +110,7 @@ export const ClockInCard: React.FC = () => {
 
       <button
         className={`${styles.clockBtn} ${isClockedIn ? styles.clockOut : styles.clockIn}`}
-        onClick={isClockedIn ? checkOut : checkIn}
+        onClick={isClockedIn ? requestClockOut : checkIn}
         disabled={isDisabled}
       >
         {actionLoading ? (
@@ -116,7 +120,7 @@ export const ClockInCard: React.FC = () => {
         ) : (
           <LogIn size={16} strokeWidth={2.2} />
         )}
-        {isClockedIn ? 'Clock Out' : isDayCompleted ? 'Shift Completed' : 'Clock In'}
+        {isClockedIn ? 'Clock out' : isDayCompleted ? 'Shift completed' : 'Clock in'}
       </button>
 
       <div className={styles.totalTime}>
@@ -126,7 +130,7 @@ export const ClockInCard: React.FC = () => {
           </>
         ) : (
           <>
-            Clock In Today:{' '}
+            Worked today:{' '}
             <span>{loading ? '--:--' : <LiveTimer timer={timer} withSeconds={false} />}</span>
           </>
         )}

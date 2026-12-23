@@ -34,11 +34,11 @@ export const CompleteSprintModal = ({
       <div className={styles.modalBody}>
         <dl className={styles.completeSummary}>
           <div>
-            <dt>Completed issues</dt>
+            <dt>Completed tasks</dt>
             <dd>{totals?.doneCount ?? 0}</dd>
           </div>
           <div>
-            <dt>Open issues</dt>
+            <dt>Open tasks</dt>
             <dd>{unfinished}</dd>
           </div>
           <div>
@@ -50,9 +50,9 @@ export const CompleteSprintModal = ({
         </dl>
         <p className={styles.modalText}>
           {unfinished > 0
-            ? `${unfinished} open ${unfinished === 1 ? 'issue' : 'issues'} will move back to the backlog.`
-            : 'Every issue in this sprint is done.'}{' '}
-          Velocity counts done issues; an issue without story points counts as 1 point.
+            ? `${unfinished} open ${unfinished === 1 ? 'task' : 'tasks'} will move back to the backlog.`
+            : 'Every task in this sprint is done.'}{' '}
+          Velocity counts done tasks; a task without story points counts as 1 point.
         </p>
       </div>
       <footer className={styles.modalFooter}>

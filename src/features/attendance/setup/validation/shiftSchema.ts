@@ -7,7 +7,8 @@ export const shiftSchema = z
     end_time: z.string().min(1, 'End time is required'),
     is_night_shift: z.boolean().default(false),
     late_grace_minutes: z.coerce.number().min(0, 'Must be 0 or more').max(240),
-    auto_checkout_time: z.string().min(1, 'Auto checkout time is required'),
+    // Optional: without it, open sessions are not closed automatically
+    auto_checkout_time: z.string().optional(),
     full_day_hours: z.coerce.number().min(1, 'Must be at least 1 hour').max(24, 'Max 24 hours'),
     half_day_hours: z.coerce
       .number()

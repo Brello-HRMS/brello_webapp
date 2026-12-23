@@ -20,11 +20,18 @@ interface TaskTimeTrackingProps {
   projectId: string;
   task: WorkTask;
   canEdit: boolean;
+  /** Open the "Log time" form straight away (e.g. when added from "+ Add field") */
+  startOpen?: boolean;
 }
 
 const QUICK_DURATIONS = ['15m', '30m', '1h', '2h'];
 
-export const TaskTimeTracking = ({ projectId, task, canEdit }: TaskTimeTrackingProps) => {
+export const TaskTimeTracking = ({
+  projectId,
+  task,
+  canEdit,
+  startOpen = false,
+}: TaskTimeTrackingProps) => {
   const logTime = useLogWorkTime(task.id, projectId);
   const deleteEntry = useDeleteWorkTimeLog(task.id, projectId);
   const { canDelete } = useWorkPermissions();
@@ -33,7 +40,7 @@ export const TaskTimeTracking = ({ projectId, task, canEdit }: TaskTimeTrackingP
   const [showEntries, setShowEntries] = useState(false);
   // Only fetch the entry list once it's been opened
   const entries = useWorkTimeLogs(showEntries ? task.id : null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(startOpen && canEdit);
   const [duration, setDuration] = useState('');
   const [note, setNote] = useState('');
   const [billable, setBillable] = useState(true);

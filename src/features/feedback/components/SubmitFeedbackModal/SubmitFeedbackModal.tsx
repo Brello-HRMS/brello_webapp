@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useForm, Controller, type SubmitHandler } from 'react-hook-form';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch, Controller, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ImagePlus, X, FileVideo } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -13,21 +13,37 @@ import { submitFeedbackSchema, type SubmitFeedbackFormData } from '../../validat
 import { useCreateFeedbackTicket } from '../../hooks/useFeedback';
 import { FeedbackType, FeedbackCategory } from '../../enums/feedback.enum';
 import { uploadDocumentUrl, uploadDocumentData } from '../../../../api/documents';
+import { describeBrowser } from '../../utils/describeBrowser';
 
 import styles from './SubmitFeedbackModal.module.scss';
 
 const FEEDBACK_CATEGORY_OPTIONS: SelectOption[] = [
-  { value: FeedbackCategory.FEATURE_REQUEST, label: 'Feature Request' },
+  { value: FeedbackCategory.FEATURE_REQUEST, label: 'Feature request' },
   { value: FeedbackCategory.SUGGESTION, label: 'Suggestion' },
   { value: FeedbackCategory.PRAISE, label: 'Praise' },
 ];
 
 const ISSUE_CATEGORY_OPTIONS: SelectOption[] = [
-  { value: FeedbackCategory.BUG, label: 'Bug' },
-  { value: FeedbackCategory.UI_UX, label: 'UI / UX Issue' },
-  { value: FeedbackCategory.PERFORMANCE, label: 'Performance' },
-  { value: FeedbackCategory.DATA_ISSUE, label: 'Data Issue' },
+  { value: FeedbackCategory.BUG, label: 'Something is broken' },
+  { value: FeedbackCategory.UI_UX, label: 'Hard to use or looks wrong' },
+  { value: FeedbackCategory.PERFORMANCE, label: 'Slow' },
+  { value: FeedbackCategory.DATA_ISSUE, label: 'Wrong data' },
 ];
+
+const TYPE_CHOICES: { value: FeedbackType; label: string; hint: string }[] = [
+  {
+    value: FeedbackType.ISSUE_REPORT,
+    label: 'Report a problem',
+    hint: 'Something is broken, slow or wrong',
+  },
+  { value: FeedbackType.FEEDBACK, label: 'Share an idea', hint: 'Requests, suggestions, praise' },
+];
+
+const defaultCategory = (type: FeedbackType) =>
+  type === FeedbackType.FEEDBACK ? FeedbackCategory.FEATURE_REQUEST : FeedbackCategory.BUG;
+
+/** First path segment ("/leave/me" -> "leave"), used as the affected area. */
+const moduleFromPath = (path?: string) => path?.split('?')[0].split('/').filter(Boolean)[0];
 
 const ACCEPT_TYPES =
   'image/png,image/jpeg,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
@@ -47,57 +63,65 @@ interface SubmitFeedbackModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultType?: FeedbackType;
+  /** Page the person was on when they asked for help (attached to the request). */
+  sourcePath?: string;
 }
 
 export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
   isOpen,
   onClose,
   defaultType,
+  sourcePath,
 }) => {
   const { createTicket, isCreating } = useCreateFeedbackTicket();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
 
-  const activeType = defaultType ?? FeedbackType.FEEDBACK;
-  const categoryOptions =
-    activeType === FeedbackType.FEEDBACK ? FEEDBACK_CATEGORY_OPTIONS : ISSUE_CATEGORY_OPTIONS;
-  const dialogTitle = activeType === FeedbackType.FEEDBACK ? 'Submit Feedback' : 'Report an Issue';
+  const initialType = defaultType ?? FeedbackType.ISSUE_REPORT;
+  const [includeContext, setIncludeContext] = useState(true);
+  const browser = useMemo(() => describeBrowser(), []);
 
   const {
     register,
     handleSubmit,
     control,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<SubmitFeedbackFormData>({
     resolver: zodResolver(submitFeedbackSchema),
     defaultValues: {
-      type: activeType,
-      category:
-        activeType === FeedbackType.FEEDBACK
-          ? FeedbackCategory.FEATURE_REQUEST
-          : FeedbackCategory.BUG,
+      type: initialType,
+      category: defaultCategory(initialType),
       title: '',
       ticket_description: '',
     },
   });
 
+  const activeType = useWatch({ control, name: 'type' });
+  const isIssue = activeType === FeedbackType.ISSUE_REPORT;
+  const categoryOptions = isIssue ? ISSUE_CATEGORY_OPTIONS : FEEDBACK_CATEGORY_OPTIONS;
+
   useEffect(() => {
     if (!isOpen) return;
     const id = setTimeout(() => {
       reset({
-        type: activeType,
-        category:
-          activeType === FeedbackType.FEEDBACK
-            ? FeedbackCategory.FEATURE_REQUEST
-            : FeedbackCategory.BUG,
+        type: initialType,
+        category: defaultCategory(initialType),
         title: '',
         ticket_description: '',
       });
       setUploadedFiles([]);
+      setIncludeContext(true);
     }, 0);
     return () => clearTimeout(id);
-  }, [isOpen, activeType, reset]);
+  }, [isOpen, initialType, reset]);
+
+  const chooseType = (type: FeedbackType) => {
+    if (type === activeType) return;
+    setValue('type', type);
+    setValue('category', defaultCategory(type), { shouldValidate: false });
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -152,11 +176,11 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
 
   const onSubmit: SubmitHandler<SubmitFeedbackFormData> = async (data) => {
     if (uploadedFiles.some((f) => f.uploading)) {
-      toast.error('Please wait for all attachments to finish uploading.');
+      toast.error('Wait for the attachments to finish uploading.');
       return;
     }
     if (uploadedFiles.some((f) => f.error)) {
-      toast.error('Please remove failed attachments before submitting.');
+      toast.error('Remove the attachments that failed to upload, then try again.');
       return;
     }
 
@@ -165,11 +189,16 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
       .map((f) => ({ document_id: f.documentId, name: f.name, mime_type: f.mimeType }));
 
     try {
+      const context = includeContext
+        ? `\n\n---\n${sourcePath ? `Page: ${sourcePath}\n` : ''}Browser: ${browser}`
+        : '';
+      const affectedModule = includeContext ? moduleFromPath(sourcePath) : undefined;
       await createTicket({
         type: data.type,
         category: data.category,
         title: data.title,
-        ticket_description: data.ticket_description,
+        ticket_description: `${data.ticket_description}${context}`,
+        ...(affectedModule ? { affected_module: affectedModule } : {}),
         attachments: completedAttachments.length ? completedAttachments : undefined,
       });
       onClose();
@@ -182,7 +211,7 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
 
   return (
     <Dialog
-      title={dialogTitle}
+      title="New request"
       open={isOpen}
       onClose={onClose}
       maxWidth="520px"
@@ -198,18 +227,34 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
             isLoading={isCreating}
             disabled={isUploading}
           >
-            Submit
+            Send request
           </Button>
         </div>
       }
     >
       <div className={styles.form}>
+        <div className={styles.typePicker} role="radiogroup" aria-label="What do you need?">
+          {TYPE_CHOICES.map((choice) => (
+            <button
+              key={choice.value}
+              type="button"
+              role="radio"
+              aria-checked={activeType === choice.value}
+              className={`${styles.typeOption} ${activeType === choice.value ? styles.typeOptionActive : ''}`}
+              onClick={() => chooseType(choice.value)}
+            >
+              <span className={styles.typeLabel}>{choice.label}</span>
+              <span className={styles.typeHint}>{choice.hint}</span>
+            </button>
+          ))}
+        </div>
+
         <Controller
           name="category"
           control={control}
           render={({ field }) => (
             <Select
-              label="Category"
+              label={isIssue ? 'What kind of problem?' : 'What kind of idea?'}
               required
               options={categoryOptions}
               value={field.value}
@@ -223,22 +268,28 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
         <Input
           label="Title"
           required
-          placeholder="Brief summary of your feedback or issue"
+          placeholder={
+            isIssue ? 'e.g. Payslip download does nothing' : 'e.g. Let me export leave history'
+          }
           error={errors.title?.message}
           {...register('title')}
         />
 
         <TextArea
-          label="Description"
+          label="Details"
           required
-          placeholder="Describe in detail — steps to reproduce, expected vs actual, or your idea"
+          placeholder={
+            isIssue
+              ? 'What did you do, what did you expect, and what happened instead?'
+              : 'What would you like and how would it help?'
+          }
           rows={4}
           error={errors.ticket_description?.message}
           {...register('ticket_description')}
         />
 
         <div className={styles.uploadSection}>
-          <label className={styles.label}>Attachments</label>
+          <label className={styles.label}>Screenshots or recordings (optional)</label>
           <div className={styles.uploadArea} onClick={() => fileInputRef.current?.click()}>
             <ImagePlus size={20} className={styles.uploadIcon} />
             <span className={styles.uploadText}>Add images or videos</span>
@@ -279,6 +330,21 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
             </div>
           )}
         </div>
+
+        <label className={styles.contextToggle}>
+          <input
+            type="checkbox"
+            checked={includeContext}
+            onChange={(e) => setIncludeContext(e.target.checked)}
+          />
+          <span>
+            {sourcePath ? 'Include the page I was on and my browser' : 'Include my browser details'}
+            <span className={styles.contextHint}>
+              {sourcePath ? `${sourcePath} · ` : ''}
+              {browser}
+            </span>
+          </span>
+        </label>
       </div>
     </Dialog>
   );

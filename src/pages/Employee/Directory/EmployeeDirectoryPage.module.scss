@@ -53,51 +53,72 @@
   }
 }
 
-.pageNavigation {
+.filterRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
+  margin-bottom: var(--spacing-4);
 }
 
-.pageInfo {
-  margin: 0 var(--spacing-2);
-  color: var(--color-text-primary);
-
-  strong {
-    color: var(--color-text-primary);
-    font-weight: var(--font-weight-semibold);
-  }
+.filter {
+  min-width: 13rem;
 }
 
-.pagiButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
+.linkButton {
+  border: none;
+  background: none;
   padding: 0;
-  background: var(--color-white);
-  border: 1px solid var(--color-gray-300);
-  border-radius: var(--radius-md);
-  color: var(--color-gray-700);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-primary-purple);
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition:
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
 
-  &:hover:not(:disabled) {
-    background: var(--color-gray-50);
-    border-color: var(--color-gray-400);
+  &:hover {
+    text-decoration: underline;
   }
+}
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
+.selectionBar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  margin-bottom: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-purple-hover);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.noMatches {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-10) var(--spacing-4);
+  color: var(--color-gray-600);
+  font-size: var(--font-size-sm);
+
+  p {
+    margin: 0;
   }
+}
 
-  &:disabled {
+@keyframes cardSkeletonPulse {
+  0%,
+  100% {
     opacity: 0.5;
-    cursor: not-allowed;
   }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.cardSkeleton {
+  height: 18rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-gray-200);
+  background: var(--color-gray-50);
+  animation: cardSkeletonPulse 1.2s ease-in-out infinite;
 }

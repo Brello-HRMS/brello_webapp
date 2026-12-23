@@ -21,6 +21,8 @@ interface ListBulkBarProps {
   onAssignee: (assigneeId: string | null) => void;
   onPriority: (priority: string) => void;
   onSprint: (sprintId: string | null) => void;
+  /** Sprint picker (Sprints mode only) */
+  showSprint?: boolean;
   onDelete: () => void;
   onClear: () => void;
 }
@@ -39,6 +41,7 @@ export const ListBulkBar = ({
   onAssignee,
   onPriority,
   onSprint,
+  showSprint = true,
   onDelete,
   onClear,
 }: ListBulkBarProps) => {
@@ -84,17 +87,19 @@ export const ListBulkBar = ({
         onChange={onPriority}
         trigger={() => <span className={styles.bulkButton}>Priority</span>}
       />
-      <PickerMenu
-        value={null}
-        options={[
-          { value: BACKLOG, label: 'Backlog' },
-          ...sprints
-            .filter((s) => s.sprint_status !== 'COMPLETED')
-            .map((s) => ({ value: s.id, label: s.name })),
-        ]}
-        onChange={(v) => onSprint(v === BACKLOG ? null : v)}
-        trigger={() => <span className={styles.bulkButton}>Sprint</span>}
-      />
+      {showSprint && (
+        <PickerMenu
+          value={null}
+          options={[
+            { value: BACKLOG, label: 'Backlog' },
+            ...sprints
+              .filter((s) => s.sprint_status !== 'COMPLETED')
+              .map((s) => ({ value: s.id, label: s.name })),
+          ]}
+          onChange={(v) => onSprint(v === BACKLOG ? null : v)}
+          trigger={() => <span className={styles.bulkButton}>Sprint</span>}
+        />
+      )}
       {canDelete && (
         <button
           type="button"

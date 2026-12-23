@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus, FileText } from 'lucide-react';
+import { UserPlus, FileText, FilePlus } from 'lucide-react';
 
 import {
   Button,
+  ErrorState,
   ListControls,
   NoDataFound,
   PageHeader,
@@ -15,6 +16,7 @@ import { AddCandidateModal } from '../../features/offer-management/components/Ad
 import { KanbanBoard } from '../../features/offer-management/components/KanbanBoard/KanbanBoard';
 import { ModuleCode, ActionCode } from '../../enum/modules';
 import { useDebounce } from '../../hooks/useDebounce';
+import { showToast } from '../../features/ToastFeature/ShowToast';
 
 import styles from './OfferCandidatesPage.module.scss';
 
@@ -32,7 +34,12 @@ const OfferCandidatesPage = () => {
   const [isAddCandidateOpen, setIsAddCandidateOpen] = useState(false);
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const { data: candidatesResponse, isLoading } = useOfferCandidates({
+  const {
+    data: candidatesResponse,
+    isLoading,
+    isError,
+    refetch,
+  } = useOfferCandidates({
     search: debouncedSearch || undefined,
   });
   // This page builds a candidate→offer lookup map, not a paginated table, so
@@ -72,19 +79,33 @@ const OfferCandidatesPage = () => {
     [navigate],
   );
 
+  const handleCandidateAdded = useCallback(
+    (candidate: OfferCandidate) =>
+      showToast(`${candidate.first_name} ${candidate.last_name} added`, 'success', {
+        label: 'Create offer now',
+        onClick: () => handleCreateOffer(candidate),
+      }),
+    [handleCreateOffer],
+  );
+
+  if (isError) {
+    return <ErrorState title="Couldn't load candidates" onRetry={() => refetch()} />;
+  }
+
   if (!isLoading && candidates.length === 0 && !debouncedSearch) {
     return (
       <>
         <NoDataFound
-          title="No Candidates Yet"
-          description="Add candidates to start creating offers."
-          buttonText="Add First Candidate"
+          title="No candidates yet"
+          description="Add a candidate to start making offers."
+          buttonText="Add candidate"
           onButtonClick={() => setIsAddCandidateOpen(true)}
           showButtonIcon
         />
         <AddCandidateModal
           isOpen={isAddCandidateOpen}
           onClose={() => setIsAddCandidateOpen(false)}
+          onCreated={handleCandidateAdded}
         />
       </>
     );
@@ -93,18 +114,23 @@ const OfferCandidatesPage = () => {
   return (
     <div className={`${isLoading ? styles.loading : ''}`}>
       <PageHeader
-        title="Offer Management"
+        title="Offers"
         titleExtra={
           <span className={styles.pageIcon}>
             <FileText size={20} />
           </span>
         }
-        subtitle="Manage candidates, create offers, and track the hiring lifecycle."
+        subtitle="Add candidates, make offers, and track every offer to joining."
         actions={
           <PermissionGate module={ModuleCode.OFFER_CANDIDATES} action={ActionCode.CREATE}>
-            <Button variant="outline" onClick={() => setIsAddCandidateOpen(true)}>
-              <UserPlus size={16} /> Add Candidate
-            </Button>
+            <div className={styles.headerActions}>
+              <Button variant="outline" onClick={() => setIsAddCandidateOpen(true)}>
+                <UserPlus size={16} /> Add candidate
+              </Button>
+              <Button variant="primary" onClick={() => navigate('/offer-management/create')}>
+                <FilePlus size={16} /> Create offer
+              </Button>
+            </div>
           </PermissionGate>
         }
       />
@@ -121,12 +147,21 @@ const OfferCandidatesPage = () => {
       />
 
       {rows.length === 0 ? (
-        <NoDataFound title="No Candidates Found" description="No candidates match your search." />
+        <NoDataFound
+          title="No matches"
+          description="No candidates match your search."
+          buttonText="Clear search"
+          onButtonClick={() => setSearchQuery('')}
+        />
       ) : (
         <KanbanBoard rows={rows} onCreateOffer={handleCreateOffer} onViewOffer={handleViewOffer} />
       )}
 
-      <AddCandidateModal isOpen={isAddCandidateOpen} onClose={() => setIsAddCandidateOpen(false)} />
+      <AddCandidateModal
+        isOpen={isAddCandidateOpen}
+        onClose={() => setIsAddCandidateOpen(false)}
+        onCreated={handleCandidateAdded}
+      />
     </div>
   );
 };

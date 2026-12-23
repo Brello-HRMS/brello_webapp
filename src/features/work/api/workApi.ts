@@ -44,6 +44,7 @@ export interface CreateWorkProjectPayload {
   key_prefix?: string;
   description?: string;
   color?: string;
+  sprints_enabled?: boolean;
 }
 
 export const createWorkProject = async (payload: CreateWorkProjectPayload): Promise<WorkProject> =>
@@ -55,6 +56,7 @@ export interface UpdateWorkProjectPayload {
   color?: string;
   health_status?: WorkHealthStatus;
   owner_id?: string;
+  sprints_enabled?: boolean;
 }
 
 export const updateWorkProject = async (

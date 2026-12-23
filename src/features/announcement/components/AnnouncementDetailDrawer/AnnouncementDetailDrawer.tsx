@@ -8,11 +8,24 @@ import { useMarkAnnouncementRead } from '../../hooks/useAnnouncement';
 
 import styles from './AnnouncementDetailDrawer.module.scss';
 
-import type { EmployeeAnnouncement } from '../../types/announcementTypes';
+import type { Announcement, EmployeeAnnouncement } from '../../types/announcementTypes';
+
+type PreviewableAnnouncement =
+  | EmployeeAnnouncement
+  | Pick<
+      Announcement,
+      'id' | 'title' | 'description_html' | 'priority' | 'published_at' | 'attachments'
+    >;
 
 interface AnnouncementDetailDrawerProps {
-  announcement: EmployeeAnnouncement | null;
+  announcement: PreviewableAnnouncement | null;
   onClose: () => void;
+  /** Extra line under the date, e.g. status and audience for admins. */
+  meta?: React.ReactNode;
+  /** Actions shown at the bottom (admin preview). */
+  actions?: React.ReactNode;
+  /** Employees mark what they open as read; admin previews do not. */
+  markAsRead?: boolean;
 }
 
 const PRIORITY_LABEL: Record<AnnouncementPriority, string> = {
@@ -39,14 +52,17 @@ const formatDate = (dateStr: string | null | undefined) => {
 export const AnnouncementDetailDrawer: React.FC<AnnouncementDetailDrawerProps> = ({
   announcement,
   onClose,
+  meta,
+  actions,
+  markAsRead = true,
 }) => {
   const { markRead } = useMarkAnnouncementRead();
 
   React.useEffect(() => {
-    if (announcement && !announcement.is_read) {
+    if (markAsRead && announcement && !(announcement as { is_read?: boolean }).is_read) {
       markRead(announcement.id);
     }
-  }, [announcement, markRead]);
+  }, [announcement, markRead, markAsRead]);
 
   return (
     <Dialog
@@ -55,6 +71,7 @@ export const AnnouncementDetailDrawer: React.FC<AnnouncementDetailDrawerProps> =
       onClose={onClose}
       maxWidth="560px"
       position="right"
+      actions={actions}
     >
       {announcement && (
         <div className={styles.body}>
@@ -64,6 +81,7 @@ export const AnnouncementDetailDrawer: React.FC<AnnouncementDetailDrawerProps> =
             </span>
             <span className={styles.date}>{formatDate(announcement.published_at)}</span>
           </div>
+          {meta && <div className={styles.date}>{meta}</div>}
 
           <div className={styles.section}>
             <span className={styles.sectionLabel}>Content</span>
@@ -72,7 +90,7 @@ export const AnnouncementDetailDrawer: React.FC<AnnouncementDetailDrawerProps> =
             </div>
           </div>
 
-          {announcement.attachments?.length > 0 && (
+          {(announcement.attachments?.length ?? 0) > 0 && (
             <div className={styles.section}>
               <span className={styles.sectionLabel}>Attachments</span>
               <div className={styles.attachmentList}>

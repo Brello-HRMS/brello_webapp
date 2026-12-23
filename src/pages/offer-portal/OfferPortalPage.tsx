@@ -1,10 +1,22 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { CheckCircle, XCircle, MessageSquare, FileText, Loader2, Download } from 'lucide-react';
+import {
+  CheckCircle,
+  XCircle,
+  MessageSquare,
+  FileText,
+  Loader2,
+  Download,
+  Clock,
+  ExternalLink,
+  Ban,
+  Link2Off,
+  RotateCw,
+} from 'lucide-react';
 
 import {
   getPortalOffer,
@@ -18,16 +30,27 @@ import {
   portalRejectSchema,
 } from '../../features/offer-management/validation/offerSchemas';
 
-type PortalNegotiateFormData = z.infer<typeof portalNegotiateSchema>;
-type PortalRejectFormData = z.infer<typeof portalRejectSchema>;
-
 import { OnboardingDocumentUpload } from './OnboardingDocumentUpload';
 import styles from './OfferPortalPage.module.scss';
 
 import type {
   OfferPortalData,
   OfferPortalPolicy,
+  OfferStatus,
 } from '../../features/offer-management/types/offerTypes';
+
+type PortalNegotiateFormData = z.infer<typeof portalNegotiateSchema>;
+type PortalRejectFormData = z.infer<typeof portalRejectSchema>;
+
+const DECLINE_REASONS = [
+  'Accepted another offer',
+  'Compensation',
+  'Role or responsibilities',
+  'Location or work mode',
+  'Joining date',
+  'Personal reasons',
+  'Other',
+];
 
 const escapeHtml = (value: string): string =>
   value
@@ -43,10 +66,70 @@ const sanitizePolicyHtml = (html: string): string =>
     .replace(/\son\w+\s*=\s*(['"]).*?\1/gi, '')
     .replace(/\son\w+\s*=\s*[^\s>]+/gi, '');
 
-const buildDownloadUrl = (rawUrl?: string | null): string | null => {
-  const resolved = resolveAssetUrl(rawUrl);
-  if (!resolved) return null;
-  return `${resolved}${resolved.includes('?') ? '&' : '?'}download=1`;
+const withDownloadFlag = (url: string) => `${url}${url.includes('?') ? '&' : '?'}download=1`;
+
+const formatINR = (amount: number | string) => `₹${Number(amount).toLocaleString('en-IN')}`;
+const formatDate = (value: string | Date) =>
+  new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+
+const EMPLOYMENT_LABELS: Record<string, string> = {
+  FULL_TIME: 'Full time',
+  PART_TIME: 'Part time',
+  CONTRACT: 'Contract',
+  INTERNSHIP: 'Internship',
+  CONSULTANT: 'Consultant',
+};
+
+const WORK_MODE_LABELS: Record<string, string> = {
+  ONSITE: 'Onsite',
+  REMOTE: 'Remote',
+  HYBRID: 'Hybrid',
+};
+
+/** Candidate-facing wording for an offer that can no longer be answered. */
+const CLOSED_MESSAGES: Partial<Record<OfferStatus, string>> = {
+  ACCEPTED: 'You accepted this offer. We’ll be in touch about next steps.',
+  SYNCED: 'You accepted this offer. We’ll be in touch about next steps.',
+  REJECTED: 'You declined this offer. Thank you for letting us know.',
+  WITHDRAWN: 'This offer has been withdrawn.',
+  EXPIRED:
+    'This offer has expired. If you’re still interested, please contact the person who sent it.',
+};
+
+type LinkProblem = 'expired' | 'withdrawn' | 'superseded' | 'not_found' | 'network';
+
+/** The portal API answers 403/404 with a message; turn it into something a candidate can act on. */
+const classifyError = (err: unknown): LinkProblem => {
+  const e = err as { response?: { status?: number; data?: { message?: string } } };
+  if (!e?.response) return 'network';
+  const message = (e.response.data?.message ?? '').toLowerCase();
+  if (message.includes('withdrawn')) return 'withdrawn';
+  if (message.includes('link has expired')) return 'expired';
+  if (message.includes('invalid or expired')) return 'superseded';
+  return 'not_found';
+};
+
+const LINK_PROBLEMS: Record<LinkProblem, { title: string; body: string }> = {
+  expired: {
+    title: 'This offer link has expired',
+    body: 'The time to respond has passed. If you’re still interested, please contact the person who sent you the offer.',
+  },
+  withdrawn: {
+    title: 'This offer was withdrawn',
+    body: 'The employer has withdrawn this offer. Please contact them if you have questions.',
+  },
+  superseded: {
+    title: 'This link is no longer active',
+    body: 'You may have been sent an updated offer — please open the link in the most recent email you received.',
+  },
+  not_found: {
+    title: 'We couldn’t find this offer',
+    body: 'Please check that you opened the full link from your email.',
+  },
+  network: {
+    title: 'We couldn’t load your offer',
+    body: 'Check your internet connection and try again.',
+  },
 };
 
 type PortalView = 'offer' | 'accept_confirm' | 'reject_form' | 'negotiate_form' | 'done';
@@ -58,14 +141,16 @@ const OfferPortalPage = () => {
   const [doneOutcome, setDoneOutcome] = useState<DoneOutcome>('accepted');
   const [acceptedPdfUrl, setAcceptedPdfUrl] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const responseRef = useRef<HTMLDivElement>(null);
 
   const {
     register: registerReject,
     watch: watchReject,
+    setValue: setRejectValue,
     handleSubmit: handleRejectFormSubmit,
   } = useForm<PortalRejectFormData>({
     resolver: zodResolver(portalRejectSchema),
-    defaultValues: { reason: '' },
+    defaultValues: { reason: '', comment: '' },
   });
   // eslint-disable-next-line react-hooks/incompatible-library
   const rejectReason = watchReject('reason');
@@ -80,6 +165,15 @@ const OfferPortalPage = () => {
   });
   const negotiateComment = watchNegotiate('comments');
 
+  const openView = (next: PortalView) => {
+    setActionError(null);
+    setView(next);
+    // On phones the form opens below the letter; bring it into view.
+    requestAnimationFrame(() =>
+      responseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  };
+
   const handleDownloadPolicy = (policy: OfferPortalPolicy) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
@@ -92,11 +186,9 @@ const OfferPortalPage = () => {
         <head>
           <title>${safeTitle}</title>
           <style>
-            body { font-family: system-ui, sans-serif; line-height: 1.6; padding: 40px; color: #1e293b; max-width: 800px; margin: 0 auto; }
-            h1 { color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
-            @media print {
-              body { padding: 0; }
-            }
+            body { font-family: system-ui, sans-serif; line-height: 1.6; padding: 40px; max-width: 800px; margin: 0 auto; }
+            h1 { border-bottom: 1px solid currentColor; padding-bottom: 10px; }
+            @media print { body { padding: 0; } }
           </style>
         </head>
         <body>
@@ -127,31 +219,34 @@ const OfferPortalPage = () => {
   });
 
   const getMutationError = (err: unknown, fallback: string) =>
-    (err as { data?: { message?: string }; message?: string })?.data?.message ||
-    (err as { message?: string })?.message ||
+    (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+    (err as { data?: { message?: string } })?.data?.message ||
     fallback;
 
   const { mutate: doAccept, isPending: isAccepting } = useMutation({
     mutationFn: () => acceptOffer(token!),
     onMutate: () => setActionError(null),
-    onSuccess: (response) => {
-      setAcceptedPdfUrl(response.data?.accepted_pdf_url ?? null);
+    onSuccess: (res) => {
+      setAcceptedPdfUrl(res.data?.accepted_pdf_url ?? null);
       setDoneOutcome('accepted');
       setView('done');
     },
     onError: (err) =>
-      setActionError(getMutationError(err, 'Failed to accept offer. Please try again.')),
+      setActionError(
+        getMutationError(err, 'We couldn’t record your acceptance. Please try again.'),
+      ),
   });
 
   const { mutate: doReject, isPending: isRejecting } = useMutation({
-    mutationFn: (reason: string) => rejectOffer(token!, reason),
+    mutationFn: ({ reason, comment }: { reason: string; comment?: string }) =>
+      rejectOffer(token!, reason, comment),
     onMutate: () => setActionError(null),
     onSuccess: () => {
       setDoneOutcome('rejected');
       setView('done');
     },
     onError: (err) =>
-      setActionError(getMutationError(err, 'Failed to decline offer. Please try again.')),
+      setActionError(getMutationError(err, 'We couldn’t record your answer. Please try again.')),
   });
 
   const { mutate: doNegotiate, isPending: isNegotiating } = useMutation({
@@ -163,16 +258,13 @@ const OfferPortalPage = () => {
       setView('done');
     },
     onError: (err) =>
-      setActionError(getMutationError(err, 'Failed to submit change request. Please try again.')),
+      setActionError(getMutationError(err, 'We couldn’t send your request. Please try again.')),
   });
 
   const handleRejectSubmit = handleRejectFormSubmit(
-    (data) => {
-      doReject(data.reason);
-    },
-    (errs) => {
-      setActionError(errs.reason?.message || 'Please share a reason for declining');
-    },
+    (data) => doReject({ reason: data.reason, comment: data.comment?.trim() || undefined }),
+    (errs) =>
+      setActionError(errs.reason?.message || errs.comment?.message || 'Please choose a reason'),
   );
 
   const handleNegotiateSubmit = handleNegotiateFormSubmit(
@@ -196,23 +288,38 @@ const OfferPortalPage = () => {
       <div className={styles.shell}>
         <div className={styles.centerScreen}>
           <Loader2 size={28} className={styles.spinner} />
-          <p>Loading your offer...</p>
+          <p>Loading your offer…</p>
         </div>
       </div>
     );
   }
 
   if (error || !response?.data) {
+    const problem = error ? classifyError(error) : 'not_found';
+    const Icon =
+      problem === 'expired'
+        ? Clock
+        : problem === 'withdrawn'
+          ? Ban
+          : problem === 'network'
+            ? XCircle
+            : Link2Off;
     return (
       <div className={styles.shell}>
         <div className={styles.centerScreen}>
-          <div className={styles.errorCard}>
-            <XCircle size={40} className={styles.errorIcon} />
-            <h2>Offer Not Found</h2>
-            <p>
-              This offer link is invalid or has expired. Please contact HR if you think this is a
-              mistake.
-            </p>
+          <div className={styles.errorCard} role="alert">
+            <Icon size={40} className={styles.errorIcon} />
+            <h2>{LINK_PROBLEMS[problem].title}</h2>
+            <p>{LINK_PROBLEMS[problem].body}</p>
+            {problem === 'network' && (
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnGhost}`}
+                onClick={() => refetch()}
+              >
+                <RotateCw size={16} /> Try again
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -223,12 +330,26 @@ const OfferPortalPage = () => {
   const candidateName = `${candidate.first_name} ${candidate.last_name}`;
   const allowDownload = settings?.allow_download !== false;
   const enableRequestChanges = settings?.enable_request_changes !== false;
-  const offerPdfDownloadUrl = buildDownloadUrl(version.pdf_url);
-  const signedPdfDownloadUrl = buildDownloadUrl(acceptedPdfUrl ?? version.accepted_pdf_url);
 
-  const isClosed = ['ACCEPTED', 'REJECTED', 'WITHDRAWN', 'EXPIRED', 'SYNCED'].includes(
-    offer.offer_status,
-  );
+  // Viewing the letter is always allowed; "allow download" only controls the download button.
+  const letterViewUrl = resolveAssetUrl(version.pdf_url);
+  const signedLetterUrl = resolveAssetUrl(acceptedPdfUrl ?? version.accepted_pdf_url);
+
+  const isPastExpiry =
+    !!offer.expires_at &&
+    new Date(offer.expires_at).getTime() < Date.now() &&
+    offer.offer_status !== 'ACCEPTED' &&
+    offer.offer_status !== 'SYNCED';
+  const isClosed =
+    isPastExpiry ||
+    ['ACCEPTED', 'REJECTED', 'WITHDRAWN', 'EXPIRED', 'SYNCED'].includes(offer.offer_status);
+  const closedMessage = isPastExpiry
+    ? CLOSED_MESSAGES.EXPIRED
+    : CLOSED_MESSAGES[offer.offer_status];
+  const isAccepted = offer.offer_status === 'ACCEPTED' || offer.offer_status === 'SYNCED';
+
+  const ctc = offer.ctc_annual ? formatINR(offer.ctc_annual) : null;
+  const joining = offer.joining_date ? formatDate(offer.joining_date) : null;
 
   const DONE_CONTENT: Record<
     DoneOutcome,
@@ -237,350 +358,398 @@ const OfferPortalPage = () => {
     accepted: {
       icon: <CheckCircle size={52} />,
       iconClass: styles.doneIconAccept,
-      message: '🎉 You have accepted the offer! We will be in touch with the next steps.',
+      message: 'You’ve accepted the offer. We’ll be in touch about next steps.',
     },
     rejected: {
       icon: <XCircle size={52} />,
       iconClass: styles.doneIconReject,
-      message: 'Thank you for letting us know. We wish you all the best in your future endeavours.',
+      message: 'Thank you for letting us know. We wish you all the best.',
     },
     negotiated: {
       icon: <MessageSquare size={52} />,
       iconClass: styles.doneIconNegotiate,
-      message: 'Your request has been sent to the HR team. They will review and respond shortly.',
+      message: 'Your request has been sent. You’ll hear back soon.',
     },
   };
 
+  const showActions = !isClosed && view !== 'done';
+
   return (
-    <div className={styles.pageWrapper}>
+    <div
+      className={`${styles.pageWrapper} ${showActions && view === 'offer' ? styles.withActionBar : ''}`}
+    >
       <div className={styles.documentContainer}>
         <header className={styles.letterhead}>
-          <div className={styles.brand}>
-            <span className={styles.brandMark}>B</span>
-            Brello · Offer Management
+          <div>
+            <div className={styles.brand}>Your offer</div>
+            {offer.position && <div className={styles.letterheadSub}>{offer.position}</div>}
           </div>
           {offer.offer_number && (
             <span className={styles.offerNumberChip}>{offer.offer_number}</span>
           )}
         </header>
 
+        {showActions && offer.expires_at && (
+          <div className={styles.respondBy}>
+            <Clock size={16} aria-hidden />
+            <span>
+              Please respond by <strong>{formatDate(offer.expires_at)}</strong>
+            </span>
+          </div>
+        )}
+
         <main className={styles.documentBody}>
-          <div className={styles.greeting}>
-            Dear <strong>{candidateName}</strong>,
-          </div>
-          <p className={styles.intro}>
-            We are pleased to extend you an offer for the position of{' '}
-            <strong>{offer.position ?? 'the role'}</strong>.
-          </p>
-
-          <div className={styles.detailsList}>
-            <DetailRow label="Position" value={offer.position} />
-            <DetailRow label="Employment Type" value={offer.employment_type?.replace('_', ' ')} />
-            <DetailRow
-              label="Joining Date"
-              value={
-                offer.joining_date ? new Date(offer.joining_date).toLocaleDateString() : undefined
-              }
-            />
-            <DetailRow label="Work Mode" value={offer.work_mode} />
-            <DetailRow label="Work Location" value={offer.work_location} />
-            <DetailRow
-              label="Probation / Notice"
-              value={
-                offer.probation_days || offer.notice_period_days
-                  ? `${offer.probation_days ?? 0} days / ${offer.notice_period_days ?? 0} days`
-                  : undefined
-              }
-            />
-          </div>
-
-          {offer.ctc_annual && (
-            <div className={styles.ctcSection}>
-              <div className={styles.ctcHeader}>
-                <div>
-                  <span className={styles.ctcLabel}>Annual CTC</span>
-                  <span className={styles.ctcValue}>
-                    ₹{Number(offer.ctc_annual).toLocaleString('en-IN')}
-                  </span>
-                </div>
-                {offer.monthly_take_home && (
-                  <div className={styles.ctcSubValue}>
-                    ≈ ₹{Number(offer.monthly_take_home).toLocaleString('en-IN')} / mo take-home
-                  </div>
-                )}
-              </div>
-
-              {offer.salary_components.length > 0 && (
-                <table className={styles.salaryTable}>
-                  <thead>
-                    <tr>
-                      <th>Component</th>
-                      <th className={styles.right}>Monthly</th>
-                      <th className={styles.right}>Annual</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {offer.salary_components.map((c, i) => (
-                      <tr key={i}>
-                        <td>{c.name}</td>
-                        <td className={styles.right}>
-                          ₹{Math.round(c.amount / 12).toLocaleString('en-IN')}
-                        </td>
-                        <td className={styles.right}>₹{c.amount.toLocaleString('en-IN')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-
-          {(policies.length > 0 || (allowDownload && offerPdfDownloadUrl)) && (
-            <div className={styles.attachmentsSection}>
-              <h4 className={styles.sectionTitle}>Attached Documents</h4>
-              {policies.length > 0 && (
-                <div className={styles.attachmentGrid}>
-                  {policies.map((policy) => (
-                    <div
-                      key={policy.id}
-                      className={styles.attachmentCard}
-                      onClick={() => handleDownloadPolicy(policy)}
-                      title={`Download ${policy.title} as PDF`}
-                    >
-                      <div className={styles.attachmentPreview}>
-                        <FileText size={20} className={styles.pdfIcon} />
-                      </div>
-                      <div className={styles.attachmentInfo}>
-                        <span className={styles.attachmentName}>{policy.title}</span>
-                        <Download size={14} className={styles.downloadIcon} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {allowDownload && offerPdfDownloadUrl && (
-                <a
-                  className={styles.pdfLink}
-                  href={offerPdfDownloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <FileText size={14} /> View Official Offer Letter (PDF)
-                </a>
-              )}
-            </div>
-          )}
-
-          {view === 'done' ? (
-            <div className={styles.doneSection}>
-              <span className={DONE_CONTENT[doneOutcome].iconClass}>
-                {DONE_CONTENT[doneOutcome].icon}
-              </span>
-              <p className={styles.doneMessage}>{DONE_CONTENT[doneOutcome].message}</p>
-              {doneOutcome === 'accepted' && allowDownload && signedPdfDownloadUrl && (
-                <div className={styles.doneActions}>
+          {isClosed && view !== 'done' && closedMessage && (
+            <div className={styles.closedNotice}>
+              {closedMessage}
+              {isAccepted && allowDownload && signedLetterUrl && (
+                <div className={styles.closedActions}>
                   <a
                     className={`${styles.btn} ${styles.btnPrimary}`}
-                    href={signedPdfDownloadUrl}
+                    href={withDownloadFlag(signedLetterUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <FileText size={16} /> Download Signed Offer Letter (PDF)
+                    <Download size={16} /> Download signed offer letter
                   </a>
                 </div>
               )}
-              {doneOutcome === 'accepted' && (
+              {isAccepted && (
                 <OnboardingDocumentUpload
                   token={token!}
-                  requiredDocuments={response?.data?.settings?.required_onboarding_documents || []}
-                  uploadedDocuments={response?.data?.candidate?.onboarding_documents || []}
+                  requiredDocuments={settings?.required_onboarding_documents || []}
+                  uploadedDocuments={candidate?.onboarding_documents || []}
                   refetchPortal={refetch}
                 />
               )}
             </div>
-          ) : (
-            <>
-              {!isClosed && offer.expires_at && (
-                <div className={styles.expiryNotice}>
-                  Please respond by{' '}
-                  <strong>{new Date(offer.expires_at).toLocaleDateString()}</strong>.
-                </div>
-              )}
-
-              {isClosed && (
-                <div className={styles.closedNotice}>
-                  This offer is <strong>{offer.offer_status.toLowerCase()}</strong> — no further
-                  action is needed.
-                  {offer.offer_status === 'ACCEPTED' && allowDownload && signedPdfDownloadUrl && (
-                    <div className={styles.closedActions}>
-                      <a
-                        className={`${styles.btn} ${styles.btnPrimary}`}
-                        href={signedPdfDownloadUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <FileText size={16} /> Download Signed Offer Letter (PDF)
-                      </a>
-                    </div>
-                  )}
-                  {offer.offer_status === 'ACCEPTED' && (
-                    <OnboardingDocumentUpload
-                      token={token!}
-                      requiredDocuments={
-                        response?.data?.settings?.required_onboarding_documents || []
-                      }
-                      uploadedDocuments={response?.data?.candidate?.onboarding_documents || []}
-                      refetchPortal={refetch}
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* Action Area Inline */}
-              {!isClosed && (
-                <div className={styles.actionArea}>
-                  <hr className={styles.divider} />
-
-                  {actionError && (
-                    <div role="alert" className={styles.actionError}>
-                      {actionError}
-                    </div>
-                  )}
-
-                  {view === 'offer' && (
-                    <div className={styles.actionButtons}>
-                      <button
-                        className={`${styles.btn} ${styles.btnPrimary}`}
-                        onClick={() => {
-                          setActionError(null);
-                          setView('accept_confirm');
-                        }}
-                      >
-                        <CheckCircle size={16} /> Accept Offer
-                      </button>
-                      {enableRequestChanges && (
-                        <button
-                          className={`${styles.btn} ${styles.btnSecondary}`}
-                          onClick={() => {
-                            setActionError(null);
-                            setView('negotiate_form');
-                          }}
-                        >
-                          <MessageSquare size={16} /> Request Changes
-                        </button>
-                      )}
-                      <button
-                        className={`${styles.btn} ${styles.btnDangerOutline}`}
-                        onClick={() => {
-                          setActionError(null);
-                          setView('reject_form');
-                        }}
-                      >
-                        Decline
-                      </button>
-                    </div>
-                  )}
-
-                  {view === 'accept_confirm' && (
-                    <div className={styles.responseForm}>
-                      <h3>Confirm Acceptance</h3>
-                      <p>
-                        By confirming, you agree to accept the offer for{' '}
-                        <strong>{offer.position}</strong>. The HR team will be notified immediately.
-                      </p>
-                      <div className={styles.formActions}>
-                        <button
-                          className={`${styles.btn} ${styles.btnGhost}`}
-                          onClick={() => setView('offer')}
-                          disabled={isAccepting}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          className={`${styles.btn} ${styles.btnPrimary}`}
-                          onClick={() => doAccept()}
-                          disabled={isAccepting}
-                        >
-                          {isAccepting ? 'Submitting...' : 'Confirm Acceptance'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {view === 'reject_form' && (
-                    <form className={styles.responseForm} onSubmit={handleRejectSubmit}>
-                      <h3>Decline Offer</h3>
-                      <p>We're sorry to hear this. Please share your reason so we can improve.</p>
-                      <textarea
-                        className={styles.textarea}
-                        placeholder="e.g. Accepted another offer, compensation mismatch..."
-                        {...registerReject('reason')}
-                      />
-                      <div className={styles.formActions}>
-                        <button
-                          type="button"
-                          className={`${styles.btn} ${styles.btnGhost}`}
-                          onClick={() => setView('offer')}
-                          disabled={isRejecting}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className={`${styles.btn} ${styles.btnDanger}`}
-                          disabled={!rejectReason?.trim() || isRejecting}
-                        >
-                          {isRejecting ? 'Submitting...' : 'Confirm Decline'}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-
-                  {view === 'negotiate_form' && (
-                    <form className={styles.responseForm} onSubmit={handleNegotiateSubmit}>
-                      <h3>Request Changes</h3>
-                      <p>Share your expectations and we'll review your request.</p>
-                      <label className={styles.fieldLabel}>Expected Salary (Annual ₹)</label>
-                      <input
-                        className={styles.textInput}
-                        type="number"
-                        min={1}
-                        placeholder="e.g. 900000"
-                        {...registerNegotiate('expected_salary')}
-                      />
-                      <label className={styles.fieldLabel}>Comments *</label>
-                      <textarea
-                        className={styles.textarea}
-                        placeholder="Please describe your expectations or concerns..."
-                        {...registerNegotiate('comments')}
-                      />
-                      <div className={styles.formActions}>
-                        <button
-                          type="button"
-                          className={`${styles.btn} ${styles.btnGhost}`}
-                          onClick={() => setView('offer')}
-                          disabled={isNegotiating}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className={`${styles.btn} ${styles.btnSecondary}`}
-                          disabled={!negotiateComment?.trim() || isNegotiating}
-                        >
-                          {isNegotiating ? 'Submitting...' : 'Send Request'}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              )}
-            </>
           )}
+
+          <div className={styles.greeting}>
+            Dear <strong>{candidateName}</strong>,
+          </div>
+
+          {/* ── Key terms ─────────────────────────────────────── */}
+          <div className={styles.keyFacts}>
+            {ctc && (
+              <div className={styles.keyFact}>
+                <span className={styles.detailLabel}>Annual CTC</span>
+                <span className={styles.keyFactValue}>{ctc}</span>
+                {offer.monthly_take_home ? (
+                  <span className={styles.keyFactHint}>
+                    ≈ {formatINR(Math.round(offer.monthly_take_home))} a month take-home
+                  </span>
+                ) : null}
+              </div>
+            )}
+            {joining && (
+              <div className={styles.keyFact}>
+                <span className={styles.detailLabel}>Joining date</span>
+                <span className={styles.keyFactValue}>{joining}</span>
+              </div>
+            )}
+          </div>
+
+          {/* ── The letter itself ─────────────────────────────── */}
+          {letterViewUrl ? (
+            <section className={styles.letterSection} aria-label="Offer letter">
+              <div className={styles.letterFrameWrap}>
+                <iframe src={letterViewUrl} title="Offer letter" className={styles.letterFrame} />
+              </div>
+              <div className={styles.letterLinks}>
+                <a
+                  className={`${styles.btn} ${styles.btnGhost}`}
+                  href={letterViewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink size={16} /> Open letter
+                </a>
+                {allowDownload && (
+                  <a
+                    className={`${styles.btn} ${styles.btnGhost}`}
+                    href={withDownloadFlag(letterViewUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download size={16} /> Download
+                  </a>
+                )}
+              </div>
+            </section>
+          ) : (
+            <p className={styles.intro}>
+              We are pleased to offer you the position of{' '}
+              <strong>{offer.position ?? 'the role'}</strong>.
+            </p>
+          )}
+
+          <div className={styles.detailsList}>
+            <DetailRow label="Position" value={offer.position} />
+            <DetailRow
+              label="Employment type"
+              value={offer.employment_type ? EMPLOYMENT_LABELS[offer.employment_type] : null}
+            />
+            <DetailRow
+              label="Work mode"
+              value={offer.work_mode ? WORK_MODE_LABELS[offer.work_mode] : null}
+            />
+            <DetailRow label="Location" value={offer.work_location} />
+            <DetailRow
+              label="Probation"
+              value={offer.probation_days ? `${offer.probation_days} days` : null}
+            />
+            <DetailRow
+              label="Notice period"
+              value={offer.notice_period_days ? `${offer.notice_period_days} days` : null}
+            />
+          </div>
+
+          {offer.salary_components.length > 0 && (
+            <details className={styles.salaryDetails}>
+              <summary>Salary breakdown</summary>
+              <table className={styles.salaryTable}>
+                <thead>
+                  <tr>
+                    <th>Component</th>
+                    <th className={styles.right}>Monthly</th>
+                    <th className={styles.right}>Annual</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {offer.salary_components.map((c, i) => (
+                    <tr key={i}>
+                      <td>{c.name}</td>
+                      <td className={styles.right}>{formatINR(Math.round(c.amount / 12))}</td>
+                      <td className={styles.right}>{formatINR(c.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
+
+          {policies.length > 0 && (
+            <div className={styles.attachmentsSection}>
+              <h4 className={styles.sectionTitle}>Policies</h4>
+              <div className={styles.attachmentGrid}>
+                {policies.map((policy) => (
+                  <button
+                    type="button"
+                    key={policy.id}
+                    className={styles.attachmentCard}
+                    onClick={() => handleDownloadPolicy(policy)}
+                    title={`Open ${policy.title}`}
+                  >
+                    <span className={styles.attachmentPreview}>
+                      <FileText size={20} className={styles.pdfIcon} />
+                    </span>
+                    <span className={styles.attachmentInfo}>
+                      <span className={styles.attachmentName}>{policy.title}</span>
+                      <Download size={14} className={styles.downloadIcon} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div ref={responseRef}>
+            {view === 'done' && (
+              <div className={styles.doneSection}>
+                <span className={DONE_CONTENT[doneOutcome].iconClass}>
+                  {DONE_CONTENT[doneOutcome].icon}
+                </span>
+                <p className={styles.doneMessage}>{DONE_CONTENT[doneOutcome].message}</p>
+                {doneOutcome === 'accepted' && allowDownload && signedLetterUrl && (
+                  <div className={styles.doneActions}>
+                    <a
+                      className={`${styles.btn} ${styles.btnPrimary}`}
+                      href={withDownloadFlag(signedLetterUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Download size={16} /> Download signed offer letter
+                    </a>
+                  </div>
+                )}
+                {doneOutcome === 'accepted' && (
+                  <OnboardingDocumentUpload
+                    token={token!}
+                    requiredDocuments={settings?.required_onboarding_documents || []}
+                    uploadedDocuments={candidate?.onboarding_documents || []}
+                    refetchPortal={refetch}
+                  />
+                )}
+              </div>
+            )}
+
+            {showActions && (
+              <div className={styles.actionArea}>
+                {actionError && (
+                  <div role="alert" className={styles.actionError}>
+                    {actionError}
+                  </div>
+                )}
+
+                {view === 'offer' && (
+                  <div className={styles.actionBar}>
+                    <button
+                      type="button"
+                      className={`${styles.btn} ${styles.btnPrimary} ${styles.actionMain}`}
+                      onClick={() => openView('accept_confirm')}
+                    >
+                      <CheckCircle size={16} /> Accept offer
+                    </button>
+                    {enableRequestChanges && (
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnGhost}`}
+                        onClick={() => openView('negotiate_form')}
+                      >
+                        <MessageSquare size={16} /> Request changes
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`${styles.btn} ${styles.btnDangerOutline}`}
+                      onClick={() => openView('reject_form')}
+                    >
+                      Decline
+                    </button>
+                  </div>
+                )}
+
+                {view === 'accept_confirm' && (
+                  <div className={styles.responseForm}>
+                    <h3>Accept this offer?</h3>
+                    <p>
+                      You’re accepting the offer below. The employer will be told straight away.
+                    </p>
+                    <div className={styles.confirmFacts}>
+                      <DetailRow label="Position" value={offer.position} />
+                      <DetailRow label="Annual CTC" value={ctc} />
+                      <DetailRow label="Joining date" value={joining} />
+                    </div>
+                    <div className={styles.formActions}>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnGhost}`}
+                        onClick={() => setView('offer')}
+                        disabled={isAccepting}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnPrimary}`}
+                        onClick={() => doAccept()}
+                        disabled={isAccepting}
+                      >
+                        {isAccepting ? 'Accepting…' : 'Yes, accept offer'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {view === 'reject_form' && (
+                  <form className={styles.responseForm} onSubmit={handleRejectSubmit}>
+                    <h3>Decline this offer</h3>
+                    <p>Could you tell us why? It helps us improve.</p>
+                    <div className={styles.reasonChips} role="radiogroup" aria-label="Reason">
+                      {DECLINE_REASONS.map((reason) => (
+                        <button
+                          key={reason}
+                          type="button"
+                          role="radio"
+                          aria-checked={rejectReason === reason}
+                          className={`${styles.reasonChip} ${rejectReason === reason ? styles.reasonChipActive : ''}`}
+                          onClick={() => setRejectValue('reason', reason, { shouldValidate: true })}
+                        >
+                          {reason}
+                        </button>
+                      ))}
+                    </div>
+                    <label className={styles.fieldLabel} htmlFor="decline-comment">
+                      Anything else? (optional)
+                    </label>
+                    <textarea
+                      id="decline-comment"
+                      className={styles.textarea}
+                      placeholder="Add a note for the employer"
+                      {...registerReject('comment')}
+                    />
+                    <div className={styles.formActions}>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnGhost}`}
+                        onClick={() => setView('offer')}
+                        disabled={isRejecting}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className={`${styles.btn} ${styles.btnDanger}`}
+                        disabled={!rejectReason || isRejecting}
+                      >
+                        {isRejecting ? 'Sending…' : 'Decline offer'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {view === 'negotiate_form' && (
+                  <form className={styles.responseForm} onSubmit={handleNegotiateSubmit}>
+                    <h3>Request changes</h3>
+                    <p>Tell us what you’d like to change and we’ll get back to you.</p>
+                    <label className={styles.fieldLabel} htmlFor="expected-salary">
+                      Expected annual salary (₹, optional)
+                    </label>
+                    <input
+                      id="expected-salary"
+                      className={styles.textInput}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      placeholder="e.g. 900000"
+                      {...registerNegotiate('expected_salary')}
+                    />
+                    <label className={styles.fieldLabel} htmlFor="change-comments">
+                      What would you like to change? *
+                    </label>
+                    <textarea
+                      id="change-comments"
+                      className={styles.textarea}
+                      placeholder="e.g. a later joining date, or a different salary"
+                      {...registerNegotiate('comments')}
+                    />
+                    <div className={styles.formActions}>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnGhost}`}
+                        onClick={() => setView('offer')}
+                        disabled={isNegotiating}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className={`${styles.btn} ${styles.btnSecondary}`}
+                        disabled={!negotiateComment?.trim() || isNegotiating}
+                      >
+                        {isNegotiating ? 'Sending…' : 'Send request'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
         </main>
       </div>
       <footer className={styles.pageFooter}>
-        Powered by <strong>Brello HRMS</strong> · This link is unique to you.
+        This link is unique to you — please don’t share it.
       </footer>
     </div>
   );

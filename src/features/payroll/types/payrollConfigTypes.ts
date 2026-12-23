@@ -134,6 +134,8 @@ export interface EmployeeSalaryStructure {
   ctc: number;
   version?: number | null;
   effective_from?: string;
+  /** Template the salary was assigned from, when the server returns it. */
+  template_id?: string | null;
   components: EmployeeSalaryComponent[];
 }
 

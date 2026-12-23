@@ -310,7 +310,7 @@ describe('Offer Management Feature API, Components & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('No Candidates Yet')).toBeInTheDocument();
+      expect(screen.getByText('No candidates yet')).toBeInTheDocument();
     });
     unmount();
 
@@ -390,7 +390,7 @@ describe('Offer Management Feature API, Components & Pages', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Reject/i }));
     await waitFor(() => {
-      expect(screen.getByText('Reject Offer Step')).toBeInTheDocument();
+      expect(screen.getByText('Reject offer')).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByPlaceholderText(/Compensation exceeds budget/i), {
@@ -406,7 +406,7 @@ describe('Offer Management Feature API, Components & Pages', () => {
     });
   });
 
-  it('renders OfferSettingsPage tabs, adds onboarding document, and saves settings', async () => {
+  it('renders OfferSettingsPage as one page, adds onboarding document, and saves settings', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(
       okResponse({
         id: 'set-1',
@@ -441,10 +441,10 @@ describe('Offer Management Feature API, Components & Pages', () => {
 
     fireEvent.change(screen.getByPlaceholderText('OFF'), { target: { value: 'BRL' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /Candidate Portal/i }));
-    expect(screen.getByText('Candidate Portal Experience')).toBeInTheDocument();
+    // All settings are on one page now — no tabs to switch between.
+    expect(screen.getByText('Candidate portal')).toBeInTheDocument();
+    expect(screen.getByText('Required onboarding documents')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Documents/i }));
     fireEvent.click(screen.getByRole('button', { name: /Add Document/i }));
     fireEvent.change(screen.getByPlaceholderText(/Document Name/i), {
       target: { value: 'PAN Card' },
@@ -464,20 +464,33 @@ describe('Offer Management Feature API, Components & Pages', () => {
     });
   });
 
-  it('renders OfferAnalyticsPage KPI metrics and pipeline breakdown', async () => {
-    vi.mocked(apiClient.get).mockResolvedValue(
-      okResponse({
-        total: 12,
-        by_status: { DRAFT: 2, SENT: 4, ACCEPTED: 5, REJECTED: 1 },
-        acceptance_rate: 50,
-        negotiation_rate: 16.7,
-        avg_acceptance_days: 4,
-        weekly_counts: [
-          { week: '2026-W09', count: 4 },
-          { week: '2026-W10', count: 8 },
-        ],
+  it('renders OfferAnalyticsPage KPIs and a sent → joined funnel, with clickable counts', async () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+    const sent = (id: string, extra: Partial<Offer>): Offer => ({
+      ...sampleOffer,
+      id,
+      offer_status: 'SENT',
+      sent_at: daysAgo(10),
+      ...extra,
+    });
+    const offers: Offer[] = [
+      { ...sampleOffer, id: 'draft-1', offer_status: 'DRAFT' },
+      sent('o-1', {}),
+      sent('o-2', { offer_status: 'VIEWED', viewed_at: daysAgo(9) }),
+      sent('o-3', { offer_status: 'ACCEPTED', viewed_at: daysAgo(9), accepted_at: daysAgo(8) }),
+      sent('o-4', {
+        offer_status: 'SYNCED',
+        viewed_at: daysAgo(9),
+        accepted_at: daysAgo(6),
+        synced_at: daysAgo(2),
       }),
-    );
+    ];
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/offer-management/offers')) {
+        return okResponse({ data: offers, meta: { total: offers.length } });
+      }
+      return okResponse([]);
+    });
 
     const Wrapper = makeWrapper();
     render(
@@ -487,11 +500,20 @@ describe('Offer Management Feature API, Components & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Offer Analytics')).toBeInTheDocument();
-      expect(screen.getByText('50%')).toBeInTheDocument();
-      expect(screen.getAllByText('16.7%').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText('Conversion Pipeline')).toBeInTheDocument();
-      expect(screen.getByText('Status Distribution')).toBeInTheDocument();
+      expect(screen.getByText('Offer analytics')).toBeInTheDocument();
+      expect(screen.getByText('Funnel')).toBeInTheDocument();
+    });
+
+    // 4 sent (the draft is excluded): 3 viewed, 2 accepted, 1 joined.
+    expect(screen.getByText('Offers sent')).toBeInTheDocument();
+    expect(screen.getByText('2 of 4 accepted')).toBeInTheDocument();
+    const joinedRow = screen.getByRole('button', { name: /Joined/ });
+    expect(joinedRow).toHaveTextContent('25%');
+    expect(screen.getByRole('button', { name: /Viewed/ })).toHaveTextContent('75%');
+
+    fireEvent.click(joinedRow);
+    await waitFor(() => {
+      expect(screen.getByText('Joined (1)')).toBeInTheDocument();
     });
   });
 
@@ -558,22 +580,22 @@ describe('Offer Management Feature API, Components & Pages', () => {
     expect(screen.getByText('Asha Verma')).toBeInTheDocument();
     expect(screen.queryByText('Dev Patel')).not.toBeInTheDocument();
 
+    // The real client's interceptor unwraps axios' `data`; it's mocked here, so resolve the
+    // already-unwrapped API envelope.
     mockPublicClient.get.mockResolvedValueOnce({
+      success: true,
       data: {
-        success: true,
-        data: {
-          offer: {
-            id: 'off-p1',
-            offer_number: 'OFF-101',
-            position: 'Staff Engineer',
-            offer_status: 'SENT',
-            salary_components: [],
-          },
-          version: { id: 'v-1', pdf_url: 'https://cdn.test/offer.pdf', accepted_pdf_url: null },
-          candidate: { first_name: 'Asha', last_name: 'Verma', onboarding_documents: [] },
-          policies: [],
-          settings: { allow_download: false, enable_request_changes: false },
+        offer: {
+          id: 'off-p1',
+          offer_number: 'OFF-101',
+          position: 'Staff Engineer',
+          offer_status: 'SENT',
+          salary_components: [],
         },
+        version: { id: 'v-1', pdf_url: 'https://cdn.test/offer.pdf', accepted_pdf_url: null },
+        candidate: { first_name: 'Asha', last_name: 'Verma', onboarding_documents: [] },
+        policies: [],
+        settings: { allow_download: false, enable_request_changes: false },
       },
     });
 
@@ -588,8 +610,12 @@ describe('Offer Management Feature API, Components & Pages', () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => expect(screen.getByText(/Asha Verma/)).toBeInTheDocument());
-    expect(screen.queryByText(/View Official Offer Letter/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Request Changes/i })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Your offer')).toBeInTheDocument());
+    // "Allow download" off: the letter can still be read, just not downloaded.
+    expect(screen.getByRole('link', { name: /Open letter/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Download/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Request changes/i })).not.toBeInTheDocument();
+    // Neutral header — no product branding in place of the employer's.
+    expect(screen.queryByText(/Brello · Offer Management/)).not.toBeInTheDocument();
   });
 });

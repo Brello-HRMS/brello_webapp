@@ -16,6 +16,8 @@ import type { OrganizationProfile } from '../../types';
 
 interface OrgAddressCardProps {
   profile: OrganizationProfile;
+  /** Hide the Edit button for users without edit permission */
+  canEdit?: boolean;
 }
 
 type FormState = z.infer<typeof orgAddressSchema>;
@@ -31,7 +33,7 @@ const formatAddress = (profile: OrganizationProfile): string => {
   return parts.length ? parts.join(', ') : '—';
 };
 
-export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
+export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile, canEdit = true }) => {
   const [isEditing, setIsEditing] = useState(false);
 
   const orgId = getOrganizationId() ?? '';
@@ -84,7 +86,7 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
     <div className={styles.card}>
       <div className={styles.cardHeader}>
         <h3 className={styles.title}>Address</h3>
-        {!isEditing && (
+        {canEdit && !isEditing && (
           <button className={styles.editBtn} onClick={handleEdit}>
             <Pencil size={13} /> Edit
           </button>
@@ -93,13 +95,13 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
 
       {isEditing ? (
         <form className={styles.form} onSubmit={handleSubmit(onSave)} noValidate>
-          <Input label="Street Address" {...register('address')} error={errors.address?.message} />
+          <Input label="Street address" {...register('address')} error={errors.address?.message} />
           <div className={styles.row2}>
             <Input label="City" {...register('city')} error={errors.city?.message} />
             <Input label="State" {...register('state')} error={errors.state?.message} />
           </div>
           <div className={styles.row2}>
-            <Input label="ZIP Code" {...register('zip_code')} error={errors.zip_code?.message} />
+            <Input label="ZIP code" {...register('zip_code')} error={errors.zip_code?.message} />
             <Input label="Country" {...register('country')} error={errors.country?.message} />
           </div>
           <div className={styles.actions}>

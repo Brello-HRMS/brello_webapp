@@ -15,6 +15,7 @@ import { employeeRoutes } from './employeeRoutes';
 import { workRoutes } from './workRoutes';
 
 const OfferPortalPage = lazy(() => import('../pages/offer-portal/OfferPortalPage'));
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 const isAuthenticated = () => {
   const authResponse = getCookie('auth_response');
@@ -79,7 +80,14 @@ const router = createBrowserRouter([
       ...adminRoutes,
       ...employeeRoutes,
       ...workRoutes,
-      { path: '*', element: <div>404 Not Found</div> },
+      {
+        path: '*',
+        element: (
+          <Suspense fallback={null}>
+            <NotFoundPage />
+          </Suspense>
+        ),
+      },
     ],
   },
 ]);

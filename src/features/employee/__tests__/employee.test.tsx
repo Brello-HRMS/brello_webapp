@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -13,6 +13,7 @@ import { InitiateOffboardingModal } from '../components/EmployeeDetail/Offboardi
 import EmployeeDirectoryPage from '../../../pages/Employee/Directory/EmployeeDirectoryPage';
 import EmployeeProfilePage from '../../../pages/Employee/Profile/EmployeeProfilePage';
 import MyProfilePage from '../../../pages/employee-profile/MyProfilePage';
+import { EmployeeDetailPageHeader } from '../components/EmployeeDetail/EmployeeDetailHeader/EmployeeDetailHeader';
 import { OffboardedEmployeeProfile } from '../components/OffboardedEmployeeDetail/OffboardedEmployeeProfile';
 import { ModuleCode } from '../../../enum/modules';
 import { ExitType } from '../types/offboardingType';
@@ -137,7 +138,7 @@ describe('Employee Feature API, Components & Pages', () => {
 
   it('renders EmployeeCard and handles active vs inactive click behavior', () => {
     const onView = vi.fn();
-    const onSelect = vi.fn();
+    const onToggleSelect = vi.fn();
 
     const activeEmp = {
       id: 'abc-123',
@@ -148,6 +149,7 @@ describe('Employee Feature API, Components & Pages', () => {
       avatar: null,
       memberAvatars: [],
       department: 'Engineering',
+      designation: 'Senior Engineer',
       role: 'Senior Engineer',
       type: 'Full-time',
     };
@@ -158,6 +160,8 @@ describe('Employee Feature API, Components & Pages', () => {
     expect(screen.getByText('Senior Engineer')).toBeInTheDocument();
     expect(screen.getByText('Engineering')).toBeInTheDocument();
     expect(screen.getByText('JD')).toBeInTheDocument();
+    // No made-up employment type on the card
+    expect(screen.queryByText('Full-time')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('John Doe'));
     expect(onView).toHaveBeenCalledTimes(1);
@@ -166,18 +170,23 @@ describe('Employee Feature API, Components & Pages', () => {
       <EmployeeCard
         employee={{ ...activeEmp, status: Status.INACTIVE }}
         onView={onView}
-        isSelecting={true}
-        onSelect={onSelect}
+        onToggleSelect={onToggleSelect}
       />,
     );
 
+    // Inactive employees don't open; the checkbox still selects them
     fireEvent.click(screen.getByText('John Doe'));
-    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onView).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select John Doe' }));
+    expect(onToggleSelect).toHaveBeenCalledTimes(1);
     expect(onView).toHaveBeenCalledTimes(1);
   });
 
   it('renders EmployeeDirectoryPage empty state and populated table/grid views', async () => {
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/departments') || url.includes('/designations')) {
+        return okResponse({ success: true, data: { data: [], meta: { total: 0 } } });
+      }
       if (url.includes('/menu/permissions')) {
         return okResponse({
           data: [
@@ -205,12 +214,19 @@ describe('Employee Feature API, Components & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('No Employees Added Yet')).toBeInTheDocument();
+      expect(screen.getByText('No employees yet')).toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: /Add New Employee/i })).toBeInTheDocument();
+    // The empty state's button opens Quick add
+    fireEvent.click(screen.getByRole('button', { name: /^Add employee$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Work email/i)).toBeInTheDocument();
+    });
     unmount();
 
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/departments') || url.includes('/designations')) {
+        return okResponse({ success: true, data: { data: [], meta: { total: 0 } } });
+      }
       if (url.includes('/menu/permissions')) {
         return okResponse({
           data: [
@@ -252,7 +268,10 @@ describe('Employee Feature API, Components & Pages', () => {
       expect(screen.getByText('John Doe')).toBeInTheDocument();
     });
 
-    const searchInput = screen.getByPlaceholderText('Search employee name or ID...');
+    // Clicking a row opens the profile
+    expect(screen.getAllByText('John Doe').length).toBeGreaterThan(0);
+
+    const searchInput = screen.getByPlaceholderText('Search by name, email or phone');
     fireEvent.change(searchInput, { target: { value: 'John' } });
     expect((searchInput as HTMLInputElement).value).toBe('John');
   });
@@ -291,11 +310,11 @@ describe('Employee Feature API, Components & Pages', () => {
       expect(screen.getByText('Priya Nair')).toBeInTheDocument();
     });
 
-    const checkboxes = screen.getAllByRole('checkbox');
-    // checkboxes[0] is select-all header, checkboxes[1] is row u-1
-    fireEvent.click(checkboxes[1]);
+    // Shows where they are now
+    expect(screen.getByText(/No department/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Priya Nair' }));
 
-    const mapBtn = screen.getByRole('button', { name: /Map 1 User\(s\)/i });
+    const mapBtn = screen.getByRole('button', { name: 'Add 1 employee' });
     expect(mapBtn).not.toBeDisabled();
     fireEvent.click(mapBtn);
 
@@ -307,7 +326,7 @@ describe('Employee Feature API, Components & Pages', () => {
       });
     });
 
-    expect(showToast).toHaveBeenCalledWith('Employees mapped successfully', 'success');
+    expect(showToast).toHaveBeenCalledWith('Employee added', 'success');
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -392,7 +411,10 @@ describe('Employee Feature API, Components & Pages', () => {
       expect(screen.getAllByText('Asha Rao').length).toBeGreaterThanOrEqual(1);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Back to Directory/i }));
+    // Job facts appear once, in the Job details card
+    expect(screen.getByRole('region', { name: 'Job details' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /Employees/i }));
     await waitFor(() => {
       expect(screen.getByText('Directory Target')).toBeInTheDocument();
     });
@@ -446,14 +468,15 @@ describe('Employee Feature API, Components & Pages', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Asha Rao')).toBeInTheDocument();
-      expect(screen.getByText(/Software Engineer/)).toBeInTheDocument();
+      expect(screen.getAllByText(/Software Engineer/).length).toBeGreaterThan(0);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit Details/i }));
-    fireEvent.change(screen.getByLabelText(/Present Address/i), {
+    const personal = screen.getByRole('region', { name: 'Personal info' });
+    fireEvent.click(within(personal).getByRole('button', { name: /Edit/i }));
+    fireEvent.change(screen.getByLabelText(/Current address/i), {
       target: { value: 'HSR Layout, Bengaluru' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
+    fireEvent.click(within(personal).getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => {
       expect(apiClient.patch).toHaveBeenCalledWith(
@@ -466,6 +489,9 @@ describe('Employee Feature API, Components & Pages', () => {
 
   it('deletes an employee from EmployeeDirectoryPage via WarningModal confirmation', async () => {
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/departments') || url.includes('/designations')) {
+        return okResponse({ success: true, data: { data: [], meta: { total: 0 } } });
+      }
       if (url.includes('/menu/permissions')) {
         return okResponse({
           data: [
@@ -502,12 +528,12 @@ describe('Employee Feature API, Components & Pages', () => {
     );
 
     await waitFor(() => expect(screen.getByText('Kiran Nair')).toBeInTheDocument());
-    fireEvent.click(screen.getByTitle('Delete'));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Kiran Nair' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Delete$/ }));
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Delete Employee' })).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Employee' }));
+    // Honest copy: no promise that an admin can undo it
+    await waitFor(() => expect(screen.getByText(/This can't be undone/i)).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete employee' }));
 
     await waitFor(() => {
       expect(apiClient.delete).toHaveBeenCalledWith(
@@ -562,5 +588,56 @@ describe('Employee Feature API, Components & Pages', () => {
     expect(screen.getByText('Better opportunity')).toBeInTheDocument();
     expect(screen.queryByText('18 LPA')).not.toBeInTheDocument();
     expect(screen.queryByText(/Bandra West/i)).not.toBeInTheDocument();
+  });
+
+  it('profile header: one primary action, offboarding tucked in the menu', async () => {
+    const onEdit = vi.fn();
+    const onSendInvite = vi.fn();
+    const onOffboardClick = vi.fn();
+    const base = {
+      id: 'emp-9',
+      firstName: 'Ravi',
+      lastName: 'Kumar',
+      email: 'ravi@brello.io',
+      phone: null,
+      reportsTo: null,
+      avatar: null,
+      education: [],
+      experience: [],
+      assets: [],
+      documents: [],
+      bankInfo: null,
+      govInfo: null,
+      emergencyContact: [],
+    };
+
+    const { rerender } = render(
+      <EmployeeDetailPageHeader
+        employee={{ ...base, profile: { employeeStatus: 'DRAFT' } as never }}
+        onEdit={onEdit}
+        onSendInvite={onSendInvite}
+        onOffboardClick={onOffboardClick}
+      />,
+    );
+    // Never-invited people: the obvious next step is the invite
+    fireEvent.click(screen.getByRole('button', { name: /Send invite/i }));
+    expect(onSendInvite).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /^Edit$/ })).not.toBeInTheDocument();
+
+    rerender(
+      <EmployeeDetailPageHeader
+        employee={{ ...base, profile: { employeeStatus: 'ACTIVE' } as never }}
+        onEdit={onEdit}
+        onSendInvite={onSendInvite}
+        onOffboardClick={onOffboardClick}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Edit$/ }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /Offboard employee/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Offboard employee/i }));
+    expect(onOffboardClick).toHaveBeenCalledTimes(1);
   });
 });

@@ -4,14 +4,13 @@ import type { CreateWorkTaskPayload } from '../../api/workApi';
 import type { WorkTaskFilters } from '../../utils/taskFilters';
 
 export type WorkViewId =
-  | 'overview'
   | 'board'
   | 'list'
   | 'backlog'
   | 'timeline'
   | 'triage'
   | 'docs'
-  | 'insights'
+  | 'reports'
   | 'settings';
 
 /** Defaults a view can pre-fill when it opens the create-task modal */

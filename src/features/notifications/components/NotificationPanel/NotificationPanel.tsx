@@ -1,4 +1,4 @@
-import { BookCheck, Settings } from 'lucide-react';
+import { ArrowLeft, BellOff, BookCheck, CheckCheck, Loader2, Settings } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -13,7 +13,6 @@ import {
   type Notification as AppNotification,
   type NotificationCounts,
   type NotificationTab,
-  NotificationType,
 } from '../../types/notificationTypes';
 import { NotificationItem } from '../NotificationItem/NotificationItem';
 import { NotificationSettings } from '../NotificationSettings/NotificationSettings';
@@ -28,10 +27,14 @@ interface NotificationPanelProps {
 const TABS: { key: NotificationTab; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'unread', label: 'Unread' },
-  { key: 'requires_action', label: 'Requires Action' },
-  { key: 'approvals', label: 'Approvals' },
-  { key: 'attendance', label: 'Attendance' },
+  { key: 'requires_action', label: 'Action needed' },
 ];
+
+const EMPTY_TEXT: Record<NotificationTab, string> = {
+  all: 'No notifications yet',
+  unread: "You're all caught up",
+  requires_action: 'Nothing needs your action',
+};
 
 function getDateLabel(isoString?: string): string {
   if (!isoString) return 'Today';
@@ -56,10 +59,6 @@ function filterNotifications(
       return notifications.filter((n) => !n.isRead);
     case 'requires_action':
       return notifications.filter((n) => n.requiresAction);
-    case 'approvals':
-      return notifications.filter((n) => n.type === NotificationType.APPROVAL);
-    case 'attendance':
-      return notifications.filter((n) => n.type === NotificationType.ATTENDANCE);
     default:
       return notifications;
   }
@@ -111,8 +110,6 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
       all: unread.length,
       unread: unread.length,
       requires_action: unread.filter((n) => !!n.requiresAction).length,
-      approvals: unread.filter((n) => n.type === NotificationType.APPROVAL).length,
-      attendance: unread.filter((n) => n.type === NotificationType.ATTENDANCE).length,
     };
   }, [notifications]);
 
@@ -135,7 +132,8 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
   const hasUnreadInGroup = (label: string) =>
     grouped.find((g) => g.label === label)?.items.some((n) => !n.isRead) ?? false;
 
-  const tabsAddon = (
+  // Tabs are hidden while settings are open; settings sit behind the gear in the header.
+  const tabsAddon = showSettings ? undefined : (
     <div className={styles.tabsWrapper}>
       <div className={styles.tabs} role="tablist">
         {TABS.map(({ key, label }) => (
@@ -143,38 +141,61 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
             key={key}
             role="tab"
             aria-selected={activeTab === key}
-            className={`${styles.tab} ${activeTab === key && !showSettings ? styles.activeTab : ''}`}
-            onClick={() => {
-              setActiveTab(key);
-              setShowSettings(false);
-            }}
+            className={`${styles.tab} ${activeTab === key ? styles.activeTab : ''}`}
+            onClick={() => setActiveTab(key)}
           >
             {label}
-            {counts[key] > 0 && (
-              <span
-                className={`${styles.badge} ${activeTab === key && !showSettings ? styles.activeBadge : ''}`}
-              >
+            {counts[key] > 0 && key !== 'all' && (
+              <span className={`${styles.badge} ${activeTab === key ? styles.activeBadge : ''}`}>
                 {counts[key]}
               </span>
             )}
           </button>
         ))}
-        <button
-          role="tab"
-          aria-selected={showSettings}
-          className={`${styles.tab} ${showSettings ? styles.activeTab : ''}`}
-          onClick={() => setShowSettings((s) => !s)}
-          title="Notification settings"
-        >
-          <Settings size={14} />
-        </button>
       </div>
     </div>
   );
 
+  // "Mark all read" and the settings gear live in the header so they are always reachable.
+  const title = showSettings ? (
+    <span className={styles.panelTitle}>
+      <button
+        type="button"
+        className={styles.headerIconBtn}
+        onClick={() => setShowSettings(false)}
+        aria-label="Back to notifications"
+        title="Back"
+      >
+        <ArrowLeft size={16} />
+      </button>
+      Notification settings
+    </span>
+  ) : (
+    <span className={styles.panelTitle}>
+      Notifications
+      <span className={styles.headerActions}>
+        {counts.unread > 0 && (
+          <button type="button" className={styles.markReadBtn} onClick={() => markAllRead()}>
+            <CheckCheck size={14} />
+            Mark all read
+          </button>
+        )}
+        <button
+          type="button"
+          className={styles.headerIconBtn}
+          onClick={() => setShowSettings(true)}
+          aria-label="Notification settings"
+          title="Notification settings"
+        >
+          <Settings size={16} />
+        </button>
+      </span>
+    </span>
+  );
+
   return (
     <Dialog
-      title="Notifications"
+      title={title}
       open={isOpen}
       onClose={onClose}
       position="right"
@@ -186,9 +207,15 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
         {showSettings ? (
           <NotificationSettings />
         ) : isLoading ? (
-          <div className={styles.empty}>Loading...</div>
+          <div className={styles.empty} role="status">
+            <Loader2 size={20} className={styles.spin} />
+            Loading notifications…
+          </div>
         ) : grouped.length === 0 ? (
-          <div className={styles.empty}>No notifications</div>
+          <div className={styles.empty}>
+            <BellOff size={20} />
+            {EMPTY_TEXT[activeTab]}
+          </div>
         ) : (
           grouped.map(({ label, items }) => (
             <section key={label}>
@@ -220,12 +247,6 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
                     >
                       <BookCheck size={14} />
                       Mark as read
-                    </button>
-                  )}
-                  {label === 'Today' && counts.all > 0 && (
-                    <button className={styles.markReadBtn} onClick={() => markAllRead()}>
-                      <BookCheck size={14} />
-                      Mark all read
                     </button>
                   )}
                 </div>

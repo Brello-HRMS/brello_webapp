@@ -6,13 +6,19 @@ import { showToast } from '../../ToastFeature/ShowToast';
 import type { CreateProjectParams } from '../types/projectType';
 import type { ApiError } from '../../../types/common';
 
-export const useCreateProject = (clientId: string) => {
+/**
+ * Create a project under a client. Pass the client up front, or per call as
+ * `client_id` (used by the "New project" button on the projects list).
+ */
+export const useCreateProject = (clientId?: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: CreateProjectParams) => {
-      const { team, contracts, ...rest } = data;
-      const response = await createProject(clientId, rest);
+    mutationFn: async (data: CreateProjectParams & { client_id?: string }) => {
+      const { team, contracts, client_id, ...rest } = data;
+      const targetClientId = client_id || clientId;
+      if (!targetClientId) throw { message: 'Choose a client for this project' };
+      const response = await createProject(targetClientId, rest);
       const project = response.data;
 
       if (team && team.length > 0) {
@@ -37,9 +43,9 @@ export const useCreateProject = (clientId: string) => {
 
       return project;
     },
-    onSuccess: () => {
-      showToast('Project created successfully', 'success');
-      queryClient.invalidateQueries({ queryKey: ['projects', clientId] });
+    onSuccess: (_project, variables) => {
+      showToast('Project created', 'success');
+      queryClient.invalidateQueries({ queryKey: ['projects', variables.client_id || clientId] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
     onError: (error: ApiError) => {

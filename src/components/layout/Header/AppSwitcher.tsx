@@ -20,6 +20,39 @@ const getAppIcon = (name: string) => {
   return <LayoutGrid size={16} />;
 };
 
+/** Same area in both apps: [admin path prefix, admin landing page, employee page] */
+const EQUIVALENT_PAGES: Array<[string, string, string]> = [
+  ['/leave', '/leave/requests', '/leave/me'],
+  ['/attendance/holidays', '/attendance/holidays', '/holiday'],
+  ['/attendance', '/attendance/daily', '/attendance/me'],
+  ['/payroll', '/payroll/runs', '/payslips/me'],
+  ['/reimbursement', '/reimbursement/list', '/reimbursement/me'],
+  ['/announcements', '/announcements/list', '/announcements/me'],
+  ['/organisation/policy', '/organisation/policy', '/policy'],
+  ['/project/timesheet', '/project/timesheet', '/timesheet/me'],
+  ['/project', '/project/projects', '/project/me'],
+  ['/company-structure', '/company-structure', '/team'],
+  ['/letter-management', '/letter-management/issued-letters', '/letters/me'],
+];
+
+/**
+ * Where to land after switching apps: the same area in the other app when there
+ * is one (e.g. admin Leave requests ↔ employee My leave), otherwise its home.
+ */
+const landingPathFor = (targetName: string, pathname: string): string => {
+  const target = targetName.toUpperCase();
+  if (target === 'WORK') return '/work';
+  if (pathname.startsWith('/support')) return '/support';
+  const isPrefix = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
+  if (target.includes('EMPLOYEE')) {
+    return EQUIVALENT_PAGES.find(([admin]) => isPrefix(admin))?.[2] ?? '/dashboard';
+  }
+  if (target.includes('ADMIN')) {
+    return EQUIVALENT_PAGES.find(([, , employee]) => isPrefix(employee))?.[1] ?? '/dashboard';
+  }
+  return '/dashboard';
+};
+
 export const AppSwitcher: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { data: apps = [] } = useAvailableApps();
@@ -39,9 +72,9 @@ export const AppSwitcher: React.FC = () => {
         auth.data.defaultAppId = data.appId;
         setCookie('auth_response', JSON.stringify(auth));
 
-        // Use window.location to trigger a full refresh and re-route based on new appId
-        const isWork = targetApp?.name?.toUpperCase() === 'WORK';
-        window.location.assign(isWork ? '/work' : '/dashboard');
+        // A full load is needed so every query refetches with the new app's token.
+        // Land on the same area in the other app where one exists.
+        window.location.assign(landingPathFor(targetApp?.name ?? '', window.location.pathname));
       }
     } catch {
       toast.error('Failed to switch app');

@@ -1,20 +1,15 @@
-import React, { useEffect } from 'react';
-import { useForm, Controller, type SubmitHandler, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import React, { useState } from 'react';
 import { FileText, Download } from 'lucide-react';
 
 import { Dialog } from '../../../../components/common/Dialog/Dialog';
-import { Select, type SelectOption } from '../../../../components/common/Select/Select';
 import { TextArea } from '../../../../components/ui/TextArea/TextArea';
 import { Button } from '../../../../components/common/Button/Button';
-import {
-  useUpdateReimbursementStatus,
-  useMarkReimbursementPaid,
-} from '../../hooks/useAdminReimbursement';
-import { editStatusSchema, type EditStatusFormData } from '../../validation/reimbursementSchema';
+import { useReimbursementReview } from '../../hooks/useReimbursementReview';
 import { ReimbursementStatus } from '../../types/reimbursementTypes';
+import { isAwaitingDecision, isAwaitingPayment } from '../../utils/statusFilters';
 import { getInitials } from '../../../../utils/stringUtils';
 import { formatINR } from '../../../../utils/numberUtils';
+import { resolveAssetUrl } from '../../../../utils/assetUrl';
 
 import styles from './EditReimbursementDrawer.module.scss';
 
@@ -23,113 +18,143 @@ import type { Reimbursement } from '../../types/reimbursementTypes';
 interface EditReimbursementDrawerProps {
   reimbursement: Reimbursement | null;
   onClose: () => void;
+  /** Hide approve / reject / mark paid for viewers without edit access */
+  readOnly?: boolean;
 }
 
-const STATUS_OPTIONS: SelectOption[] = [
-  { value: ReimbursementStatus.PENDING, label: 'Pending' },
-  { value: ReimbursementStatus.APPROVED, label: 'Approved' },
-  { value: ReimbursementStatus.REJECTED, label: 'Rejected' },
-];
+const formatDate = (dateStr: string | null | undefined) => {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
 
+const statusText = (r: Reimbursement) => {
+  if (r.is_paid) return `Paid on ${formatDate(r.paid_at)}`;
+  if (r.reimb_status === ReimbursementStatus.APPROVED) return 'Approved, waiting for payment';
+  if (r.reimb_status === ReimbursementStatus.REJECTED) return 'Rejected';
+  return 'Waiting for your decision';
+};
+
+/**
+ * Review drawer: shows the claim and the one action that fits its state
+ * (Approve / Reject while pending, Mark paid once approved).
+ */
 export const EditReimbursementDrawer: React.FC<EditReimbursementDrawerProps> = ({
   reimbursement,
   onClose,
+  readOnly = false,
 }) => {
-  const { updateStatus, isUpdating } = useUpdateReimbursementStatus();
-  const { markPaid, isMarking } = useMarkReimbursementPaid();
+  const { approve, reject, markPaid, pendingAction, isWorking } = useReimbursementReview();
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    reset,
-    formState: { errors },
-  } = useForm<EditStatusFormData>({
-    resolver: zodResolver(editStatusSchema),
-    defaultValues: { status: 'Pending', rejection_reason: '', is_paid: false },
-  });
+  // Start fresh whenever a different claim is opened
+  const [shownId, setShownId] = useState(reimbursement?.id);
+  if (shownId !== reimbursement?.id) {
+    setShownId(reimbursement?.id);
+    setIsRejecting(false);
+    setReason('');
+    setReasonError('');
+  }
 
-  const watchedStatus = useWatch({
-    control,
-    name: 'status',
-  });
+  const handle = async (fn: () => Promise<{ failed: number }>) => {
+    const { failed } = await fn();
+    if (failed === 0) onClose();
+  };
 
-  useEffect(() => {
-    if (reimbursement) {
-      reset({
-        status: reimbursement.reimb_status as EditStatusFormData['status'],
-        rejection_reason: reimbursement.rejection_reason ?? '',
-        is_paid: reimbursement.is_paid,
-      });
-    }
-  }, [reimbursement, reset]);
-
-  const isSaving = isUpdating || isMarking;
-
-  const onSubmit: SubmitHandler<EditStatusFormData> = async (data) => {
+  const handleConfirmReject = () => {
     if (!reimbursement) return;
-
-    const statusChanged = data.status !== reimbursement.reimb_status;
-    const paidChanged = data.is_paid && !reimbursement.is_paid;
-
-    try {
-      if (
-        statusChanged &&
-        (data.status === ReimbursementStatus.APPROVED ||
-          data.status === ReimbursementStatus.REJECTED)
-      ) {
-        await updateStatus({
-          id: reimbursement.id,
-          data: {
-            status: data.status as ReimbursementStatus.APPROVED | ReimbursementStatus.REJECTED,
-            rejection_reason: data.rejection_reason,
-          },
-        });
-      }
-
-      if (paidChanged) {
-        await markPaid(reimbursement.id);
-      }
-
-      onClose();
-    } catch {
-      // Mutation hook shows error toast; keep drawer open
+    if (!reason.trim()) {
+      setReasonError('Add a reason so the employee knows what to fix');
+      return;
     }
+    void handle(() => reject([reimbursement], reason.trim()));
+  };
+
+  const renderActions = () => {
+    if (!reimbursement || readOnly) {
+      return (
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      );
+    }
+    if (isAwaitingDecision(reimbursement)) {
+      if (isRejecting) {
+        return (
+          <>
+            <Button variant="secondary" onClick={() => setIsRejecting(false)} disabled={isWorking}>
+              Back
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleConfirmReject}
+              isLoading={pendingAction === 'reject'}
+              disabled={isWorking}
+            >
+              Reject claim
+            </Button>
+          </>
+        );
+      }
+      return (
+        <>
+          <Button variant="secondary" onClick={() => setIsRejecting(true)} disabled={isWorking}>
+            Reject
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => void handle(() => approve([reimbursement]))}
+            isLoading={pendingAction === 'approve'}
+            disabled={isWorking}
+          >
+            Approve
+          </Button>
+        </>
+      );
+    }
+    if (isAwaitingPayment(reimbursement)) {
+      return (
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={isWorking}>
+            Close
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => void handle(() => markPaid([reimbursement]))}
+            isLoading={pendingAction === 'markPaid'}
+            disabled={isWorking}
+          >
+            Mark paid
+          </Button>
+        </>
+      );
+    }
+    return (
+      <Button variant="secondary" onClick={onClose}>
+        Close
+      </Button>
+    );
   };
 
   const employee = reimbursement?.employee;
   const employeeName = employee?.name ?? '—';
 
-  const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
-
   return (
     <Dialog
-      title="Edit Reimbursement Request"
+      title="Review reimbursement"
       open={!!reimbursement}
       onClose={onClose}
       maxWidth="480px"
       position="right"
-      actions={
-        <div className={styles.footer}>
-          <Button variant="secondary" onClick={onClose} disabled={isSaving}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSubmit(onSubmit)} disabled={isSaving}>
-            {isSaving ? 'Saving...' : 'Save'}
-          </Button>
-        </div>
-      }
+      actions={<div className={styles.footer}>{renderActions()}</div>}
     >
       {reimbursement && (
         <div className={styles.body}>
-          {/* Employee header */}
           <div className={styles.employeeHeader}>
             <div className={styles.avatar}>{getInitials(employeeName)}</div>
             <div className={styles.employeeInfo}>
@@ -140,12 +165,9 @@ export const EditReimbursementDrawer: React.FC<EditReimbursementDrawerProps> = (
             </div>
           </div>
 
-          {/* Read-only details */}
           <div className={styles.section}>
             <span className={styles.sectionLabel}>Title</span>
-            <div className={styles.readField}>
-              <span className={styles.fieldValue}>{reimbursement.title}</span>
-            </div>
+            <span className={styles.fieldValue}>{reimbursement.title}</span>
           </div>
 
           {reimbursement.expense_description && (
@@ -157,8 +179,7 @@ export const EditReimbursementDrawer: React.FC<EditReimbursementDrawerProps> = (
 
           <div className={styles.row}>
             <div className={styles.section}>
-              <span className={styles.sectionLabel}>Expense</span>
-              <span className={styles.fieldLabel}>Date</span>
+              <span className={styles.sectionLabel}>Expense date</span>
               <span className={styles.fieldValue}>{formatDate(reimbursement.expense_date)}</span>
             </div>
             <div className={styles.section}>
@@ -167,27 +188,26 @@ export const EditReimbursementDrawer: React.FC<EditReimbursementDrawerProps> = (
             </div>
           </div>
 
-          {/* Attachments */}
-          {reimbursement.attachments?.length > 0 && (
-            <div className={styles.section}>
-              <span className={styles.sectionLabel}>Attachments</span>
+          <div className={styles.section}>
+            <span className={styles.sectionLabel}>
+              Receipts ({reimbursement.attachments?.length ?? 0})
+            </span>
+            {reimbursement.attachments?.length > 0 ? (
               <div className={styles.attachmentList}>
                 {reimbursement.attachments.map((att) => (
                   <div key={att.id} className={styles.attachmentItem}>
-                    <FileText
-                      size={14}
-                      style={{ color: 'var(--color-primary-border)', flexShrink: 0 }}
-                    />
+                    <FileText size={14} className={styles.attachmentIcon} aria-hidden />
                     <span className={styles.attachmentName}>
                       {att.original_name ?? att.document_id}
                     </span>
                     {att.url && (
                       <a
-                        href={att.url}
+                        href={resolveAssetUrl(att.url) ?? att.url}
                         target="_blank"
                         rel="noreferrer"
                         className={styles.attachmentAction}
-                        title="Download"
+                        title="Open receipt"
+                        aria-label={`Open ${att.original_name ?? 'receipt'}`}
                       >
                         <Download size={14} />
                       </a>
@@ -195,70 +215,45 @@ export const EditReimbursementDrawer: React.FC<EditReimbursementDrawerProps> = (
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            ) : (
+              <span className={styles.fieldLabel}>No receipts attached</span>
+            )}
+          </div>
 
           <hr className={styles.divider} />
 
-          {/* Status management */}
-          <div className={styles.statusSection}>
-            <span className={styles.statusSectionTitle}>Status Management</span>
-
-            <Controller
-              name="status"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  label="Request Status"
-                  required
-                  options={STATUS_OPTIONS}
-                  value={field.value}
-                  onChange={(val) => field.onChange(String(val))}
-                  error={errors.status?.message}
-                />
+          <div className={styles.section}>
+            <span className={styles.sectionLabel}>Status</span>
+            <span className={styles.fieldValue}>{statusText(reimbursement)}</span>
+            {reimbursement.reimb_status === ReimbursementStatus.REJECTED &&
+              reimbursement.rejection_reason && (
+                <span className={styles.fieldLabel}>Reason: {reimbursement.rejection_reason}</span>
               )}
-            />
-
-            {watchedStatus === ReimbursementStatus.REJECTED && (
-              <div>
-                <TextArea
-                  label="Rejection Reason"
-                  required
-                  placeholder="Provide details on why this request was rejected..."
-                  rows={3}
-                  error={errors.rejection_reason?.message}
-                  {...register('rejection_reason')}
-                />
-                <p className={styles.rejectionNote}>
-                  This comment will be visible to the employee.
-                </p>
-              </div>
-            )}
-
-            <div className={styles.paidRow}>
-              <div className={styles.paidLabel}>
-                <span className={styles.paidTitle}>Mark as Paid</span>
-                <span className={styles.paidHint}>Enable payment processing</span>
-              </div>
-              <div className={styles.paidToggle}>
-                <Controller
-                  name="is_paid"
-                  control={control}
-                  render={({ field }) => (
-                    <button
-                      type="button"
-                      className={`${styles.toggleBtn} ${field.value ? styles.active : ''}`}
-                      onClick={() => field.onChange(!field.value)}
-                      disabled={reimbursement.is_paid}
-                      title={reimbursement.is_paid ? 'Already paid' : 'Toggle paid'}
-                    />
-                  )}
-                />
-              </div>
-            </div>
           </div>
+
+          {isRejecting && (
+            <div>
+              <TextArea
+                label="Reason for rejecting"
+                required
+                autoFocus
+                rows={3}
+                placeholder="e.g. Receipt is missing the GST number"
+                value={reason}
+                error={reasonError}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  if (reasonError) setReasonError('');
+                }}
+              />
+              <p className={styles.rejectionNote}>The employee will see this reason.</p>
+            </div>
+          )}
         </div>
       )}
     </Dialog>
   );
 };
+
+/** Preferred name: the drawer is for reviewing a claim, not editing it. */
+export const ReviewReimbursementDrawer = EditReimbursementDrawer;

@@ -49,7 +49,14 @@ export interface WorkloadRow {
   byPriority: Record<WorkTaskPriority, number>;
 }
 
-export const WorkloadList = ({ rows }: { rows: WorkloadRow[] }) => {
+export const WorkloadList = ({
+  rows,
+  showPoints = true,
+}: {
+  rows: WorkloadRow[];
+  /** Story points (Sprints mode only) */
+  showPoints?: boolean;
+}) => {
   const maxOpen = Math.max(1, ...rows.map((r) => r.open));
   return (
     <>
@@ -85,7 +92,7 @@ export const WorkloadList = ({ rows }: { rows: WorkloadRow[] }) => {
               ))}
             </span>
             <span className={styles.workloadNumbers}>
-              <b>{row.open}</b> open · {row.points} pts
+              <b>{row.open}</b> open{showPoints && ` · ${row.points} pts`}
             </span>
           </li>
         ))}

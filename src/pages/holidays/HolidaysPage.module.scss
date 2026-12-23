@@ -33,3 +33,9 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-8) 0;
+}

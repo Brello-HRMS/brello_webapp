@@ -20,6 +20,7 @@ export const useMyTickets = (params: OrgFeedbackQuery) => {
     pagination: query.data?.pagination,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 };
 
@@ -38,10 +39,10 @@ export const useCreateFeedbackTicket = () => {
     mutationFn: (data: CreateFeedbackTicketPayload) => api.createFeedbackTicket(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['feedback', 'org'] });
-      toast.success('Ticket submitted successfully');
+      toast.success("Thanks, we've got it. We'll reply here.");
     },
     onError: () => {
-      toast.error('Failed to submit ticket');
+      toast.error("Couldn't send your request. Try again.");
     },
   });
 

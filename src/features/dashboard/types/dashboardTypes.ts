@@ -24,8 +24,14 @@ export interface Holiday {
 export interface ApprovalItem {
   label: string;
   count: number;
-  iconType: 'leave' | 'attendance';
+  iconType: 'leave' | 'attendance' | 'reimbursement';
   path: string;
+}
+
+export interface AnnouncementPreview {
+  id: string;
+  title: string;
+  publishedAt?: string | null;
 }
 
 export interface DashboardStats {
@@ -33,7 +39,8 @@ export interface DashboardStats {
   employeeTrend: string;
   attendancePercent: string;
   attendanceTrend: string;
-  payrollAmount: string;
+  /** Net (or gross) total of the latest payroll run; null when hidden or unavailable. */
+  payrollAmount: string | null;
 }
 
 export interface DashboardData {
@@ -41,6 +48,8 @@ export interface DashboardData {
   approvalItems: ApprovalItem[];
   birthdays: BirthdayEmployee[];
   announcementCount: number;
+  /** The latest few published announcements, newest first. */
+  latestAnnouncements: AnnouncementPreview[];
   holidays: Holiday[];
   holidayCount: number;
   newHires: NewHire[];

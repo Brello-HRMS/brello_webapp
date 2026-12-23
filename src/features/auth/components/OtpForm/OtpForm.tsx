@@ -5,7 +5,7 @@ import { useVerifyOtp } from '../../api/useVerifyOtp';
 import { AuthFormWrapper } from '../AuthFormWrapper/AuthFormWrapper';
 import { Button } from '../../../../components/ui/Button/Button';
 import elementsStyles from '../AuthFormWrapper/AuthFormElements.module.scss';
-import { useVerifyLoginOtp } from '../../api/useLogin';
+import { useLoginWithOTP, useVerifyLoginOtp } from '../../api/useLogin';
 import { useResendOtp } from '../../api/useResendOtp';
 import { showToast } from '../../../ToastFeature/ShowToast';
 import { persistAuthResponse } from '../../../../utils/cookieUtils';
@@ -19,6 +19,9 @@ export const OtpForm: React.FC = () => {
   const location = useLocation();
   const email = location.state?.email as string | undefined;
   const resource = location.state?.resource as string | undefined;
+  /** Set when sign-up verification just finished and a login code was sent automatically. */
+  const justVerified = Boolean(location.state?.verified);
+  const isLogin = resource === 'login';
 
   const { mutate: verifyOtp, isPending, error: apiError } = useVerifyOtp();
 
@@ -29,6 +32,10 @@ export const OtpForm: React.FC = () => {
   } = useVerifyLoginOtp();
 
   const { mutate: resendOtp, isPending: isResending, error: resendError } = useResendOtp();
+
+  // After sign-up verification we send the login code ourselves so people don't have
+  // to type their email a second time.
+  const { mutate: sendLoginCode, isPending: isSendingLoginCode } = useLoginWithOTP();
 
   const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -58,7 +65,7 @@ export const OtpForm: React.FC = () => {
       {
         onSuccess: () => {
           setTimeLeft(29);
-          showToast('OTP resent successfully', 'success');
+          showToast('New code sent', 'success');
         },
       },
     );
@@ -128,7 +135,24 @@ export const OtpForm: React.FC = () => {
         { email, otp: otpCode },
         {
           onSuccess: () => {
-            navigate('/auth/login');
+            sendLoginCode(
+              { email },
+              {
+                onSuccess: () => {
+                  setOtp(Array(6).fill(''));
+                  setTimeLeft(29);
+                  inputRefs.current[0]?.focus();
+                  navigate('/auth/otp', {
+                    replace: true,
+                    state: { email, resource: 'login', verified: true },
+                  });
+                },
+                onError: () => {
+                  showToast('Email verified. Log in to continue.', 'success');
+                  navigate('/auth/login', { state: { email } });
+                },
+              },
+            );
           },
         },
       );
@@ -155,13 +179,17 @@ export const OtpForm: React.FC = () => {
   return (
     <div>
       <AuthFormWrapper
-        title="Login to your account"
-        subtitle={`Enter your verification code sent to you at ${email || 'your email'}`}
+        title={justVerified ? 'Email verified' : isLogin ? 'Check your email' : 'Verify your email'}
+        subtitle={
+          justVerified
+            ? `One last step: enter the login code we just sent to ${email || 'your email'}.`
+            : `Enter the 6-digit code we sent to ${email || 'your email'}.`
+        }
         onSubmit={handleSubmit}
       >
         <div className={styles.otpSection}>
           <label className={elementsStyles.label}>
-            Enter OTP here<span className={elementsStyles.required}>*</span>
+            6-digit code<span className={elementsStyles.required}>*</span>
           </label>
 
           <div className={styles.otpInputContainer} onPaste={handlePaste}>
@@ -173,6 +201,8 @@ export const OtpForm: React.FC = () => {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={1}
+                    aria-label={`Digit ${index + 1}`}
+                    autoFocus={index === 0}
                     ref={(el) => {
                       inputRefs.current[index] = el;
                     }}
@@ -195,15 +225,17 @@ export const OtpForm: React.FC = () => {
               {(apiError as Error)?.message ||
                 (loginError as Error)?.message ||
                 (resendError as Error)?.message ||
-                'OTP operation failed.'}
+                "That code didn't work. Try again."}
             </span>
           )}
           <Button
             type="submit"
             variant="primary"
-            disabled={otp.join('').length !== 6 || isPending || isLoginPending}
+            disabled={
+              otp.join('').length !== 6 || isPending || isLoginPending || isSendingLoginCode
+            }
           >
-            {isPending || isLoginPending ? 'Verifying...' : 'Continue'}
+            {isPending || isLoginPending || isSendingLoginCode ? 'Verifying…' : 'Continue'}
           </Button>
         </div>
 
@@ -219,9 +251,21 @@ export const OtpForm: React.FC = () => {
               disabled={isResending}
               className={styles.resendButton}
             >
-              {isResending ? 'Resending...' : 'Resend code'}
+              {isResending ? 'Sending…' : 'Resend code'}
             </button>
           )}
+          <p className={styles.timerText}>
+            Wrong email?{' '}
+            <button
+              type="button"
+              className={styles.resendButton}
+              onClick={() =>
+                navigate(isLogin ? '/auth/login' : '/auth/register', { state: { email } })
+              }
+            >
+              Change it
+            </button>
+          </p>
         </div>
       </AuthFormWrapper>
     </div>

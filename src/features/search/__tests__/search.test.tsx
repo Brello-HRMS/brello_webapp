@@ -8,6 +8,8 @@ import { useSearchStore } from '../store/search.store';
 import { SearchModal } from '../components/SearchModal/SearchModal';
 import { normalizeSearchRoute } from '../utils/route';
 
+import type { AxiosRequestConfig } from 'axios';
+
 vi.mock('../../../lib/axios', () => ({
   apiClient: {
     get: vi.fn(),
@@ -84,49 +86,47 @@ describe('Global Search UI & API', () => {
   });
 
   it('highlights matches, supports type filtering, normalizes legacy plural routes, and shows quick-jump modules', async () => {
-    vi.mocked(apiClient.get).mockImplementation(
-      (url: string, config?: { params?: { module?: string } }) => {
-        if (url.endsWith('/search/recent')) {
-          return Promise.resolve({ success: true, data: [] }) as never;
-        }
-        if (url.endsWith('/search')) {
-          const mod = config?.params?.module;
-          return Promise.resolve({
-            success: true,
-            data: {
-              modules: [{ label: 'Departments', route: '/organisation/departments' }],
-              results: mod
-                ? []
-                : [
-                    {
-                      id: 'doc-1',
-                      entity_id: 'dep-1',
-                      entity_type: 'department',
-                      module_key: 'departments',
-                      title: 'Engineering',
-                      subtitle: 'Platform team',
-                      route: '/organisation/departments/dep-1',
-                      permissions: ['ORG_DEPARTMENTS'],
-                      metadata: {},
-                    },
-                    {
-                      id: 'doc-2',
-                      entity_id: 'emp-1',
-                      entity_type: 'employee',
-                      module_key: 'employees',
-                      title: 'Eng Lead',
-                      subtitle: 'lead@brello.io',
-                      route: '/employee/profile/emp-1',
-                      permissions: ['EMP_DIRECTORY'],
-                      metadata: {},
-                    },
-                  ],
-            },
-          }) as never;
-        }
-        return Promise.resolve({ success: true, data: {} }) as never;
-      },
-    );
+    vi.mocked(apiClient.get).mockImplementation((url: string, config?: AxiosRequestConfig) => {
+      if (url.endsWith('/search/recent')) {
+        return Promise.resolve({ success: true, data: [] }) as never;
+      }
+      if (url.endsWith('/search')) {
+        const mod = (config?.params as { module?: string } | undefined)?.module;
+        return Promise.resolve({
+          success: true,
+          data: {
+            modules: [{ label: 'Departments', route: '/organisation/departments' }],
+            results: mod
+              ? []
+              : [
+                  {
+                    id: 'doc-1',
+                    entity_id: 'dep-1',
+                    entity_type: 'department',
+                    module_key: 'departments',
+                    title: 'Engineering',
+                    subtitle: 'Platform team',
+                    route: '/organisation/departments/dep-1',
+                    permissions: ['ORG_DEPARTMENTS'],
+                    metadata: {},
+                  },
+                  {
+                    id: 'doc-2',
+                    entity_id: 'emp-1',
+                    entity_type: 'employee',
+                    module_key: 'employees',
+                    title: 'Eng Lead',
+                    subtitle: 'lead@brello.io',
+                    route: '/employee/profile/emp-1',
+                    permissions: ['EMP_DIRECTORY'],
+                    metadata: {},
+                  },
+                ],
+          },
+        }) as never;
+      }
+      return Promise.resolve({ success: true, data: {} }) as never;
+    });
     vi.mocked(apiClient.post).mockResolvedValue({ success: true } as never);
 
     const qc = makeQueryClient();
@@ -187,53 +187,51 @@ describe('Global Search UI & API', () => {
   });
 
   it('keeps filter pills available when an active filter yields zero results and recovers on All', async () => {
-    vi.mocked(apiClient.get).mockImplementation(
-      (url: string, config?: { params?: { module?: string } }) => {
-        if (url.endsWith('/search/recent')) {
-          return Promise.resolve({ success: true, data: [] }) as never;
-        }
-        if (url.endsWith('/search')) {
-          const mod = config?.params?.module;
-          if (mod === 'departments') {
-            return Promise.resolve({
-              success: true,
-              data: { modules: [], results: [] },
-            }) as never;
-          }
+    vi.mocked(apiClient.get).mockImplementation((url: string, config?: AxiosRequestConfig) => {
+      if (url.endsWith('/search/recent')) {
+        return Promise.resolve({ success: true, data: [] }) as never;
+      }
+      if (url.endsWith('/search')) {
+        const mod = (config?.params as { module?: string } | undefined)?.module;
+        if (mod === 'departments') {
           return Promise.resolve({
             success: true,
-            data: {
-              modules: [],
-              results: [
-                {
-                  id: 'doc-1',
-                  entity_id: 'dep-1',
-                  entity_type: 'department',
-                  module_key: 'departments',
-                  title: 'Engineering',
-                  subtitle: 'Core team',
-                  route: '/organisation/department/dep-1',
-                  permissions: [],
-                  metadata: {},
-                },
-                {
-                  id: 'doc-2',
-                  entity_id: 'emp-1',
-                  entity_type: 'employee',
-                  module_key: 'employees',
-                  title: 'Asha Rao',
-                  subtitle: 'asha@brello.io',
-                  route: '/employee/profile/emp-1',
-                  permissions: [],
-                  metadata: {},
-                },
-              ],
-            },
+            data: { modules: [], results: [] },
           }) as never;
         }
-        return Promise.resolve({ success: true, data: {} }) as never;
-      },
-    );
+        return Promise.resolve({
+          success: true,
+          data: {
+            modules: [],
+            results: [
+              {
+                id: 'doc-1',
+                entity_id: 'dep-1',
+                entity_type: 'department',
+                module_key: 'departments',
+                title: 'Engineering',
+                subtitle: 'Core team',
+                route: '/organisation/department/dep-1',
+                permissions: [],
+                metadata: {},
+              },
+              {
+                id: 'doc-2',
+                entity_id: 'emp-1',
+                entity_type: 'employee',
+                module_key: 'employees',
+                title: 'Asha Rao',
+                subtitle: 'asha@brello.io',
+                route: '/employee/profile/emp-1',
+                permissions: [],
+                metadata: {},
+              },
+            ],
+          },
+        }) as never;
+      }
+      return Promise.resolve({ success: true, data: {} }) as never;
+    });
 
     const qc = makeQueryClient();
     render(
@@ -290,7 +288,7 @@ describe('Global Search UI & API', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Unable to load recent searches.');
+      expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load recent searches.");
     });
 
     const input = screen.getByRole('textbox', { name: 'Global search' });
@@ -304,9 +302,7 @@ describe('Global Search UI & API', () => {
     fireEvent.change(input, { target: { value: 'C++ (Core)' } });
     await waitFor(
       () => {
-        expect(screen.getByRole('alert')).toHaveTextContent(
-          'Unable to load search results. Please try again.',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load results. Try again.");
       },
       { timeout: 1000 },
     );

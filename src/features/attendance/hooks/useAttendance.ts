@@ -1,7 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { showToast } from '../../ToastFeature/ShowToast';
-import { getDailyPreview, checkIn, checkOut, manualEntry } from '../api/attendanceApi';
+import {
+  getDailyPreview,
+  checkIn,
+  checkOut,
+  manualEntry,
+  updateAttendanceRecord,
+  deleteAttendanceRecord,
+} from '../api/attendanceApi';
 
 import type { UseQueryOptions, UseMutationOptions } from '@tanstack/react-query';
 import type { ApiError } from '../../../types/common';
@@ -11,6 +18,7 @@ import type {
   AttendanceCheckInPayload,
   AttendanceCheckOutPayload,
   AttendanceManualEntryPayload,
+  AttendanceUpdatePayload,
 } from '../types';
 
 export const useDailyPreview = (
@@ -81,6 +89,38 @@ export const useManualEntry = (
     },
     onError: (error) => {
       const message = (error as unknown as ApiError)?.message || 'Failed to save manual entry';
+      showToast(message, 'error');
+    },
+  });
+};
+
+export const useUpdateAttendanceRecord = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: AttendanceUpdatePayload }) =>
+      updateAttendanceRecord(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attendance', 'daily-preview'] });
+      showToast('Attendance updated', 'success');
+    },
+    onError: (error) => {
+      const message = (error as unknown as ApiError)?.message || 'Failed to update attendance';
+      showToast(message, 'error');
+    },
+  });
+};
+
+export const useDeleteAttendanceRecord = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteAttendanceRecord(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attendance', 'daily-preview'] });
+      showToast('Attendance record deleted', 'success');
+    },
+    onError: (error) => {
+      const message =
+        (error as unknown as ApiError)?.message || 'Failed to delete attendance record';
       showToast(message, 'error');
     },
   });

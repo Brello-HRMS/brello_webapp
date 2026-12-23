@@ -26,6 +26,7 @@ export const useAuditLogs = (params?: GetAuditLogsParams) => {
     pagination: query.data?.pagination,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 };
 
@@ -51,5 +52,6 @@ export const usePlatformAuditLogs = (
     pagination: query.data?.pagination,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 };

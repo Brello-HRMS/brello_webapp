@@ -7,7 +7,7 @@ import styles from '../../features/leave-management/styles/LeaveManagement.modul
 const LeaveManagementPage: React.FC = () => {
   return (
     <div className={styles.dashboardContainer} style={{ background: 'none', padding: '0' }}>
-      <PageHeader title="Leave Balance" subtitle="View available and used leave for employees." />
+      <PageHeader title="Leave balances" subtitle="View available and used leave for employees." />
 
       <div className={styles.tabContent}>
         <LeaveBalanceView />

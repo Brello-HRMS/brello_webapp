@@ -4,21 +4,20 @@ import { Check } from 'lucide-react';
 import styles from './OfferWizardLayout.module.scss';
 
 const STEPS = [
-  { id: 1, label: 'Candidate' },
-  { id: 2, label: 'Offer Details' },
-  { id: 3, label: 'Compensation' },
-  { id: 4, label: 'Policies' },
-  { id: 5, label: 'Preview & Send' },
+  { id: 1, label: 'Offer' },
+  { id: 2, label: 'Review & send' },
 ];
 
 interface Props {
   currentStep: number;
   children: React.ReactNode;
   title?: string;
+  /** Wider canvas for the review screen (summary + letter side by side). */
+  wide?: boolean;
 }
 
-export const OfferWizardLayout = ({ currentStep, children, title }: Props) => (
-  <div className={styles.wrapper}>
+export const OfferWizardLayout = ({ currentStep, children, title, wide }: Props) => (
+  <div className={`${styles.wrapper} ${wide ? styles.wide : ''}`}>
     {/* Stepper */}
     <div className={styles.stepper}>
       {STEPS.map((step, index) => {

@@ -1,6 +1,6 @@
 # Brello webapp — UX simplification list
 
-Prepared 2026-12-23. Review only — nothing has been changed yet.
+Prepared 2026-12-23. Implemented on branch `feature/ux-simplification` (webapp + server); items that need backend work are listed in the commit message.
 
 **Goal:** make every module as simple as it can be without losing functionality.
 **Method:** each module's screens were read in code (paths below are relative to `brello_webapp/src`). Key claims were re-checked by hand.

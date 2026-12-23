@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Send,
@@ -17,9 +17,12 @@ import {
   Pencil,
   Download,
   FolderOpen,
+  MoreHorizontal,
+  Link2,
+  ShieldCheck,
 } from 'lucide-react';
 
-import { Button, PermissionGate } from '../../components/common';
+import { Button, ErrorState, Popover, WarningModal } from '../../components/common';
 import { Loader } from '../../components/common/Loader/Loader';
 import { OfferStatusBadge } from '../../features/offer-management/components/OfferStatusBadge/OfferStatusBadge';
 import { OfferVersions } from '../../features/offer-management/components/OfferVersions/OfferVersions';
@@ -31,16 +34,21 @@ import {
   useOfferTimeline,
   useOfferVersions,
   useExtendOfferExpiry,
+  useOfferApprovalSteps,
 } from '../../features/offer-management/hooks/useOffers';
 import { useOfferCandidate } from '../../features/offer-management/hooks/useOfferCandidates';
-import { ModuleCode, ActionCode } from '../../enum/modules';
+import { ModuleCode } from '../../enum/modules';
+import { useModuleAccess } from '../../hooks/useModuleAccess';
+import { resolveAssetUrl } from '../../utils/assetUrl';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { extendExpirySchema } from '../../features/offer-management/validation/offerSchemas';
 import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import styles from './OfferDetailPage.module.scss';
 
+import type { PopoverAction } from '../../components/common';
 import type {
+  OfferApprovalStep,
   OfferStatus,
   OfferTimeline as TimelineItem,
 } from '../../features/offer-management/types/offerTypes';
@@ -50,11 +58,29 @@ import type {
 // is still set on old records.
 const CLOSED_STATUSES: OfferStatus[] = ['ACCEPTED', 'REJECTED', 'WITHDRAWN', 'EXPIRED', 'SYNCED'];
 
+const APPROVAL_STATUS_LABELS: Record<OfferApprovalStep['approval_status'], string> = {
+  PENDING: 'Waiting',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  SKIPPED: 'Skipped',
+};
+
+interface BackState {
+  from?: string;
+  fromLabel?: string;
+}
+
 const OfferDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backState = (location.state ?? {}) as BackState;
+  const backTo = backState.from ?? '/offer-management/candidate';
+  const backLabel = backState.fromLabel ?? 'Back to candidates';
 
-  const { data: offerResponse, isLoading } = useOffer(id!);
+  const { hasCreateAccess, hasEditAccess } = useModuleAccess(ModuleCode.OFFER_CANDIDATES);
+
+  const { data: offerResponse, isLoading, isError, refetch } = useOffer(id!);
   const offer = offerResponse?.data;
 
   const { data: candidateResponse } = useOfferCandidate(offer?.candidate_id ?? '');
@@ -80,6 +106,14 @@ const OfferDetailPage = () => {
   const [showExtendModal, setShowExtendModal] = useState(false);
   const [showSyncWizard, setShowSyncWizard] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'versions'>('overview');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isConfirmingSend, setIsConfirmingSend] = useState(false);
+
+  const showApproval =
+    !!offer &&
+    (offer.requires_approval || ['PENDING_APPROVAL', 'APPROVED'].includes(offer.offer_status));
+  const { data: approvalStepsResponse } = useOfferApprovalSteps(id!, showApproval);
+  const approvalSteps = approvalStepsResponse?.data ?? [];
 
   const {
     register: registerExtend,
@@ -99,6 +133,7 @@ const OfferDetailPage = () => {
     defaultValues: { reason: '' },
   });
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const withdrawReason = watchWithdraw('reason');
 
   if (isLoading)
@@ -107,7 +142,19 @@ const OfferDetailPage = () => {
         <Loader size="md" />
       </div>
     );
-  if (!offer) return <div className={styles.loading}>Offer not found.</div>;
+  if (isError || !offer) {
+    return (
+      <ErrorState
+        title="Couldn't load this offer"
+        description="It may have been removed, or the connection dropped."
+        onRetry={() => refetch()}
+      >
+        <Button variant="outline" onClick={() => navigate(backTo)}>
+          {backLabel}
+        </Button>
+      </ErrorState>
+    );
+  }
 
   // Mirrors the backend's assertSendable() (offer-lifecycle.service.ts) — anything not
   // ACCEPTED/SYNCED/WITHDRAWN/REJECTED/EXPIRED/PENDING_APPROVAL can be (re)sent, which is
@@ -121,18 +168,144 @@ const OfferDetailPage = () => {
 
   const candidateName = candidate ? `${candidate.first_name} ${candidate.last_name}` : '—';
 
+  const currentVersion = versions.find((v) => v.is_active) ?? versions[0];
+  const letterUrl = resolveAssetUrl(currentVersion?.accepted_pdf_url ?? currentVersion?.pdf_url);
+  const isOpenForCandidate = ['SENT', 'VIEWED', 'NEGOTIATING', 'ACCEPTED'].includes(
+    offer.offer_status,
+  );
+  const candidateLink =
+    currentVersion?.access_token && isOpenForCandidate
+      ? `${window.location.origin}/offer/portal/${currentVersion.access_token}`
+      : null;
+  const isResend = !!offer.offer_number && offer.offer_status !== 'DRAFT';
+
+  const copyCandidateLink = async () => {
+    if (!candidateLink) return;
+    try {
+      await navigator.clipboard.writeText(candidateLink);
+      showToast('Candidate link copied', 'success');
+    } catch {
+      showToast("Couldn't copy the link", 'error');
+    }
+  };
+
+  const confirmSend = () => {
+    sendOffer({ id: offer.id }, { onSettled: () => setIsConfirmingSend(false) });
+  };
+
+  // ── One primary action, chosen by status; everything else lives in "⋯" ──
+  type ActionKey = 'send' | 'edit' | 'extend' | 'sync';
+  const primaryKey: ActionKey | null = (() => {
+    switch (offer.offer_status) {
+      case 'DRAFT':
+      case 'APPROVED':
+      case 'SENT':
+      case 'VIEWED':
+        return hasCreateAccess ? 'send' : null;
+      case 'NEGOTIATING':
+        return hasEditAccess ? 'edit' : null;
+      case 'EXPIRED':
+        return 'extend';
+      case 'ACCEPTED':
+        return hasEditAccess ? 'sync' : null;
+      default:
+        return null;
+    }
+  })();
+
+  const goToEdit = () => navigate(`/offer-management/offers/${offer.id}/edit`);
+
+  const primaryButton = (() => {
+    switch (primaryKey) {
+      case 'send':
+        return (
+          <Button variant="primary" onClick={() => setIsConfirmingSend(true)} disabled={isSending}>
+            <Send size={15} /> {isResend ? 'Resend offer' : 'Send offer'}
+          </Button>
+        );
+      case 'edit':
+        return (
+          <Button variant="primary" onClick={goToEdit}>
+            <Pencil size={15} /> Revise offer
+          </Button>
+        );
+      case 'extend':
+        return (
+          <Button variant="primary" onClick={() => setShowExtendModal(true)}>
+            <Calendar size={15} /> Extend expiry
+          </Button>
+        );
+      case 'sync':
+        return (
+          <Button variant="primary" onClick={() => setShowSyncWizard(true)}>
+            <User size={15} /> Add as employee
+          </Button>
+        );
+      default:
+        return null;
+    }
+  })();
+
+  const menuItems = (
+    [
+      canEdit && hasEditAccess && primaryKey !== 'edit'
+        ? { icon: <Pencil size={14} />, title: 'Edit offer', action: goToEdit }
+        : null,
+      canSend && hasCreateAccess && primaryKey !== 'send'
+        ? {
+            icon: <Send size={14} />,
+            title: isResend ? 'Resend offer' : 'Send offer',
+            action: () => setIsConfirmingSend(true),
+          }
+        : null,
+      canExtend && primaryKey !== 'extend'
+        ? {
+            icon: <Calendar size={14} />,
+            title: 'Extend expiry',
+            action: () => setShowExtendModal(true),
+          }
+        : null,
+      candidateLink
+        ? {
+            icon: <Link2 size={14} />,
+            title: 'Copy candidate link',
+            action: () => void copyCandidateLink(),
+          }
+        : null,
+      letterUrl
+        ? {
+            icon: <FileText size={14} />,
+            title: 'View letter',
+            action: () => window.open(letterUrl, '_blank', 'noopener'),
+          }
+        : null,
+      canWithdraw && hasEditAccess
+        ? {
+            icon: <Ban size={14} />,
+            title: 'Withdraw offer',
+            action: () => setShowWithdrawModal(true),
+            className: styles.dangerItem,
+          }
+        : null,
+    ] as (PopoverAction | null)[]
+  ).filter((item): item is PopoverAction => item !== null);
+
+  const currentApprovalStep = approvalSteps.find(
+    (step) => step.step_order === offer.current_approval_step,
+  );
+
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
-        <button className={styles.back} onClick={() => navigate('/offer-management/candidate')}>
-          <ArrowLeft size={16} /> Back to Candidates
+        <button className={styles.back} onClick={() => navigate(backTo)}>
+          <ArrowLeft size={16} /> {backLabel}
         </button>
       </div>
 
       <div className={styles.header}>
         <div>
           <div className={styles.offerNumber}>{offer.offer_number ?? 'Draft (not yet sent)'}</div>
-          <h1 className={styles.title}>{offer.position ?? 'Untitled Offer'}</h1>
+          <h1 className={styles.title}>{offer.position ?? 'Untitled offer'}</h1>
           <div className={styles.meta}>
             <OfferStatusBadge status={offer.offer_status} />
             {offer.expires_at && !CLOSED_STATUSES.includes(offer.offer_status) && (
@@ -141,53 +314,28 @@ const OfferDetailPage = () => {
                 Expires {new Date(offer.expires_at).toLocaleDateString()}
               </span>
             )}
+            {offer.offer_status === 'PENDING_APPROVAL' && currentApprovalStep && (
+              <span className={styles.expiry}>
+                <ShieldCheck size={13} />
+                Waiting on {currentApprovalStep.role_name}
+              </span>
+            )}
           </div>
         </div>
         <div className={styles.headerActions}>
-          {canEdit && (
-            <PermissionGate module={ModuleCode.OFFER_CANDIDATES} action={ActionCode.EDIT}>
-              <Button
-                variant="outline"
-                onClick={() => navigate(`/offer-management/offers/${offer.id}/edit`)}
-              >
-                <Pencil size={15} /> Edit Offer
-              </Button>
-            </PermissionGate>
-          )}
-          {canSend && (
-            <PermissionGate module={ModuleCode.OFFER_CANDIDATES} action={ActionCode.CREATE}>
-              <Button
-                variant="primary"
-                onClick={() => sendOffer({ id: offer.id })}
-                disabled={isSending}
-              >
-                <Send size={15} />
-                {isSending ? 'Sending...' : offer.offer_number ? 'Resend Offer' : 'Send Offer'}
-              </Button>
-            </PermissionGate>
-          )}
-          {canExtend && (
-            <Button variant="outline" onClick={() => setShowExtendModal(true)}>
-              <Calendar size={15} /> Extend Expiry
-            </Button>
-          )}
-          {canWithdraw && (
-            <PermissionGate module={ModuleCode.OFFER_CANDIDATES} action={ActionCode.EDIT}>
-              <Button
-                variant="danger"
-                onClick={() => setShowWithdrawModal(true)}
-                disabled={isWithdrawing}
-              >
-                <Ban size={15} /> Withdraw
-              </Button>
-            </PermissionGate>
-          )}
-          {offer.offer_status === 'ACCEPTED' && (
-            <PermissionGate module={ModuleCode.OFFER_CANDIDATES} action={ActionCode.EDIT}>
-              <Button variant="primary" onClick={() => setShowSyncWizard(true)}>
-                <User size={15} /> Sync to Employee
-              </Button>
-            </PermissionGate>
+          {primaryButton}
+          {menuItems.length > 0 && (
+            <Popover
+              isOpen={isMenuOpen}
+              setIsOpen={setIsMenuOpen}
+              items={menuItems}
+              dropdownClassName={styles.menu}
+              trigger={
+                <Button variant="outline" aria-label="More actions" aria-haspopup="menu">
+                  <MoreHorizontal size={16} />
+                </Button>
+              }
+            />
           )}
         </div>
       </div>
@@ -195,7 +343,7 @@ const OfferDetailPage = () => {
       <div className={styles.tabsContainer}>
         {[
           { id: 'overview', label: 'Overview' },
-          { id: 'versions', label: 'Version History' },
+          { id: 'versions', label: 'Versions' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -224,19 +372,68 @@ const OfferDetailPage = () => {
                   )}
                 </div>
               </div>
+              {(letterUrl || candidateLink) && (
+                <div className={styles.quickLinks}>
+                  {letterUrl && (
+                    <a
+                      className={styles.quickLink}
+                      href={letterUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <FileText size={14} /> View letter
+                    </a>
+                  )}
+                  {candidateLink && (
+                    <button type="button" className={styles.quickLink} onClick={copyCandidateLink}>
+                      <Link2 size={14} /> Copy candidate link
+                    </button>
+                  )}
+                </div>
+              )}
             </InfoCard>
 
-            <InfoCard title="Offer Details" icon={<FileText size={16} />}>
+            {showApproval && approvalSteps.length > 0 && (
+              <InfoCard title="Approval" icon={<ShieldCheck size={16} />}>
+                <ol className={styles.approvalList}>
+                  {approvalSteps.map((step) => {
+                    const isCurrent =
+                      offer.offer_status === 'PENDING_APPROVAL' &&
+                      step.step_order === offer.current_approval_step;
+                    return (
+                      <li
+                        key={step.id}
+                        className={`${styles.approvalStep} ${isCurrent ? styles.approvalCurrent : ''}`}
+                      >
+                        <span className={styles.approvalRole}>
+                          {step.step_order}. {step.role_name}
+                        </span>
+                        <span
+                          className={`${styles.approvalStatus} ${styles[`approval${step.approval_status}`] ?? ''}`}
+                        >
+                          {isCurrent ? 'Waiting now' : APPROVAL_STATUS_LABELS[step.approval_status]}
+                          {step.actioned_at &&
+                            ` · ${new Date(step.actioned_at).toLocaleDateString()}`}
+                        </span>
+                        {step.comment && <p className={styles.approvalComment}>{step.comment}</p>}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </InfoCard>
+            )}
+
+            <InfoCard title="Offer details" icon={<FileText size={16} />}>
               <dl className={styles.dl}>
                 <DetailRow label="Position" value={offer.position} />
                 <DetailRow
-                  label="Employment Type"
+                  label="Employment type"
                   value={offer.employment_type?.replace('_', ' ')}
                 />
                 <DetailRow label="Work Mode" value={offer.work_mode} />
                 <DetailRow label="Location" value={offer.work_location} />
                 <DetailRow
-                  label="Joining Date"
+                  label="Joining date"
                   value={
                     offer.joining_date ? new Date(offer.joining_date).toLocaleDateString() : null
                   }
@@ -246,7 +443,7 @@ const OfferDetailPage = () => {
                   value={offer.probation_days ? `${offer.probation_days} days` : null}
                 />
                 <DetailRow
-                  label="Notice Period"
+                  label="Notice period"
                   value={offer.notice_period_days ? `${offer.notice_period_days} days` : null}
                 />
               </dl>
@@ -261,7 +458,7 @@ const OfferDetailPage = () => {
                   }
                 />
                 <DetailRow
-                  label="Monthly Take-Home"
+                  label="Monthly take-home"
                   value={
                     offer.monthly_take_home
                       ? `₹${Number(offer.monthly_take_home).toLocaleString('en-IN')}`
@@ -297,13 +494,13 @@ const OfferDetailPage = () => {
 
             {negotiatingVersion?.negotiation_request && (
               <InfoCard
-                title="Candidate Requested Changes"
+                title="Candidate requested changes"
                 icon={<MessageSquareWarning size={16} />}
               >
                 <dl className={styles.dl}>
                   {negotiatingVersion.negotiation_request.expected_salary != null && (
                     <DetailRow
-                      label="Expected Salary (Annual)"
+                      label="Expected salary (annual)"
                       value={`₹${Number(
                         negotiatingVersion.negotiation_request.expected_salary,
                       ).toLocaleString('en-IN')}`}
@@ -311,7 +508,7 @@ const OfferDetailPage = () => {
                   )}
                   {negotiatingVersion.negotiation_request.preferred_joining_date && (
                     <DetailRow
-                      label="Preferred Joining Date"
+                      label="Preferred joining date"
                       value={new Date(
                         negotiatingVersion.negotiation_request.preferred_joining_date,
                       ).toLocaleDateString()}
@@ -325,16 +522,16 @@ const OfferDetailPage = () => {
                 )}
                 <p className={`${styles.feedback} ${styles.feedbackMeta}`}>
                   Requested on {new Date(negotiatingVersion.responded_at!).toLocaleString()} for
-                  Version {negotiatingVersion.version_number}. Use "Edit Offer" to revise and resend
-                  a new version, or check the Version History tab for the full history.
+                  Version {negotiatingVersion.version_number}. Use "Revise offer" to send a new
+                  version, or see the Versions tab for the full history.
                 </p>
               </InfoCard>
             )}
 
             {offer.rejection_reason && (
-              <InfoCard title="Candidate Feedback" icon={<MessageSquare size={16} />}>
+              <InfoCard title="Candidate feedback" icon={<MessageSquare size={16} />}>
                 <p className={styles.feedback}>
-                  <strong>Rejection Reason:</strong> {offer.rejection_reason}
+                  <strong>Reason:</strong> {offer.rejection_reason}
                 </p>
                 {offer.candidate_comment && (
                   <p className={styles.feedback}>{offer.candidate_comment}</p>
@@ -343,7 +540,7 @@ const OfferDetailPage = () => {
             )}
 
             {candidate?.onboarding_documents && candidate.onboarding_documents.length > 0 && (
-              <InfoCard title="Pre-Onboarding Documents" icon={<FolderOpen size={16} />}>
+              <InfoCard title="Pre-onboarding documents" icon={<FolderOpen size={16} />}>
                 <div className={styles.documentList}>
                   {candidate.onboarding_documents.map((doc, idx) => (
                     <div key={idx} className={styles.documentItem}>
@@ -374,7 +571,7 @@ const OfferDetailPage = () => {
           {/* Timeline column */}
           <div className={styles.timelineCol}>
             <div className={styles.timelineHeader}>
-              <Clock size={16} /> Activity Timeline
+              <Clock size={16} /> Activity
             </div>
             <div className={styles.timeline}>
               {timeline.length === 0 ? (
@@ -417,7 +614,7 @@ const OfferDetailPage = () => {
               },
             )}
           >
-            <h3>Extend Offer Expiry</h3>
+            <h3>Extend expiry</h3>
             <p>How many days would you like to extend the expiry by?</p>
             <input
               type="number"
@@ -462,7 +659,7 @@ const OfferDetailPage = () => {
               );
             })}
           >
-            <h3>Withdraw Offer</h3>
+            <h3>Withdraw offer</h3>
             <p>Please provide a reason for withdrawing this offer:</p>
             <textarea
               className={styles.textarea}
@@ -483,12 +680,27 @@ const OfferDetailPage = () => {
                 variant="danger"
                 disabled={!withdrawReason?.trim() || isWithdrawing}
               >
-                {isWithdrawing ? 'Withdrawing...' : 'Confirm Withdraw'}
+                {isWithdrawing ? 'Withdrawing...' : 'Withdraw offer'}
               </Button>
             </div>
           </form>
         </div>
       )}
+      <WarningModal
+        isOpen={isConfirmingSend}
+        onClose={() => setIsConfirmingSend(false)}
+        title={isResend ? 'Resend this offer?' : 'Send this offer?'}
+        description={`${candidateName}${candidate?.email ? ` (${candidate.email})` : ''} will get an email with a link to ${
+          isResend ? 'the latest version of ' : ''
+        }the offer${offer.position ? ` for ${offer.position}` : ''}${
+          offer.ctc_annual ? ` at ₹${Number(offer.ctc_annual).toLocaleString('en-IN')} a year` : ''
+        }.`}
+        actionLabel={isSending ? 'Sending…' : isResend ? 'Resend offer' : 'Send offer'}
+        actionVariant="primary"
+        onAction={confirmSend}
+        isActionLoading={isSending}
+      />
+
       {showSyncWizard && candidate && (
         <OfferEmployeeSyncWizard
           open

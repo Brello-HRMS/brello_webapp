@@ -16,11 +16,13 @@ import type { OrganizationProfile } from '../../types';
 
 interface OrgContactCardProps {
   profile: OrganizationProfile;
+  /** Hide the Edit button for users without edit permission */
+  canEdit?: boolean;
 }
 
 type FormState = z.infer<typeof orgContactSchema>;
 
-export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
+export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile, canEdit = true }) => {
   const [isEditing, setIsEditing] = useState(false);
 
   const orgId = getOrganizationId() ?? '';
@@ -56,8 +58,8 @@ export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
-        <h3 className={styles.title}>Contact Info</h3>
-        {!isEditing && (
+        <h3 className={styles.title}>Contact info</h3>
+        {canEdit && !isEditing && (
           <button className={styles.editBtn} onClick={handleEdit}>
             <Pencil size={13} /> Edit
           </button>
@@ -67,7 +69,7 @@ export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
       {isEditing ? (
         <form className={styles.form} onSubmit={handleSubmit(onSave)} noValidate>
           <Input
-            label="Official Email *"
+            label="Official email *"
             type="email"
             {...register('email')}
             error={errors.email?.message}

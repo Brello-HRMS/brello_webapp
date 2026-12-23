@@ -35,7 +35,7 @@ export const TimesheetHeader: React.FC<TimesheetHeaderProps> = ({
   return (
     <PageHeader
       title="Timesheets"
-      subtitle="Track employee hours, projects, and work description logs."
+      subtitle="Hours logged against client projects."
       actions={
         <div className={styles.headerActions}>
           <ExportMenu
@@ -47,13 +47,13 @@ export const TimesheetHeader: React.FC<TimesheetHeaderProps> = ({
           />
           {onSubmitDrafts && draftCount > 0 && (
             <Button onClick={onSubmitDrafts} variant="secondary" isLoading={isSubmitting}>
-              Submit Drafts ({draftCount})
+              Submit drafts ({draftCount})
             </Button>
           )}
           {onAddClick && (
             <Button onClick={onAddClick} variant="primary" className="flex items-center gap-2">
               <Plus size={16} />
-              <span>Add Entry</span>
+              <span>Log time</span>
             </Button>
           )}
         </div>

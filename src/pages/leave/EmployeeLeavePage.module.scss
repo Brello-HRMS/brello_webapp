@@ -21,6 +21,23 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    width: 100%;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
+
+    &:hover {
+      border-color: var(--color-primary-border);
+      box-shadow: var(--shadow-card);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
 
     .cardHeader {
       display: flex;

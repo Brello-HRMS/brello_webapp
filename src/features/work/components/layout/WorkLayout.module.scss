@@ -188,13 +188,36 @@
   }
 }
 
+.tabCount {
+  min-width: 1.125rem;
+  padding: 0 0.3125rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-purple);
+  color: var(--color-white);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.shortcut {
+  margin-left: 0.5rem;
+  padding: 0 0.3125rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-family-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  opacity: 0.7;
+}
+
 .tabActive {
   color: var(--color-primary-purple);
   border-bottom-color: var(--color-primary-purple);
 }
 
-// Settings and Inbox are reached from the gear / sidebar, so they get a
-// title bar with a way back instead of a tab.
+// Settings is reached from the header gear, so it gets a title bar with a way
+// back to the view the user came from instead of a tab.
 .offTabBar {
   display: flex;
   align-items: center;
@@ -288,67 +311,6 @@
   }
 }
 
-.avatarFilter {
-  display: flex;
-  align-items: center;
-  margin-right: 0.375rem;
-}
-
-.avatarToggle {
-  display: inline-flex;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  margin-right: -0.375rem;
-  box-shadow: 0 0 0 2px var(--color-white);
-  transition:
-    border-color var(--duration-fast) ease,
-    transform var(--duration-fast) ease;
-
-  &:hover {
-    transform: translateY(-2px);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-}
-
-.avatarToggleActive {
-  border-color: var(--color-primary-purple);
-  box-shadow: 0 0 0 2px var(--color-white);
-}
-
-.peopleTrigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  margin-left: 0.5rem;
-  padding: 0 0.375rem;
-  border: 1px dashed var(--color-gray-300);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--color-gray-400);
-    color: var(--color-text-primary);
-  }
-}
-
-.peopleTriggerActive {
-  border-style: solid;
-  border-color: var(--color-primary-purple);
-  color: var(--color-primary-purple);
-}
-
 .viewSlot {
   display: contents;
 }
@@ -427,12 +389,94 @@
   margin-left: auto;
 }
 
-.savedFooter {
+.savedViews {
   display: flex;
   flex-direction: column;
+  gap: 0.0625rem;
+}
+
+.savedViewsTitle {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.savedViewsEmpty {
+  margin: 0;
+  padding: 0 0.5rem 0.375rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.savedShared {
+  margin-left: auto;
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+}
+
+.savedActionActive {
+  background: var(--color-primary-purple-hover);
+  color: var(--color-primary-purple-dark);
+}
+
+.savedActionPrimary {
+  color: var(--color-primary-purple);
+}
+
+.activeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  height: 1.75rem;
+  max-width: 14rem;
+  padding: 0 0.25rem 0 0.5rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-700);
+}
+
+.activeChipLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activeChipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-gray-500);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-100);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .savedAction {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   width: 100%;
   border: none;
   background: transparent;

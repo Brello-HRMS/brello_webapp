@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
+import { KeyRound, Loader2 } from 'lucide-react';
 
 import {
+  Button,
   PageHeader,
   DataTable,
   ListControls,
@@ -48,8 +49,8 @@ const UsersPage: React.FC = () => {
   }, [roles]);
 
   const sortOptions = [
-    { label: 'Recently Added', value: 'urm.created_at:DESC' },
-    { label: 'Oldest First', value: 'urm.created_at:ASC' },
+    { label: 'Recently added', value: 'urm.created_at:DESC' },
+    { label: 'Oldest first', value: 'urm.created_at:ASC' },
     { label: 'Name (A-Z)', value: 'user.first_name:ASC' },
     { label: 'Name (Z-A)', value: 'user.first_name:DESC' },
   ];
@@ -121,12 +122,12 @@ const UsersPage: React.FC = () => {
     <div>
       <PageHeader
         title="Users"
-        subtitle="Manage users and assign roles."
+        subtitle="Employees who have been given a role. Click someone to change their roles."
         actions={
           <PermissionGate module={ModuleCode.ACCESS_USERS} action={ActionCode.CREATE}>
-            <button className={styles.createButton} onClick={handleAddNew}>
-              <span className={styles.plus}>+</span> Add User
-            </button>
+            <Button onClick={handleAddNew}>
+              <KeyRound size={16} /> Grant access
+            </Button>
           </PermissionGate>
         }
       />
@@ -139,7 +140,7 @@ const UsersPage: React.FC = () => {
         filterOptions={roleOptions}
         selectedFilter={selectedRole}
         onFilterChange={setSelectedRole}
-        filterTitle="Filter by Role"
+        filterTitle="Filter by role"
         showSort={true}
         sortOptions={sortOptions}
         selectedSort={sortValue}
@@ -157,6 +158,12 @@ const UsersPage: React.FC = () => {
             columns={columns}
             data={users}
             rowIdField="id"
+            onRowClick={hasEditAccess ? handleEdit : undefined}
+            emptyMessage={
+              debouncedSearchQuery || selectedRole
+                ? 'No one matches these filters.'
+                : 'No one has been given access yet. Use "Grant access" to add someone.'
+            }
             manualPagination
             pagination={pagination}
             onPaginationChange={setPagination}
@@ -176,10 +183,12 @@ const UsersPage: React.FC = () => {
       <WarningModal
         isOpen={Boolean(userToRemove)}
         onClose={() => setUserToRemove(null)}
-        title="Remove User Access"
+        title="Remove access?"
         description={
           userToRemove
-            ? `Are you sure you want to remove "${`${userToRemove.firstName} ${userToRemove.lastName}`.trim()}" from access control?`
+            ? `${`${userToRemove.firstName} ${userToRemove.lastName}`.trim()} will lose all their roles (${userToRemove.assignedRoles
+                .map((r) => r.name)
+                .join(', ')}).`
             : ''
         }
         actionLabel="Remove"

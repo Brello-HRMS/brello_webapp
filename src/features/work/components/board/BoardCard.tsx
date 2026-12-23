@@ -20,6 +20,7 @@ import {
 
 import styles from './Board.module.scss';
 
+import type { CardFieldId } from './cardFields';
 import type { WorkCustomField, WorkTask, WorkTeamMember } from '../../types/workTypes';
 
 export interface BoardCardProps {
@@ -34,6 +35,8 @@ export interface BoardCardProps {
   blockedBy?: WorkTask[];
   /** Dependency and related links on this task */
   linkCount: number;
+  /** Opt-in extras chosen under "Card fields" */
+  show: ReadonlySet<CardFieldId>;
   draggable: boolean;
   onOpen: (taskId: string) => void;
 }
@@ -50,43 +53,36 @@ export const BoardCardContent = ({
   cardFields,
   blockedBy,
   linkCount,
+  show,
 }: Omit<BoardCardProps, 'containerId' | 'draggable' | 'onOpen'>) => {
   const dueState = getDueState(task.due_date, isDone);
   const priority = PRIORITY_META[task.priority];
   const comments = task.comment_count ?? 0;
-  const fieldValues = cardFields
+  const fieldValues = (show.has('fields') ? cardFields : [])
     .map((f) => ({ field: f, text: formatCustomValue(f, task.custom_values?.[f.key]) }))
     .filter((v) => v.text);
   const isBlocked = !isDone && !!blockedBy?.length;
-  const hasPoints = task.story_points !== null && task.story_points !== undefined;
+  const hasPoints =
+    show.has('points') && task.story_points !== null && task.story_points !== undefined;
+  const showCounts = show.has('counts');
+  const showTags = show.has('tags') && (task.labels?.length > 0 || !!epic);
 
   return (
     <>
-      <div className={styles.cardTop}>
-        <span className={cx(styles.cardKey, isDone && styles.cardKeyDone)}>
-          <TaskTypeIcon type={task.task_type} size={12} />
-          {task.task_key}
-        </span>
-        <span className={styles.cardMarkers}>
-          {task.is_flagged && <FlagMarker />}
-          {(task.recurrence || task.recurrence_source_id) && (
-            <RepeatMarker isCopy={!task.recurrence} />
-          )}
-          {isBlocked && <BlockedMarker blockerKeys={describeBlockers(blockedBy!)} />}
-        </span>
-        <span className={styles.cardAssignee} title={assignee ? assignee.name : 'Unassigned'}>
-          <MemberAvatar member={assignee ?? null} size="sm" />
-        </span>
-      </div>
-
       <div className={styles.cardText}>
+        {show.has('key') && (
+          <span className={cx(styles.cardKey, isDone && styles.cardKeyDone)}>
+            <TaskTypeIcon type={task.task_type} size={12} />
+            {task.task_key}
+          </span>
+        )}
         <p className={cx(styles.cardTitle, isDone && styles.cardTitleDone)}>{task.title}</p>
-        {task.description_preview && (
+        {show.has('description') && task.description_preview && (
           <p className={styles.cardDescription}>{task.description_preview}</p>
         )}
       </div>
 
-      {(task.labels?.length > 0 || epic) && (
+      {showTags && (
         <div className={styles.cardTags}>
           {epic && (
             <span className={styles.epicTag} title={`Epic: ${epic.title}`}>
@@ -116,7 +112,6 @@ export const BoardCardContent = ({
       <div className={styles.cardMetaRow}>
         <span className={styles.cardPriority} title={`${priority.label} priority`}>
           <PriorityIcon priority={task.priority} size={13} />
-          {priority.label}
         </span>
         {task.due_date && (
           <span
@@ -127,19 +122,28 @@ export const BoardCardContent = ({
             {formatShortDate(task.due_date)}
           </span>
         )}
-        {comments > 0 && (
+        {(task.is_flagged || isBlocked || task.recurrence || task.recurrence_source_id) && (
+          <span className={styles.cardMarkers}>
+            {task.is_flagged && <FlagMarker />}
+            {isBlocked && <BlockedMarker blockerKeys={describeBlockers(blockedBy!)} />}
+            {(task.recurrence || task.recurrence_source_id) && (
+              <RepeatMarker isCopy={!task.recurrence} />
+            )}
+          </span>
+        )}
+        {showCounts && comments > 0 && (
           <span className={styles.cardMeta} title={plural(comments, 'comment', 'comments')}>
             <MessageSquare size={12} aria-hidden />
             {comments}
           </span>
         )}
-        {linkCount > 0 && (
+        {showCounts && linkCount > 0 && (
           <span className={styles.cardMeta} title={plural(linkCount, 'link', 'links')}>
             <Link2 size={12} aria-hidden />
             {linkCount}
           </span>
         )}
-        {subItems && subItems.total > 0 && (
+        {showCounts && subItems && subItems.total > 0 && (
           <span
             className={cx(styles.cardMeta, subItems.done === subItems.total && styles.cardMetaDone)}
             title={`${subItems.done} of ${subItems.total} sub-items done`}
@@ -153,6 +157,9 @@ export const BoardCardContent = ({
             {task.story_points}
           </span>
         )}
+        <span className={styles.cardAssignee} title={assignee ? assignee.name : 'Unassigned'}>
+          <MemberAvatar member={assignee ?? null} size="sm" />
+        </span>
       </div>
     </>
   );

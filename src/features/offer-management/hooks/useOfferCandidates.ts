@@ -40,8 +40,8 @@ export function useCreateOfferCandidate() {
   return useMutation({
     mutationFn: (params: CreateOfferCandidateParams) => createOfferCandidate(params),
     onSuccess: () => {
+      // The caller confirms with its own toast (e.g. with a "Create offer" action).
       qc.invalidateQueries({ queryKey: KEYS.all });
-      toast.success('Candidate added');
     },
     onError: () => toast.error('Failed to add candidate'),
   });

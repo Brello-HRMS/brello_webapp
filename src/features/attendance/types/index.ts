@@ -59,6 +59,8 @@ export interface DailyPreviewParams {
   page?: number;
   limit?: number;
   search?: string;
+  /** Server-side status filter, e.g. ABSENT, LATE, ON_LEAVE, MISSED_CHECKOUT */
+  attendance_status?: string;
 }
 
 export interface AttendanceCheckInPayload {
@@ -83,4 +85,12 @@ export interface AttendanceManualEntryPayload {
   attendance_mode: 'OFFICE_IN' | 'REMOTE_IN';
   remote_reason: string | null;
   notes: string;
+}
+
+export interface AttendanceUpdatePayload {
+  check_in?: string;
+  check_out?: string;
+  attendance_mode?: 'OFFICE_IN' | 'REMOTE_IN';
+  remote_reason?: string;
+  notes?: string;
 }

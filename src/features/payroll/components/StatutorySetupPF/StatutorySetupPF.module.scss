@@ -29,7 +29,7 @@
 
 .toggleRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--spacing-4);
 }
 
@@ -39,20 +39,22 @@
   color: var(--color-text-primary);
 }
 
-.infoBanner {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-4);
-  background-color: var(--color-primary-50);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-md);
-  color: var(--color-text-primary);
-  line-height: 1.5;
+.hint {
+  margin: var(--spacing-1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
 }
 
-.infoIcon {
-  flex-shrink: 0;
-  margin-top: 0.125rem;
-  color: var(--color-primary-purple);
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--color-gray-50);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
 }

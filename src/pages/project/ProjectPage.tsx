@@ -1,9 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import no_project from '../../assets/svg/department/no_department_found.svg';
 import {
+  Button,
   DataTable,
+  ErrorState,
   ExcelExport,
   ListControls,
   NoDataFound,
@@ -16,6 +19,7 @@ import { ModuleCode } from '../../enum/modules';
 import { SortOrder } from '../../types/common';
 import { ProjectStatus } from '../../features/project/types/projectType';
 import { allProjectColumns } from '../../features/project/columns/allProjectsColumns';
+import { AddProjectModal } from '../../features/project/components/AddProjectModal';
 
 import styles from './ProjectPage.module.scss';
 
@@ -25,15 +29,15 @@ import type { Project } from '../../features/project/types/projectType';
 const SORT_OPTIONS: SortOption[] = [
   { label: 'Alphabetical (A-Z)', value: `name:${SortOrder.ASC}` },
   { label: 'Alphabetical (Z-A)', value: `name:${SortOrder.DESC}` },
-  { label: 'Newest First', value: `created_at:${SortOrder.DESC}` },
-  { label: 'Oldest First', value: `created_at:${SortOrder.ASC}` },
+  { label: 'Newest first', value: `created_at:${SortOrder.DESC}` },
+  { label: 'Oldest first', value: `created_at:${SortOrder.ASC}` },
 ];
 
 const STATUS_OPTIONS = [
-  { label: 'All Status', value: 'ALL' },
+  { label: 'All statuses', value: 'ALL' },
   { label: 'Draft', value: ProjectStatus.DRAFT },
   { label: 'Active', value: ProjectStatus.ACTIVE },
-  { label: 'On Hold', value: ProjectStatus.ON_HOLD },
+  { label: 'On hold', value: ProjectStatus.ON_HOLD },
   { label: 'Completed', value: ProjectStatus.COMPLETED },
 ];
 
@@ -54,7 +58,8 @@ const ProjectPage = ({ mode = 'admin' }: ProjectPageProps) => {
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
 
   const navigate = useNavigate();
-  const { hasExportAccess } = useModuleAccess(
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const { hasExportAccess, hasCreateAccess } = useModuleAccess(
     isEmployeeMode ? ModuleCode.EMP_PROJECT : ModuleCode.PROJECT_PROJECTS,
   );
 
@@ -74,7 +79,9 @@ const ProjectPage = ({ mode = 'admin' }: ProjectPageProps) => {
 
   const allQuery = useAllProjects(queryParams, { enabled: !isEmployeeMode });
   const myQuery = useMyProjects(queryParams, isEmployeeMode);
-  const isLoading = isEmployeeMode ? myQuery.isLoading : allQuery.isLoading;
+  const activeQuery = isEmployeeMode ? myQuery : allQuery;
+  const isLoading = activeQuery.isLoading;
+  const canCreate = !isEmployeeMode && hasCreateAccess;
 
   const projectList = useMemo(() => {
     if (isEmployeeMode) {
@@ -113,53 +120,88 @@ const ProjectPage = ({ mode = 'admin' }: ProjectPageProps) => {
     [navigate, isEmployeeMode],
   );
 
+  const addProjectModal = canCreate && (
+    <AddProjectModal
+      isOpen={isAddOpen}
+      onClose={() => setIsAddOpen(false)}
+      onCreated={(project) =>
+        navigate(`/project/clients/${project.client_id}/projects/${project.id}`)
+      }
+    />
+  );
+
+  if (activeQuery.isError && projectList.length === 0) {
+    return (
+      <ErrorState
+        title="Couldn't load projects"
+        onRetry={() => {
+          activeQuery.refetch();
+        }}
+      />
+    );
+  }
+
   // Main empty state
   if (!isLoading && projectList.length === 0 && !debouncedSearchQuery && selectedStatus === 'ALL') {
     return (
-      <NoDataFound
-        title={isEmployeeMode ? 'No Assigned Projects Yet' : 'No Projects Added Yet'}
-        description={
-          isEmployeeMode
-            ? 'Projects assigned to you will appear here.'
-            : 'Projects will appear here once they are created under clients.'
-        }
-        noDataImage={no_project}
-        noDataImageAlt="No Project Found"
-      />
+      <>
+        <NoDataFound
+          title={isEmployeeMode ? 'No projects assigned to you yet' : 'No client projects yet'}
+          description={
+            isEmployeeMode
+              ? 'Client projects you are added to will appear here.'
+              : 'Create a project for one of your clients so the team can log time against it.'
+          }
+          noDataImage={no_project}
+          noDataImageAlt="No project found"
+          buttonText={canCreate ? 'New project' : undefined}
+          onButtonClick={canCreate ? () => setIsAddOpen(true) : undefined}
+          showButtonIcon={canCreate}
+        />
+        {addProjectModal}
+      </>
     );
   }
 
   return (
     <div className={` ${isLoading ? styles.loading : ''}`}>
       <PageHeader
-        title={isEmployeeMode ? 'My Projects' : 'Project Management'}
+        title={isEmployeeMode ? 'My client projects' : 'Client projects'}
         subtitle={
           isEmployeeMode
-            ? 'Projects you are assigned to.'
-            : 'List of all projects under the organization.'
+            ? 'Client projects you log time against.'
+            : 'Billable work for your clients. Team tasks live in Work.'
         }
         actions={
-          hasExportAccess && (
-            <ExcelExport
-              data={excelExportData}
-              filename="projects.xlsx"
-              sheetName="Projects"
-              buttonText={
-                isMultiSelectActive
-                  ? `Export Selected (${Object.values(selectedIds).filter(Boolean).length})`
-                  : 'Export All'
-              }
-              variant="secondary"
-              disabled={
-                isMultiSelectActive && Object.values(selectedIds).filter(Boolean).length === 0
-              }
-            />
-          )
+          <>
+            {hasExportAccess && (
+              <ExcelExport
+                data={excelExportData}
+                filename="projects.xlsx"
+                sheetName="Projects"
+                buttonText={
+                  isMultiSelectActive
+                    ? `Export selected (${Object.values(selectedIds).filter(Boolean).length})`
+                    : 'Export all'
+                }
+                variant="secondary"
+                disabled={
+                  isMultiSelectActive && Object.values(selectedIds).filter(Boolean).length === 0
+                }
+              />
+            )}
+            {canCreate && (
+              <Button variant="primary" onClick={() => setIsAddOpen(true)}>
+                <Plus size={16} />
+                New project
+              </Button>
+            )}
+          </>
         }
       />
 
       <ListControls
-        searchPlaceholder="Search project..."
+        searchPlaceholder="Search projects..."
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         viewType={viewType}
@@ -183,10 +225,25 @@ const ProjectPage = ({ mode = 'admin' }: ProjectPageProps) => {
       />
 
       <DataTable
-        columns={allProjectColumns({
-          onView: handleView,
-        })}
+        columns={allProjectColumns()}
         data={projectList}
+        isLoading={isLoading}
+        onRowClick={handleView}
+        emptyMessage={
+          <span>
+            No projects match these filters.{' '}
+            <button
+              type="button"
+              className={styles.linkButton}
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedStatus('ALL');
+              }}
+            >
+              Clear filters
+            </button>
+          </span>
+        }
         pagination={pagination}
         onPaginationChange={setPagination}
         manualPagination={!isEmployeeMode}
@@ -196,6 +253,7 @@ const ProjectPage = ({ mode = 'admin' }: ProjectPageProps) => {
         onRowSelectionChange={setSelectedIds}
         rowIdField="id"
       />
+      {addProjectModal}
     </div>
   );
 };

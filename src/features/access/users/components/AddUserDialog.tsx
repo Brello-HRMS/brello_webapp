@@ -26,6 +26,8 @@ interface AddUserDialogProps {
   onSubmit: (data: { userId: string; roleIds: string[] }) => Promise<void>;
   initialData?: AccessUser | null;
   isLoading?: boolean;
+  /** Fix the employee (e.g. when opened from an employee's profile). */
+  fixedEmployee?: { id: string; name: string };
 }
 
 export const AddUserDialog: React.FC<AddUserDialogProps> = ({
@@ -34,6 +36,7 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
   onSubmit,
   initialData,
   isLoading,
+  fixedEmployee,
 }) => {
   const { data: employeesResponse } = useEmployeesDropdown();
   const { roles } = useRoles({ limit: 100 });
@@ -55,20 +58,20 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
           roleIds: initialData.assignedRoles.map((r) => r.id),
         });
       } else {
-        reset({ userId: '', roleIds: [] });
+        reset({ userId: fixedEmployee?.id ?? '', roleIds: [] });
       }
     }
-  }, [open, initialData, reset]);
+  }, [open, initialData, reset, fixedEmployee?.id]);
 
-  const employeeOptions = (employeesResponse?.data || []).map((emp) => ({
-    value: emp.id,
-    label: emp.name,
-  }));
+  const employeeOptions = fixedEmployee
+    ? [{ value: fixedEmployee.id, label: fixedEmployee.name }]
+    : (employeesResponse?.data || []).map((emp) => ({ value: emp.id, label: emp.name }));
 
   const roleList: Role[] = Array.isArray(roles)
     ? roles
     : ((roles as { data?: Role[] })?.data ?? []);
   const roleOptions = roleList.map((role) => ({ value: role.id, label: role.name }));
+  const selectedRoles = roleList.filter((r) => roleIds.includes(r.id));
 
   const handleFormSubmit = async (data: AddUserFormValues) => {
     try {
@@ -91,7 +94,7 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
         className={styles.action}
         disabled={!userId || roleIds.length === 0}
       >
-        Save
+        {initialData ? 'Save' : 'Grant access'}
       </Button>
     </>
   );
@@ -100,7 +103,7 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
     <Dialog
       open={open}
       onClose={onClose}
-      title={initialData ? 'Edit User' : 'Add User'}
+      title={initialData ? 'Edit access' : 'Grant access'}
       position="right"
       maxWidth="440px"
       actions={actions}
@@ -112,12 +115,12 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
           render={({ field }) => (
             <Select
               label="Employee"
-              placeholder="Select Employee"
+              placeholder="Search employees"
               required
               options={employeeOptions}
               value={field.value}
               onChange={(val) => field.onChange(String(val))}
-              disabled={!!initialData}
+              disabled={!!initialData || !!fixedEmployee}
             />
           )}
         />
@@ -126,8 +129,8 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
           control={control}
           render={({ field }) => (
             <MultiSelect
-              label="Assign Roles"
-              placeholder="Select Roles"
+              label="Roles"
+              placeholder="Search roles"
               required
               options={roleOptions}
               value={field.value}
@@ -135,6 +138,16 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
             />
           )}
         />
+        {selectedRoles.length > 0 && (
+          <ul className={styles.roleSummary} aria-label="What these roles allow">
+            {selectedRoles.map((r) => (
+              <li key={r.id}>
+                <strong>{r.name}</strong>
+                <span>{r.description || 'No description yet.'}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </form>
     </Dialog>
   );

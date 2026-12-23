@@ -24,6 +24,8 @@ export interface WorkBoardLookups {
   /** Sub-item counts keyed by parent id: [done, total] */
   subItemProgress: Map<string, { done: number; total: number }>;
   labels: string[];
+  /** Sprints mode: backlog, sprints and story points are shown. Off = simple board. */
+  sprintsEnabled: boolean;
 }
 
 const EMPTY_LOOKUPS: WorkBoardLookups = {
@@ -36,6 +38,7 @@ const EMPTY_LOOKUPS: WorkBoardLookups = {
   doneStatusIds: new Set(),
   subItemProgress: new Map(),
   labels: [],
+  sprintsEnabled: true,
 };
 
 export const buildBoardLookups = (board: WorkBoardResponse | undefined): WorkBoardLookups => {
@@ -70,6 +73,7 @@ export const buildBoardLookups = (board: WorkBoardResponse | undefined): WorkBoa
     doneStatusIds,
     subItemProgress,
     labels: [...labelSet].sort((a, b) => a.localeCompare(b)),
+    sprintsEnabled: board.project.sprints_enabled !== false,
   };
 };
 

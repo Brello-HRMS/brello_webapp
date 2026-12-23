@@ -147,14 +147,18 @@ describe('Auth Feature API & Components', () => {
     );
 
     const emailInput = screen.getByPlaceholderText('example@company.com');
-    const submitBtn = screen.getByRole('button', { name: /Send OTP/i });
+    const submitBtn = screen.getByRole('button', { name: /Send code/i });
     expect(submitBtn).toBeDisabled();
 
     fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
     await waitFor(() => {
-      expect(screen.getByText('Invalid email address')).toBeInTheDocument();
+      expect(screen.getByText('Enter a valid email address')).toBeInTheDocument();
     });
     expect(submitBtn).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/auth/register',
+    );
 
     fireEvent.change(emailInput, { target: { value: 'ada@brello.io' } });
     await waitFor(() => {
@@ -174,7 +178,7 @@ describe('Auth Feature API & Components', () => {
         JSON.stringify({ email: 'ada@brello.io', resource: 'login' }),
       );
     });
-    expect(showToast).toHaveBeenCalledWith('OTP sent successfully', 'success');
+    expect(showToast).toHaveBeenCalledWith('Code sent. Check your email.', 'success');
   });
 
   it('displays error message when Login OTP request fails', async () => {
@@ -195,14 +199,15 @@ describe('Auth Feature API & Components', () => {
       target: { value: 'missing@brello.io' },
     });
 
-    const submitBtn = screen.getByRole('button', { name: /Send OTP/i });
+    const submitBtn = screen.getByRole('button', { name: /Send code/i });
     await waitFor(() => expect(submitBtn).not.toBeDisabled());
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
       expect(screen.getByText('Account not found')).toBeInTheDocument();
     });
-    expect(showToast).toHaveBeenCalledWith('Account not found', 'error');
+    // Shown inline once, not repeated in a toast.
+    expect(showToast).not.toHaveBeenCalledWith('Account not found', 'error');
   });
 
   it('redirects OtpForm to /auth/register when email state is missing', async () => {
@@ -434,10 +439,17 @@ describe('Auth Feature API & Components', () => {
     fireEvent.change(screen.getByPlaceholderText('Company name'), {
       target: { value: 'Acme Corp' },
     });
+    // The workspace address is generated from the company name.
+    await waitFor(() => {
+      expect(screen.getByText('acme-corp')).toBeInTheDocument();
+    });
+
+    // It can still be changed, and is validated.
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
     fireEvent.change(screen.getByPlaceholderText('acme-inc'), {
       target: { value: 'INVALID_SUBDOMAIN' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create workspace/i }));
 
     await waitFor(() => {
       expect(
@@ -450,7 +462,7 @@ describe('Auth Feature API & Components', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Select an industry/i }));
     fireEvent.click(screen.getByText('Technology'));
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create workspace/i }));
 
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/organizations/setup'), {
@@ -541,7 +553,7 @@ describe('Auth Feature API & Components', () => {
       target: { value: '9876543210' },
     });
     fireEvent.click(container.querySelector('#terms')!);
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create account/i }));
 
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith(
@@ -556,7 +568,7 @@ describe('Auth Feature API & Components', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('otp-reg')).toHaveTextContent(
-        JSON.stringify({ email: 'ada@acme.io' }),
+        JSON.stringify({ email: 'ada@acme.io', resource: 'register' }),
       );
     });
   });
@@ -599,10 +611,14 @@ describe('Auth Feature API & Components', () => {
     fireEvent.change(container.querySelector('input[name="phone"]')!, {
       target: { value: '9876543210' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('link', { name: 'Terms of service' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/terms$/),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/You must agree to the terms/i)).toBeInTheDocument();
+      expect(screen.getByText(/Agree to the terms to continue/i)).toBeInTheDocument();
     });
 
     render(
@@ -613,5 +629,47 @@ describe('Auth Feature API & Components', () => {
       </QueryClientProvider>,
     );
     expect(screen.getByText(/Resend code in 00:29s/i)).toBeInTheDocument();
+    expect(screen.getByText('Verify your email')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change it' })).toBeInTheDocument();
+  });
+
+  it('after sign-up verification, sends the login code straight away instead of asking for the email again', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true }));
+
+    const { container } = render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/auth/otp', state: { email: 'ada@acme.io', resource: 'register' } },
+          ]}
+        >
+          <Routes>
+            <Route path="/auth/otp" element={<OtpForm />} />
+            <Route path="/auth/login" element={<div>Login Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const inputs = container.querySelectorAll('input');
+    '123456'.split('').forEach((digit, idx) => {
+      fireEvent.change(inputs[idx], { target: { value: digit } });
+    });
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/leads/verify-otp'), {
+        email: 'ada@acme.io',
+        otp: '123456',
+      });
+    });
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login/send-otp'), {
+        email: 'ada@acme.io',
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Email verified')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
   });
 });

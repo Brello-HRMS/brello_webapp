@@ -848,7 +848,14 @@
   }
 }
 
-// ─── On/off switch (automations) ─────────────────────────────────────────────
+.toggleCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+// ─── On/off switch (automations, sprints mode) ───────────────────────────────
 .switch {
   position: relative;
   flex-shrink: 0;
@@ -864,6 +871,11 @@
   &:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 }
 

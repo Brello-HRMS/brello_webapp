@@ -28,6 +28,7 @@ const getLeaveIcon = (name: string) => {
 const EmployeeLeavePage: React.FC = () => {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [presetLeaveTypeId, setPresetLeaveTypeId] = useState<string | undefined>();
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<LeaveRequest | null>(null);
@@ -44,6 +45,12 @@ const EmployeeLeavePage: React.FC = () => {
   const { mutateAsync: deleteRequest, isPending: isDeleting } = useDeleteLeaveRequest();
 
   const handleAdd = useCallback(() => {
+    setPresetLeaveTypeId(undefined);
+    setIsModalOpen(true);
+  }, []);
+
+  const handleApplyForType = useCallback((leaveTypeId: string) => {
+    setPresetLeaveTypeId(leaveTypeId);
     setIsModalOpen(true);
   }, []);
 
@@ -106,7 +113,7 @@ const EmployeeLeavePage: React.FC = () => {
     <Button variant="primary" onClick={handleAdd}>
       <span className={styles.addBtn}>
         <Plus size={16} />
-        Apply for Leave
+        Apply for leave
       </span>
     </Button>
   );
@@ -117,7 +124,7 @@ const EmployeeLeavePage: React.FC = () => {
     return (
       <div className={styles.page}>
         <PageHeader
-          title="My Leave"
+          title="My leave"
           subtitle="Manage your leave requests and balances"
           actions={addButton}
         />
@@ -131,7 +138,7 @@ const EmployeeLeavePage: React.FC = () => {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="My Leave"
+        title="My leave"
         subtitle="Manage your leave requests and balances"
         actions={items.length > 0 ? addButton : undefined}
       />
@@ -139,7 +146,13 @@ const EmployeeLeavePage: React.FC = () => {
       {balances.length > 0 && (
         <div className={styles.balanceCards}>
           {balances.map((b) => (
-            <div key={b.leave_type_id} className={styles.balanceCard}>
+            <button
+              key={b.leave_type_id}
+              type="button"
+              className={styles.balanceCard}
+              onClick={() => handleApplyForType(b.leave_type_id)}
+              aria-label={`Apply for ${b.leave_type_name}`}
+            >
               <div className={styles.cardHeader}>
                 <span>{b.leave_type_name}</span>
                 {getLeaveIcon(b.leave_type_name)}
@@ -148,16 +161,16 @@ const EmployeeLeavePage: React.FC = () => {
                 <span className={styles.available}>{b.is_unlimited ? '∞' : b.available_days}</span>
                 {!b.is_unlimited && <span className={styles.total}>/{b.allocated_days}</span>}
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}
 
       {items.length === 0 ? (
         <NoDataFound
-          title="No Leave Requests Found"
-          description="You haven't submitted any leave requests yet."
-          buttonText="Apply for Leave"
+          title="No leave requests yet"
+          description="Pick a leave type above or apply for leave to get started."
+          buttonText="Apply for leave"
           onButtonClick={handleAdd}
           noDataImage={noDepartmentImage}
           noDataImageAlt="No leave requests"
@@ -174,14 +187,18 @@ const EmployeeLeavePage: React.FC = () => {
         />
       )}
 
-      <ApplyLeaveModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <ApplyLeaveModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        defaultLeaveTypeId={presetLeaveTypeId}
+      />
 
       <WarningModal
         isOpen={showCancelModal}
         onClose={() => setShowCancelModal(false)}
-        title="Cancel Request?"
+        title="Cancel this request?"
         description="Are you sure you want to cancel this leave request?"
-        actionLabel="Cancel Request"
+        actionLabel="Yes, cancel it"
         isActionLoading={isCancelling}
         onAction={handleConfirmCancel}
       />
@@ -189,7 +206,7 @@ const EmployeeLeavePage: React.FC = () => {
       <WarningModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
-        title="Delete Draft?"
+        title="Delete this draft?"
         description="Are you sure you want to delete this draft leave request? This action cannot be undone."
         actionLabel="Delete"
         isActionLoading={isDeleting}

@@ -23,9 +23,9 @@ export const SalaryInfoBanner: React.FC<SalaryInfoBannerProps> = ({
       <div className={styles.errorBanner}>
         <TrendingDown size={16} />
         <span>
-          Total Earnings ({formatCurrency(totalEarnings)}) exceed Annual CTC (
+          Total earnings ({formatCurrency(totalEarnings)}) are more than the annual CTC (
           {formatCurrency(Number(ctc))}
-          ). Please adjust components or CTC to continue.
+          ). Lower a component or raise the CTC to continue.
         </span>
       </div>
     );
@@ -35,9 +35,7 @@ export const SalaryInfoBanner: React.FC<SalaryInfoBannerProps> = ({
     return (
       <div className={styles.infoBanner}>
         <Info size={16} />
-        <span>
-          Note: The residual component has been automatically adjusted to maintain your Annual CTC.
-        </span>
+        <span>The remaining component was adjusted so the total still matches the annual CTC.</span>
       </div>
     );
   }

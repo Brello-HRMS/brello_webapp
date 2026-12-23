@@ -7,11 +7,8 @@ import styles from './auditColumns.module.css';
 import type { AuditLog } from '../types/audit.types';
 import type { ColumnDef } from '@tanstack/react-table';
 
-interface AuditColumnsProps {
-  onView: (log: AuditLog) => void;
-}
-
-export const auditColumns = ({ onView }: AuditColumnsProps): ColumnDef<AuditLog>[] => [
+/** Rows open the detail drawer on click (see AuditPage). */
+export const auditColumns = (): ColumnDef<AuditLog>[] => [
   {
     id: 'module',
     header: 'Module',
@@ -60,16 +57,6 @@ export const auditColumns = ({ onView }: AuditColumnsProps): ColumnDef<AuditLog>
     size: 160,
     cell: (info) => (
       <span className={styles.time}>{formatDateTime(info.row.original.created_at)}</span>
-    ),
-  },
-  {
-    id: 'actions',
-    header: '',
-    size: 60,
-    cell: (info) => (
-      <button className={styles.viewBtn} onClick={() => onView(info.row.original)}>
-        View
-      </button>
     ),
   },
 ];

@@ -1,7 +1,7 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-6);
+  gap: var(--spacing-5);
   padding: var(--spacing-6);
 }
 
@@ -17,26 +17,46 @@
   gap: var(--spacing-6);
 }
 
-.helperText {
-  display: block;
-  margin-top: 0.375rem;
-  font-size: var(--font-size-xs);
-  font-style: italic;
-  color: var(--color-text-secondary);
-}
-
-.infoBanner {
-  display: flex;
+.advancedToggle {
+  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-4);
-  background-color: var(--color-primary-50);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-md);
-  color: var(--color-text-primary);
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-gray-700);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
-.infoIcon {
-  flex-shrink: 0;
-  color: var(--color-primary-purple);
+.advancedSummary {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-gray-500);
+}
+
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  padding-left: var(--spacing-6);
+  border-left: 2px solid var(--color-gray-200);
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.toggleLabel {
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
 }

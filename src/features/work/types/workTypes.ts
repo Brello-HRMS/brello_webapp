@@ -22,6 +22,8 @@ export interface WorkProjectSummary {
   color: string;
   health_status: WorkHealthStatus;
   inbound_email_token?: string | null;
+  /** Sprints mode; missing (older server) means on */
+  sprints_enabled?: boolean;
   task_count: number;
   description?: string | null;
   updated_at?: string;
@@ -42,6 +44,8 @@ export interface WorkProject {
   health_status: WorkHealthStatus;
   task_seq: number;
   inbound_email_token: string | null;
+  /** Sprints mode (backlog, sprints, story points); missing (older server) means on */
+  sprints_enabled?: boolean;
   created_at: string;
   updated_at: string;
 }

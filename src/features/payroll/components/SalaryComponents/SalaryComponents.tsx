@@ -50,7 +50,13 @@ export const SalaryComponents: React.FC<SalaryComponentsProps> = ({
         </Button>
       </div>
 
-      <DataTable columns={columns} data={sortedComponents} rowIdField="id" />
+      <DataTable
+        columns={columns}
+        data={sortedComponents}
+        rowIdField="id"
+        onRowClick={onEditComponent}
+        emptyMessage="No salary components yet. Start with Basic salary, then add allowances and deductions."
+      />
     </div>
   );
 };

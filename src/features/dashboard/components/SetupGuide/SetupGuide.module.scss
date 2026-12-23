@@ -1,129 +1,82 @@
 .container {
-  position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
-  width: 21.25rem;
   background: var(--color-white);
+  border: 1px solid var(--color-primary-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  z-index: 50;
+  box-shadow: var(--shadow-card);
+  padding: var(--spacing-4);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  font-family: var(--font-family-base);
-  border: 1px solid var(--color-gray-200);
-}
-
-.nextStepContainer {
-  padding: 0 var(--spacing-4) var(--spacing-4);
-  font-size: var(--font-size-sm);
-}
-
-.nextLabel {
-  color: var(--color-text-primary-500);
-}
-
-.nextLink {
-  color: var(--color-primary-purple);
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
-  }
+  gap: var(--spacing-3);
 }
 
 .header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: var(--spacing-4);
-  padding-bottom: var(--spacing-3);
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
 
-  h3 {
+  h2 {
     margin: 0;
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
-    color: var(--color-text-primary-500);
+    color: var(--color-text-primary);
   }
+}
+
+.headerText {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-3);
+}
+
+.progressText {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
 .actions {
   display: flex;
+  align-items: center;
   gap: var(--spacing-2);
+}
 
-  button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--color-icon-gray);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--spacing-1);
-    border-radius: var(--radius-sm);
-    transition:
-      background-color var(--duration-fast) ease,
-      color var(--duration-fast) ease;
+.nextButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: 0.375rem 0.875rem;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-white);
+  background: var(--color-primary-purple);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
 
-    &:hover {
-      background: var(--color-gray-100);
-      color: var(--color-text-primary-500);
-    }
+  &:hover {
+    opacity: 0.92;
+  }
 
-    &:focus-visible {
-      outline: none;
-      box-shadow: var(--focus-ring);
-    }
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
-.progressBarContainer {
-  padding: 0 var(--spacing-4) var(--spacing-4);
-}
-
-.progressBarBg {
-  height: 0.25rem;
-  background: var(--color-gray-200);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-}
-
-.progressBarFill {
-  height: 100%;
-  background: var(--color-primary-purple);
-  transition: width var(--duration-base) ease;
-}
-
-.content {
-  padding: 0 var(--spacing-4) var(--spacing-4);
+.iconButton {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  max-height: 25rem;
-  overflow-y: auto;
-}
-
-.accordion {
-  background: var(--color-gray-50);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.accordionHeader {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: var(--spacing-3);
-  cursor: pointer;
-  background: var(--color-gray-50);
+  justify-content: center;
+  padding: var(--spacing-1);
+  background: none;
   border: none;
-  width: 100%;
-  text-align: left;
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-md);
-  color: var(--color-text-primary-500);
+  border-radius: var(--radius-sm);
+  color: var(--color-icon-gray);
+  cursor: pointer;
 
   &:hover {
+    color: var(--color-text-primary);
     background: var(--color-gray-100);
   }
 
@@ -133,46 +86,80 @@
   }
 }
 
-.accordionContent {
-  padding: var(--spacing-1) var(--spacing-3) var(--spacing-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
+.progressBarBg {
+  height: 0.375rem;
+  background: var(--color-gray-100);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progressBarFill {
+  height: 100%;
+  background: var(--color-primary-purple);
+  border-radius: var(--radius-full);
+  transition: width var(--duration-normal, 0.3s) ease;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--spacing-2);
 }
 
 .stepItem {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: var(--spacing-3);
-  text-decoration: none;
-  color: var(--color-text-primary-500);
-  font-size: var(--font-size-sm);
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3);
+  background: var(--color-gray-50);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
   cursor: pointer;
+  text-align: left;
 
-  &:hover .stepText {
-    color: var(--color-primary-purple);
+  &:hover {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-50);
   }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.stepDone .stepText {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
 }
 
 .stepIcon {
   width: 1.25rem;
   height: 1.25rem;
-  border-radius: 50%;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
 
-  &.completed {
-    background: var(--color-primary-purple);
-    color: var(--color-white);
-  }
+.completed {
+  background: var(--color-success, var(--color-primary-purple));
+  color: var(--color-white);
+}
 
-  &.pending {
-    background: var(--color-gray-200);
-  }
+.pending {
+  border: 1px solid var(--color-gray-300);
+  color: var(--color-text-secondary);
 }
 
 .stepText {
-  transition: color var(--duration-fast) ease;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
 }

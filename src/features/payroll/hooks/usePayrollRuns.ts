@@ -78,8 +78,8 @@ export const usePayrollRunDetail = (runId: string | undefined) => {
     queryClient.invalidateQueries({ queryKey: ['payroll', 'runs'] });
     queryClient.invalidateQueries({ queryKey: ['payroll', 'run-validation', runId] });
     queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
-    if (status === 'completed') toast.success('Payroll processing finished');
-    else toast.error('Payroll processing stopped. Check the run and try again.');
+    if (status === 'completed') toast.success('Payroll calculated');
+    else toast.error('Payroll calculation stopped. Check the run and try again.');
   }, [status, runId, queryClient]);
 
   return query;
@@ -145,6 +145,54 @@ export const useProcessPayrollRun = (runId: string) => {
   });
 };
 
+/**
+ * "Calculate payroll" in one step: while the run is a draft it first prepares
+ * the roster (attendance, leave, salary snapshot for every eligible employee)
+ * and then processes it. A calculated run is simply processed again. Both
+ * server steps are safe to repeat until the run is published.
+ */
+export const useCalculatePayrollRun = (runId: string) => {
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['payroll', 'runs'] });
+    queryClient.invalidateQueries({ queryKey: ['payroll', 'run', runId] });
+    queryClient.invalidateQueries({ queryKey: ['payroll', 'run-validation', runId] });
+    queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
+  };
+  return useMutation({
+    mutationFn: async (runStatus: PayrollRunStatus) => {
+      const prepared =
+        runStatus === 'draft' ? await payrollApi.preparePayrollRun(runId) : undefined;
+      if (prepared && prepared.total_employees === 0) {
+        throw new Error('No eligible employees found for this pay period.');
+      }
+      const processed = await payrollApi.processPayrollRun(runId);
+      return { prepared, processed };
+    },
+    onSuccess: ({ processed }) => {
+      invalidate();
+      if (processed.queued) {
+        toast.info(
+          `Calculating ${processed.total ?? 'all'} employees in the background. This page updates when it finishes.`,
+        );
+        return;
+      }
+      toast.success(
+        processed.errors
+          ? `Calculated ${processed.processed} employees. ${processed.errors} need attention.`
+          : `Calculated payroll for ${processed.processed} employees`,
+      );
+    },
+    onError: (err: unknown) => {
+      // Preparing may have succeeded even if processing failed.
+      invalidate();
+      toast.error(
+        getApiErrorMessage(err, (err as Error)?.message || 'Failed to calculate payroll'),
+      );
+    },
+  });
+};
+
 export const useReprocessPayrollItem = (runId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -153,7 +201,7 @@ export const useReprocessPayrollItem = (runId: string) => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run', runId] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run-validation', runId] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
-      toast.success('Employee salary recalculated');
+      toast.success('Employee recalculated');
     },
     onError: (err: unknown) => {
       toast.error(getApiErrorMessage(err, 'Failed to recalculate employee'));
@@ -169,10 +217,10 @@ export const useLockPayrollRun = (runId: string) => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'runs'] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run', runId] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
-      toast.success('Payroll run locked. Payslips are being sent to employees.');
+      toast.success('Payroll approved. Payslips are being published to employees.');
     },
     onError: (err: unknown) => {
-      toast.error(getApiErrorMessage(err, 'Failed to lock payroll run'));
+      toast.error(getApiErrorMessage(err, 'Failed to publish payslips'));
     },
   });
 };
@@ -185,10 +233,10 @@ export const useDisbursePayrollRun = (runId: string) => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'runs'] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run', runId] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
-      toast.success(`Marked ${res.marked_paid} employee(s) as disbursed`);
+      toast.success(`Marked ${res.marked_paid} employees as paid`);
     },
     onError: (err: unknown) => {
-      toast.error(getApiErrorMessage(err, 'Failed to record disbursement'));
+      toast.error(getApiErrorMessage(err, 'Failed to mark payroll as paid'));
     },
   });
 };
@@ -208,7 +256,7 @@ export const useAddRunItemAdjustment = (runId: string, itemId: string) => {
       payrollApi.addRunItemAdjustment(runId, itemId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'item-adjustments', runId, itemId] });
-      toast.success('Adjustment added — reprocess employee to reflect in net pay');
+      toast.success('Adjustment added');
     },
     onError: (err: unknown) => {
       toast.error(getApiErrorMessage(err, 'Failed to add adjustment'));

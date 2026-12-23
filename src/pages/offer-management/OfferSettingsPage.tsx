@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   useForm,
   useFieldArray,
@@ -9,12 +10,13 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusCircle, Trash2 } from 'lucide-react';
 
-import { Button, PageHeader, ToggleButton } from '../../components/common';
+import { Button, ErrorState, PageHeader, Select, ToggleButton } from '../../components/common';
 import { Loader } from '../../components/common/Loader/Loader';
 import {
   useOfferSettings,
   useUpdateOfferSettings,
 } from '../../features/offer-management/hooks/useOffers';
+import { useOfferLetterTemplates } from '../../features/offer-management/hooks/useOfferLetterTemplates';
 import { offerSettingsSchema } from '../../features/offer-management/validation/offerSchemas';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 
@@ -22,11 +24,9 @@ import styles from './OfferSettingsPage.module.scss';
 
 import type { UpdateOfferSettingsParams } from '../../features/offer-management/types/offerTypes';
 
-type Tab = 'general' | 'portal' | 'documents';
-
 const OfferSettingsPage = () => {
-  const [activeTab, setActiveTab] = useState<Tab>('general');
-  const { data: response, isLoading, isError } = useOfferSettings();
+  const { data: response, isLoading, isError, refetch } = useOfferSettings();
+  const { templates: letterTemplates } = useOfferLetterTemplates();
   const settings = response?.data;
   const { mutate: updateSettings, isPending } = useUpdateOfferSettings();
 
@@ -50,6 +50,7 @@ const OfferSettingsPage = () => {
       reset({
         offer_prefix: settings.offer_prefix,
         offer_expiry_days: settings.offer_expiry_days,
+        default_template_id: settings.default_template_id ?? '',
         allow_download: settings.allow_download,
         enable_request_changes: settings.enable_request_changes,
         enable_digital_signature: settings.enable_digital_signature,
@@ -60,12 +61,12 @@ const OfferSettingsPage = () => {
   }, [settings, reset]);
 
   const onSubmit = (data: UpdateOfferSettingsParams) => {
-    updateSettings(data);
+    // The API rejects an empty string for a UUID field; omit it when nothing is chosen.
+    updateSettings({ ...data, default_template_id: data.default_template_id || undefined });
   };
 
   const onInvalid = (formErrors: FieldErrors<UpdateOfferSettingsParams>) => {
     if (formErrors.offer_prefix || formErrors.offer_expiry_days) {
-      setActiveTab('general');
       showToast(
         formErrors.offer_prefix?.message ||
           formErrors.offer_expiry_days?.message ||
@@ -75,7 +76,6 @@ const OfferSettingsPage = () => {
       return;
     }
     if (formErrors.required_onboarding_documents) {
-      setActiveTab('documents');
       showToast('Please ensure every onboarding document has a valid name', 'error');
     }
   };
@@ -89,11 +89,8 @@ const OfferSettingsPage = () => {
   if (isError || !settings) {
     return (
       <div className={styles.pageContainer}>
-        <PageHeader
-          title="Offer Settings"
-          subtitle="Configure default behaviour and rules for the offer management module."
-        />
-        <div className={styles.loading}>Failed to load offer settings. Please try again.</div>
+        <PageHeader title="Offer settings" />
+        <ErrorState title="Couldn't load offer settings" onRetry={() => refetch()} />
       </div>
     );
   }
@@ -101,8 +98,8 @@ const OfferSettingsPage = () => {
   return (
     <div className={styles.pageContainer}>
       <PageHeader
-        title="Offer Settings"
-        subtitle="Configure default behaviour and rules for the offer management module."
+        title="Offer settings"
+        subtitle="Numbering, expiry, and what candidates can do with an offer."
         actions={
           <Button type="submit" form="offer-settings-form" variant="primary" disabled={isPending}>
             {isPending ? 'Saving...' : 'Save'}
@@ -110,172 +107,162 @@ const OfferSettingsPage = () => {
         }
       />
 
-      <div className={styles.tabsWrapper}>
-        <button
-          className={`${styles.tabBtn} ${activeTab === 'general' ? styles.tabBtnActive : ''}`}
-          onClick={() => setActiveTab('general')}
-          type="button"
-        >
-          General
-        </button>
-        <button
-          className={`${styles.tabBtn} ${activeTab === 'portal' ? styles.tabBtnActive : ''}`}
-          onClick={() => setActiveTab('portal')}
-          type="button"
-        >
-          Candidate Portal
-        </button>
-        <button
-          className={`${styles.tabBtn} ${activeTab === 'documents' ? styles.tabBtnActive : ''}`}
-          onClick={() => setActiveTab('documents')}
-          type="button"
-        >
-          Documents
-        </button>
-      </div>
-
       <form
         id="offer-settings-form"
         onSubmit={handleSubmit(onSubmit, onInvalid)}
         className={styles.form}
       >
         <div className={styles.card}>
-          {activeTab === 'general' && (
-            <div className={styles.tabContent}>
-              <div className={styles.cardHeader}>
-                <h3 className={styles.cardTitle}>General Rules</h3>
-              </div>
-              <div className={styles.cardBody}>
-                <div className={styles.grid2}>
-                  <div className={styles.field}>
-                    <label className={styles.label}>
-                      Offer Number Prefix<span className={styles.asterisk}>*</span>
-                    </label>
-                    <input
-                      className={styles.input}
-                      {...register('offer_prefix')}
-                      placeholder="OFF"
-                    />
-                    {errors.offer_prefix && (
-                      <span className={styles.errorText}>{errors.offer_prefix.message}</span>
-                    )}
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label}>
-                      Offer Expiry (days)<span className={styles.asterisk}>*</span>
-                    </label>
-                    <input
-                      className={styles.input}
-                      type="number"
-                      min={1}
-                      max={365}
-                      {...register('offer_expiry_days', { valueAsNumber: true })}
-                      placeholder="7"
-                    />
-                    {errors.offer_expiry_days && (
-                      <span className={styles.errorText}>{errors.offer_expiry_days.message}</span>
-                    )}
-                  </div>
-                </div>
-              </div>
+          <section className={styles.tabContent}>
+            <div className={styles.cardHeader}>
+              <h3 className={styles.cardTitle}>Offers</h3>
             </div>
-          )}
-
-          {activeTab === 'portal' && (
-            <div className={styles.tabContent}>
-              <div className={styles.cardHeader}>
-                <h3 className={styles.cardTitle}>Candidate Portal Experience</h3>
-              </div>
-              <div className={styles.cardBody}>
-                <div className={styles.toggleList}>
-                  <ToggleField
-                    label="Allow candidates to download the offer PDF"
-                    name="allow_download"
-                    control={control}
-                  />
-                  <ToggleField
-                    label="Enable candidates to request changes (counter-offer)"
-                    name="enable_request_changes"
-                    control={control}
-                  />
-                  <ToggleField
-                    label="Embed digital signature in the offer PDF"
-                    name="enable_digital_signature"
-                    control={control}
-                  />
-                  <ToggleField
-                    label="Send welcome email automatically on acceptance"
-                    name="auto_welcome_email"
-                    control={control}
-                  />
+            <div className={styles.cardBody}>
+              <div className={styles.grid2}>
+                <div className={styles.field}>
+                  <label className={styles.label}>
+                    Offer number prefix<span className={styles.asterisk}>*</span>
+                  </label>
+                  <input className={styles.input} {...register('offer_prefix')} placeholder="OFF" />
+                  {errors.offer_prefix && (
+                    <span className={styles.errorText}>{errors.offer_prefix.message}</span>
+                  )}
                 </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'documents' && (
-            <div className={styles.tabContent}>
-              <div className={styles.cardHeaderBetween}>
-                <h3 className={styles.cardTitle}>Required Onboarding Documents</h3>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => append({ name: '', is_required: true, description: '' })}
-                  type="button"
-                  className={styles.addBtn}
-                >
-                  <PlusCircle size={14} style={{ marginRight: 4 }} /> Add Document
-                </Button>
-              </div>
-
-              <div className={styles.cardBody}>
-                <div className={styles.documentList}>
-                  {fields.map((field, index) => (
-                    <div key={field.id} className={styles.documentRow}>
-                      <div className={styles.field} style={{ flex: 1 }}>
-                        <input
-                          className={styles.input}
-                          {...register(`required_onboarding_documents.${index}.name`)}
-                          placeholder="Document Name (e.g. Aadhaar Card)"
-                          required
-                        />
-                        {errors.required_onboarding_documents?.[index]?.name && (
-                          <span className={styles.errorText}>
-                            {errors.required_onboarding_documents[index]?.name?.message}
-                          </span>
-                        )}
-                      </div>
-                      <div className={styles.field} style={{ flex: 2 }}>
-                        <input
-                          className={styles.input}
-                          {...register(`required_onboarding_documents.${index}.description`)}
-                          placeholder="Optional Description"
-                        />
-                      </div>
-                      <label className={styles.requiredCheckbox}>
-                        <input
-                          type="checkbox"
-                          {...register(`required_onboarding_documents.${index}.is_required`)}
-                        />
-                        <span>Required</span>
-                      </label>
-                      <button
-                        type="button"
-                        className={styles.removeBtn}
-                        onClick={() => remove(index)}
-                        title="Remove document"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))}
-                  {fields.length === 0 && (
-                    <div className={styles.emptyState}>No required documents configured yet.</div>
+                <div className={styles.field}>
+                  <label className={styles.label}>
+                    Candidates must respond within (days)<span className={styles.asterisk}>*</span>
+                  </label>
+                  <input
+                    className={styles.input}
+                    type="number"
+                    min={1}
+                    max={365}
+                    {...register('offer_expiry_days', { valueAsNumber: true })}
+                    placeholder="7"
+                  />
+                  {errors.offer_expiry_days && (
+                    <span className={styles.errorText}>{errors.offer_expiry_days.message}</span>
+                  )}
+                </div>
+                <div className={styles.field}>
+                  <Controller
+                    name="default_template_id"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        label="Default offer letter template"
+                        placeholder="None — choose per offer"
+                        options={[
+                          { label: 'None — choose per offer', value: '' },
+                          ...letterTemplates.map((t) => ({ label: t.name, value: t.id })),
+                        ]}
+                        value={field.value ?? ''}
+                        onChange={(value) => field.onChange(String(value))}
+                      />
+                    )}
+                  />
+                  {letterTemplates.length === 0 && (
+                    <span className={styles.hintText}>
+                      No published templates yet.{' '}
+                      <Link to="/letter-management/templates/new">Create a template</Link>
+                    </span>
                   )}
                 </div>
               </div>
             </div>
-          )}
+          </section>
+
+          <section className={styles.tabContent}>
+            <div className={styles.cardHeader}>
+              <h3 className={styles.cardTitle}>Candidate portal</h3>
+            </div>
+            <div className={styles.cardBody}>
+              <div className={styles.toggleList}>
+                <ToggleField
+                  label="Let candidates download the offer letter (they can always view it)"
+                  name="allow_download"
+                  control={control}
+                />
+                <ToggleField
+                  label="Let candidates request changes (counter-offer)"
+                  name="enable_request_changes"
+                  control={control}
+                />
+                <ToggleField
+                  label="Add the digital signature to the offer letter"
+                  name="enable_digital_signature"
+                  control={control}
+                />
+                <ToggleField
+                  label="Send a welcome email when the offer is accepted"
+                  name="auto_welcome_email"
+                  control={control}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className={styles.tabContent}>
+            <div className={styles.cardHeaderBetween}>
+              <h3 className={styles.cardTitle}>Required onboarding documents</h3>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => append({ name: '', is_required: true, description: '' })}
+                type="button"
+                className={styles.addBtn}
+              >
+                <PlusCircle size={14} style={{ marginRight: 4 }} /> Add document
+              </Button>
+            </div>
+
+            <div className={styles.cardBody}>
+              <div className={styles.documentList}>
+                {fields.map((field, index) => (
+                  <div key={field.id} className={styles.documentRow}>
+                    <div className={styles.field} style={{ flex: 1 }}>
+                      <input
+                        className={styles.input}
+                        {...register(`required_onboarding_documents.${index}.name`)}
+                        placeholder="Document name (e.g. Aadhaar card)"
+                        required
+                      />
+                      {errors.required_onboarding_documents?.[index]?.name && (
+                        <span className={styles.errorText}>
+                          {errors.required_onboarding_documents[index]?.name?.message}
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.field} style={{ flex: 2 }}>
+                      <input
+                        className={styles.input}
+                        {...register(`required_onboarding_documents.${index}.description`)}
+                        placeholder="Description (optional)"
+                      />
+                    </div>
+                    <label className={styles.requiredCheckbox}>
+                      <input
+                        type="checkbox"
+                        {...register(`required_onboarding_documents.${index}.is_required`)}
+                      />
+                      <span>Required</span>
+                    </label>
+                    <button
+                      type="button"
+                      className={styles.removeBtn}
+                      onClick={() => remove(index)}
+                      title="Remove document"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+                {fields.length === 0 && (
+                  <div className={styles.emptyState}>No required documents yet.</div>
+                )}
+              </div>
+            </div>
+          </section>
         </div>
       </form>
     </div>

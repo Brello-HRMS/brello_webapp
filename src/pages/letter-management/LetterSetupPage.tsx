@@ -1,5 +1,5 @@
 import React, { useRef, useState, useMemo } from 'react';
-// Imports removed
+import { useSearchParams } from 'react-router-dom';
 
 import { PageHeader } from '../../components/common';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
@@ -21,12 +21,14 @@ enum TabType {
 const LetterSetupPage: React.FC = () => {
   const isMounted = useRef(false);
 
-  // Derive initial tab from path if matched, else fallback
-  const getInitialTab = (): TabType => {
-    return TabType.SETTINGS;
-  };
-
-  const [activeTab, setActiveTab] = useState<TabType>(getInitialTab());
+  // The tab lives in the URL (?tab=…) so links and the template editor's back
+  // button land on the right tab. The route itself stays /letter-management/setup,
+  // which keeps the sidebar highlight working.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab') as TabType | null;
+  const activeTab: TabType = Object.values(TabType).includes(tabParam as TabType)
+    ? (tabParam as TabType)
+    : TabType.TEMPLATES;
   const [headerActions, setHeaderActions] = useState<React.ReactNode>(null);
 
   const { hasViewAccess: hasTemplatesAccess } = useModuleAccess(ModuleCode.LETTER_TEMPLATES);
@@ -35,10 +37,10 @@ const LetterSetupPage: React.FC = () => {
     const availableTabs = [];
     if (hasTemplatesAccess) {
       availableTabs.push(
-        { id: TabType.SETTINGS, label: 'Settings' },
+        { id: TabType.TEMPLATES, label: 'Templates' },
         { id: TabType.CATEGORIES, label: 'Categories' },
         { id: TabType.SIGNATORIES, label: 'Signatories' },
-        { id: TabType.TEMPLATES, label: 'Templates' },
+        { id: TabType.SETTINGS, label: 'Settings' },
       );
     }
     return availableTabs;
@@ -53,42 +55,35 @@ const LetterSetupPage: React.FC = () => {
     setHeaderActions(null);
   }, [activeTab]);
 
-  // Sync tab state with URL for direct navigation / sidebar highlights
   const handleTabChange = (tabId: TabType) => {
-    setActiveTab(tabId);
-    // Since we now only have one route /letter-management/setup, we just update the hash or state.
-    // Let's just update the local state without changing the URL to avoid navigation complexity,
-    // or we can keep it as is if we want URL driven tabs.
-    // Actually, since there's only one sidebar route, changing the URL to /letter-management/:tab
-    // would break the active sidebar state if the sidebar only looks for /letter-management/setup.
-    // So let's NOT change the URL, just update the state.
+    setSearchParams(tabId === TabType.TEMPLATES ? {} : { tab: tabId }, { replace: true });
   };
 
   const getTitleAndSubtitle = () => {
     switch (activeTab) {
       case TabType.TEMPLATES:
         return {
-          title: 'Letter Templates',
-          subtitle: 'Create and manage reusable templates used to generate employee letters.',
+          title: 'Letter templates',
+          subtitle: 'Reusable templates for the letters you issue to employees and candidates.',
         };
       case TabType.CATEGORIES:
         return {
-          title: 'Letter Categories',
-          subtitle: 'Define and manage categories used to organize letter templates.',
+          title: 'Letter categories',
+          subtitle: 'Group templates by the kind of letter they produce.',
         };
       case TabType.SIGNATORIES:
         return {
-          title: 'Letter Signatories',
-          subtitle: 'Manage authorized personnel who can sign issued letters.',
+          title: 'Letter signatories',
+          subtitle:
+            'People who sign issued letters. The default signs any template without its own.',
         };
       case TabType.SETTINGS:
         return {
-          title: 'Letter Settings',
-          subtitle:
-            'Configure numbering, date format, and the default signatory for issued letters.',
+          title: 'Letter settings',
+          subtitle: 'Numbering, date format, and the default signatory for issued letters.',
         };
       default:
-        return { title: 'Letter Management', subtitle: '' };
+        return { title: 'Letters', subtitle: '' };
     }
   };
 

@@ -320,3 +320,16 @@
   border-radius: var(--radius-lg);
   border: 1px dashed var(--color-gray-300);
 }
+
+.hintText {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+
+  a {
+    color: var(--color-primary-600);
+  }
+}
+
+.tabContent + .tabContent {
+  border-top: 1px solid var(--color-gray-200);
+}

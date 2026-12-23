@@ -89,10 +89,20 @@
   align-items: center;
 }
 
-.actions {
+.topRight {
   display: flex;
   align-items: center;
-  gap: var(--spacing-4);
+  gap: var(--spacing-2);
+}
+
+.btnContent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.dangerItem {
+  color: var(--color-error-600);
 }
 
 .actionBtn {
@@ -117,20 +127,10 @@
     color: var(--color-primary-purple);
   }
 
-  &.delete:hover {
-    background-color: var(--color-error-50);
-    color: var(--color-error-600);
-  }
-
   &:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
   }
-}
-
-.statusToggle {
-  display: flex;
-  align-items: center;
 }
 
 .badge {

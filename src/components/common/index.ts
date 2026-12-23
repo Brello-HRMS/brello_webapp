@@ -24,3 +24,4 @@ export * from './TimePicker/TimePicker';
 // which must not load with every page that uses this barrel.
 export * from './DocumentRender/DocumentRender';
 export * from './IconPicker/IconPicker';
+export * from './ErrorState/ErrorState';

@@ -33,9 +33,13 @@ export const leaveRulesSchema = z
     },
   );
 
+/**
+ * totalLeave is not entered by the admin: it is always the sum of the leave
+ * types' days (the server requires the two to match), kept in sync by the page.
+ */
 export const leaveConfigSchema = z
   .object({
-    totalLeave: z.number().min(1, 'Total leave must be greater than 0').max(366),
+    totalLeave: z.number(),
     rules: leaveRulesSchema,
     leaveTypes: z.array(leaveTypeSchema),
   })
@@ -49,16 +53,17 @@ export const leaveConfigSchema = z
       path: ['leaveTypes'],
     },
   )
-  .refine(
-    (data) => {
-      const totalAllocated = data.leaveTypes.reduce((sum, type) => sum + type.days, 0);
-      return totalAllocated === data.totalLeave;
-    },
-    {
-      message: 'Allocated leave must equal total leave',
-      path: ['leaveTypes'],
-    },
-  );
+  .refine((data) => data.leaveTypes.reduce((sum, type) => sum + type.days, 0) > 0, {
+    message: 'Add at least one leave type with days',
+    path: ['leaveTypes'],
+  })
+  .refine((data) => data.leaveTypes.reduce((sum, type) => sum + type.days, 0) <= 366, {
+    message: 'Total leave across types cannot exceed 366 days',
+    path: ['leaveTypes'],
+  });
+
+export const sumLeaveDays = (types: { days?: number }[] | undefined): number =>
+  (types || []).reduce((sum, type) => sum + (Number(type.days) || 0), 0);
 
 export type LeaveConfigFormValues = z.infer<typeof leaveConfigSchema>;
 export type LeaveTypeFormValues = z.infer<typeof leaveTypeSchema>;

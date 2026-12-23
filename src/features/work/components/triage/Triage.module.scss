@@ -419,3 +419,12 @@
     color: var(--color-text-primary);
   }
 }
+
+.emptyIntake {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(36rem, 100%);
+  font-size: var(--font-size-xs);
+  text-align: left;
+}

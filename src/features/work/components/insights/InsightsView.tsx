@@ -29,6 +29,7 @@ export const InsightsView = () => {
     topLevelTasks,
     doneStatusIds,
     memberById,
+    sprintsEnabled,
     isLoading: boardLoading,
   } = useWorkBoard(projectId);
   const insights = insightsQuery.data;
@@ -74,7 +75,7 @@ export const InsightsView = () => {
       <WorkEmptyState
         icon={<BarChart3 size={32} />}
         title="No data yet"
-        description="Insights fill in once the project has tasks, sprints and logged time."
+        description="Charts fill in once the project has tasks and logged time."
       />
     );
   }
@@ -88,7 +89,7 @@ export const InsightsView = () => {
     <div className={styles.view}>
       <dl className={styles.statRow}>
         <div>
-          <dt>Work items</dt>
+          <dt>Tasks</dt>
           <dd>{formatNumber(insights.totalTasks)}</dd>
         </div>
         <div>
@@ -118,70 +119,71 @@ export const InsightsView = () => {
       </dl>
 
       <div className={styles.grid}>
-        <InsightsPanel
-          title="Status distribution"
-          description="Top-level work items by workflow status"
-        >
+        <InsightsPanel title="Status distribution" description="Top-level tasks by workflow status">
           {insights.totalTasks > 0 ? (
             <StatusDistribution data={insights.byStatus} total={insights.totalTasks} />
           ) : (
-            <WorkEmptyState title="No work items" compact />
+            <WorkEmptyState title="No tasks" compact />
           )}
         </InsightsPanel>
 
-        <InsightsPanel
-          title="Sprint burndown"
-          description={burndownDescription(insights)}
-          table={
-            insights.burndown.length > 0 ? (
-              <ChartDataTable
-                caption="Sprint burndown"
-                headers={['Day', 'Ideal', 'Remaining']}
-                rows={insights.burndown.map((d) => [
-                  formatShortDate(d.date),
-                  d.ideal,
-                  d.actual ?? '—',
-                ])}
-              />
-            ) : undefined
-          }
-        >
-          {insights.burndown.length > 0 ? (
-            <BurndownChart data={insights.burndown} />
-          ) : (
-            <WorkEmptyState
-              title="No sprint to chart"
-              description="Start a sprint to see its burndown."
-              compact
-            />
-          )}
-        </InsightsPanel>
+        {sprintsEnabled && (
+          <>
+            <InsightsPanel
+              title="Sprint burndown"
+              description={burndownDescription(insights)}
+              table={
+                insights.burndown.length > 0 ? (
+                  <ChartDataTable
+                    caption="Sprint burndown"
+                    headers={['Day', 'Ideal', 'Remaining']}
+                    rows={insights.burndown.map((d) => [
+                      formatShortDate(d.date),
+                      d.ideal,
+                      d.actual ?? '—',
+                    ])}
+                  />
+                ) : undefined
+              }
+            >
+              {insights.burndown.length > 0 ? (
+                <BurndownChart data={insights.burndown} />
+              ) : (
+                <WorkEmptyState
+                  title="No sprint to chart"
+                  description="Start a sprint to see its burndown."
+                  compact
+                />
+              )}
+            </InsightsPanel>
 
-        <InsightsPanel
-          title="Velocity"
-          description="Story points completed per finished sprint"
-          table={
-            insights.velocity.length > 0 ? (
-              <ChartDataTable
-                caption="Velocity"
-                headers={['Sprint', 'Points']}
-                rows={insights.velocity.map((v) => [v.name, v.points])}
-              />
-            ) : undefined
-          }
-        >
-          {insights.velocity.length > 0 ? (
-            <VelocityChart data={insights.velocity} />
-          ) : (
-            <WorkEmptyState
-              title="No completed sprints"
-              description="Velocity appears after the first sprint is completed."
-              compact
-            />
-          )}
-        </InsightsPanel>
+            <InsightsPanel
+              title="Velocity"
+              description="Story points completed per finished sprint"
+              table={
+                insights.velocity.length > 0 ? (
+                  <ChartDataTable
+                    caption="Velocity"
+                    headers={['Sprint', 'Points']}
+                    rows={insights.velocity.map((v) => [v.name, v.points])}
+                  />
+                ) : undefined
+              }
+            >
+              {insights.velocity.length > 0 ? (
+                <VelocityChart data={insights.velocity} />
+              ) : (
+                <WorkEmptyState
+                  title="No completed sprints"
+                  description="Velocity appears after the first sprint is completed."
+                  compact
+                />
+              )}
+            </InsightsPanel>
+          </>
+        )}
 
-        <InsightsPanel title="Epic progress" description="Done vs total child items">
+        <InsightsPanel title="Epic progress" description="Done vs total tasks in each epic">
           {insights.epicRollups.length > 0 ? (
             <EpicProgressList epics={insights.epicRollups} onOpen={openTask} />
           ) : (
@@ -189,9 +191,9 @@ export const InsightsView = () => {
           )}
         </InsightsPanel>
 
-        <InsightsPanel title="Workload" description="Open items per person, split by priority">
+        <InsightsPanel title="Workload" description="Open tasks per person, split by priority">
           {workload.length > 0 ? (
-            <WorkloadList rows={workload} />
+            <WorkloadList rows={workload} showPoints={sprintsEnabled} />
           ) : (
             <WorkEmptyState title="No open work" compact />
           )}
@@ -199,7 +201,7 @@ export const InsightsView = () => {
 
         <InsightsPanel
           title="Due soon & overdue"
-          description={`Open items due in the next ${DUE_SOON_DAYS} days`}
+          description={`Open tasks due in the next ${DUE_SOON_DAYS} days`}
         >
           {dueTasks.length > 0 ? (
             <DueList tasks={dueTasks} memberById={memberById} onOpen={openTask} />

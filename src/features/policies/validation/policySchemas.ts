@@ -1,28 +1,15 @@
 import { z } from 'zod';
 
-export const policyStep1Schema = z.object({
+/** One form for both creating and editing a policy. */
+export const policyFormSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(1, 'Policy title is required')
+    .min(2, 'Policy title must be at least 2 characters')
     .max(150, 'Policy title must be at most 150 characters'),
-  description: z
-    .string()
-    .trim()
-    .min(1, 'Description is required')
-    .max(500, 'Description must be at most 500 characters'),
-  policyType: z.string().trim().min(1, 'Policy type is required'),
-});
-
-export const policyStep2Schema = z.object({
+  description: z.string().trim().max(500, 'Description must be at most 500 characters'),
+  policyType: z.string().trim().min(1, 'Category is required'),
   content: z.string().trim().min(1, 'Policy content is required'),
 });
 
-export const policyEditSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, 'Policy title is required')
-    .max(150, 'Policy title must be at most 150 characters'),
-  content: z.string().trim().min(1, 'Policy content is required'),
-});
+export type PolicyFormValues = z.infer<typeof policyFormSchema>;

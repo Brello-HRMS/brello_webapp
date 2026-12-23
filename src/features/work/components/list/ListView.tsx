@@ -61,6 +61,7 @@ export const ListView = () => {
     epics,
     doneStatusIds,
     subItemProgress,
+    sprintsEnabled,
     isLoading,
     isError,
     refetch,
@@ -75,9 +76,13 @@ export const ListView = () => {
   const bulkUpdate = useBulkUpdateWorkTasks(projectId);
   const bulkDelete = useBulkDeleteWorkTasks(projectId);
 
-  const [groupBy, setGroupBy] = useState<ListGroupBy>(
+  const [storedGroupBy, setGroupBy] = useState<ListGroupBy>(
     () => (localStorage.getItem(GROUP_KEY) as ListGroupBy) || 'status',
   );
+  // Simple projects have no sprints to group by
+  const groupBy: ListGroupBy =
+    !sprintsEnabled && storedGroupBy === 'sprint' ? 'status' : storedGroupBy;
+  const groupOptions = LIST_GROUP_OPTIONS.filter((o) => sprintsEnabled || o.id !== 'sprint');
   const [sortKey, setSortKey] = useState<TaskSortKey>(
     () => (localStorage.getItem(SORT_KEY) as TaskSortKey) || 'manual',
   );
@@ -106,14 +111,17 @@ export const ListView = () => {
     [updateTask],
   );
 
-  const toggleSelect = useCallback((taskId: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(taskId)) next.delete(taskId);
-      else next.add(taskId);
-      return next;
-    });
-  }, []);
+  const toggleSelect = useCallback(
+    (taskId: string) => {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (next.has(taskId)) next.delete(taskId);
+        else next.add(taskId);
+        return next;
+      });
+    },
+    [setSelected],
+  );
 
   function toggleGroup(groupId: string) {
     setCollapsed((prev) => {
@@ -216,7 +224,7 @@ export const ListView = () => {
       <div className={styles.toolbar}>
         <PickerMenu
           value={groupBy}
-          options={LIST_GROUP_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+          options={groupOptions.map((o) => ({ value: o.id, label: o.label }))}
           onChange={(v) => {
             setGroupBy(v as ListGroupBy);
             localStorage.setItem(GROUP_KEY, v);
@@ -243,7 +251,7 @@ export const ListView = () => {
           )}
         />
         <span className={styles.toolbarCount}>
-          {visibleTasks.length} {visibleTasks.length === 1 ? 'item' : 'items'}
+          {visibleTasks.length} {visibleTasks.length === 1 ? 'task' : 'tasks'}
         </span>
       </div>
 
@@ -253,6 +261,7 @@ export const ListView = () => {
           statuses={statuses}
           members={members}
           sprints={sprints}
+          showSprint={sprintsEnabled}
           canDelete={canDelete}
           isWorking={isBulkWorking}
           onStatus={handleBulkStatus}
@@ -271,7 +280,7 @@ export const ListView = () => {
       {!hasTasks ? (
         <WorkEmptyState
           icon={<Rows3 size={28} />}
-          title="No work items yet"
+          title="No tasks yet"
           description="Everything in this project shows up here as a sortable, groupable table."
           action={
             canCreate ? (
@@ -289,16 +298,18 @@ export const ListView = () => {
         />
       ) : (
         <div className={styles.table} role="table" aria-label="Tasks">
-          <div role="row" className={styles.headerRow}>
+          <div role="row" className={cx(styles.headerRow, !sprintsEnabled && styles.noPoints)}>
             <span role="columnheader" className={styles.cellCheck} />
-            <span role="columnheader">Work item</span>
+            <span role="columnheader">Task</span>
             <span role="columnheader">Status</span>
             <span role="columnheader">Assignee</span>
             <span role="columnheader">Priority</span>
             <span role="columnheader">Due</span>
-            <span role="columnheader" className={styles.cellNumber}>
-              Pts
-            </span>
+            {sprintsEnabled && (
+              <span role="columnheader" className={styles.cellNumber}>
+                Pts
+              </span>
+            )}
             <span role="columnheader">Updated</span>
           </div>
 
@@ -313,7 +324,9 @@ export const ListView = () => {
             }
             const isCollapsed = collapsed.has(group.id);
             const ids = group.tasks.map((t) => t.id);
-            const points = group.tasks.reduce((n, t) => n + (t.story_points ?? 0), 0);
+            const points = sprintsEnabled
+              ? group.tasks.reduce((n, t) => n + (t.story_points ?? 0), 0)
+              : 0;
             return (
               <div key={group.id} role="rowgroup" className={styles.group}>
                 {groupBy !== 'none' && (
@@ -371,6 +384,7 @@ export const ListView = () => {
                         onOpen={openTask}
                         onStatusChange={changeStatus}
                         onUpdate={handleUpdate}
+                        showPoints={sprintsEnabled}
                       />
                     ))}
                     {canCreate && (

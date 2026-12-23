@@ -1,6 +1,8 @@
 import React from 'react';
-import { Star, ChevronRight, CalendarX, CalendarCheck2 } from 'lucide-react';
+import { Star, ChevronRight, CalendarX, CalendarCheck2, Receipt } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
+import { APPROVALS_PATH } from '../../hooks/useDashboard';
 
 import styles from './ApprovalRequestsCard.module.scss';
 
@@ -13,6 +15,7 @@ interface ApprovalRequestsCardProps {
 
 const itemIcon = (iconType: ApprovalItem['iconType']) => {
   if (iconType === 'leave') return <CalendarX size={16} strokeWidth={1.8} />;
+  if (iconType === 'reimbursement') return <Receipt size={16} strokeWidth={1.8} />;
   return <CalendarCheck2 size={16} strokeWidth={1.8} />;
 };
 
@@ -30,12 +33,16 @@ export const ApprovalRequestsCard: React.FC<ApprovalRequestsCardProps> = ({
             <Star size={18} strokeWidth={1.8} />
           </span>
           <div>
-            <div className={styles.title}>Approval Requests</div>
-            <div className={styles.subtitle}>{totalCount} Requests for your approval</div>
+            <div className={styles.title}>Approvals</div>
+            <div className={styles.subtitle}>
+              {totalCount === 0
+                ? 'Nothing waiting for you'
+                : `${totalCount} ${totalCount === 1 ? 'request' : 'requests'} waiting for you`}
+            </div>
           </div>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/attendance/requests')}>
-          View All
+        <button className={styles.viewAll} onClick={() => navigate(APPROVALS_PATH)}>
+          View all
         </button>
       </div>
 

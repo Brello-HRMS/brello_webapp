@@ -4,7 +4,6 @@ import { Users, CalendarCheck2, HandCoins } from 'lucide-react';
 import { getAuthUser } from '../../utils/authUtils';
 import { getGreeting } from '../../utils/timeUtils';
 
-import { SceneBanner } from './components/SceneBanner/SceneBanner';
 import { ClockInCard } from './components/ClockInCard/ClockInCard';
 import { StatCard } from './components/StatCard/StatCard';
 import { ApprovalRequestsCard } from './components/ApprovalRequestsCard/ApprovalRequestsCard';
@@ -15,6 +14,8 @@ import { HolidaysCard } from './components/HolidaysCard/HolidaysCard';
 import { NewHiresCard } from './components/NewHiresCard/NewHiresCard';
 import { SetupGuide } from './components/SetupGuide/SetupGuide';
 import { EmployeeDailyAttendanceCard } from './components/EmployeeDailyAttendanceCard/EmployeeDailyAttendanceCard';
+import { QuickActions } from './components/QuickActions/QuickActions';
+import { MyRequestsCard } from './components/MyRequestsCard/MyRequestsCard';
 import { useDashboardWidgets, DashboardWidget } from './config/dashboardWidgets';
 import { useDashboard } from './hooks/useDashboard';
 import { useDashboardStats } from './hooks/useDashboardStats';
@@ -28,23 +29,29 @@ export const DashboardPage: React.FC = () => {
 
   const firstName = user?.first_name ?? 'there';
   const greeting = getGreeting();
+  const todayLabel = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
 
   const totalApprovals = data.approvalItems.reduce((sum, item) => sum + item.count, 0);
 
   return (
     <div className={styles.page}>
-      {/* Hero: left = greeting + clock · right = banner + stat cards */}
+      <div className={styles.greeting}>
+        <h1 className={styles.greetingTitle}>
+          {greeting}, {firstName}!
+        </h1>
+        <p className={styles.greetingSubtitle}>{todayLabel}</p>
+      </div>
+
+      {/* Setup checklist sits on top until the organisation is fully set up */}
+      {canView(DashboardWidget.SETUP_GUIDE) && <SetupGuide />}
+      {canView(DashboardWidget.QUICK_ACTIONS) && <QuickActions />}
+
+      {/* Hero: clock-in · today's stats */}
       <div className={styles.heroContainer}>
-        {/* Left column */}
-        <div className={styles.greeting}>
-          <h1 className={styles.greetingTitle}>
-            {greeting}, {firstName}!
-          </h1>
-          <p className={styles.greetingSubtitle}>Here is your monthly overview.</p>
-        </div>
-        <div className={styles.heroBanner}>
-          <SceneBanner />
-        </div>
         <div className={styles.hero}>
           <div className={styles.heroLeft}>
             <ClockInCard />
@@ -53,7 +60,7 @@ export const DashboardPage: React.FC = () => {
             {canView(DashboardWidget.HERO_STATS) && (
               <div className={styles.statsRow}>
                 <StatCard
-                  label="Total Employees"
+                  label="Total employees"
                   value={stats.totalEmployees != null ? String(stats.totalEmployees) : '—'}
                   icon={Users}
                   trend={
@@ -78,12 +85,14 @@ export const DashboardPage: React.FC = () => {
                       : undefined
                   }
                 />
-                <StatCard
-                  label="Payroll"
-                  value={data.stats.payrollAmount}
-                  icon={HandCoins}
-                  subtitle="This month"
-                />
+                {data.stats.payrollAmount && (
+                  <StatCard
+                    label="Payroll"
+                    value={data.stats.payrollAmount}
+                    icon={HandCoins}
+                    subtitle="Last payroll run"
+                  />
+                )}
               </div>
             )}
           </div>
@@ -92,19 +101,19 @@ export const DashboardPage: React.FC = () => {
 
       {/* Dashboard grid */}
       <div className={styles.grid}>
+        {canView(DashboardWidget.MY_REQUESTS) && <MyRequestsCard />}
         {canView(DashboardWidget.APPROVAL_REQUESTS) && (
           <ApprovalRequestsCard items={data.approvalItems} totalCount={totalApprovals} />
         )}
         {canView(DashboardWidget.BIRTHDAYS) && <BirthdaysCard />}
         {canView(DashboardWidget.ANNOUNCEMENTS) && (
-          <AnnouncementCard todayCount={data.announcementCount} />
+          <AnnouncementCard todayCount={data.announcementCount} latest={data.latestAnnouncements} />
         )}
         {canView(DashboardWidget.DAILY_ATTENDANCE_REPORT) && <DailyAttendanceReport />}
         {canView(DashboardWidget.EMPLOYEE_DAILY_ATTENDANCE) && <EmployeeDailyAttendanceCard />}
         {canView(DashboardWidget.HOLIDAYS) && <HolidaysCard />}
         {canView(DashboardWidget.NEW_HIRES) && <NewHiresCard />}
       </div>
-      {canView(DashboardWidget.SETUP_GUIDE) && <SetupGuide />}
     </div>
   );
 };

@@ -4,8 +4,10 @@ import {
   ChevronRight,
   ChevronLeft,
   Globe,
+  Bug,
+  LifeBuoy,
   LogOut,
-  Settings,
+  Search,
   User as UserIcon,
 } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
@@ -13,6 +15,7 @@ import { useLocation, useNavigate, matchPath } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { adminRoutes } from '../../../routes/adminRoutes';
+import { workRoutes } from '../../../routes/workRoutes';
 import { employeeRoutes } from '../../../routes/employeeRoutes';
 import { NotificationPanel } from '../../../features/notifications/components/NotificationPanel/NotificationPanel';
 import { useUnreadCount } from '../../../features/notifications/hooks/useNotifications';
@@ -23,11 +26,22 @@ import { useLogout } from '../../../features/auth/api/useLogout';
 import { getAuthUser, isAdminApp, isWorkApp } from '../../../utils/authUtils';
 import { useEmployeeDetail } from '../../../features/employee/hooks/useEmployeeDetail';
 import { useBreadcrumbStore } from '../../../store/breadcrumb.store';
+import { useSearchStore } from '../../../features/search/store/search.store';
 
 import { AppSwitcher } from './AppSwitcher';
 import styles from './Header.module.scss';
 
-const ALL_ROUTES = [...adminRoutes, ...employeeRoutes]
+/** Every route path, including nested WORK views, so their crumbs are clickable */
+const ALL_ROUTES = [
+  ...adminRoutes,
+  ...employeeRoutes,
+  ...workRoutes,
+  ...workRoutes.flatMap((r) =>
+    (r.children ?? [])
+      .filter((c) => c.path && c.path !== '*')
+      .map((c) => ({ path: `${r.path}/${c.path}` })),
+  ),
+]
   .map((r) => r.path)
   .filter(Boolean) as string[];
 
@@ -36,13 +50,14 @@ const ADMIN_MODULE_ROOTS: Record<string, string> = {
   'letter-management': '/letter-management/issued-letters',
   employee: '/employee/directory',
   attendance: '/attendance/daily',
+  leave: '/leave/requests',
   project: '/project/clients',
   payroll: '/payroll/listing',
   reimbursement: '/reimbursement/list',
   announcements: '/announcements/list',
   access: '/access/roles',
   billing: '/billing/plan',
-  support: '/support/feedback',
+  support: '/support',
   integration: '/integration/email',
   'offer-management': '/offer-management/candidate',
   'company-structure': '/company-structure',
@@ -57,8 +72,16 @@ const EMPLOYEE_MODULE_ROOTS: Record<string, string> = {
   announcements: '/announcements/me',
   leave: '/leave/me',
   letters: '/letters/me',
-  support: '/support/feedback',
+  support: '/support',
   'company-structure': '/team',
+};
+
+/** Crumb names for URL segments whose title-cased form doesn't read well */
+const SEGMENT_LABELS: Record<string, string> = {
+  listing: 'Employee salaries',
+  runs: 'Payroll runs',
+  'leave-config': 'Leave settings',
+  'issued-letters': 'Issued letters',
 };
 
 /** URL segments that are record IDs (UUIDs or long numbers), not page names */
@@ -122,7 +145,7 @@ export const Header: React.FC<HeaderProps> = () => {
     const segments = location.pathname.split('/').filter(Boolean);
 
     const formatSegment = (segment: string) => {
-      const label = idLabels[segment];
+      const label = idLabels[segment] ?? SEGMENT_LABELS[segment];
       if (label) return label;
       // An ID the page hasn't named (yet): never show the raw value
       if (ID_SEGMENT.test(segment)) return 'Details';
@@ -183,45 +206,39 @@ export const Header: React.FC<HeaderProps> = () => {
     }
   };
 
-  const showNotification = useMediaQuery('(min-width: 801px)');
-  const showSettings = useMediaQuery('(min-width: 701px)');
+  const openSearch = useSearchStore((s) => s.toggleModal);
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   const profileActionItems = [
     {
       icon: <UserIcon size={16} />,
-      title: 'My Profile',
+      title: 'My profile',
       action: () => {
         setIsProfileOpen(false);
         navigate('/profile');
       },
     },
-    ...(!showNotification
-      ? [
-          {
-            icon: <Bell size={16} />,
-            title: 'Notification',
-            action: () => {
-              setIsProfileOpen(false);
-              setIsNotificationOpen(true);
-            },
-          },
-        ]
-      : []),
-    ...(!showSettings
-      ? [
-          {
-            icon: <Settings size={16} />,
-            title: 'Setting',
-            action: () => {
-              setIsProfileOpen(false);
-              navigate('/profile');
-            },
-          },
-        ]
-      : []),
+    {
+      icon: <LifeBuoy size={16} />,
+      title: 'Help & support',
+      action: () => {
+        setIsProfileOpen(false);
+        navigate('/support');
+      },
+    },
+    {
+      icon: <Bug size={16} />,
+      title: 'Report a problem',
+      action: () => {
+        setIsProfileOpen(false);
+        // Opens the form with the page the problem happened on attached
+        const from = encodeURIComponent(`${location.pathname}${location.search}`);
+        navigate(`/support?type=ISSUE_REPORT&new=1&from=${from}`);
+      },
+    },
     {
       icon: <LogOut size={16} />,
-      title: 'Logout',
+      title: 'Log out',
       action: () => {
         setIsProfileOpen(false);
         logout();
@@ -306,32 +323,26 @@ export const Header: React.FC<HeaderProps> = () => {
             <AppSwitcher />
             {/* <ThemeCustomizer /> */}
 
-            {isDesktop && (
-              <>
-                {showSettings && (
-                  <button
-                    className={`icon-button ${styles.settingsButton}`}
-                    aria-label="Settings"
-                    onClick={() => navigate('/profile')}
-                  >
-                    <Settings size={20} />
-                  </button>
-                )}
+            <button
+              className={`icon-button ${styles.settingsButton}`}
+              aria-label="Search"
+              title={`Search (${isMac ? '⌘' : 'Ctrl'}+K)`}
+              onClick={openSearch}
+            >
+              <Search size={20} />
+            </button>
 
-                {showNotification && (
-                  <button
-                    className={`icon-button ${styles.notificationButton}`}
-                    aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
-                    onClick={() => setIsNotificationOpen(true)}
-                  >
-                    <div className={styles.notificationWrapper}>
-                      <Bell size={20} />
-                      {unreadCount > 0 && <span className={styles.notificationDot} />}
-                    </div>
-                  </button>
-                )}
-              </>
-            )}
+            {/* The bell stays visible on every screen size so unread items are never hidden */}
+            <button
+              className={`icon-button ${styles.notificationButton}`}
+              aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+              onClick={() => setIsNotificationOpen(true)}
+            >
+              <div className={styles.notificationWrapper}>
+                <Bell size={20} />
+                {unreadCount > 0 && <span className={styles.notificationDot} />}
+              </div>
+            </button>
           </div>
 
           <Popover

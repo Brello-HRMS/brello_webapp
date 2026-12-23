@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
 import { useRegister } from '../../api/useRegister';
@@ -14,6 +14,8 @@ import { Button } from '../../../../components/ui/Button/Button';
 import { apiClient } from '../../../../lib/axios';
 import { envVars } from '../../../../utils/envVars';
 import { EMAIL_REGEX } from '../../../../utils/validation';
+import { describeBrowser } from '../../../feedback/utils/describeBrowser';
+import { PRIVACY_URL, TERMS_URL } from '../../constants/legalLinks';
 
 import styles from './RegisterForm.module.scss';
 
@@ -26,15 +28,30 @@ type PublicPlan = {
 };
 
 const registerSchema = z.object({
-  firstName: z.string().trim().min(1, 'First name is required').max(100, 'Too long'),
-  lastName: z.string().trim().min(1, 'Last name is required').max(100, 'Too long'),
-  email: z.string().trim().min(1, 'Email is required').regex(EMAIL_REGEX, 'Invalid email address'),
+  // The sign-up API requires first name, last name (2+ characters each) and phone.
+  firstName: z
+    .string()
+    .trim()
+    .min(1, 'Enter your first name')
+    .min(2, 'Use at least 2 characters')
+    .max(100, 'Too long'),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, 'Enter your last name')
+    .min(2, 'Use at least 2 characters')
+    .max(100, 'Too long'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Enter your work email')
+    .regex(EMAIL_REGEX, 'Enter a valid email address'),
   phone: z
     .string()
     .trim()
-    .min(1, 'Phone is required')
-    .regex(/^[0-9]{10}$/, 'Phone number must be exactly 10 digits'),
-  agreeToTerms: z.boolean().refine((val) => val === true, 'You must agree to the terms'),
+    .min(1, 'Enter your phone number')
+    .regex(/^[0-9]{10}$/, 'Enter a 10-digit phone number'),
+  agreeToTerms: z.boolean().refine((val) => val === true, 'Agree to the terms to continue'),
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -90,7 +107,7 @@ export const RegisterForm: React.FC = () => {
     defaultValues: {
       firstName: '',
       lastName: '',
-      email: '',
+      email: (routerLocation.state as { email?: string } | null)?.email ?? '',
       phone: '',
       agreeToTerms: false,
     },
@@ -107,13 +124,13 @@ export const RegisterForm: React.FC = () => {
         phone: data.phone,
         plan_id: activePlanId,
         enterprise_id: enterpriseId,
-        location: 'India',
-        device: 'MacOS - Chrome',
+        location: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        device: describeBrowser(),
         source: 'website',
       },
       {
         onSuccess: () => {
-          navigate('/auth/otp', { state: { email: data.email } });
+          navigate('/auth/otp', { state: { email: data.email, resource: 'register' } });
         },
       },
     );
@@ -121,18 +138,30 @@ export const RegisterForm: React.FC = () => {
 
   return (
     <AuthFormWrapper
-      title="Create your account."
-      subtitle="Sign up to get started with Brello today!"
+      title="Create your Brello account"
+      subtitle="Free to start. We'll email you a code to confirm it's you."
       onSubmit={handleSubmit(onSubmit)}
     >
       <div className={elementsStyles.row}>
-        <Input label="First Name *" {...register('firstName')} error={errors.firstName?.message} />
-        <Input label="Last Name *" {...register('lastName')} error={errors.lastName?.message} />
+        <Input
+          label="First name *"
+          autoComplete="given-name"
+          autoFocus
+          {...register('firstName')}
+          error={errors.firstName?.message}
+        />
+        <Input
+          label="Last name *"
+          autoComplete="family-name"
+          {...register('lastName')}
+          error={errors.lastName?.message}
+        />
       </div>
 
       <div className={elementsStyles.row}>
         <Input
-          label="Work Email *"
+          label="Work email *"
+          autoComplete="email"
           {...register('email')}
           type="email"
           error={errors.email?.message}
@@ -143,7 +172,15 @@ export const RegisterForm: React.FC = () => {
       <div className={elementsStyles.checkboxGroup}>
         <input type="checkbox" id="terms" {...register('agreeToTerms')} />
         <label htmlFor="terms">
-          I agree to the <strong>Terms & Conditions</strong> and <strong>Privacy Policy</strong>.
+          I agree to the{' '}
+          <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
+            Terms of service
+          </a>{' '}
+          and{' '}
+          <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+            Privacy policy
+          </a>
+          .
         </label>
       </div>
       {errors.agreeToTerms && (
@@ -157,11 +194,11 @@ export const RegisterForm: React.FC = () => {
       )}
 
       <Button type="submit" variant="primary" disabled={isPending || !activePlanId}>
-        {isPending ? 'Registering...' : 'Continue'}
+        {isPending ? 'Creating account…' : 'Create account'}
       </Button>
 
       <div className={styles.loginLink}>
-        Already have an account? <span onClick={() => navigate('/auth/login')}>Log In</span>
+        Already have an account? <Link to="/auth/login">Log in</Link>
       </div>
     </AuthFormWrapper>
   );

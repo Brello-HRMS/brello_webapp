@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { Button } from '../../../components/common/Button/Button';
 import styles from '../PayrollEmployeeDetailPage.module.scss';
 
 interface SalaryEmptyStateProps {
@@ -12,11 +13,9 @@ export const SalaryEmptyState: React.FC<SalaryEmptyStateProps> = ({ onAssign }) 
       <div className={styles.emptyState}>
         <p className={styles.emptyTitle}>No salary assigned yet</p>
         <p className={styles.emptySubtitle}>
-          Assign a salary template to this employee to see the breakdown.
+          Pick a salary template and enter the annual CTC to see the breakdown.
         </p>
-        <button className={styles.assignButton} onClick={onAssign}>
-          Assign Salary
-        </button>
+        <Button onClick={onAssign}>Assign salary</Button>
       </div>
     </div>
   );

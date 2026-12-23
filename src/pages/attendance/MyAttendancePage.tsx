@@ -3,7 +3,7 @@ import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, LogIn, LogOut, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, LogIn, LogOut, RefreshCw } from 'lucide-react';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/common/Button/Button';
@@ -14,6 +14,7 @@ import {
   getMyTeamToday,
   getMyWeekSummary,
   submitCorrectionRequest,
+  type AttendanceCorrectionItem,
   type AttendanceHistoryItem,
 } from '../../api/attendance';
 import { useAttendance } from '../../features/dashboard/hooks/useAttendance';
@@ -21,12 +22,23 @@ import { LazyLateClockInModal } from '../../features/dashboard/components/ClockI
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { correctionRequestSchema } from '../../features/attendance/validation/attendanceSchemas';
 import { LiveTimer } from '../../features/dashboard/components/LiveTimer/LiveTimer';
+import {
+  formatAttendanceMode,
+  formatAttendanceStatus,
+} from '../../features/attendance/utils/attendanceFormat';
+import { ErrorState } from '../../components/common/ErrorState/ErrorState';
 
 import styles from './MyAttendancePage.module.scss';
 
 type CorrectionRequestFormData = z.infer<typeof correctionRequestSchema>;
 
-type AttendanceTab = 'history' | 'corrections' | 'team';
+type AttendanceTab = 'history' | 'team';
+
+const CORRECTION_LABELS: Record<AttendanceCorrectionItem['approval_status'], string> = {
+  PENDING: 'Fix requested',
+  APPROVED: 'Fix approved',
+  REJECTED: 'Fix rejected',
+};
 
 const MONTHS = [
   'January',
@@ -118,9 +130,9 @@ const MyAttendancePage: React.FC = () => {
       }),
   });
 
-  const { data: correctionsData, isLoading: isCorrectionsLoading } = useQuery({
+  const { data: correctionsData } = useQuery({
     queryKey: ['attendance', 'me', 'corrections'],
-    queryFn: () => getMyCorrectionRequests({ page: 1, limit: 25 }),
+    queryFn: () => getMyCorrectionRequests({ page: 1, limit: 100 }),
   });
 
   const { data: teamToday } = useQuery({
@@ -131,7 +143,7 @@ const MyAttendancePage: React.FC = () => {
   const submitCorrectionMutation = useMutation({
     mutationFn: submitCorrectionRequest,
     onSuccess: () => {
-      showToast('Correction request submitted', 'success');
+      showToast('Sent for approval', 'success');
       setCorrectionTarget(null);
       reset({ requestedCheckOut: '', correctionReason: '' });
       queryClient.invalidateQueries({ queryKey: ['attendance', 'me', 'corrections'] });
@@ -170,11 +182,28 @@ const MyAttendancePage: React.FC = () => {
 
   const totalPages = Math.max(1, Math.ceil((historyData?.pagination?.total ?? 0) / 15));
 
+  // Latest correction per attendance day, shown as a chip on that row
+  const correctionByRecord = new Map<string, AttendanceCorrectionItem>();
+  for (const req of correctionsData?.data ?? []) {
+    const existing = correctionByRecord.get(req.attendance_record_id);
+    if (!existing || existing.created_at < req.created_at) {
+      correctionByRecord.set(req.attendance_record_id, req);
+    }
+  }
+
+  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1;
+  const stepMonth = (delta: number) => {
+    const d = new Date(year, month - 1 + delta, 1);
+    setMonth(d.getMonth() + 1);
+    setYear(d.getFullYear());
+    setPage(1);
+  };
+
   return (
     <div className={styles.page}>
       <PageHeader
-        title="My Attendance"
-        subtitle="Track daily check-ins, attendance history, team presence, and auto-checkout corrections"
+        title="My attendance"
+        subtitle="Check in and out, and see your attendance history."
       />
 
       <div className={styles.summaryRow}>
@@ -184,7 +213,11 @@ const MyAttendancePage: React.FC = () => {
               <span className={styles.metaText}>
                 {shiftDisplay ? `Shift: ${shiftDisplay}` : 'Today'}
               </span>
-              {attendanceStatus && <span className={styles.statusPill}>{attendanceStatus}</span>}
+              {attendanceStatus && (
+                <span className={styles.statusPill}>
+                  {formatAttendanceStatus(attendanceStatus)}
+                </span>
+              )}
             </div>
             <div className={styles.timerValue}>
               <Clock size={22} />
@@ -207,19 +240,19 @@ const MyAttendancePage: React.FC = () => {
             {!isClockedIn && !isDayCompleted && (
               <Button variant="primary" disabled={actionLoading} onClick={checkIn}>
                 <LogIn size={16} />
-                <span>{actionLoading ? 'Checking In...' : 'Check In'}</span>
+                <span>{actionLoading ? 'Checking in...' : 'Check in'}</span>
               </Button>
             )}
             {isClockedIn && (
               <Button variant="primary" disabled={actionLoading} onClick={checkOut}>
                 <LogOut size={16} />
-                <span>{actionLoading ? 'Checking Out...' : 'Check Out'}</span>
+                <span>{actionLoading ? 'Checking out...' : 'Check out'}</span>
               </Button>
             )}
             {requiresGps && locationStatus === 'denied' && (
               <Button variant="outline" onClick={retryLocation}>
                 <RefreshCw size={15} />
-                <span>Retry Location</span>
+                <span>Retry location</span>
               </Button>
             )}
           </div>
@@ -227,7 +260,7 @@ const MyAttendancePage: React.FC = () => {
 
         <div className={styles.card}>
           <div className={styles.cardHeaderRow}>
-            <h3 className={styles.cardTitle}>This Week</h3>
+            <h3 className={styles.cardTitle}>This week</h3>
             {weekSummary && (
               <span className={styles.metaText}>
                 {weekSummary.present_count} / {weekSummary.workday_count} workdays present
@@ -242,7 +275,7 @@ const MyAttendancePage: React.FC = () => {
               >
                 <strong>{day.day_label}</strong>
                 <span>{day.date.slice(5)}</span>
-                <span>{day.status}</span>
+                <span>{formatAttendanceStatus(day.status)}</span>
                 {day.worked_hours && <strong>{day.worked_hours}</strong>}
               </div>
             ))}
@@ -256,56 +289,42 @@ const MyAttendancePage: React.FC = () => {
           className={`${styles.tabBtn} ${activeTab === 'history' ? styles.tabBtnActive : ''}`}
           onClick={() => setActiveTab('history')}
         >
-          Attendance History
-        </button>
-        <button
-          type="button"
-          className={`${styles.tabBtn} ${activeTab === 'corrections' ? styles.tabBtnActive : ''}`}
-          onClick={() => setActiveTab('corrections')}
-        >
-          Correction Requests ({correctionsData?.total ?? 0})
+          History
         </button>
         <button
           type="button"
           className={`${styles.tabBtn} ${activeTab === 'team' ? styles.tabBtnActive : ''}`}
           onClick={() => setActiveTab('team')}
         >
-          Team Today
+          Team today
         </button>
       </div>
 
       {activeTab === 'history' && (
         <div className={styles.card}>
           <div className={styles.filtersRow}>
-            <select
-              aria-label="Month"
-              value={month}
-              onChange={(e) => {
-                setMonth(Number(e.target.value));
-                setPage(1);
-              }}
-            >
-              {MONTHS.map((label, idx) => (
-                <option key={label} value={idx + 1}>
-                  {label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Year"
-              value={year}
-              onChange={(e) => {
-                setYear(Number(e.target.value));
-                setPage(1);
-              }}
-            >
-              {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((yr) => (
-                <option key={yr} value={yr}>
-                  {yr}
-                </option>
-              ))}
-            </select>
+            <div className={styles.monthStepper}>
+              <button
+                type="button"
+                className={styles.stepperBtn}
+                aria-label="Previous month"
+                onClick={() => stepMonth(-1)}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span className={styles.monthLabel} aria-live="polite">
+                {MONTHS[month - 1]} {year}
+              </span>
+              <button
+                type="button"
+                className={styles.stepperBtn}
+                aria-label="Next month"
+                disabled={isCurrentMonth}
+                onClick={() => stepMonth(1)}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
 
             <select
               aria-label="Status"
@@ -315,26 +334,42 @@ const MyAttendancePage: React.FC = () => {
                 setPage(1);
               }}
             >
-              <option value="">All Statuses</option>
+              <option value="">All statuses</option>
               <option value="PRESENT">Present</option>
               <option value="LATE">Late</option>
-              <option value="HALF_DAY">Half Day</option>
+              <option value="HALF_DAY">Half day</option>
               <option value="ABSENT">Absent</option>
-              <option value="ON_LEAVE">On Leave</option>
+              <option value="MISSED_CHECKOUT">Missed checkout</option>
+              <option value="ON_LEAVE">On leave</option>
             </select>
           </div>
 
           {isHistoryLoading ? (
             <p className={styles.metaText}>Loading attendance history...</p>
           ) : isHistoryError ? (
-            <div>
-              <p className={styles.metaText}>Failed to load attendance history.</p>
-              <Button variant="outline" onClick={() => refetchHistory()}>
-                Retry
-              </Button>
-            </div>
+            <ErrorState title="Couldn't load your attendance" onRetry={() => refetchHistory()} />
           ) : (historyData?.items ?? []).length === 0 ? (
-            <p className={styles.metaText}>No attendance records found for the selected filter.</p>
+            statusFilter ? (
+              <div className={styles.emptyRow}>
+                <p className={styles.metaText}>
+                  No {formatAttendanceStatus(statusFilter).toLowerCase()} days in{' '}
+                  {MONTHS[month - 1]} {year}.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setStatusFilter('');
+                    setPage(1);
+                  }}
+                >
+                  Show all days
+                </Button>
+              </div>
+            ) : (
+              <p className={styles.metaText}>
+                No attendance recorded in {MONTHS[month - 1]} {year}.
+              </p>
+            )
           ) : (
             <>
               <div className={styles.tableWrap}>
@@ -342,38 +377,61 @@ const MyAttendancePage: React.FC = () => {
                   <thead>
                     <tr>
                       <th>Date</th>
-                      <th>Check In</th>
-                      <th>Check Out</th>
+                      <th>Check-in</th>
+                      <th>Check-out</th>
                       <th>Worked</th>
                       <th>Mode</th>
                       <th>Status</th>
                       <th>Location</th>
-                      <th>Action</th>
+                      <th aria-label="Actions" />
                     </tr>
                   </thead>
                   <tbody>
-                    {historyData?.items.map((row) => (
-                      <tr key={row.attendance_id}>
-                        <td>{row.date}</td>
-                        <td>{row.check_in || '—'}</td>
-                        <td>{row.check_out || '—'}</td>
-                        <td>{row.worked_hours || '0:00'}</td>
-                        <td>{row.attendance_mode}</td>
-                        <td>
-                          <span className={styles.statusPill}>{row.attendance_status}</span>
-                        </td>
-                        <td>{row.check_in_location || row.office_name || '—'}</td>
-                        <td>
-                          {row.auto_checkout_session_id ? (
-                            <Button variant="outline" onClick={() => openCorrectionModal(row)}>
-                              Request Correction
-                            </Button>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                    {historyData?.items.map((row) => {
+                      const correction = correctionByRecord.get(row.attendance_id);
+                      const canFix =
+                        !!row.auto_checkout_session_id && correction?.approval_status !== 'PENDING';
+                      return (
+                        <tr key={row.attendance_id}>
+                          <td>{row.date}</td>
+                          <td>{row.check_in || '—'}</td>
+                          <td>{row.check_out || '—'}</td>
+                          <td>{row.worked_hours || '0:00'}</td>
+                          <td>{formatAttendanceMode(row.attendance_mode)}</td>
+                          <td>
+                            <div className={styles.statusCell}>
+                              <span className={styles.statusPill}>
+                                {formatAttendanceStatus(row.attendance_status)}
+                              </span>
+                              {correction && (
+                                <span
+                                  className={`${styles.correctionChip} ${
+                                    styles[`correction${correction.approval_status}`] ?? ''
+                                  }`}
+                                  title={
+                                    correction.reviewer_notes
+                                      ? `Reviewer: ${correction.reviewer_notes}`
+                                      : `Requested check-out ${new Date(
+                                          correction.requested_check_out_at,
+                                        ).toLocaleString()}`
+                                  }
+                                >
+                                  {CORRECTION_LABELS[correction.approval_status]}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td>{row.check_in_location || row.office_name || '—'}</td>
+                          <td>
+                            {canFix && (
+                              <Button variant="outline" onClick={() => openCorrectionModal(row)}>
+                                Fix this day
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -404,50 +462,11 @@ const MyAttendancePage: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'corrections' && (
-        <div className={styles.card}>
-          {isCorrectionsLoading ? (
-            <p className={styles.metaText}>Loading correction requests...</p>
-          ) : (correctionsData?.data ?? []).length === 0 ? (
-            <p className={styles.metaText}>
-              You have not submitted any auto-checkout correction requests.
-            </p>
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Auto Checkout</th>
-                    <th>Requested Checkout</th>
-                    <th>Reason</th>
-                    <th>Status</th>
-                    <th>Reviewer Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {correctionsData?.data.map((req) => (
-                    <tr key={req.id}>
-                      <td>{new Date(req.auto_checkout_at).toLocaleString()}</td>
-                      <td>{new Date(req.requested_check_out_at).toLocaleString()}</td>
-                      <td>{req.employee_reason}</td>
-                      <td>
-                        <span className={styles.statusPill}>{req.approval_status}</span>
-                      </td>
-                      <td>{req.reviewer_notes || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
       {activeTab === 'team' && (
         <div className={styles.teamGrid}>
           <div className={styles.card}>
             <h3 className={styles.teamTitle}>
-              Checked In Today ({teamToday?.loggedIn.length ?? 0})
+              Checked in today ({teamToday?.loggedIn.length ?? 0})
             </h3>
             <div className={styles.teamList}>
               {(teamToday?.loggedIn ?? []).map((member) => (
@@ -455,10 +474,12 @@ const MyAttendancePage: React.FC = () => {
                   <div>
                     <strong>{member.name}</strong>
                     <div className={styles.metaText}>
-                      {member.designation || member.department || 'Team Member'}
+                      {member.designation || member.department || 'Team member'}
                     </div>
                   </div>
-                  <span className={styles.statusPill}>{member.time || member.status}</span>
+                  <span className={styles.statusPill}>
+                    {member.time || formatAttendanceStatus(member.status)}
+                  </span>
                 </div>
               ))}
               {(teamToday?.loggedIn ?? []).length === 0 && (
@@ -469,7 +490,7 @@ const MyAttendancePage: React.FC = () => {
 
           <div className={styles.card}>
             <h3 className={styles.teamTitle}>
-              Not Checked In ({teamToday?.notLoggedIn.length ?? 0})
+              Not checked in ({teamToday?.notLoggedIn.length ?? 0})
             </h3>
             <div className={styles.teamList}>
               {(teamToday?.notLoggedIn ?? []).map((member) => (
@@ -477,10 +498,10 @@ const MyAttendancePage: React.FC = () => {
                   <div>
                     <strong>{member.name}</strong>
                     <div className={styles.metaText}>
-                      {member.designation || member.department || 'Team Member'}
+                      {member.designation || member.department || 'Team member'}
                     </div>
                   </div>
-                  <span className={styles.statusPill}>{member.status}</span>
+                  <span className={styles.statusPill}>{formatAttendanceStatus(member.status)}</span>
                 </div>
               ))}
             </div>
@@ -500,15 +521,16 @@ const MyAttendancePage: React.FC = () => {
 
       <Dialog
         open={!!correctionTarget}
-        title="Request Auto-Checkout Correction"
+        title="Fix this day"
         onClose={() => setCorrectionTarget(null)}
       >
         <form className={styles.modalForm} onSubmit={handleCorrectionSubmit}>
           <p className={styles.metaText}>
-            Attendance date: <strong>{correctionTarget?.date}</strong>
+            You were checked out automatically on <strong>{correctionTarget?.date}</strong>. Set
+            when you actually left and add a reason.
           </p>
           <div className={styles.field}>
-            <label htmlFor="requested-checkout">Actual Check-Out Time</label>
+            <label htmlFor="requested-checkout">Actual check-out time</label>
             <input
               id="requested-checkout"
               type="datetime-local"
@@ -520,7 +542,7 @@ const MyAttendancePage: React.FC = () => {
             )}
           </div>
           <div className={styles.field}>
-            <label htmlFor="correction-reason">Reason (min 10 characters)</label>
+            <label htmlFor="correction-reason">Reason</label>
             <textarea
               id="correction-reason"
               rows={3}
@@ -542,7 +564,7 @@ const MyAttendancePage: React.FC = () => {
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={submitCorrectionMutation.isPending}>
-              {submitCorrectionMutation.isPending ? 'Submitting...' : 'Submit Request'}
+              {submitCorrectionMutation.isPending ? 'Sending...' : 'Send for approval'}
             </Button>
           </div>
         </form>

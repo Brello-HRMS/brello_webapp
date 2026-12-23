@@ -1,6 +1,8 @@
 import { Pencil, Archive, Trash2, SendHorizonal } from 'lucide-react';
 
 import { ReadersCell } from '../components/ReadersCell/ReadersCell';
+import { AnnouncementRowMenu } from '../components/AnnouncementRowMenu/AnnouncementRowMenu';
+import { announcementActionsFor } from '../utils/announcementActions';
 import { AnnouncementPriority, AnnouncementStatus } from '../types/announcementTypes';
 
 import styles from './adminAnnouncementColumns.module.scss';
@@ -27,11 +29,11 @@ const PRIORITY_CLASS: Record<AnnouncementPriority, string> = {
   [AnnouncementPriority.URGENT]: styles.priorityUrgent,
 };
 
-const STATUS_LABEL: Record<AnnouncementStatus, string> = {
-  [AnnouncementStatus.DRAFT]: '○ Draft',
-  [AnnouncementStatus.SCHEDULED]: '◷ Scheduled',
-  [AnnouncementStatus.PUBLISHED]: '● Published',
-  [AnnouncementStatus.ARCHIVED]: '✕ Archived',
+export const STATUS_LABEL: Record<AnnouncementStatus, string> = {
+  [AnnouncementStatus.DRAFT]: 'Draft',
+  [AnnouncementStatus.SCHEDULED]: 'Scheduled',
+  [AnnouncementStatus.PUBLISHED]: 'Published',
+  [AnnouncementStatus.ARCHIVED]: 'Archived',
 };
 
 const STATUS_CLASS: Record<AnnouncementStatus, string> = {
@@ -96,7 +98,7 @@ export const adminAnnouncementColumns = ({
   },
   {
     id: 'published_at',
-    header: 'Published / Scheduled',
+    header: 'Published / scheduled',
     size: 180,
     cell: (info) => {
       const { status, published_at, scheduled_at } = info.row.original;
@@ -106,7 +108,7 @@ export const adminAnnouncementColumns = ({
   },
   {
     id: 'created_by',
-    header: 'Created By',
+    header: 'Created by',
     size: 140,
     cell: (info) => (
       <span className={styles.dateCell}>{info.row.original.created_by_name ?? '—'}</span>
@@ -125,63 +127,36 @@ export const adminAnnouncementColumns = ({
   },
   {
     id: 'actions',
-    header: 'Actions',
-    size: 130,
+    header: '',
+    size: 56,
     cell: (info) => {
       const a = info.row.original;
-      const editableStatuses: AnnouncementStatus[] = [
-        AnnouncementStatus.DRAFT,
-        AnnouncementStatus.SCHEDULED,
-      ];
-      const publishableStatuses: AnnouncementStatus[] = [
-        AnnouncementStatus.DRAFT,
-        AnnouncementStatus.SCHEDULED,
-      ];
-
-      return (
-        <div className={styles.actions}>
-          {onEdit && (
-            <button
-              className={styles.actionBtn}
-              onClick={() => onEdit(a)}
-              disabled={!editableStatuses.includes(a.status)}
-              title="Edit"
-            >
-              <Pencil size={14} />
-            </button>
-          )}
-          {onPublishNow && (
-            <button
-              className={styles.actionBtn}
-              onClick={() => onPublishNow(a)}
-              disabled={!publishableStatuses.includes(a.status)}
-              title="Publish now"
-            >
-              <SendHorizonal size={14} />
-            </button>
-          )}
-          {onArchive && (
-            <button
-              className={styles.actionBtn}
-              onClick={() => onArchive(a)}
-              disabled={a.status !== AnnouncementStatus.PUBLISHED}
-              title="Archive"
-            >
-              <Archive size={14} />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              className={`${styles.actionBtn} ${styles.danger}`}
-              onClick={() => onDelete(a)}
-              disabled={a.status !== AnnouncementStatus.DRAFT}
-              title="Delete"
-            >
-              <Trash2 size={14} />
-            </button>
-          )}
-        </div>
-      );
+      const allowed = announcementActionsFor(a);
+      // Only actions that are valid for this announcement's status.
+      const items = [
+        onEdit && allowed.canEdit
+          ? { title: 'Edit', icon: <Pencil size={14} />, action: () => onEdit(a) }
+          : null,
+        onPublishNow && allowed.canPublishNow
+          ? {
+              title: 'Publish now',
+              icon: <SendHorizonal size={14} />,
+              action: () => onPublishNow(a),
+            }
+          : null,
+        onArchive && allowed.canArchive
+          ? { title: 'Archive', icon: <Archive size={14} />, action: () => onArchive(a) }
+          : null,
+        onDelete && allowed.canDelete
+          ? {
+              title: 'Delete',
+              icon: <Trash2 size={14} />,
+              action: () => onDelete(a),
+              color: 'var(--color-error)',
+            }
+          : null,
+      ].filter((i): i is NonNullable<typeof i> => i !== null);
+      return <AnnouncementRowMenu items={items} label={`Actions for ${a.title}`} />;
     },
   },
 ];

@@ -20,11 +20,10 @@ import { ResolutionModal } from '../shared/ResolutionModal';
 import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
 import { TaskActivity } from './TaskActivity';
-import { TaskAttachments } from './TaskAttachments';
 import { TaskDescription } from './TaskDescription';
 import { TaskDetailsPanel } from './TaskDetailsPanel';
-import { TaskLinks } from './TaskLinks';
-import { TaskSubItems } from './TaskSubItems';
+import { TaskExtras } from './TaskExtras';
+import { TaskStatusControl } from './TaskStatusControl';
 import { TaskTitle } from './TaskTitle';
 import styles from './TaskDrawer.module.scss';
 
@@ -43,7 +42,7 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
   const updateTask = useUpdateWorkTask(projectId);
   const cloneTask = useCloneWorkTask(projectId);
   const deleteTask = useDeleteWorkTask(projectId);
-  const { changeStatus, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
+  const { changeStatus, promptResolution, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
     projectId,
     statusById,
   );
@@ -188,29 +187,28 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
             <main className={styles.main}>
               {task.is_flagged && (
                 <div className={styles.flagBanner} role="status">
-                  <Flag size={14} fill="currentColor" aria-hidden /> Flagged — this item needs
+                  <Flag size={14} fill="currentColor" aria-hidden /> Flagged — this task needs
                   attention
                 </div>
               )}
               <TaskTitle task={task} canEdit={canEdit} projectId={projectId} />
-              <TaskDescription task={task} canEdit={canEdit} projectId={projectId} />
-              {task.task_type !== 'SUB_ITEM' && (
-                <TaskSubItems
-                  projectId={projectId}
-                  parent={task}
-                  subItems={data.subItems}
-                  canCreate={canCreate}
-                  canEdit={canEdit}
-                  onOpenTask={onOpenTask}
-                />
-              )}
-              <TaskLinks
+              <TaskStatusControl
                 projectId={projectId}
                 task={task}
                 canEdit={canEdit}
+                onStatusChange={(statusId) => changeStatus(task, statusId)}
+                onCloseAs={(statusId) => promptResolution(task, statusId)}
+              />
+              <TaskDescription task={task} canEdit={canEdit} projectId={projectId} />
+              <TaskExtras
+                key={task.id}
+                projectId={projectId}
+                task={task}
+                subItems={data.subItems}
+                canCreate={canCreate}
+                canEdit={canEdit}
                 onOpenTask={onOpenTask}
               />
-              <TaskAttachments taskId={task.id} canEdit={canEdit} />
               <TaskActivity
                 taskId={task.id}
                 comments={data.comments}
@@ -220,12 +218,7 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
               />
             </main>
 
-            <TaskDetailsPanel
-              projectId={projectId}
-              task={task}
-              canEdit={canEdit}
-              onStatusChange={(statusId) => changeStatus(task, statusId)}
-            />
+            <TaskDetailsPanel key={task.id} projectId={projectId} task={task} canEdit={canEdit} />
           </div>
         )}
       </aside>

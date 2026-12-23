@@ -174,29 +174,23 @@ describe('Letter Management Feature API, Components & Pages', () => {
     );
   });
 
-  it('renders IssuedLetterStatusBadge and MyLetterCard actions cleanly', () => {
+  it('renders IssuedLetterStatusBadge and MyLetterCard with the title as headline', () => {
     const onDownload = vi.fn();
     const onPreview = vi.fn();
-    const onAcknowledge = vi.fn();
 
     const { rerender } = render(
-      <MyLetterCard
-        letter={sampleIssuedLetter}
-        onDownload={onDownload}
-        onPreview={onPreview}
-        onAcknowledge={onAcknowledge}
-      />,
+      <MyLetterCard letter={sampleIssuedLetter} onDownload={onDownload} onPreview={onPreview} />,
     );
 
-    expect(screen.getByText('HR-2026-001')).toBeInTheDocument();
-    expect(screen.getByText('Promotion Letter')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Promotion Letter' })).toBeInTheDocument();
+    expect(screen.getByText(/HR-2026-001/)).toBeInTheDocument();
     expect(screen.getByText('Issued')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Acknowledge'));
-    fireEvent.click(screen.getByTitle('Preview'));
+    // Acknowledging happens inside the preview, so the card's call to action opens it.
+    fireEvent.click(screen.getByRole('button', { name: 'Read and acknowledge' }));
+    fireEvent.click(screen.getByTitle('View'));
     fireEvent.click(screen.getByTitle('Download'));
-    expect(onAcknowledge).toHaveBeenCalledTimes(1);
-    expect(onPreview).toHaveBeenCalledTimes(1);
+    expect(onPreview).toHaveBeenCalledTimes(2);
     expect(onDownload).toHaveBeenCalledTimes(1);
 
     rerender(
@@ -204,10 +198,9 @@ describe('Letter Management Feature API, Components & Pages', () => {
         letter={{ ...sampleIssuedLetter, delivery_status: 'ACKNOWLEDGED' }}
         onDownload={onDownload}
         onPreview={onPreview}
-        onAcknowledge={onAcknowledge}
       />,
     );
-    expect(screen.queryByTitle('Acknowledge')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Read and acknowledge' })).not.toBeInTheDocument();
     expect(screen.getByText('Acknowledged')).toBeInTheDocument();
 
     render(<IssuedLetterStatusBadge status="VIEWED" />);
@@ -306,7 +299,7 @@ describe('Letter Management Feature API, Components & Pages', () => {
     });
   });
 
-  it('renders MyLettersPage, acknowledges and downloads issued letters', async () => {
+  it('renders MyLettersPage, downloads, and acknowledges from inside the preview', async () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
       if (url.endsWith('/letter-management/me')) {
@@ -329,20 +322,23 @@ describe('Letter Management Feature API, Components & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('My Letters')).toBeInTheDocument();
-      expect(screen.getByText('HR-2026-001')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTitle('Acknowledge'));
-    await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith(
-        expect.stringContaining('/letter-management/me/let-1/acknowledge'),
-      );
+      expect(screen.getByText('My letters')).toBeInTheDocument();
+      expect(screen.getByText(/Needs your acknowledgement/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Promotion Letter' })).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByTitle('Download'));
     await waitFor(() => {
       expect(openSpy).toHaveBeenCalledWith('https://s3.local/letter.pdf', '_blank');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Read and acknowledge' }));
+    const acknowledge = await screen.findByRole('button', { name: 'Acknowledge' });
+    fireEvent.click(acknowledge);
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/letter-management/me/let-1/acknowledge'),
+      );
     });
     openSpy.mockRestore();
   });
@@ -381,7 +377,9 @@ describe('Letter Management Feature API, Components & Pages', () => {
 
     await waitFor(() => {
       expect(screen.getByDisplayValue('HR')).toBeInTheDocument();
-      expect(screen.getByDisplayValue('DD MMM YYYY')).toBeInTheDocument();
+      // Date format is a dropdown of supported formats, with a live example.
+      expect(screen.getAllByText('DD MMM YYYY').length).toBeGreaterThan(0);
+      expect(screen.getByText(/^Example: \d{2} \w{3} \d{4}$/)).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByPlaceholderText('e.g., HR'), { target: { value: 'PEOPLE' } });

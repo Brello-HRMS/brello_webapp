@@ -11,7 +11,10 @@ import {
   useLetterSettings,
   useUpdateLetterSettings,
 } from '../../features/letter-management/hooks/useLetterSettings';
-import { useSignatories } from '../../features/letter-management/hooks/useSignatories';
+import {
+  useSetDefaultSignatory,
+  useSignatories,
+} from '../../features/letter-management/hooks/useSignatories';
 import {
   letterSettingsSchema,
   type LetterSettingsFormInput,
@@ -23,6 +26,20 @@ import styles from './LetterSettingsPage.module.scss';
 import type { SelectOption } from '../../components/common/Select/Select';
 import type { Signatory } from '../../features/letter-management/types/letterTypes';
 
+/**
+ * Letter generation only understands this one pattern today (see
+ * formatDate() in brello_server letter-management/shared/utils/formatters.ts),
+ * so it is the only choice offered.
+ */
+const DATE_FORMAT_OPTIONS: SelectOption[] = [{ label: 'DD MMM YYYY', value: 'DD MMM YYYY' }];
+
+const formatExample = (pattern: string) => {
+  if (pattern !== 'DD MMM YYYY') return pattern;
+  const now = new Date();
+  const month = now.toLocaleString('en-GB', { month: 'short' });
+  return `${String(now.getDate()).padStart(2, '0')} ${month} ${now.getFullYear()}`;
+};
+
 interface LetterSettingsPageProps {
   setHeaderActions: (actions: React.ReactNode) => void;
 }
@@ -31,15 +48,23 @@ const LetterSettingsPage: React.FC<LetterSettingsPageProps> = ({ setHeaderAction
   const { data: response, isLoading } = useLetterSettings();
   const { mutate: updateSettings, isPending: isSaving } = useUpdateLetterSettings();
   const { data: signatoriesResponse } = useSignatories();
+  const { mutate: setDefaultSignatory } = useSetDefaultSignatory();
   const { hasEditAccess } = useModuleAccess(ModuleCode.LETTER_TEMPLATES);
 
   const settings = response?.data;
   const signatories: Signatory[] = signatoriesResponse?.data || [];
 
-  const signatoryOptions: SelectOption[] = signatories.map((s) => ({
-    label: `${s.name} — ${s.designation}`,
-    value: s.id,
-  }));
+  // The signatory flagged is_default is the one letter generation actually falls back to, so
+  // it is the single source of truth — the same flag the Signatories tab's "Set as default" sets.
+  const currentDefaultId =
+    signatories.find((s) => s.is_default)?.id ?? settings?.default_signatory_id ?? '';
+
+  const signatoryOptions: SelectOption[] = signatories
+    .filter((s) => s.status !== 'ARCHIVED')
+    .map((s) => ({
+      label: `${s.name} — ${s.designation}`,
+      value: s.id,
+    }));
 
   const defaultValues: LetterSettingsFormInput = useMemo(
     () => ({
@@ -65,13 +90,16 @@ const LetterSettingsPage: React.FC<LetterSettingsPageProps> = ({ setHeaderAction
     if (settings) {
       reset({
         letter_prefix: settings.letter_prefix || '',
-        default_signatory_id: settings.default_signatory_id || '',
-        date_format: settings.date_format || '',
+        default_signatory_id: currentDefaultId,
+        date_format: settings.date_format || DATE_FORMAT_OPTIONS[0].value.toString(),
       });
     }
-  }, [settings, reset]);
+  }, [settings, currentDefaultId, reset]);
 
   const onSubmit = (data: LetterSettingsFormOutput) => {
+    if (data.default_signatory_id && data.default_signatory_id !== currentDefaultId) {
+      setDefaultSignatory(data.default_signatory_id);
+    }
     updateSettings({
       letter_prefix: data.letter_prefix,
       default_signatory_id: data.default_signatory_id || undefined,
@@ -102,11 +130,11 @@ const LetterSettingsPage: React.FC<LetterSettingsPageProps> = ({ setHeaderAction
       <form id="letter-settings-form" onSubmit={handleSubmit(onSubmit)}>
         <div className={styles.card}>
           <div className={styles.header}>
-            <h3>Numbering & Format</h3>
+            <h3>Numbering and format</h3>
           </div>
           <div className={styles.content}>
             <Input
-              label="Letter Prefix"
+              label="Letter number prefix"
               placeholder="e.g., HR"
               required
               error={errors.letter_prefix?.message}
@@ -114,13 +142,23 @@ const LetterSettingsPage: React.FC<LetterSettingsPageProps> = ({ setHeaderAction
               {...register('letter_prefix')}
             />
 
-            <Input
-              label="Date Format"
-              placeholder="e.g., DD MMM YYYY"
-              required
-              error={errors.date_format?.message}
-              disabled={isDisabled}
-              {...register('date_format')}
+            <Controller
+              name="date_format"
+              control={control}
+              render={({ field }) => (
+                <div>
+                  <Select
+                    label="Date format"
+                    required
+                    options={DATE_FORMAT_OPTIONS}
+                    value={field.value || ''}
+                    onChange={(value) => field.onChange(String(value))}
+                    error={errors.date_format?.message}
+                    disabled={isDisabled}
+                  />
+                  <p className={styles.hint}>Example: {formatExample(field.value || '')}</p>
+                </div>
+              )}
             />
 
             <Controller
@@ -128,8 +166,8 @@ const LetterSettingsPage: React.FC<LetterSettingsPageProps> = ({ setHeaderAction
               control={control}
               render={({ field }) => (
                 <Select
-                  label="Default Signatory"
-                  placeholder="Select a signatory"
+                  label="Default signatory"
+                  placeholder="Choose a signatory"
                   options={signatoryOptions}
                   value={field.value || ''}
                   onChange={(value) => field.onChange(String(value))}

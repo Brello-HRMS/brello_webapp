@@ -23,3 +23,10 @@
   flex-shrink: 0;
   color: var(--color-gray-500);
 }
+
+.sectionTitle {
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}

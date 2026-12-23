@@ -18,7 +18,6 @@
   gap: var(--spacing-2);
   align-items: center;
 
-  input,
   select {
     height: 2.5rem;
     padding: 0 var(--spacing-3);
@@ -43,20 +42,81 @@
   }
 }
 
-.upcomingGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr));
-  gap: var(--spacing-3);
+.yearStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  padding: 0.125rem;
 }
 
-.upcomingCard {
-  background: var(--color-white);
+.stepBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  background: transparent;
+  color: var(--color-gray-700);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-50);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.yearLabel {
+  min-width: 3.5rem;
+  text-align: center;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.nextCard {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  background: var(--color-primary-purple-hover);
   border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
   padding: var(--spacing-4);
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
+
+.nextIcon {
+  color: var(--color-primary-purple);
+  flex-shrink: 0;
+}
+
+.nextRow td {
+  background: var(--color-primary-purple-hover);
+  font-weight: var(--font-weight-medium);
+}
+
+.nextTag {
+  display: inline-block;
+  margin-left: var(--spacing-2);
+  padding: 0 0.375rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-primary-purple);
+  color: var(--color-white);
 }
 
 .dateLabel {
@@ -124,6 +184,10 @@
 }
 
 .stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-3);
   padding: var(--spacing-8) var(--spacing-5);
   text-align: center;
   background: var(--color-white);
@@ -138,9 +202,4 @@
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-}
-
-.dateIcon {
-  margin-right: 0.3125rem;
-  vertical-align: middle;
 }

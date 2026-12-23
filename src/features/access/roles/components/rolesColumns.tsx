@@ -15,13 +15,13 @@ interface RolesColumnsProps {
 export const rolesColumns = ({ onEdit, onDelete }: RolesColumnsProps): ColumnDef<Role>[] => [
   {
     accessorKey: 'name',
-    header: 'Role Name',
+    header: 'Role',
     cell: (info) => info.getValue() as string,
   },
   {
     accessorKey: 'description',
     header: 'Description',
-    cell: (info) => <div className={styles.description}>{info.getValue() as string}</div>,
+    cell: (info) => <div className={styles.description}>{(info.getValue() as string) || '—'}</div>,
   },
   {
     accessorKey: 'updated_at',
@@ -35,12 +35,20 @@ export const rolesColumns = ({ onEdit, onDelete }: RolesColumnsProps): ColumnDef
   },
   {
     id: 'actions',
-    header: 'Action',
-    cell: (info) => (
-      <TableActions
-        onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
-        onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
-      />
-    ),
+    header: '',
+    cell: (info) =>
+      onEdit || (onDelete && !info.row.original.is_system_role) ? (
+        // Keep Edit/Delete clicks from also opening the row.
+        <div onClick={(e) => e.stopPropagation()} role="presentation">
+          <TableActions
+            onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
+            onDelete={
+              onDelete && !info.row.original.is_system_role
+                ? () => onDelete(info.row.original)
+                : undefined
+            }
+          />
+        </div>
+      ) : null,
   },
 ];

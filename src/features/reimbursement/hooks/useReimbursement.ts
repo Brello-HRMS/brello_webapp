@@ -20,6 +20,7 @@ export const useMyReimbursements = (params: EmployeeReimbursementQuery) => {
     pagination: query.data?.pagination,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 };
 

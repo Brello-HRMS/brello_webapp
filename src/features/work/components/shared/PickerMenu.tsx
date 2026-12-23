@@ -12,6 +12,8 @@ export interface PickerOption {
   icon?: ReactNode;
   hint?: string;
   disabled?: boolean;
+  /** Section heading; consecutive options with the same group share one heading */
+  group?: string;
 }
 
 interface PickerMenuBaseProps {
@@ -23,6 +25,8 @@ interface PickerMenuBaseProps {
   align?: 'left' | 'right';
   disabled?: boolean;
   emptyText?: string;
+  /** Optional content above the search and options (e.g. saved views) */
+  header?: (close: () => void) => ReactNode;
   /** Optional footer (e.g. "Clear") */
   footer?: (close: () => void) => ReactNode;
   className?: string;
@@ -57,6 +61,7 @@ export const PickerMenu = (props: PickerMenuProps) => {
     disabled = false,
     emptyText = 'No matches',
     footer,
+    header,
     className,
     ariaLabel,
   } = props;
@@ -104,6 +109,15 @@ export const PickerMenu = (props: PickerMenuProps) => {
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (!open) return;
+    // Inputs in the header or footer (e.g. "name this view") handle their own keys
+    const target = e.target as HTMLElement;
+    if (
+      e.key !== 'Escape' &&
+      target !== searchRef.current &&
+      target.closest('input, textarea, select')
+    ) {
+      return;
+    }
     if (e.key === 'Escape') {
       e.stopPropagation();
       setOpen(false);
@@ -143,6 +157,7 @@ export const PickerMenu = (props: PickerMenuProps) => {
 
       {open && (
         <div className={cx(styles.pickerMenu, align === 'right' && styles.pickerMenuRight)}>
+          {header && <div className={styles.pickerHeader}>{header(() => setOpen(false))}</div>}
           {searchable && (
             <div className={styles.pickerSearch}>
               <Search size={14} aria-hidden />
@@ -160,7 +175,16 @@ export const PickerMenu = (props: PickerMenuProps) => {
           )}
           <ul className={styles.pickerList} role="listbox" aria-multiselectable={props.multiple}>
             {filtered.length === 0 && <li className={styles.pickerEmpty}>{emptyText}</li>}
-            {filtered.map((option, index) => (
+            {filtered.map((option, index) => [
+              option.group && option.group !== filtered[index - 1]?.group ? (
+                <li
+                  key={`group:${option.group}`}
+                  role="presentation"
+                  className={styles.pickerGroup}
+                >
+                  {option.group}
+                </li>
+              ) : null,
               <li
                 key={option.value}
                 role="option"
@@ -180,8 +204,8 @@ export const PickerMenu = (props: PickerMenuProps) => {
                   {option.hint && <span className={styles.pickerOptionHint}>{option.hint}</span>}
                 </span>
                 {isSelected(option.value) && <Check size={14} className={styles.pickerCheck} />}
-              </li>
-            ))}
+              </li>,
+            ])}
           </ul>
           {footer && <div className={styles.pickerFooter}>{footer(() => setOpen(false))}</div>}
         </div>

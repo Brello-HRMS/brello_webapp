@@ -54,11 +54,14 @@
 
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--spacing-4);
 }
 
 .statCard {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   background: var(--color-white);
   padding: var(--spacing-5);
   border-radius: var(--radius-lg);
@@ -206,7 +209,14 @@
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    object-fit: cover;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-primary-100);
+    color: var(--color-primary-purple);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
   }
 
   .info {
@@ -341,4 +351,79 @@
 
 .table tr:hover td.stateCell {
   background: transparent;
+}
+
+.statCard {
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+
+  &:hover {
+    border-color: var(--color-gray-400);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.statCardActive {
+  border-color: var(--color-primary-purple);
+  box-shadow: 0 0 0 1px var(--color-primary-purple);
+
+  .statLabel {
+    color: var(--color-primary-purple);
+  }
+}
+
+.dateSelector {
+  position: relative;
+}
+
+.hiddenDateInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.clickableRow {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus-ring);
+  }
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.linkButton {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary-purple);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.filterGroup {
+  align-items: center;
+}
+
+.dangerItem {
+  color: var(--color-error-600);
 }

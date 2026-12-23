@@ -7,23 +7,22 @@ import styles from './clientColumns.module.scss';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Client } from '../types/clientType';
 
+/** Rows open the client on click, so there is no separate View action. */
 interface ClientColumnProps {
   isMultiSelectActive: boolean;
-  onView: (client: Client) => void;
   onEdit?: (client: Client) => void;
   onDelete?: (client: Client) => void;
 }
 
 export const clientColumns = ({
   isMultiSelectActive,
-  onView,
   onEdit,
   onDelete,
 }: ClientColumnProps): ColumnDef<Client>[] => {
   return [
     {
       accessorKey: 'name',
-      header: 'Client Name',
+      header: 'Client',
       size: 250,
       cell: (info) => {
         const name = info.getValue() as string;
@@ -47,12 +46,14 @@ export const clientColumns = ({
     },
     {
       accessorKey: 'poc_name',
-      header: 'POC',
+      header: 'Contact person',
       size: 200,
-      cell: (info) => <span className={styles.poc}>{info.getValue() as string}</span>,
+      cell: (info) => <span className={styles.poc}>{(info.getValue() as string) || '—'}</span>,
     },
     {
-      accessorKey: 'projects_count',
+      id: 'projects_count',
+      accessorFn: (row) =>
+        (row as Client & { projects_count?: number }).projects_count ?? row.project_count ?? 0,
       header: 'Projects',
       size: 150,
       cell: (info) => {
@@ -74,12 +75,14 @@ export const clientColumns = ({
       header: 'Actions',
       size: 140,
       cell: (info) =>
-        isMultiSelectActive ? null : (
-          <TableActions
-            onView={() => onView(info.row.original)}
-            onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
-            onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
-          />
+        isMultiSelectActive || (!onEdit && !onDelete) ? null : (
+          // Keep Edit/Delete clicks from also opening the row.
+          <div onClick={(e) => e.stopPropagation()} role="presentation">
+            <TableActions
+              onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
+              onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
+            />
+          </div>
         ),
     },
   ];

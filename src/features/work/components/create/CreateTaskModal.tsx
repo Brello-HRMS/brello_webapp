@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CalendarDays, Hash, Layers, Zap } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight, Hash, Layers, Zap } from 'lucide-react';
 
 import { Modal } from '../../../../components/common/Modal/Modal';
 import { Button } from '../../../../components/ui/Button/Button';
@@ -71,10 +71,11 @@ export const CreateTaskModal = ({
   defaults,
   onCreated,
 }: CreateTaskModalProps) => {
-  const { board, statuses, epics, labels: projectLabels } = useWorkBoard(projectId);
+  const { board, statuses, epics, labels: projectLabels, sprintsEnabled } = useWorkBoard(projectId);
   const { data: sprints = [] } = useWorkSprints(projectId);
   const createTask = useCreateWorkTask(projectId);
   const [createAnother, setCreateAnother] = useState(false);
+  const [showMore, setShowMore] = useState(false);
 
   const defaultStatusId =
     defaults?.status_id ?? statuses.find((s) => s.is_default)?.id ?? statuses[0]?.id ?? '';
@@ -103,7 +104,10 @@ export const CreateTaskModal = ({
 
   // Re-seed the form each time the modal opens (defaults differ per entry point)
   useEffect(() => {
-    if (isOpen) reset(buildDefaults());
+    if (isOpen) {
+      reset(buildDefaults());
+      setShowMore(false);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, defaultStatusId]);
 
@@ -127,6 +131,10 @@ export const CreateTaskModal = ({
       setError('custom_values', { message: `${missing.label} is required` });
       return;
     }
+    // Hidden by "More options" — open it so the error is visible
+    if (values.start_date && values.due_date && values.start_date > values.due_date) {
+      setShowMore(true);
+    }
 
     const points = values.story_points;
     createTask.mutate(
@@ -137,11 +145,12 @@ export const CreateTaskModal = ({
         status_id: values.status_id,
         priority: values.priority,
         assignee_id: values.assignee_id,
-        sprint_id: values.sprint_id,
+        sprint_id: sprintsEnabled ? values.sprint_id : null,
         epic_id: values.task_type === 'EPIC' ? null : values.epic_id,
         start_date: values.start_date,
         due_date: values.due_date,
-        story_points: typeof points === 'number' && !Number.isNaN(points) ? points : null,
+        story_points:
+          sprintsEnabled && typeof points === 'number' && !Number.isNaN(points) ? points : null,
         labels: values.labels,
         custom_values: values.custom_values,
         parent_task_id: defaults?.parent_task_id,
@@ -173,6 +182,36 @@ export const CreateTaskModal = ({
     icon: <MemberAvatar member={m} size="xs" />,
   }));
 
+  // Required fields stay in view; the rest wait under "More options"
+  const requiredFields = customFields.filter((f) => f.is_required);
+  const optionalFields = customFields.filter((f) => !f.is_required);
+
+  const renderCustomFields = (fields: typeof customFields) => (
+    <div className={styles.section}>
+      <Controller
+        control={control}
+        name="custom_values"
+        render={({ field }) => (
+          <div className={styles.customGrid}>
+            {fields.map((cf) => (
+              <label key={cf.id} className={styles.customField}>
+                <span className={styles.customLabel}>
+                  {cf.label}
+                  {cf.is_required && <span className={styles.required}>*</span>}
+                </span>
+                <CustomFieldInput
+                  field={cf}
+                  value={field.value[cf.key]}
+                  onChange={(v) => field.onChange({ ...field.value, [cf.key]: v })}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+      />
+    </div>
+  );
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} className={styles.modal}>
       <form onSubmit={handleSubmit(handleCreate)} className={styles.form} noValidate>
@@ -180,34 +219,33 @@ export const CreateTaskModal = ({
           <h2 className={styles.title}>
             {defaults?.is_triage ? 'New intake request' : 'Create task'}
           </h2>
+          <Controller
+            control={control}
+            name="task_type"
+            render={({ field }) => (
+              <PickerMenu
+                value={field.value}
+                ariaLabel="Task type"
+                options={CREATABLE_TASK_TYPES.map((type) => ({
+                  value: type,
+                  label: TASK_TYPE_META[type].label,
+                  icon: <TaskTypeIcon type={type} size={12} />,
+                }))}
+                onChange={field.onChange}
+                trigger={() => (
+                  <span className={styles.typeChip}>
+                    <TaskTypeIcon type={field.value} size={12} />
+                    {TASK_TYPE_META[field.value].label}
+                    <ChevronDown size={14} aria-hidden />
+                  </span>
+                )}
+              />
+            )}
+          />
           <span className={styles.projectTag}>{board?.project.name}</span>
         </header>
 
         <div className={styles.body}>
-          <div className={styles.typeRow} role="radiogroup" aria-label="Task type">
-            <Controller
-              control={control}
-              name="task_type"
-              render={({ field }) => (
-                <>
-                  {CREATABLE_TASK_TYPES.map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      role="radio"
-                      aria-checked={field.value === type}
-                      className={field.value === type ? styles.typeOptionActive : styles.typeOption}
-                      onClick={() => field.onChange(type)}
-                    >
-                      <TaskTypeIcon type={type} />
-                      {TASK_TYPE_META[type].label}
-                    </button>
-                  ))}
-                </>
-              )}
-            />
-          </div>
-
           <div className={styles.titleField}>
             <input
               {...register('title')}
@@ -227,31 +265,13 @@ export const CreateTaskModal = ({
           <textarea
             {...register('description')}
             className={styles.description}
-            placeholder="Add a description, acceptance criteria, links… (Markdown supported)"
+            placeholder="Add a description (optional)"
             aria-label="Description"
-            rows={4}
+            rows={1}
+            onInput={growTextarea}
           />
 
           <div className={styles.propertyGrid}>
-            <Property label="Status">
-              <Controller
-                control={control}
-                name="status_id"
-                render={({ field }) => (
-                  <PickerMenu
-                    value={field.value}
-                    options={statusOptions}
-                    onChange={field.onChange}
-                    trigger={() => (
-                      <span className={styles.chip}>
-                        <StatusPill status={statuses.find((s) => s.id === field.value)} />
-                      </span>
-                    )}
-                  />
-                )}
-              />
-            </Property>
-
             <Property label="Assignee">
               <Controller
                 control={control}
@@ -291,6 +311,17 @@ export const CreateTaskModal = ({
               />
             </Property>
 
+            <Property label="Due date" error={formState.errors.due_date?.message}>
+              <span className={styles.inlineInput}>
+                <CalendarDays size={14} aria-hidden />
+                <input
+                  type="date"
+                  {...register('due_date', { setValueAs: (v) => v || null })}
+                  aria-label="Due date"
+                />
+              </span>
+            </Property>
+
             <Property label="Priority">
               <Controller
                 control={control}
@@ -313,170 +344,180 @@ export const CreateTaskModal = ({
                 )}
               />
             </Property>
+          </div>
 
-            <Property label="Sprint">
-              <Controller
-                control={control}
-                name="sprint_id"
-                render={({ field }) => (
-                  <PickerMenu
-                    value={field.value}
-                    options={openSprints.map((s) => ({
-                      value: s.id,
-                      label: s.name,
-                      hint: s.sprint_status === 'ACTIVE' ? 'Active' : 'Planned',
-                    }))}
-                    emptyText="No open sprints"
-                    onChange={field.onChange}
-                    footer={(close) =>
-                      field.value ? (
-                        <button
-                          type="button"
-                          className={styles.menuAction}
-                          onClick={() => {
-                            field.onChange(null);
-                            close();
-                          }}
-                        >
-                          Move to backlog
-                        </button>
-                      ) : null
-                    }
-                    trigger={() => (
-                      <span className={styles.chip}>
-                        <Layers size={14} aria-hidden />
-                        {sprints.find((s) => s.id === field.value)?.name ?? 'Backlog'}
-                      </span>
+          {requiredFields.length > 0 && renderCustomFields(requiredFields)}
+
+          <button
+            type="button"
+            className={styles.moreToggle}
+            aria-expanded={showMore}
+            onClick={() => setShowMore((v) => !v)}
+          >
+            {showMore ? (
+              <ChevronDown size={16} aria-hidden />
+            ) : (
+              <ChevronRight size={16} aria-hidden />
+            )}
+            More options
+          </button>
+
+          {showMore && (
+            <>
+              <div className={styles.propertyGrid}>
+                <Property label="Status">
+                  <Controller
+                    control={control}
+                    name="status_id"
+                    render={({ field }) => (
+                      <PickerMenu
+                        value={field.value}
+                        options={statusOptions}
+                        onChange={field.onChange}
+                        trigger={() => (
+                          <span className={styles.chip}>
+                            <StatusPill status={statuses.find((s) => s.id === field.value)} />
+                          </span>
+                        )}
+                      />
                     )}
                   />
-                )}
-              />
-            </Property>
+                </Property>
 
-            {taskType !== 'EPIC' && (
-              <Property label="Epic">
+                <Property label="Start date">
+                  <span className={styles.inlineInput}>
+                    <CalendarDays size={14} aria-hidden />
+                    <input
+                      type="date"
+                      {...register('start_date', { setValueAs: (v) => v || null })}
+                      aria-label="Start date"
+                    />
+                  </span>
+                </Property>
+
+                {sprintsEnabled && (
+                  <Property label="Sprint">
+                    <Controller
+                      control={control}
+                      name="sprint_id"
+                      render={({ field }) => (
+                        <PickerMenu
+                          value={field.value}
+                          options={openSprints.map((s) => ({
+                            value: s.id,
+                            label: s.name,
+                            hint: s.sprint_status === 'ACTIVE' ? 'Active' : 'Planned',
+                          }))}
+                          emptyText="No open sprints"
+                          onChange={field.onChange}
+                          footer={(close) =>
+                            field.value ? (
+                              <button
+                                type="button"
+                                className={styles.menuAction}
+                                onClick={() => {
+                                  field.onChange(null);
+                                  close();
+                                }}
+                              >
+                                Move to backlog
+                              </button>
+                            ) : null
+                          }
+                          trigger={() => (
+                            <span className={styles.chip}>
+                              <Layers size={14} aria-hidden />
+                              {sprints.find((s) => s.id === field.value)?.name ?? 'Backlog'}
+                            </span>
+                          )}
+                        />
+                      )}
+                    />
+                  </Property>
+                )}
+
+                {taskType !== 'EPIC' && (
+                  <Property label="Epic">
+                    <Controller
+                      control={control}
+                      name="epic_id"
+                      render={({ field }) => (
+                        <PickerMenu
+                          value={field.value}
+                          options={epics.map((e) => ({
+                            value: e.id,
+                            label: e.title,
+                            hint: e.task_key,
+                            icon: <TaskTypeIcon type="EPIC" size={12} />,
+                          }))}
+                          emptyText="No epics yet"
+                          onChange={field.onChange}
+                          footer={(close) =>
+                            field.value ? (
+                              <button
+                                type="button"
+                                className={styles.menuAction}
+                                onClick={() => {
+                                  field.onChange(null);
+                                  close();
+                                }}
+                              >
+                                Remove epic
+                              </button>
+                            ) : null
+                          }
+                          trigger={() => (
+                            <span className={styles.chip}>
+                              <Zap size={14} aria-hidden />
+                              {epics.find((e) => e.id === field.value)?.title ?? 'None'}
+                            </span>
+                          )}
+                        />
+                      )}
+                    />
+                  </Property>
+                )}
+
+                {sprintsEnabled && (
+                  <Property label="Story points">
+                    <span className={styles.inlineInput}>
+                      <Hash size={14} aria-hidden />
+                      <input
+                        type="number"
+                        min={0}
+                        max={999}
+                        {...register('story_points', { valueAsNumber: true })}
+                        placeholder="—"
+                        aria-label="Story points"
+                      />
+                    </span>
+                  </Property>
+                )}
+              </div>
+
+              <div className={styles.section}>
+                <span className={styles.sectionLabel}>Labels</span>
                 <Controller
                   control={control}
-                  name="epic_id"
+                  name="labels"
                   render={({ field }) => (
-                    <PickerMenu
+                    <LabelEditor
                       value={field.value}
-                      options={epics.map((e) => ({
-                        value: e.id,
-                        label: e.title,
-                        hint: e.task_key,
-                        icon: <TaskTypeIcon type="EPIC" size={12} />,
-                      }))}
-                      emptyText="No epics yet"
                       onChange={field.onChange}
-                      footer={(close) =>
-                        field.value ? (
-                          <button
-                            type="button"
-                            className={styles.menuAction}
-                            onClick={() => {
-                              field.onChange(null);
-                              close();
-                            }}
-                          >
-                            Remove epic
-                          </button>
-                        ) : null
-                      }
-                      trigger={() => (
-                        <span className={styles.chip}>
-                          <Zap size={14} aria-hidden />
-                          {epics.find((e) => e.id === field.value)?.title ?? 'None'}
-                        </span>
-                      )}
+                      suggestions={projectLabels}
                     />
                   )}
                 />
-              </Property>
-            )}
+              </div>
 
-            <Property label="Story points">
-              <span className={styles.inlineInput}>
-                <Hash size={14} aria-hidden />
-                <input
-                  type="number"
-                  min={0}
-                  max={999}
-                  {...register('story_points', { valueAsNumber: true })}
-                  placeholder="—"
-                  aria-label="Story points"
-                />
-              </span>
-            </Property>
+              {optionalFields.length > 0 && renderCustomFields(optionalFields)}
+            </>
+          )}
 
-            <Property label="Start date">
-              <span className={styles.inlineInput}>
-                <CalendarDays size={14} aria-hidden />
-                <input
-                  type="date"
-                  {...register('start_date', { setValueAs: (v) => v || null })}
-                  aria-label="Start date"
-                />
-              </span>
-            </Property>
-
-            <Property label="Due date" error={formState.errors.due_date?.message}>
-              <span className={styles.inlineInput}>
-                <CalendarDays size={14} aria-hidden />
-                <input
-                  type="date"
-                  {...register('due_date', { setValueAs: (v) => v || null })}
-                  aria-label="Due date"
-                />
-              </span>
-            </Property>
-          </div>
-
-          <div className={styles.section}>
-            <span className={styles.sectionLabel}>Labels</span>
-            <Controller
-              control={control}
-              name="labels"
-              render={({ field }) => (
-                <LabelEditor
-                  value={field.value}
-                  onChange={field.onChange}
-                  suggestions={projectLabels}
-                />
-              )}
-            />
-          </div>
-
-          {customFields.length > 0 && (
-            <div className={styles.section}>
-              <span className={styles.sectionLabel}>Fields</span>
-              <Controller
-                control={control}
-                name="custom_values"
-                render={({ field }) => (
-                  <div className={styles.customGrid}>
-                    {customFields.map((cf) => (
-                      <label key={cf.id} className={styles.customField}>
-                        <span className={styles.customLabel}>
-                          {cf.label}
-                          {cf.is_required && <span className={styles.required}>*</span>}
-                        </span>
-                        <CustomFieldInput
-                          field={cf}
-                          value={field.value[cf.key]}
-                          onChange={(v) => field.onChange({ ...field.value, [cf.key]: v })}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                )}
-              />
-              {formState.errors.custom_values?.message && (
-                <p className={styles.error} role="alert">
-                  {String(formState.errors.custom_values.message)}
-                </p>
-              )}
-            </div>
+          {formState.errors.custom_values?.message && (
+            <p className={styles.error} role="alert">
+              {String(formState.errors.custom_values.message)}
+            </p>
           )}
         </div>
 
@@ -501,6 +542,13 @@ export const CreateTaskModal = ({
       </form>
     </Modal>
   );
+};
+
+/** Grows a one-line textarea with its content */
+const growTextarea = (e: FormEvent<HTMLTextAreaElement>) => {
+  const el = e.currentTarget;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
 };
 
 const Property = ({

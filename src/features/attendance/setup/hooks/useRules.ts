@@ -19,6 +19,7 @@ export const useRules = (params?: { page?: number; limit?: number }) => {
     data: response,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['attendance_rules', params],
     queryFn: () => getRules(params),
@@ -70,6 +71,7 @@ export const useRules = (params?: { page?: number; limit?: number }) => {
     rules: (response?.data?.data ?? []) as IRule[],
     isLoading,
     error,
+    refetch,
     createRule: createMutation.mutateAsync,
     isCreating: createMutation.isPending,
     updateRule: updateMutation.mutateAsync,

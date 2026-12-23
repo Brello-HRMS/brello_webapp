@@ -8,6 +8,7 @@
   .cardHeader {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--spacing-2);
     margin-bottom: var(--spacing-4);
     padding-bottom: var(--spacing-4);

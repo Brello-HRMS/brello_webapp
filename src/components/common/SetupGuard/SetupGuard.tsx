@@ -20,11 +20,11 @@ export interface MissingDependency {
 const STEP_META: Record<SetupStepKey, { label: string; path: string }> = {
   DEPARTMENTS: { label: 'Departments', path: '/organisation/department' },
   DESIGNATIONS: { label: 'Designations', path: '/organisation/designation' },
-  COMPANY_POLICIES: { label: 'Company Policies', path: '/organisation/policy' },
-  PAYROLL: { label: 'Payroll Configuration', path: '/organisation/payroll' },
-  LEAVE: { label: 'Leave Configuration', path: '/organisation/leave-config' },
-  ATTENDANCE: { label: 'Attendance Setup', path: '/attendance/setup' },
-  EMPLOYEES: { label: 'Employee Directory', path: '/employee/directory' },
+  COMPANY_POLICIES: { label: 'Company policies', path: '/organisation/policy' },
+  PAYROLL: { label: 'Payroll settings', path: '/organisation/payroll' },
+  LEAVE: { label: 'Leave settings', path: '/organisation/leave-config' },
+  ATTENDANCE: { label: 'Attendance setup', path: '/attendance/setup' },
+  EMPLOYEES: { label: 'Employees', path: '/employee/directory' },
 };
 
 // Interdependent module rules: a module is locked until all of its

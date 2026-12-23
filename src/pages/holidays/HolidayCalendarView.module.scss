@@ -374,3 +374,104 @@
     box-shadow: var(--focus-ring);
   }
 }
+
+.moreBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--color-gray-200);
+  background: var(--color-white);
+  color: var(--color-gray-700);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-gray-50);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.dangerItem {
+  color: var(--color-error-600);
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  background-color: var(--color-gray-100);
+  color: var(--color-gray-600);
+
+  &.statusActive {
+    background-color: var(--color-success-50);
+    color: var(--color-success-700);
+  }
+}
+
+.calendarHint {
+  margin: 0 0 var(--spacing-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-6) 0;
+  color: var(--color-gray-600);
+
+  p {
+    margin: 0;
+  }
+}
+
+/* Holiday colours come from the type, not a per-holiday colour */
+.typePublic {
+  --holiday-accent: var(--color-blue-600);
+  --holiday-bg: var(--color-blue-50);
+}
+
+.typeOptional {
+  --holiday-accent: var(--color-warning-600);
+  --holiday-bg: var(--color-warning-50);
+}
+
+.typeCompany {
+  --holiday-accent: var(--color-primary-purple);
+  --holiday-bg: var(--color-primary-purple-hover);
+}
+
+.typeBadge {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  background-color: var(--holiday-bg);
+  color: var(--holiday-accent);
+}
+
+:global(.rbc-event).holidayEvent {
+  background-color: var(--holiday-bg);
+  border: none;
+  border-left: 3px solid var(--holiday-accent);
+  border-radius: var(--radius-xs);
+  color: var(--color-gray-800);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  padding: 0.25rem 0.625rem;
+  height: 1.75rem;
+  display: flex;
+  align-items: center;
+}

@@ -1,203 +1,124 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera } from 'lucide-react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Package } from 'lucide-react';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
-import { Button } from '../../components/common/Button/Button';
-import { Loader } from '../../components/common/Loader/Loader';
-import { getMyProfile, uploadMyPhoto } from '../../features/employee/api/employee';
-import { showToast } from '../../features/ToastFeature/ShowToast';
-import { resolveAssetUrl } from '../../utils/assetUrl';
-import { validateFileUpload } from '../../utils/validation';
+import { ErrorState } from '../../components/common/ErrorState/ErrorState';
+import { getMyProfile } from '../../features/employee/api/employee';
+import {
+  MY_PROFILE_QUERY_KEY,
+  useMyProfileMutations,
+} from '../../features/employee/hooks/useMyProfileMutations';
+import { EmployeeDetailHeader } from '../../features/employee/components/EmployeeDetail/EmployeeDetailHeader/EmployeeDetailHeader';
+import { JobDetailsCard } from '../../features/employee/components/EmployeeDetail/JobDetailsCard/JobDetailsCard';
+import { PersonalInfoCard } from '../../features/employee/components/EmployeeDetail/PersonalInfoCard/PersonalInfoCard';
+import { PayrollSummaryCard } from '../../features/employee/components/EmployeeDetail/PayrollSummaryCard/PayrollSummaryCard';
+import { EducationSection } from '../../features/employee/components/ProfileSections/EducationSection';
+import { ExperienceSection } from '../../features/employee/components/ProfileSections/ExperienceSection';
+import { DocumentsSection } from '../../features/employee/components/ProfileSections/DocumentsSection';
+import { EmergencyContactsSection } from '../../features/employee/components/ProfileSections/EmergencyContactsSection';
+import { SectionCard } from '../../features/employee/components/ProfileSections/SectionCard';
+import sectionStyles from '../../features/employee/components/ProfileSections/ProfileSections.module.scss';
 
-import { PersonalContactTab } from './components/PersonalContactTab';
-import { EmploymentTab } from './components/EmploymentTab';
-import { DocumentsTab } from './components/DocumentsTab';
-import { BackgroundTab } from './components/BackgroundTab';
-import { getErrMsg } from './components/profileHelpers';
 import styles from './MyProfilePage.module.scss';
 
-type ProfileTab = 'personal' | 'employment' | 'documents' | 'background';
-
-const TABS: { id: ProfileTab; label: string }[] = [
-  { id: 'personal', label: 'Personal & Contact' },
-  { id: 'employment', label: 'Employment & Compensation' },
-  { id: 'documents', label: 'Documents' },
-  { id: 'background', label: 'Education & Experience' },
-];
-
+/**
+ * The signed-in person's profile. Same cards as the admin view; people can edit
+ * their personal details, background and documents, while job and payroll are read-only.
+ */
 const MyProfilePage: React.FC = () => {
-  const queryClient = useQueryClient();
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
-
-  const [activeTab, setActiveTab] = useState<ProfileTab>('personal');
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-
+  const m = useMyProfileMutations();
   const {
     data: response,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['employee', 'me', 'profile'],
+    queryKey: MY_PROFILE_QUERY_KEY,
     queryFn: () => getMyProfile(),
   });
 
   const detail = response?.data;
 
-  const fullName = useMemo(() => {
-    if (!detail) return '';
-    return [detail.firstName, detail.middleName, detail.lastName].filter(Boolean).join(' ');
-  }, [detail]);
-
-  const initials = useMemo(() => {
-    if (!detail) return 'ME';
-    return `${detail.firstName?.[0] ?? ''}${detail.lastName?.[0] ?? ''}`.toUpperCase() || 'ME';
-  }, [detail]);
-
-  const refreshProfile = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['employee', 'me', 'profile'] });
-  };
-
-  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const fileError = validateFileUpload(file, {
-      maxSizeBytes: 5 * 1024 * 1024,
-      allowedMimePrefixes: ['image/'],
-      label: 'Profile photo',
-    });
-    if (fileError) {
-      showToast(fileError, 'error');
-      return;
-    }
-    try {
-      setUploadingPhoto(true);
-      await uploadMyPhoto(file);
-      await refreshProfile();
-      showToast('Profile photo updated', 'success');
-    } catch (err) {
-      showToast(getErrMsg(err, 'Failed to upload photo'), 'error');
-    } finally {
-      setUploadingPhoto(false);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className={styles.page}>
-        <PageHeader title="My Profile" subtitle="View and manage your personal information" />
-        <div className={styles.stateBox}>
-          <Loader size="md" />
-          <p>Loading your profile...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isError || !detail) {
-    return (
-      <div className={styles.page}>
-        <PageHeader title="My Profile" subtitle="View and manage your personal information" />
-        <div className={styles.stateBox}>
-          <p>Unable to load your profile right now.</p>
-          <Button variant="primary" onClick={() => refetch()}>
-            Retry
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  const avatarSrc = resolveAssetUrl(detail.avatar);
-  const designationTitle = detail.designation?.title || detail.profile?.designation || 'Employee';
-  const departmentName = detail.department?.name || detail.profile?.department || '—';
-
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="My Profile"
-        subtitle="View and update your profile, employment details, and documents"
-      />
+      <PageHeader title="My profile" subtitle="Your details as your company sees them" />
 
-      <div className={styles.headerCard}>
-        <div className={styles.avatarBlock}>
-          <div className={styles.avatarWrap}>
-            {avatarSrc ? <img src={avatarSrc} alt={fullName} /> : <span>{initials}</span>}
+      {isLoading && (
+        <div className={styles.columns} aria-busy="true" aria-label="Loading profile">
+          <div className={styles.column}>
+            <div className={styles.skeletonCard} style={{ height: '11rem' }} />
+            <div className={styles.skeletonCard} style={{ height: '16rem' }} />
           </div>
-          <div className={styles.nameBlock}>
-            <h2>{fullName}</h2>
-            <p>
-              {designationTitle} &middot; {departmentName}
-            </p>
-            <div className={styles.metaRow}>
-              <span className={`${styles.badge} ${styles.statusBadge}`}>
-                {detail.status || 'ACTIVE'}
-              </span>
-              {detail.profile?.employeeId && (
-                <span className={styles.badge}>ID: {detail.profile.employeeId}</span>
-              )}
-              {detail.profile?.workModel && (
-                <span className={styles.badge}>{detail.profile.workModel}</span>
+          <div className={styles.column}>
+            <div className={styles.skeletonCard} style={{ height: '20rem' }} />
+          </div>
+        </div>
+      )}
+
+      {!isLoading && (isError || !detail) && (
+        <ErrorState title="Couldn't load your profile" onRetry={() => void refetch()} />
+      )}
+
+      {!isLoading && detail && (
+        <>
+          <EmployeeDetailHeader
+            employee={detail}
+            canEdit
+            onUploadPhoto={(file) => m.uploadPhoto.mutateAsync(file)}
+          />
+
+          <div className={styles.columns}>
+            <div className={styles.column}>
+              <JobDetailsCard employee={detail} canEdit={false} />
+              <EducationSection
+                items={detail.education ?? []}
+                canEdit
+                onAdd={(data) => m.addEducation.mutateAsync(data)}
+                onUpdate={(itemId, data) => m.updateEducation.mutateAsync({ itemId, data })}
+                onDelete={(itemId) => m.deleteEducation.mutateAsync(itemId)}
+              />
+              <ExperienceSection
+                items={detail.experience ?? []}
+                canEdit
+                onAdd={(data) => m.addExperience.mutateAsync(data)}
+                onUpdate={(itemId, data) => m.updateExperience.mutateAsync({ itemId, data })}
+                onDelete={(itemId) => m.deleteExperience.mutateAsync(itemId)}
+              />
+              <DocumentsSection
+                documents={detail.documents ?? []}
+                canUpload
+                onUpload={(file, meta) => m.uploadDocument.mutateAsync({ file, ...meta })}
+                onDelete={(docId) => m.deleteDocument.mutateAsync(docId)}
+              />
+            </div>
+
+            <div className={styles.column}>
+              <PersonalInfoCard
+                employee={detail}
+                canEdit
+                onSave={(data) => m.updatePersonal.mutateAsync(data)}
+              />
+              <EmergencyContactsSection
+                contacts={detail.emergencyContact ?? []}
+                canEdit
+                onAdd={(data) => m.addEmergencyContact.mutateAsync(data)}
+              />
+              <PayrollSummaryCard employee={detail} />
+              {detail.assets?.length > 0 && (
+                <SectionCard title="Assigned assets">
+                  <div className={sectionStyles.chips}>
+                    {detail.assets.map((asset) => (
+                      <span key={asset.id} className={sectionStyles.chip}>
+                        <Package size={13} aria-hidden /> {asset.name}
+                      </span>
+                    ))}
+                  </div>
+                </SectionCard>
               )}
             </div>
           </div>
-        </div>
-
-        <div>
-          <input
-            ref={photoInputRef}
-            type="file"
-            accept="image/*"
-            style={{ display: 'none' }}
-            onChange={handlePhotoChange}
-          />
-          <Button
-            variant="outline"
-            disabled={uploadingPhoto}
-            onClick={() => photoInputRef.current?.click()}
-          >
-            <Camera size={16} />
-            <span>{uploadingPhoto ? 'Uploading...' : 'Update Photo'}</span>
-          </Button>
-        </div>
-      </div>
-
-      <div className={styles.tabs} role="tablist">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            className={`${styles.tabBtn} ${activeTab === tab.id ? styles.tabBtnActive : ''}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'personal' && (
-        <PersonalContactTab detail={detail} refreshProfile={refreshProfile} styles={styles} />
-      )}
-
-      {activeTab === 'employment' && (
-        <EmploymentTab
-          detail={detail}
-          departmentName={departmentName}
-          designationTitle={designationTitle}
-          styles={styles}
-        />
-      )}
-
-      {activeTab === 'documents' && (
-        <DocumentsTab detail={detail} refreshProfile={refreshProfile} styles={styles} />
-      )}
-
-      {activeTab === 'background' && (
-        <BackgroundTab detail={detail} refreshProfile={refreshProfile} styles={styles} />
+        </>
       )}
     </div>
   );

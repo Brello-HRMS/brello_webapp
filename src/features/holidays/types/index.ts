@@ -24,6 +24,8 @@ export interface Calendar {
 export interface CreateCalendarRequest {
   name: string;
   year: number;
+  /** Copies every holiday from this calendar into the new one */
+  clone_from_calendar_id?: string;
 }
 
 export interface AddHolidayRequest {
@@ -33,6 +35,8 @@ export interface AddHolidayRequest {
   color: string;
   description?: string;
 }
+
+export type UpdateHolidayRequest = Partial<AddHolidayRequest>;
 
 export interface CalendarResponse {
   success: boolean;

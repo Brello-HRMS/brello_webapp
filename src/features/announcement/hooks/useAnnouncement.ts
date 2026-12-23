@@ -24,6 +24,7 @@ export const useAnnouncements = (params: AdminAnnouncementQuery) => {
     pagination: query.data?.pagination,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 };
 
@@ -144,6 +145,7 @@ export const useEmployeeAnnouncements = (params: EmployeeAnnouncementQuery) => {
     pagination: query.data?.pagination,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 };
 

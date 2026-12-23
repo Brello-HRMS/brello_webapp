@@ -22,12 +22,12 @@ interface KanbanBoardProps {
 }
 
 const COLUMNS: KanbanColumnDef[] = [
-  { id: 'no_offer', title: 'Pending Generation', color: '#94a3b8' },
-  { id: 'drafting', title: 'Drafting', color: '#38bdf8' },
-  { id: 'sent', title: 'Sent / Viewed', color: '#818cf8' },
-  { id: 'negotiating', title: 'Negotiating', color: '#fbbf24' },
-  { id: 'accepted', title: 'Accepted / Synced', color: '#4ade80' },
-  { id: 'closed', title: 'Declined / Expired', color: '#f87171' },
+  { id: 'no_offer', title: 'No offer yet', color: 'var(--color-gray-500)' },
+  { id: 'drafting', title: 'Drafting', color: 'var(--color-primary-400)' },
+  { id: 'sent', title: 'Sent / viewed', color: 'var(--color-primary-600)' },
+  { id: 'negotiating', title: 'Negotiating', color: 'var(--color-warning-500)' },
+  { id: 'accepted', title: 'Accepted / joined', color: 'var(--color-success-500)' },
+  { id: 'closed', title: 'Declined / expired', color: 'var(--color-error-500)' },
 ];
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({ rows, onCreateOffer, onViewOffer }) => {

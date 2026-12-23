@@ -173,10 +173,18 @@ describe('Leave Feature API, Components & Pages', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Casual Leave')).toBeInTheDocument();
-      expect(screen.getByText('No Leave Requests Found')).toBeInTheDocument();
+      expect(screen.getByText('No leave requests yet')).toBeInTheDocument();
     });
     expect(screen.getByText('10')).toBeInTheDocument();
     expect(screen.getByText('∞')).toBeInTheDocument();
+
+    // A balance card opens Apply with that leave type already chosen
+    fireEvent.click(screen.getByRole('button', { name: 'Apply for Casual Leave' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Apply$/ })).toBeInTheDocument();
+      expect((screen.getAllByRole('combobox')[0] as HTMLSelectElement).value).toBe('lt-casual');
+    });
+    expect(screen.queryByRole('button', { name: /Save draft/i })).not.toBeInTheDocument();
     unmount();
 
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
@@ -236,10 +244,10 @@ describe('Leave Feature API, Components & Pages', () => {
 
     fireEvent.click(screen.getByTitle('Cancel request'));
     await waitFor(() => {
-      expect(screen.getByText('Cancel Request?')).toBeInTheDocument();
+      expect(screen.getByText('Cancel this request?')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel Request' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith('/leave-requests/req-pending/cancel', {
         reason: 'Cancelled by employee',
@@ -282,7 +290,7 @@ describe('Leave Feature API, Components & Pages', () => {
       expect(screen.getByText('Casual Leave (10 available)')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Apply Leave/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Apply$/ }));
     await waitFor(() => {
       expect(screen.getByText('Leave type is required')).toBeInTheDocument();
       expect(screen.getByText('Start date is required')).toBeInTheDocument();
@@ -302,7 +310,7 @@ describe('Leave Feature API, Components & Pages', () => {
 
     fireEvent.click(screen.getByRole('checkbox'));
     await waitFor(() => {
-      expect(screen.getByText('First Half (Morning)')).toBeInTheDocument();
+      expect(screen.getByText('First half (morning)')).toBeInTheDocument();
     });
 
     const updatedSelects = screen.getAllByRole('combobox');
@@ -311,7 +319,7 @@ describe('Leave Feature API, Components & Pages', () => {
     const reasonInput = document.querySelector('textarea') as HTMLTextAreaElement;
     fireEvent.change(reasonInput, { target: { value: 'Personal errand' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /Apply Leave/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Apply$/ }));
 
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith(
@@ -328,7 +336,7 @@ describe('Leave Feature API, Components & Pages', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('renders LeaveConfigPage, validates allocated leave mismatch, and saves valid config', async () => {
+  it('renders LeaveConfigPage, derives total leave from types, and confirms removing a saved type', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(
       okResponse({
         data: {
@@ -366,9 +374,11 @@ describe('Leave Feature API, Components & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Leave Configuration')).toBeInTheDocument();
-      expect(screen.getAllByText('24/24 Allocated').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Leave settings')).toBeInTheDocument();
+      expect(screen.getByText('Total: 24 days a year')).toBeInTheDocument();
     });
+    // There is no separate "total leave" field to keep in sync any more
+    expect(screen.queryByText('Allow Half Day')).not.toBeInTheDocument();
 
     // Save valid configuration
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
@@ -384,17 +394,29 @@ describe('Leave Feature API, Components & Pages', () => {
     });
     expect(toast.success).toHaveBeenCalledWith('Leave configuration saved successfully');
 
-    // Change totalLeave to trigger mismatch toast
-    const totalInput = screen.getByDisplayValue('24');
-    fireEvent.change(totalInput, { target: { value: '30' } });
-
+    // Changing a type's days changes the total, which is saved with it
+    const [casualDays] = screen.getAllByDisplayValue('12');
+    fireEvent.change(casualDays, { target: { value: '15' } });
     await waitFor(() => {
-      expect(screen.getAllByText('24/30 Allocated').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Total: 27 days a year')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Allocated leave must equal total leave');
+      expect(apiClient.put).toHaveBeenLastCalledWith(
+        expect.stringContaining('/leave-configs/cfg-1'),
+        expect.objectContaining({ totalLeave: 27 }),
+      );
+    });
+
+    // Removing a saved type asks first
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove leave type' })[0]);
+    await waitFor(() => {
+      expect(screen.getByText('Remove this leave type?')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => {
+      expect(screen.getByText('Total: 12 days a year')).toBeInTheDocument();
     });
   });
 });

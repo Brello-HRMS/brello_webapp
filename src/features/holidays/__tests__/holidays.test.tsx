@@ -65,10 +65,11 @@ describe('HolidaysPage Calendar Edit', () => {
       expect(screen.getByText('India 2026')).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit Calendar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Calendar actions/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Edit name or year/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Edit Calendar')).toBeTruthy();
+      expect(screen.getByText('Edit calendar')).toBeTruthy();
     });
 
     const nameInput = screen.getByDisplayValue('India 2026');
@@ -83,7 +84,102 @@ describe('HolidaysPage Calendar Edit', () => {
     });
   });
 
-  it('renders EmployeeHolidaysPage upcoming and full schedule and filters by search/type', async () => {
+  it('shows "Set as active" on inactive calendars and calls the activate endpoint', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      data: [
+        {
+          id: 'cal-2',
+          name: 'Holidays 2027',
+          year: 2027,
+          status: 'PENDING',
+          is_active: false,
+          holiday_count: 3,
+          created_at: '2026-01-01',
+          updated_at: '2026-01-01',
+        },
+      ],
+      timestamp: '2026-01-01',
+    } as never);
+    vi.mocked(apiClient.post).mockResolvedValue({ success: true } as never);
+
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <HolidaysPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Inactive')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Set as active/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/holidays/calendars/cal-2/activate'),
+      );
+    });
+  });
+
+  it('suggests a name and copies the previous year when adding a calendar', async () => {
+    const year = new Date().getFullYear();
+    vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      data: [
+        {
+          id: 'cal-prev',
+          name: `Holidays ${year - 1}`,
+          year: year - 1,
+          status: 'ACTIVE',
+          is_active: true,
+          holiday_count: 12,
+          created_at: '2026-01-01',
+          updated_at: '2026-01-01',
+        },
+      ],
+      timestamp: '2026-01-01',
+    } as never);
+    vi.mocked(apiClient.post).mockResolvedValue({ success: true, data: {} } as never);
+
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <HolidaysPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Add calendar/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Add calendar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue(`Holidays ${year}`)).toBeInTheDocument();
+      expect(screen.getByText(`Copy holidays from ${year - 1}`)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Create calendar/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/holidays/calendars'), {
+        name: `Holidays ${year}`,
+        year,
+        clone_from_calendar_id: 'cal-prev',
+      });
+    });
+  });
+
+  it('renders EmployeeHolidaysPage schedule and filters by type', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       success: true,
       data: {
@@ -133,8 +229,9 @@ describe('HolidaysPage Calendar Edit', () => {
       expect(screen.getByText('Foundation Day')).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByLabelText(/Search holidays/i), {
-      target: { value: 'Foundation' },
+    expect(screen.queryByLabelText(/Search holidays/i)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Filter by type/i), {
+      target: { value: 'OPTIONAL' },
     });
 
     const tableRows = screen.getAllByRole('row');

@@ -124,8 +124,8 @@ const ProjectDetailsForm = ({
         name="color"
         render={({ field }) => (
           <fieldset className={styles.formField}>
-            <legend className={styles.formLabel}>Color</legend>
-            <div className={styles.inlineRow} role="radiogroup" aria-label="Project color">
+            <legend className={styles.formLabel}>Colour</legend>
+            <div className={styles.inlineRow} role="radiogroup" aria-label="Project colour">
               {WORK_COLOR_SWATCHES.map((c) => (
                 <button
                   key={c}
@@ -179,7 +179,7 @@ const ProjectDetailsReadOnly = ({
       <dt>Name</dt>
       <dd>{project.name}</dd>
 
-      <dt>Color</dt>
+      <dt>Colour</dt>
       <dd className={styles.inlineRow}>
         <span
           className={styles.swatchStatic}
@@ -204,6 +204,38 @@ const ProjectDetailsReadOnly = ({
       <dt>Description</dt>
       <dd>{project.description?.trim() || <span className={styles.muted}>No description</span>}</dd>
     </dl>
+  );
+};
+
+// ─── Simple / Sprints mode ───────────────────────────────────────────────────
+
+const SprintsToggle = ({ project, canEdit }: { project: WorkProject; canEdit: boolean }) => {
+  const updateProject = useUpdateWorkProject(project.id);
+  const enabled = project.sprints_enabled !== false;
+  return (
+    <div className={cx(styles.card, styles.toggleCard)}>
+      <div>
+        <h3 className={styles.cardTitle} id="settings-sprints-title">
+          Use sprints
+        </h3>
+        <p className={styles.sectionHint}>
+          {enabled
+            ? 'Shows the backlog, sprints and story points. Turn off for a simple board.'
+            : 'Off: a simple board and list. Turn on to plan work in sprints with a backlog and story points.'}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-labelledby="settings-sprints-title"
+        disabled={!canEdit || updateProject.isPending}
+        className={cx(styles.switch, enabled && styles.switchOn)}
+        onClick={() => updateProject.mutate({ sprints_enabled: !enabled })}
+      >
+        <span className={styles.switchThumb} />
+      </button>
+    </div>
   );
 };
 
@@ -273,6 +305,8 @@ export const GeneralSection = ({ projectId }: { projectId: string }) => {
       ) : (
         <ProjectDetailsReadOnly project={project} owner={memberById.get(project.owner_id)} />
       )}
+
+      <SprintsToggle project={project} canEdit={canEdit} />
 
       <div className={styles.card}>
         <h3 className={styles.cardTitle}>Email intake</h3>

@@ -2,7 +2,7 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { AuthFormWrapper } from '../AuthFormWrapper/AuthFormWrapper';
 import { Input } from '../../../../components/ui/Input/Input';
@@ -13,13 +13,15 @@ import { showToast } from '../../../ToastFeature/ShowToast';
 import styles from './Login.module.scss';
 
 const otpLoginSchema = z.object({
-  email: z.string().min(1, 'Email is required').email('Invalid email address'),
+  email: z.string().trim().min(1, 'Enter your work email').email('Enter a valid email address'),
 });
 
 type LoginFormValues = z.infer<typeof otpLoginSchema>;
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefilledEmail = (location.state as { email?: string } | null)?.email ?? '';
 
   const {
     register,
@@ -29,6 +31,7 @@ export const Login: React.FC = () => {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(otpLoginSchema),
     mode: 'onChange',
+    defaultValues: { email: prefilledEmail },
   });
 
   const {
@@ -39,9 +42,8 @@ export const Login: React.FC = () => {
     onSuccess: () => {
       const email = getValues('email');
       navigate('/auth/otp', { state: { email, resource: 'login' } });
-      showToast('OTP sent successfully', 'success');
+      showToast('Code sent. Check your email.', 'success');
     },
-    onError: (err) => showToast(err.message || 'Login failed. Please try again.', 'error'),
   });
 
   const onSubmit = (data: LoginFormValues) => {
@@ -53,14 +55,16 @@ export const Login: React.FC = () => {
   return (
     <div className={styles.container}>
       <AuthFormWrapper
-        title="Manage employees easily starting from now"
-        subtitle="Get started for free today!"
+        title="Log in to Brello"
+        subtitle="Enter your work email and we'll send you a one-time code."
         onSubmit={handleSubmit(onSubmit)}
       >
         <div className={styles.formBody}>
           <Input
-            label="Email Id"
+            label="Work email"
             type="email"
+            autoComplete="email"
+            autoFocus
             placeholder="example@company.com"
             error={errors.email?.message}
             {...register('email')}
@@ -68,7 +72,7 @@ export const Login: React.FC = () => {
 
           {loginWithOTPError && (
             <p className={styles.errorMessage}>
-              {loginWithOTPError.message || 'Login failed. Please try again.'}
+              {loginWithOTPError.message || "We couldn't send a code. Try again."}
             </p>
           )}
 
@@ -78,8 +82,12 @@ export const Login: React.FC = () => {
             className={styles.submitBtn}
             disabled={isLoginWithOTPPending || !isValid}
           >
-            {isLoginWithOTPPending ? 'Sending...' : 'Send OTP'}
+            {isLoginWithOTPPending ? 'Sending code…' : 'Send code'}
           </Button>
+
+          <p className={styles.altAction}>
+            New to Brello? <Link to="/auth/register">Create an account</Link>
+          </p>
         </div>
       </AuthFormWrapper>
     </div>

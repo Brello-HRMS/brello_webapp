@@ -1,173 +1,120 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Minimize2, ChevronDown, ChevronUp, Check, Maximize2 } from 'lucide-react';
+import { X, ChevronDown, ChevronUp, Check, ArrowRight } from 'lucide-react';
 
 import { useOrgSetupStatus } from '../../hooks/useOrgSetupStatus';
+import {
+  SETUP_GUIDE_COLLAPSED_KEY,
+  SETUP_GUIDE_DISMISSED_KEY,
+  SETUP_STEPS,
+} from '../../config/setupSteps';
 
 import styles from './SetupGuide.module.scss';
 
+/**
+ * Setup checklist shown at the top of the admin dashboard until every step is
+ * done. Collapsing and dismissing are both remembered on this device.
+ */
 export const SetupGuide: React.FC = () => {
   const { data, isLoading } = useOrgSetupStatus();
   const navigate = useNavigate();
 
-  const [isMinimized, setIsMinimized] = useState(() => {
-    return localStorage.getItem('brello_setup_guide_minimized') === 'true';
-  });
-  const [isVisible, setIsVisible] = useState(true);
-  const [expandedSection, setExpandedSection] = useState<'org' | 'employees'>('org');
-
-  const handleMinimizeToggle = () => {
-    const newState = !isMinimized;
-    setIsMinimized(newState);
-    localStorage.setItem('brello_setup_guide_minimized', String(newState));
-  };
-
-  const handleClose = () => {
-    setIsVisible(false);
-  };
-
-  if (isLoading || !data || !isVisible) {
-    return null;
-  }
-
-  // If 100% completed, don't show the widget anymore
-  if (data.completionPercentage === 100) {
-    return null;
-  }
-
-  const { steps } = data;
-
-  const renderStep = (label: string, isCompleted: boolean, path: string) => (
-    <div className={styles.stepItem} onClick={() => navigate(path)}>
-      <div className={`${styles.stepIcon} ${isCompleted ? styles.completed : styles.pending}`}>
-        {isCompleted && <Check size={12} strokeWidth={3} />}
-      </div>
-      <span className={styles.stepText}>{label}</span>
-    </div>
+  const [isCollapsed, setIsCollapsed] = useState(
+    () => localStorage.getItem(SETUP_GUIDE_COLLAPSED_KEY) === 'true',
+  );
+  const [isDismissed, setIsDismissed] = useState(
+    () => localStorage.getItem(SETUP_GUIDE_DISMISSED_KEY) === 'true',
   );
 
-  const getNextStep = () => {
-    if (!steps.DEPARTMENTS)
-      return { text: 'Setup Organisation (Department)', path: '/organisation/department' };
-    if (!steps.DESIGNATIONS)
-      return { text: 'Setup Organisation (Designation)', path: '/organisation/designation' };
-    if (!steps.COMPANY_POLICIES)
-      return { text: 'Create your company policies', path: '/organisation/policy' };
-    if (!steps.PAYROLL) return { text: 'Set up payrolls', path: '/organisation/payroll' };
-    if (!steps.LEAVE)
-      return { text: 'Set up leave configuration', path: '/organisation/leave-config' };
-    if (!steps.ATTENDANCE) return { text: 'Set up attendance rules', path: '/attendance/setup' };
-    if (!steps.EMPLOYEES) return { text: 'Add Employees', path: '/employee/directory' };
+  if (isLoading || !data || isDismissed || data.completionPercentage >= 100) {
     return null;
-  };
-
-  const nextStep = getNextStep();
-
-  if (isMinimized) {
-    return (
-      <div className={styles.container}>
-        <div className={styles.header}>
-          <h3>Setup guide</h3>
-          <div className={styles.actions}>
-            <button onClick={handleMinimizeToggle} title="Expand">
-              <Maximize2 size={16} />
-            </button>
-            <button onClick={handleClose} title="Dismiss">
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-
-        <div className={styles.progressBarContainer}>
-          <div className={styles.progressBarBg}>
-            <div
-              className={styles.progressBarFill}
-              style={{ width: `${data.completionPercentage}%` }}
-            />
-          </div>
-        </div>
-
-        {nextStep && (
-          <div className={styles.nextStepContainer}>
-            <span className={styles.nextLabel}>Next: </span>
-            <span className={styles.nextLink} onClick={() => navigate(nextStep.path)}>
-              {nextStep.text}
-            </span>
-          </div>
-        )}
-      </div>
-    );
   }
 
+  const toggleCollapsed = () => {
+    const next = !isCollapsed;
+    setIsCollapsed(next);
+    localStorage.setItem(SETUP_GUIDE_COLLAPSED_KEY, String(next));
+  };
+
+  const dismiss = () => {
+    setIsDismissed(true);
+    localStorage.setItem(SETUP_GUIDE_DISMISSED_KEY, 'true');
+  };
+
+  const done = SETUP_STEPS.filter((s) => data.steps[s.key]).length;
+  const nextStep = SETUP_STEPS.find((s) => !data.steps[s.key]);
+
   return (
-    <div className={styles.container}>
+    <section className={styles.container} aria-label="Setup guide">
       <div className={styles.header}>
-        <h3>Setup guide</h3>
+        <div className={styles.headerText}>
+          <h2>Finish setting up Brello</h2>
+          <span className={styles.progressText}>
+            {done} of {SETUP_STEPS.length} done
+          </span>
+        </div>
         <div className={styles.actions}>
-          <button onClick={handleMinimizeToggle} title="Minimize">
-            <Minimize2 size={16} />
+          {nextStep && (
+            <button
+              type="button"
+              className={styles.nextButton}
+              onClick={() => navigate(nextStep.path)}
+            >
+              Next: {nextStep.title}
+              <ArrowRight size={14} />
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={toggleCollapsed}
+            aria-label={isCollapsed ? 'Show all steps' : 'Hide steps'}
+            title={isCollapsed ? 'Show all steps' : 'Hide steps'}
+          >
+            {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
           </button>
-          <button onClick={handleClose} title="Dismiss">
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={dismiss}
+            aria-label="Dismiss setup guide"
+            title="Dismiss"
+          >
             <X size={16} />
           </button>
         </div>
       </div>
 
-      <div className={styles.progressBarContainer}>
-        <div className={styles.progressBarBg}>
-          <div
-            className={styles.progressBarFill}
-            style={{ width: `${data.completionPercentage}%` }}
-          />
-        </div>
+      <div className={styles.progressBarBg}>
+        <div
+          className={styles.progressBarFill}
+          style={{ width: `${data.completionPercentage}%` }}
+        />
       </div>
 
-      <div className={styles.content}>
-        {/* Set up organisation accordion */}
-        <div className={styles.accordion}>
-          <button
-            className={styles.accordionHeader}
-            onClick={() => setExpandedSection(expandedSection === 'org' ? 'employees' : 'org')}
-          >
-            Set up organisation
-            {expandedSection === 'org' ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
-
-          {expandedSection === 'org' && (
-            <div className={styles.accordionContent}>
-              {renderStep('Add your departments', steps.DEPARTMENTS, '/organisation/department')}
-              {renderStep('Add your designations', steps.DESIGNATIONS, '/organisation/designation')}
-              {renderStep(
-                'Create your company policies',
-                steps.COMPANY_POLICIES,
-                '/organisation/policy',
-              )}
-              {renderStep('Set up payrolls', steps.PAYROLL, '/organisation/payroll')}
-              {renderStep('Set up leave configuration', steps.LEAVE, '/organisation/leave-config')}
-              {renderStep('Set up attendance rules', steps.ATTENDANCE, '/attendance/setup')}
-            </div>
-          )}
-        </div>
-
-        {/* Add Employees accordion */}
-        <div className={styles.accordion}>
-          <button
-            className={styles.accordionHeader}
-            onClick={() =>
-              setExpandedSection(expandedSection === 'employees' ? 'org' : 'employees')
-            }
-          >
-            Add Employees
-            {expandedSection === 'employees' ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
-
-          {expandedSection === 'employees' && (
-            <div className={styles.accordionContent}>
-              {renderStep('Add employees', steps.EMPLOYEES, '/employee/directory')}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+      {!isCollapsed && (
+        <ol className={styles.steps}>
+          {SETUP_STEPS.map((step, index) => {
+            const completed = data.steps[step.key];
+            return (
+              <li key={step.key}>
+                <button
+                  type="button"
+                  className={`${styles.stepItem} ${completed ? styles.stepDone : ''}`}
+                  onClick={() => navigate(step.path)}
+                >
+                  <span
+                    className={`${styles.stepIcon} ${completed ? styles.completed : styles.pending}`}
+                  >
+                    {completed ? <Check size={12} strokeWidth={3} /> : index + 1}
+                  </span>
+                  <span className={styles.stepText}>{step.title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 };

@@ -1,5 +1,3 @@
-import { Eye } from 'lucide-react';
-
 import { getInitials } from '../../../utils/stringUtils';
 import { formatINR } from '../../../utils/numberUtils';
 
@@ -8,13 +6,8 @@ import styles from './employeePayrollColumns.module.scss';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { EmployeeWithSalary } from '../types/payrollConfigTypes';
 
-interface EmployeePayrollColumnsProps {
-  onView: (employee: EmployeeWithSalary) => void;
-}
-
-export const employeePayrollColumns = ({
-  onView,
-}: EmployeePayrollColumnsProps): ColumnDef<EmployeeWithSalary>[] => [
+/** Columns for the employee salaries list. Rows open the employee on click. */
+export const employeePayrollColumns = (): ColumnDef<EmployeeWithSalary>[] => [
   {
     id: 'employee',
     header: 'Employee',
@@ -66,26 +59,12 @@ export const employeePayrollColumns = ({
   },
   {
     id: 'take_home',
-    header: 'Take Home',
+    header: 'Take-home',
     size: 130,
     cell: (info) => (
       <span className={`${styles.amountCell} ${styles.takeHomeAmount}`}>
         {formatINR(info.row.original.take_home)}
       </span>
-    ),
-  },
-  {
-    id: 'action',
-    header: 'Action',
-    size: 80,
-    cell: (info) => (
-      <button
-        className={styles.viewButton}
-        onClick={() => onView(info.row.original)}
-        title="View details"
-      >
-        <Eye size={16} />
-      </button>
     ),
   },
 ];

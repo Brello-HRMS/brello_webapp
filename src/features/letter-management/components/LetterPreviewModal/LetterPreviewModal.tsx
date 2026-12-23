@@ -8,16 +8,24 @@ import styles from './LetterPreviewModal.module.scss';
 
 export interface LetterPreviewModalProps {
   letterNumber: string;
+  /** Letter title, shown as the heading (the number becomes secondary). */
+  title?: string;
   isOpen: boolean;
   onClose: () => void;
   fetchUrl: () => Promise<string>;
+  /** Shows a labelled "Acknowledge" button next to Download (My letters). */
+  onAcknowledge?: () => void;
+  isAcknowledging?: boolean;
 }
 
 export const LetterPreviewModal: React.FC<LetterPreviewModalProps> = ({
   letterNumber,
+  title,
   isOpen,
   onClose,
   fetchUrl,
+  onAcknowledge,
+  isAcknowledging = false,
 }) => {
   const [url, setUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -43,7 +51,7 @@ export const LetterPreviewModal: React.FC<LetterPreviewModalProps> = ({
       })
       .catch(() => {
         if (!isCancelled) {
-          setError('Failed to load the letter preview. Please try again.');
+          setError("Couldn't load the letter. Close this and try again.");
         }
       })
       .finally(() => {
@@ -66,14 +74,22 @@ export const LetterPreviewModal: React.FC<LetterPreviewModalProps> = ({
 
   return (
     <Dialog
-      title={`Preview — ${letterNumber}`}
+      title={title || letterNumber}
+      description={title ? letterNumber : undefined}
       open={isOpen}
       onClose={onClose}
       maxWidth="900px"
       actions={
-        <Button variant="secondary" onClick={handleDownload} disabled={!url}>
-          Download
-        </Button>
+        <>
+          <Button variant="secondary" onClick={handleDownload} disabled={!url}>
+            Download
+          </Button>
+          {onAcknowledge && (
+            <Button variant="primary" onClick={onAcknowledge} isLoading={isAcknowledging}>
+              Acknowledge
+            </Button>
+          )}
+        </>
       }
     >
       {isLoading && (

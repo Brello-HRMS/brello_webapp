@@ -5,6 +5,7 @@ import type {
   Department,
   GetDepartmentsParams,
   GetDepartmentsResponse,
+  GetDepartmentResponse,
   UpdateDepartmentParams,
   CreateDepartmentParams,
 } from '../types/departmentType';
@@ -26,7 +27,7 @@ export const updateDepartment = async (
   return apiClient.patch(`${envVars.BRELLO_BASE_API}/departments/${id}`, params);
 };
 
-export const getDepartmentById = async (id: string): Promise<Department> => {
+export const getDepartmentById = async (id: string): Promise<GetDepartmentResponse> => {
   return apiClient.get(`${envVars.BRELLO_BASE_API}/departments/${id}`);
 };
 

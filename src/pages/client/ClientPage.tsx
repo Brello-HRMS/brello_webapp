@@ -6,6 +6,7 @@ import no_client from '../../assets/svg/department/no_department_found.svg';
 import {
   Button,
   DataTable,
+  ErrorState,
   ExcelExport,
   ListControls,
   NoDataFound,
@@ -30,12 +31,12 @@ import type { Client } from '../../features/client/types/clientType';
 const SORT_OPTIONS: SortOption[] = [
   { label: 'Alphabetical (A-Z)', value: `name:${SortOrder.ASC}` },
   { label: 'Alphabetical (Z-A)', value: `name:${SortOrder.DESC}` },
-  { label: 'Newest First', value: `created_at:${SortOrder.DESC}` },
-  { label: 'Oldest First', value: `created_at:${SortOrder.ASC}` },
+  { label: 'Newest first', value: `created_at:${SortOrder.DESC}` },
+  { label: 'Oldest first', value: `created_at:${SortOrder.ASC}` },
 ];
 
 const STATUS_OPTIONS = [
-  { label: 'All Status', value: 'ALL' },
+  { label: 'All statuses', value: 'ALL' },
   { label: 'Active', value: Status.ACTIVE },
   { label: 'Inactive', value: Status.INACTIVE },
 ];
@@ -51,7 +52,6 @@ const ClientPage = () => {
   const [showDeleteClientModal, setShowDeleteClientModal] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
-  const [_logoFile, _setLogoFile] = useState<File | null>(null);
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
 
   // Multi-select state
@@ -79,7 +79,7 @@ const ClientPage = () => {
     };
   }, [selectedSort, selectedStatus, pagination, debouncedSearchQuery]);
 
-  const { data: response, isLoading } = useClients(queryParams);
+  const { data: response, isLoading, isError, refetch } = useClients(queryParams);
 
   const clientList = useMemo(() => response?.data?.data || [], [response]);
 
@@ -131,15 +131,19 @@ const ClientPage = () => {
     [navigate],
   );
 
+  if (isError && !response) {
+    return <ErrorState title="Couldn't load clients" onRetry={() => refetch()} />;
+  }
+
   // Main empty state
   if (!isLoading && clientList.length === 0 && !debouncedSearchQuery && selectedStatus === 'ALL') {
     return (
       <>
         <NoDataFound
-          title="No Clients Added Yet"
-          description="Create your first client to start organizing projects, contacts, and business relationships."
+          title="No clients yet"
+          description="Add a client to start creating projects and tracking billable time."
           noDataImage={no_client}
-          noDataImageAlt="No Client Found"
+          noDataImageAlt="No client found"
           buttonText={hasCreateAccess ? 'Add new client' : undefined}
           onButtonClick={hasCreateAccess ? handleAddClient : undefined}
           showButtonIcon={hasCreateAccess}
@@ -159,8 +163,8 @@ const ClientPage = () => {
   return (
     <div className={` ${isLoading ? styles.loading : ''}`}>
       <PageHeader
-        title="Client Management"
-        subtitle="Manage client information linked to projects."
+        title="Clients"
+        subtitle="The companies you do billable work for."
         actions={
           <>
             {hasExportAccess && (
@@ -170,8 +174,8 @@ const ClientPage = () => {
                 sheetName="Clients"
                 buttonText={
                   isMultiSelectActive
-                    ? `Export Selected (${Object.values(selectedIds).filter(Boolean).length})`
-                    : 'Export All'
+                    ? `Export selected (${Object.values(selectedIds).filter(Boolean).length})`
+                    : 'Export all'
                 }
                 variant="secondary"
                 disabled={
@@ -195,7 +199,7 @@ const ClientPage = () => {
       />
 
       <ListControls
-        searchPlaceholder="Search client..."
+        searchPlaceholder="Search clients..."
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         viewType={viewType}
@@ -221,11 +225,13 @@ const ClientPage = () => {
       <DataTable
         columns={clientColumns({
           isMultiSelectActive,
-          onView: handleView,
           onEdit: hasEditAccess ? handleEditClient : undefined,
           onDelete: hasDeleteAccess ? handleDeleteClick : undefined,
         })}
         data={clientList}
+        isLoading={isLoading}
+        onRowClick={isMultiSelectActive ? undefined : handleView}
+        emptyMessage="No clients match these filters."
         pagination={pagination}
         onPaginationChange={setPagination}
         manualPagination={true}
@@ -239,8 +245,8 @@ const ClientPage = () => {
       <WarningModal
         isOpen={showDeleteClientModal}
         onClose={() => setShowDeleteClientModal(false)}
-        title="Delete Client?"
-        description={`Are you sure you want to delete the ${selectedClient?.name} client? This action cannot be undone.`}
+        title="Delete client?"
+        description={`Delete ${selectedClient?.name}? This can't be undone.`}
         actionLabel="Delete"
         isActionLoading={isDeletingClient}
         onAction={handleDeleteClient}

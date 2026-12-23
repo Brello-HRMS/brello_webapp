@@ -35,21 +35,18 @@ export const addCandidateSchema = z.object({
   ),
 });
 
-export const offerStep2Schema = z.object({
-  template_id: z.string().trim().min(1, 'Offer template is required'),
+/**
+ * The single "Offer" screen of the wizard. Only what's needed to make an offer
+ * is required; everything under "More options" is optional (the letter
+ * template is pre-selected when there is an obvious choice).
+ */
+export const offerFormSchema = z.object({
+  candidate_id: z.string().trim().min(1, 'Choose a candidate'),
   position: z.string().trim().min(1, 'Position is required').max(150, 'Too long'),
   employment_type: z.enum(['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP', 'CONSULTANT'], {
     message: 'Employment type is required',
   }),
   joining_date: z.string().trim().min(1, 'Joining date is required'),
-  work_mode: z.enum(['ONSITE', 'REMOTE', 'HYBRID'], { message: 'Work mode is required' }),
-  work_location: z.string().trim().max(150, 'Location is too long').optional(),
-  probation_days: optionalNonNegInt('Probation period'),
-  notice_period_days: optionalNonNegInt('Notice period'),
-});
-
-export const offerStep3Schema = z.object({
-  salary_structure_id: z.string().trim().min(1, 'Please select a salary template'),
   ctc_annual: z.preprocess(
     (v) => (v === '' || v === null || v === undefined || Number.isNaN(v) ? NaN : Number(v)),
     z
@@ -57,7 +54,16 @@ export const offerStep3Schema = z.object({
       .refine((n) => !Number.isNaN(n), 'Annual CTC is required')
       .gt(0, 'Annual CTC must be greater than 0'),
   ),
+  template_id: z.string().trim().min(1, 'Choose the offer letter template'),
+  salary_structure_id: z.string().optional(),
+  work_mode: z.enum(['ONSITE', 'REMOTE', 'HYBRID']).optional().or(z.literal('')),
+  work_location: z.string().trim().max(150, 'Location is too long').optional(),
+  probation_days: optionalNonNegInt('Probation period'),
+  notice_period_days: optionalNonNegInt('Notice period'),
+  policy_ids: z.array(z.string()),
 });
+
+export type OfferFormValues = z.input<typeof offerFormSchema>;
 
 export const offerSettingsSchema = z.object({
   offer_prefix: z
@@ -73,6 +79,7 @@ export const offerSettingsSchema = z.object({
       .min(1, 'Offer expiry must be at least 1 day')
       .max(365, 'Offer expiry cannot exceed 365 days'),
   ),
+  default_template_id: z.string().optional(),
   allow_download: z.boolean(),
   enable_request_changes: z.boolean(),
   enable_digital_signature: z.boolean(),
@@ -112,6 +119,7 @@ export const portalRejectSchema = z.object({
   reason: z
     .string()
     .trim()
-    .min(1, 'Please share a reason for declining')
+    .min(1, 'Please choose a reason')
     .max(1000, 'Reason must be at most 1000 characters'),
+  comment: z.string().trim().max(1000, 'Comment must be at most 1000 characters').optional(),
 });

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { mapUsers } from '../api/employee';
+import { mapUsers, unmapUsers } from '../api/employee';
 import { showToast } from '../../ToastFeature/ShowToast';
 
 import type { ApiError } from '../../../types/common';
@@ -15,6 +15,17 @@ export const useMapEmployee = (
   return useMutation({
     mutationFn: async (payload: MapMultipleUsersPayload) => {
       try {
+        // The API only fills an empty department/designation, so a move is remove-then-add
+        const moving = new Set(payload.moveUserIds ?? []);
+        await Promise.all(
+          [...moving].map((userId) =>
+            unmapUsers({
+              userId,
+              unmapDepartment: !!payload.departmentId,
+              unmapDesignation: !!payload.designationId,
+            }),
+          ),
+        );
         await Promise.all(
           payload.userIds.map((userId) =>
             mapUsers({
@@ -24,9 +35,14 @@ export const useMapEmployee = (
             }),
           ),
         );
-        showToast('Employees mapped successfully', 'success');
+        showToast(
+          payload.userIds.length === 1
+            ? 'Employee added'
+            : `${payload.userIds.length} employees added`,
+          'success',
+        );
       } catch (error) {
-        const message = (error as ApiError)?.data?.message || 'Failed to map employees';
+        const message = (error as ApiError)?.data?.message || 'Failed to add employees';
         showToast(message, 'error');
         throw error;
       }

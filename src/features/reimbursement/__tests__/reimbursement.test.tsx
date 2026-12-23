@@ -12,6 +12,7 @@ import { AddReimbursementModal } from '../components/AddReimbursementModal/AddRe
 import EmployeeReimbursementPage from '../../../pages/reimbursement/EmployeeReimbursementPage';
 import ReimbursementPage from '../../../pages/reimbursement/ReimbursementPage';
 import { ModuleCode, ActionCode } from '../../../enum/modules';
+import { getLocalTodayIso } from '../../../utils/validation';
 
 import type { ReactNode } from 'react';
 import type { Reimbursement } from '../types/reimbursementTypes';
@@ -32,10 +33,10 @@ vi.mock('../../../api/documents', () => ({
 }));
 
 vi.mock('react-toastify', () => ({
-  toast: {
+  toast: Object.assign(vi.fn(), {
     success: vi.fn(),
     error: vi.fn(),
-  },
+  }),
 }));
 
 const okResponse = <T,>(data: T) => ({ data }) as never;
@@ -202,12 +203,12 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('No Reimbursements Added Yet')).toBeInTheDocument();
+      expect(screen.getByText('No reimbursements yet')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Add reimbursement/i }));
     await waitFor(() => {
-      expect(screen.getByText('Add Reimbursement')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Submit claim/i })).toBeInTheDocument();
     });
     unmount();
 
@@ -232,7 +233,7 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
 
     fireEvent.click(screen.getByTitle('Delete'));
     await waitFor(() => {
-      expect(screen.getByText('Delete Reimbursement?')).toBeInTheDocument();
+      expect(screen.getByText('Delete this claim?')).toBeInTheDocument();
     });
 
     const deleteButtons = screen.getAllByRole('button', { name: /^Delete$/i });
@@ -261,25 +262,22 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
       </Wrapper>,
     );
 
-    fireEvent.change(screen.getByPlaceholderText('e.g. Client Dinner'), {
+    fireEvent.change(screen.getByPlaceholderText('e.g. Client dinner'), {
       target: { value: 'Travel Cab' },
     });
     fireEvent.change(screen.getByPlaceholderText('e.g. 2500'), {
       target: { value: '850' },
     });
-    fireEvent.change(screen.getByPlaceholderText('Provide your description'), {
+    fireEvent.change(screen.getByPlaceholderText('What was this expense for?'), {
       target: { value: 'Airport cab' },
     });
 
-    // Select a date via DatePicker (click trigger -> click day 1 of current month)
-    fireEvent.click(screen.getByRole('button', { name: /Select date/i }));
-    const dayOnes = screen.getAllByText('1');
-    fireEvent.click(dayOnes[0]);
+    // Claim date defaults to today, so no date picking is needed
 
     // Submit without file first to verify attachment requirement error
-    fireEvent.click(screen.getByRole('button', { name: /Submit Reimbursement/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Submit claim/i }));
     await waitFor(() => {
-      expect(screen.getByText('At least one attachment is required.')).toBeInTheDocument();
+      expect(screen.getByText('Add at least one receipt.')).toBeInTheDocument();
     });
 
     // Upload a valid PDF file
@@ -291,13 +289,14 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
       expect(screen.getByText('cab.pdf')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Submit Reimbursement/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Submit claim/i }));
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith(
         expect.stringContaining('/reimbursements'),
         expect.objectContaining({
           title: 'Travel Cab',
           amount: 850,
+          expense_date: getLocalTodayIso(),
           document_ids: ['doc-new-1'],
         }),
       );
@@ -305,7 +304,7 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
     });
   });
 
-  it('renders admin ReimbursementPage, filters by search, and approves & marks paid via EditReimbursementDrawer', async () => {
+  it('defaults the admin list to Pending, approves inline and opens the review drawer on row click', async () => {
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
       if (url.includes('/permissions')) {
         return okResponse([
@@ -327,11 +326,7 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
       });
     });
     vi.mocked(apiClient.patch).mockResolvedValue(
-      okResponse({
-        ...sampleReimbursement,
-        reimb_status: ReimbursementStatus.APPROVED,
-        is_paid: true,
-      }),
+      okResponse({ ...sampleReimbursement, reimb_status: ReimbursementStatus.APPROVED }),
     );
 
     const Wrapper = makeWrapper();
@@ -345,39 +340,113 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
       expect(screen.getByText('Priya Nair')).toBeInTheDocument();
       expect(screen.getByText('Rohan Mehta')).toBeInTheDocument();
     });
+    expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('/admin/reimbursements'), {
+      params: expect.objectContaining({ status: ReimbursementStatus.PENDING }),
+    });
 
-    const searchInput = screen.getByPlaceholderText('Search employee name or ID...');
-    fireEvent.change(searchInput, { target: { value: 'Priya' } });
-
+    // Search narrows the loaded rows
+    fireEvent.change(screen.getByPlaceholderText('Filter this page by name, ID or title'), {
+      target: { value: 'Priya' },
+    });
     await waitFor(() => {
-      expect(screen.getByText('Priya Nair')).toBeInTheDocument();
       expect(screen.queryByText('Rohan Mehta')).not.toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByTitle('Edit reimbursement'));
-    await waitFor(() => {
-      expect(screen.getByText('Edit Reimbursement Request')).toBeInTheDocument();
-    });
-
-    // Open Request Status select and choose Approved
-    fireEvent.click(screen.getByRole('button', { name: /Pending/i }));
-    await waitFor(() => {
-      expect(screen.getByText('Approved')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('Approved'));
-
-    // Toggle Mark as Paid
-    fireEvent.click(screen.getByTitle('Toggle paid'));
-
-    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
-
+    // Inline approve on the row — no drawer needed
+    fireEvent.click(screen.getByRole('button', { name: /^Approve$/i }));
     await waitFor(() => {
       expect(apiClient.patch).toHaveBeenCalledWith(
         expect.stringContaining('/admin/reimbursements/reimb-1/status'),
-        expect.objectContaining({ status: ReimbursementStatus.APPROVED }),
+        { status: ReimbursementStatus.APPROVED },
       );
+    });
+    expect(screen.queryByText('Review reimbursement')).not.toBeInTheDocument();
+
+    // Row click opens the review drawer with Approve / Reject
+    fireEvent.click(screen.getByText('Client Lunch'));
+    await waitFor(() => {
+      expect(screen.getByText('Review reimbursement')).toBeInTheDocument();
+      expect(screen.getByText('receipt.pdf')).toBeInTheDocument();
+    });
+  });
+
+  it('rejects with a required reason and bulk-approves selected claims', async () => {
+    const second = {
+      ...sampleReimbursement,
+      id: 'reimb-2',
+      employee: { id: 'emp-2', name: 'Rohan Mehta', employee_code: 'EMP-009' },
+      title: 'Flight Ticket',
+      attachments: [],
+    };
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/permissions')) {
+        return okResponse([
+          { module_code: ModuleCode.REIMBURSEMENT, action_code: ActionCode.VIEW },
+          { module_code: ModuleCode.REIMBURSEMENT, action_code: ActionCode.EDIT },
+        ]);
+      }
+      return okResponse({
+        items: [sampleReimbursement, second],
+        pagination: { page: 1, limit: 10, total: 2 },
+      });
+    });
+    vi.mocked(apiClient.patch).mockResolvedValue(okResponse(sampleReimbursement));
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <ReimbursementPage />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Rohan Mehta')).toBeInTheDocument();
+    });
+
+    // Attachment indicator: one row has a receipt, the other none
+    expect(screen.getByText('None')).toBeInTheDocument();
+
+    // Reject needs a reason
+    fireEvent.click(screen.getAllByRole('button', { name: /^Reject$/i })[0]);
+    await waitFor(() => {
+      expect(screen.getByText('Reject claim')).toBeInTheDocument();
+    });
+    const dialogReject = screen.getAllByRole('button', { name: /^Reject$/i });
+    fireEvent.click(dialogReject[dialogReject.length - 1]);
+    await waitFor(() => {
+      expect(
+        screen.getByText('Add a reason so the employee knows what to fix'),
+      ).toBeInTheDocument();
+    });
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByPlaceholderText('e.g. Receipt is missing the GST number'), {
+      target: { value: 'Missing bill' },
+    });
+    fireEvent.click(dialogReject[dialogReject.length - 1]);
+    await waitFor(() => {
       expect(apiClient.patch).toHaveBeenCalledWith(
-        expect.stringContaining('/admin/reimbursements/reimb-1/mark-paid'),
+        expect.stringContaining('/admin/reimbursements/reimb-1/status'),
+        { status: ReimbursementStatus.REJECTED, rejection_reason: 'Missing bill' },
+      );
+    });
+    vi.mocked(apiClient.patch).mockClear();
+
+    // Select all, then bulk approve after confirming
+    fireEvent.click(screen.getByLabelText('Select all on this page'));
+    await waitFor(() => {
+      expect(screen.getByText('2 selected')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Approve 2/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Approve 2 claims?')).toBeInTheDocument();
+    });
+    const approveButtons = screen.getAllByRole('button', { name: /^Approve$/i });
+    fireEvent.click(approveButtons[approveButtons.length - 1]);
+    await waitFor(() => {
+      expect(apiClient.patch).toHaveBeenCalledTimes(2);
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        expect.stringContaining('/admin/reimbursements/reimb-2/status'),
+        { status: ReimbursementStatus.APPROVED },
       );
     });
   });

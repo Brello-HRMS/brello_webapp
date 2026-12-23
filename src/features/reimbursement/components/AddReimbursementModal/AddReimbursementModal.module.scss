@@ -29,6 +29,11 @@
     border-color: var(--color-primary-purple);
     background-color: var(--color-primary-purple-hover);
   }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .uploadIcon {
@@ -119,4 +124,39 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--spacing-3);
+}
+
+.attachmentsLabel {
+  display: block;
+  margin-bottom: var(--spacing-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary-500);
+}
+
+.required {
+  color: var(--color-error);
+}
+
+.dragging {
+  border-color: var(--color-primary-purple);
+  background-color: var(--color-primary-purple-hover);
+}
+
+.fileIcon {
+  flex-shrink: 0;
+  color: var(--color-primary-border);
+}
+
+.spin {
+  animation: reimbursementSpin 1s linear infinite;
+}
+
+@keyframes reimbursementSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }

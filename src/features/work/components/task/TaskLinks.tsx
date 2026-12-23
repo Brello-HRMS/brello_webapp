@@ -20,16 +20,24 @@ interface TaskLinksProps {
   task: WorkTask;
   canEdit: boolean;
   onOpenTask: (taskId: string) => void;
+  /** Start with the "link a task" form open (added from the drawer's "+ Add" menu) */
+  autoAdd?: boolean;
 }
 
 const LINK_TYPES = Object.keys(LINK_TYPE_META) as WorkLinkType[];
 
-export const TaskLinks = ({ projectId, task, canEdit, onOpenTask }: TaskLinksProps) => {
+export const TaskLinks = ({
+  projectId,
+  task,
+  canEdit,
+  onOpenTask,
+  autoAdd = false,
+}: TaskLinksProps) => {
   const { taskById, statusById, topLevelTasks } = useWorkBoard(projectId);
   const { data: links = [] } = useWorkLinks(projectId);
   const addLink = useAddWorkTaskLink(projectId);
   const deleteLink = useDeleteWorkTaskLink(projectId);
-  const [isAdding, setIsAdding] = useState(false);
+  const [isAdding, setIsAdding] = useState(autoAdd && canEdit);
   const [linkType, setLinkType] = useState<WorkLinkType>('BLOCKS');
 
   /** Links touching this task, phrased from this task's point of view */
@@ -65,7 +73,7 @@ export const TaskLinks = ({ projectId, task, canEdit, onOpenTask }: TaskLinksPro
     <section className={styles.section} aria-labelledby="task-links-heading">
       <div className={styles.sectionHeader}>
         <h3 id="task-links-heading" className={styles.sectionTitle}>
-          Linked work
+          Linked tasks
         </h3>
       </div>
 

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Dialog } from '../../../components/common/Dialog/Dialog';
 import { useUpdateLeaveBalance } from '../../../hooks/useLeaveBalances';
 import styles from '../styles/EmployeeBalanceModal.module.scss';
+import { formatDays } from '../utils/formatDays';
 
 import type { BalanceView, ListBalanceItem } from '../../../api/leaveBalances';
 
@@ -67,13 +68,7 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
   };
 
   return (
-    <Dialog
-      title="Employee Leave Balance"
-      open={isOpen}
-      onClose={onClose}
-      maxWidth="500px"
-      position="right"
-    >
+    <Dialog title="Leave balance" open={isOpen} onClose={onClose} maxWidth="500px" position="right">
       <div className={styles.modalContent}>
         <div className={styles.empProfileCard}>
           <img
@@ -87,13 +82,13 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
           <div className={styles.profileInfo}>
             <span className={styles.name}>{employee.employee_name}</span>
             <span className={styles.role}>
-              {employee.designation_name || 'Designation Not Set'}
+              {employee.designation_name || 'Designation not set'}
             </span>
             <span className={styles.deptBadge}>{employee.department_name || 'N/A'}</span>
           </div>
         </div>
 
-        <div className={styles.leaveBalanceHeader}>LEAVE BALANCE</div>
+        <div className={styles.leaveBalanceHeader}>Available days</div>
 
         <div className={styles.balanceGrid}>
           {employee.balances.map((b) => (
@@ -142,7 +137,7 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                 <div className={styles.fieldError}>{errors.allocated_days.message}</div>
               )}
               <div className={`${styles.cardValue} ${getLeaveTypeCode(b).toLowerCase()}`}>
-                {String(Math.floor(b.available_days || 0)).padStart(2, '0')} Days
+                {b.is_unlimited ? 'Unlimited' : formatDays(b.available_days ?? 0)}
               </div>
             </div>
           ))}

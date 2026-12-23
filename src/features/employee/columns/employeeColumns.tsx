@@ -1,139 +1,115 @@
-import { TableActions, StatusBadge } from '../../../components/common';
+import { Checkbox, StatusBadge } from '../../../components/common';
+import {
+  RowActionsMenu,
+  type RowAction,
+} from '../../department/components/MasterList/RowActionsMenu';
 import { resolveAssetUrl } from '../../../utils/assetUrl';
+import { getInitials } from '../utils/employeeDisplay';
+
+import styles from './employeeColumns.module.scss';
 
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Employee } from '../types/employeeType';
 
 interface EmployeeColumnProps {
-  isMultiSelectActive: boolean;
-  onView?: (employee: Employee) => void;
-  onEdit?: (employee: Employee) => void;
-  onDelete?: (employee: Employee) => void;
+  /** Rows currently on screen, for "select all on this page" */
+  pageRows: Employee[];
+  selectedIds: Record<string, boolean>;
+  onToggle: (id: string) => void;
+  onToggleAll: (ids: string[], selected: boolean) => void;
+  getActions: (employee: Employee) => RowAction[];
 }
 
+/** Directory table. Row click opens the profile; checkboxes select; "⋯" holds the rest. */
 export const employeeColumns = ({
-  isMultiSelectActive,
-  onView,
-  onEdit,
-  onDelete,
+  pageRows,
+  selectedIds,
+  onToggle,
+  onToggleAll,
+  getActions,
 }: EmployeeColumnProps): ColumnDef<Employee>[] => {
+  const pageIds = pageRows.map((r) => r.id);
+  const allSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds[id]);
+  const someSelected = pageIds.some((id) => selectedIds[id]);
+
   return [
+    {
+      id: 'select',
+      size: 48,
+      header: () => (
+        <Checkbox
+          checked={allSelected}
+          indeterminate={someSelected && !allSelected}
+          aria-label="Select all employees on this page"
+          onChange={() => onToggleAll(pageIds, !allSelected)}
+        />
+      ),
+      cell: ({ row }) => (
+        // Selecting must not open the profile
+        <span onClick={(e) => e.stopPropagation()}>
+          <Checkbox
+            checked={!!selectedIds[row.original.id]}
+            onChange={() => onToggle(row.original.id)}
+            aria-label={`Select ${row.original.firstName} ${row.original.lastName}`}
+          />
+        </span>
+      ),
+    },
     {
       id: 'employee',
       header: 'Employee',
-      size: 250,
-      cell: (info) => {
-        const { firstName, lastName, avatar, id, role } = info.row.original;
-        const shortId = `EMP-${id.substring(0, 3).toUpperCase()}`; // Simulating a readable ID
-
+      size: 280,
+      cell: ({ row }) => {
+        const { firstName, lastName, avatar, email } = row.original;
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-3)' }}>
+          <div className={styles.person}>
             {avatar ? (
-              <img
-                src={resolveAssetUrl(avatar) ?? undefined}
-                alt={`${firstName} ${lastName}`}
-                style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover' }}
-              />
+              <img src={resolveAssetUrl(avatar) ?? undefined} alt="" className={styles.avatar} />
             ) : (
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--color-primary-100)',
-                  color: 'var(--color-primary-600)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 'var(--font-weight-semibold)',
-                  fontSize: 'var(--font-size-xs)',
-                }}
-              >
-                {firstName.charAt(0)}
-                {lastName.charAt(0)}
-              </div>
+              <span className={styles.avatarFallback} aria-hidden>
+                {getInitials(firstName, lastName)}
+              </span>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span
-                style={{
-                  fontWeight: 'var(--font-weight-semibold)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
+            <span className={styles.personText}>
+              <span className={styles.name}>
                 {firstName} {lastName}
               </span>
-              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-gray-500)' }}>
-                ID: {shortId} • {role || 'Not Specified'}
-              </span>
-            </div>
+              <span className={styles.sub}>{email}</span>
+            </span>
           </div>
         );
       },
     },
     {
-      accessorKey: 'department',
+      id: 'designation',
+      header: 'Designation',
+      size: 180,
+      cell: ({ row }) => <span className={styles.muted}>{row.original.designation || '—'}</span>,
+    },
+    {
+      id: 'department',
       header: 'Department',
-      size: 150,
-      cell: (info) => (
-        <span style={{ color: 'var(--color-text-secondary)' }}>
-          {(info.getValue() as string) || 'Not Specified'}
-        </span>
-      ),
+      size: 180,
+      cell: ({ row }) => <span className={styles.muted}>{row.original.department || '—'}</span>,
     },
     {
-      accessorKey: 'type',
-      header: 'Type',
-      size: 120,
-      cell: (info) => {
-        const type = (info.getValue() as string) || 'Full-time';
-        return (
-          <span
-            style={{
-              padding: '0.125rem 0.5rem',
-              borderRadius: 'var(--radius-full)',
-              fontSize: 'var(--font-size-xs)',
-              backgroundColor: 'var(--color-blue-50)',
-              color: 'var(--color-blue-700)',
-              fontWeight: 'var(--font-weight-medium)',
-            }}
-          >
-            {type}
-          </span>
-        );
-      },
-    },
-    {
-      accessorKey: 'employeeStatus',
+      id: 'status',
       header: 'Status',
-      size: 120,
-      cell: (info) => {
-        const empStatus = info.getValue() as string;
-        const status = empStatus || info.row.original.status;
-        return <StatusBadge status={status} />;
-      },
-    },
-    {
-      accessorKey: 'location',
-      header: 'Location',
-      size: 150,
-      cell: (info) => (
-        <span style={{ color: 'var(--color-text-secondary)' }}>
-          {(info.getValue() as string) || 'Not Specified'}
-        </span>
+      size: 130,
+      cell: ({ row }) => (
+        <StatusBadge status={row.original.employeeStatus || row.original.status} />
       ),
     },
     {
       id: 'actions',
-      header: 'Actions',
-      size: 100,
-      cell: (info) =>
-        isMultiSelectActive ? null : (
-          <TableActions
-            onView={onView ? () => onView(info.row.original) : undefined}
-            onEdit={onEdit ? () => onEdit(info.row.original) : undefined}
-            onDelete={onDelete ? () => onDelete(info.row.original) : undefined}
-          />
-        ),
+      header: '',
+      size: 56,
+      cell: ({ row }) => (
+        <RowActionsMenu
+          actions={getActions(row.original)}
+          label={`Actions for ${row.original.firstName} ${row.original.lastName}`}
+        />
+      ),
     },
   ];
 };

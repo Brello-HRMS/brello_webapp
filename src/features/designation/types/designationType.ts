@@ -22,11 +22,17 @@ export interface GetDesignationsResponse {
   timestamp: string;
 }
 
+export interface GetDesignationResponse {
+  success: boolean;
+  data: Designation;
+  timestamp: string;
+}
+
+/** The designations endpoint is not paginated: it returns every match at once. */
 export interface GetDesignationsParams {
   status?: DesignationStatus;
   search?: string;
-  page?: number;
-  limit?: number;
+  department_id?: string;
 }
 
 export interface UpdateDesignationParams {

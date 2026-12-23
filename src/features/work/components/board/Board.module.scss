@@ -282,13 +282,6 @@
   border-color: var(--color-primary-200);
 }
 
-.cardTop {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 0;
-}
-
 .cardMarkers {
   display: inline-flex;
   align-items: center;
@@ -297,6 +290,7 @@
 
 .cardKey {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 0.25rem;
   font-family: var(--font-family-mono);
@@ -466,7 +460,6 @@
 
 .points {
   min-width: 1.25rem;
-  margin-left: auto;
   padding: 0 0.3125rem;
   border-radius: var(--radius-full);
   background: var(--color-gray-100);

@@ -51,54 +51,6 @@
   }
 }
 
-/* ── Icon picker grid (Figma-style: lucide icon in colored square) ── */
-.iconGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--color-gray-200);
-  border-radius: var(--radius-lg);
-  background: var(--color-gray-50);
-}
-
-.iconBtn {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-lg);
-  border: 0.125rem solid transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    border-color var(--duration-fast) ease,
-    box-shadow var(--duration-fast) ease;
-  outline: none;
-  flex-shrink: 0;
-
-  &:hover {
-    border-color: var(--color-gray-300);
-  }
-
-  &:focus-visible {
-    box-shadow: var(--focus-ring);
-  }
-
-  &.selectedIcon {
-    border-color: currentColor;
-  }
-}
-
-/* ── Step note ── */
-.stepNote {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-gray-500);
-  text-align: right;
-  margin: 0;
-}
-
 /* ── Footer actions ── */
 .actions {
   display: flex;
@@ -115,12 +67,12 @@
   }
 }
 
-/* ── Rich text editor (Step 2) ── */
+/* ── Rich text editor ── */
 .editorContainer {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 11.875rem);
-  min-height: 25rem;
+  height: calc(100vh - 26rem);
+  min-height: 18rem;
 }
 
 .editorHint {
@@ -131,13 +83,6 @@
 }
 
 .fieldError {
-  font-size: var(--font-size-xs);
-  color: var(--color-error-600);
-}
-
-.fieldErrorBlock {
-  display: block;
-  margin-top: 0.375rem;
   font-size: var(--font-size-xs);
   color: var(--color-error-600);
 }

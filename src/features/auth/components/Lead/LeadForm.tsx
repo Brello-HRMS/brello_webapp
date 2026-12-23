@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import React, { useEffect, useRef, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Layers } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -14,6 +14,9 @@ import { persistAuthResponse } from '../../../../utils/cookieUtils';
 import { getAuthUser } from '../../../../utils/authUtils';
 import { validateFileUpload } from '../../../../utils/validation';
 import { showToast } from '../../../ToastFeature/ShowToast';
+import { uploadDocumentData, uploadDocumentUrl } from '../../../../api/documents';
+import { getOrgProfile, updateOrgProfile } from '../../../organization/api';
+import { subdomainFromCompanyName } from '../../utils/subdomain';
 
 import styles from './LeadForm.module.scss';
 
@@ -31,6 +34,24 @@ type LeadFormData = {
 // leading/trailing hyphen.
 const WORKSPACE_URL_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/**
+ * Uploads the logo picked during setup and sets it on the new organisation's profile.
+ * Runs after setup succeeds (the organisation and its profile only exist then).
+ */
+const uploadCompanyLogo = async (file: File, organizationId: string) => {
+  const uploadRes = await uploadDocumentUrl({
+    folderType: 'ORGANIZATION_LOGO',
+    originalName: file.name,
+    mimeType: file.type,
+    size: file.size,
+    organizationId,
+  });
+  const docId = uploadRes.data.documentId;
+  await uploadDocumentData(docId, file);
+  const profile = await getOrgProfile(organizationId);
+  await updateOrgProfile(profile.data.id, { logo_id: docId });
+};
+
 export const LeadForm: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -40,21 +61,59 @@ export const LeadForm: React.FC = () => {
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors },
-  } = useForm<LeadFormData>();
+  } = useForm<LeadFormData>({ defaultValues: { companyName: '', workspaceURL: '', industry: '' } });
   const logoRegister = register('logo');
+  const logoFileRef = useRef<File | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+
+  // The workspace address follows the company name until the person edits it.
+  const [editingSubdomain, setEditingSubdomain] = useState(false);
+  const subdomainTouched = useRef(false);
+  const companyName = useWatch({ control, name: 'companyName' });
+  const workspaceURL = useWatch({ control, name: 'workspaceURL' });
+  useEffect(() => {
+    if (subdomainTouched.current) return;
+    setValue('workspaceURL', subdomainFromCompanyName(companyName ?? ''), {
+      shouldValidate: !!errors.workspaceURL,
+    });
+  }, [companyName, setValue, errors.workspaceURL]);
 
   const {
     mutate: setupCompany,
     isPending,
     error: apiError,
   } = useSetupCompany({
-    onSuccess: (data: LoginResponse) => {
+    onSuccess: async (data: LoginResponse) => {
       persistAuthResponse(data);
+
+      const logo = logoFileRef.current;
+      const organizationId = data.data?.user?.organization_id ?? getAuthUser()?.organization_id;
+      if (logo && organizationId) {
+        setIsUploadingLogo(true);
+        try {
+          await uploadCompanyLogo(logo, organizationId);
+        } catch {
+          showToast(
+            "Your workspace is ready, but the logo didn't upload. Add it later from your organisation profile.",
+            'warning',
+          );
+        } finally {
+          setIsUploadingLogo(false);
+        }
+      }
 
       navigate('/auth/welcome');
     },
   });
+
+  // A taken or invalid subdomain comes back from the API: open the field so it can be fixed.
+  useEffect(() => {
+    if (apiError && /subdomain/i.test((apiError as Error).message ?? '')) {
+      setEditingSubdomain(true);
+    }
+  }, [apiError]);
 
   const { data: industryTypesResp, isLoading: isIndustryTypesLoading } = useIndustryTypes();
   const industryTypes = industryTypesResp?.data || [];
@@ -76,6 +135,7 @@ export const LeadForm: React.FC = () => {
       }
     }
     logoRegister.onChange(e); // keep react-hook-form in sync
+    logoFileRef.current = file ?? null;
     setLogoPreview(file ? URL.createObjectURL(file) : null);
   };
   useEffect(() => {
@@ -97,15 +157,15 @@ export const LeadForm: React.FC = () => {
   if (!userId) {
     return (
       <AuthFormWrapper
-        title="Session expired"
-        subtitle="Please log in again to complete your company workspace setup."
+        title="Your session has ended"
+        subtitle="Log in again to finish setting up your workspace."
         onSubmit={(e) => {
           e.preventDefault();
           navigate('/auth/login');
         }}
       >
         <Button type="submit" variant="primary">
-          Back to Login
+          Log in
         </Button>
       </AuthFormWrapper>
     );
@@ -114,8 +174,8 @@ export const LeadForm: React.FC = () => {
   return (
     <div>
       <AuthFormWrapper
-        title="Tell us about your company."
-        subtitle="This helps us set up your workspace correctly."
+        title="Set up your workspace"
+        subtitle="Just a few details about your company."
         onSubmit={handleSubmit(onSubmit)}
       >
         <div className={styles.uploadSection}>
@@ -136,7 +196,7 @@ export const LeadForm: React.FC = () => {
             />
           </label>
           <label htmlFor="logo-upload" className={styles.uploadLabel}>
-            {logoPreview ? 'Change your logo' : 'Click to upload your logo'}
+            {logoPreview ? 'Change logo' : 'Add your logo (optional)'}
           </label>
         </div>
 
@@ -146,33 +206,56 @@ export const LeadForm: React.FC = () => {
           type="text"
           placeholder="Company name"
           {...register('companyName', {
-            validate: (v) => v.trim().length > 0 || 'Please enter your company name',
+            validate: (v) =>
+              v.trim().length >= 2 || 'Enter your company name (at least 2 characters)',
           })}
           error={errors.companyName?.message}
         />
 
-        <Input
-          label="Subdomain *"
-          id="workspaceURL"
-          type="text"
-          placeholder="acme-inc"
-          {...register('workspaceURL', {
-            required: 'Please enter your subdomain',
-            pattern: {
-              value: WORKSPACE_URL_REGEX,
-              message: 'Use lowercase letters, numbers and hyphens only (e.g. acme-inc)',
-            },
-          })}
-          error={errors.workspaceURL?.message}
-        />
+        {/* Kept registered even while hidden so it's validated and submitted. */}
+        <div className={editingSubdomain ? undefined : styles.hiddenField}>
+          <Input
+            label="Workspace address *"
+            id="workspaceURL"
+            type="text"
+            placeholder="acme-inc"
+            {...register('workspaceURL', {
+              required: 'Choose a workspace address',
+              onChange: () => {
+                subdomainTouched.current = true;
+              },
+              pattern: {
+                value: WORKSPACE_URL_REGEX,
+                message: 'Use lowercase letters, numbers and hyphens only (e.g. acme-inc)',
+              },
+              minLength: { value: 2, message: 'Use at least 2 characters' },
+            })}
+            error={errors.workspaceURL?.message}
+          />
+        </div>
+        {!editingSubdomain && (
+          <p className={styles.subdomainSummary}>
+            Workspace address: <strong>{workspaceURL || 'based on your company name'}</strong>{' '}
+            <button
+              type="button"
+              className={styles.inlineLink}
+              onClick={() => setEditingSubdomain(true)}
+            >
+              Change
+            </button>
+            {errors.workspaceURL?.message && (
+              <span className={elementsStyles.error}> {errors.workspaceURL.message}</span>
+            )}
+          </p>
+        )}
 
         <Controller
           name="industry"
           control={control}
-          rules={{ required: 'Please select an industry' }}
+          rules={{ required: 'Choose your industry' }}
           render={({ field }) => (
             <Select
-              label="Industry / Business Type"
+              label="Industry"
               required
               placeholder={isIndustryTypesLoading ? 'Loading industries...' : 'Select an industry'}
               options={industryTypes.map((industry) => ({
@@ -193,8 +276,8 @@ export const LeadForm: React.FC = () => {
           </span>
         )}
 
-        <Button type="submit" variant="primary" disabled={isPending}>
-          {isPending ? 'Setting up...' : 'Continue'}
+        <Button type="submit" variant="primary" disabled={isPending || isUploadingLogo}>
+          {isPending || isUploadingLogo ? 'Setting up your workspace…' : 'Create workspace'}
         </Button>
       </AuthFormWrapper>
     </div>

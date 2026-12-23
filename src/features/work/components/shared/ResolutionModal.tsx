@@ -8,6 +8,9 @@ import styles from './ResolutionModal.module.scss';
 
 export const RESOLUTIONS = ['Done', "Won't do", 'Duplicate', 'Cannot reproduce'] as const;
 
+/** Plain "Done" is applied without asking; the dialog is for the other outcomes */
+const OTHER_RESOLUTIONS = RESOLUTIONS.filter((r) => r !== 'Done');
+
 interface ResolutionModalProps {
   isOpen: boolean;
   taskKey: string;
@@ -16,7 +19,7 @@ interface ResolutionModalProps {
   onConfirm: (resolution: string) => void;
 }
 
-/** Shown when a task moves into a status configured with "requires resolution" */
+/** Closes a task with a resolution other than "Done" (Won't do, Duplicate…) */
 export const ResolutionModal = ({
   isOpen,
   taskKey,
@@ -24,17 +27,17 @@ export const ResolutionModal = ({
   onCancel,
   onConfirm,
 }: ResolutionModalProps) => {
-  const [value, setValue] = useState<string>(RESOLUTIONS[0]);
+  const [value, setValue] = useState<string>(OTHER_RESOLUTIONS[0]);
 
   return (
     <Modal isOpen={isOpen} onClose={onCancel} className={styles.modal}>
       <div className={styles.body}>
-        <h2 className={styles.title}>Resolve {taskKey}</h2>
+        <h2 className={styles.title}>Close {taskKey}</h2>
         <p className={styles.text}>
-          Moving to <strong>{statusName}</strong> needs a resolution.
+          Moves the task to <strong>{statusName}</strong>. Why is it being closed?
         </p>
         <div className={styles.options} role="radiogroup" aria-label="Resolution">
-          {RESOLUTIONS.map((r) => (
+          {OTHER_RESOLUTIONS.map((r) => (
             <button
               key={r}
               type="button"
@@ -52,7 +55,7 @@ export const ResolutionModal = ({
         <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button onClick={() => onConfirm(value)}>Resolve</Button>
+        <Button onClick={() => onConfirm(value)}>Close task</Button>
       </footer>
     </Modal>
   );

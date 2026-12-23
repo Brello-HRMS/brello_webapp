@@ -85,3 +85,39 @@
 .hiddenInput {
   display: none;
 }
+
+.hiddenField {
+  display: none;
+}
+
+.subdomainSummary {
+  margin: calc(var(--spacing-2) * -1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+
+  strong {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-medium);
+    word-break: break-all;
+  }
+}
+
+.inlineLink {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-primary-purple);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,7 +8,8 @@ import { Button } from '../../../components/common/Button/Button';
 import { Input } from '../../../components/ui/Input/Input';
 import { Select } from '../../../components/ui/Select/Select';
 import { ToggleButton } from '../../../components/common/ToggleButton/ToggleButton';
-import { useCreateCalendar, useUpdateCalendar } from '../hooks/useHolidays';
+import { useCalendars, useCreateCalendar, useUpdateCalendar } from '../hooks/useHolidays';
+import { defaultCalendarName } from '../constants/holidayTypes';
 
 import styles from './AddCalendarDialog.module.scss';
 
@@ -30,37 +31,51 @@ interface AddCalendarDialogProps {
   editingCalendar?: Calendar | null;
 }
 
+/** Picks the calendar to copy from: the active one for that year, else any for that year. */
+const findSourceCalendar = (calendars: Calendar[], year: number) => {
+  const sameYear = calendars.filter((c) => c.year === year);
+  return sameYear.find((c) => c.status === 'ACTIVE' || c.is_active) ?? sameYear[0];
+};
+
 export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({
   open,
   onClose,
   editingCalendar = null,
 }) => {
-  const [isActive, setIsActive] = useState(editingCalendar?.is_active ?? true);
-  const [copyPrevious, setCopyPrevious] = useState(false);
+  const currentYear = new Date().getFullYear();
+  const [copyPrevious, setCopyPrevious] = useState(true);
+  const { data: calendarsResponse } = useCalendars(undefined, { enabled: open });
+  const calendars = useMemo(() => calendarsResponse?.data ?? [], [calendarsResponse]);
 
   const {
     register,
     control,
     watch,
     reset,
+    setValue,
+    getValues,
     handleSubmit,
     formState: { errors },
   } = useForm<CalendarFormData>({
     resolver: zodResolver(calendarSchema),
     defaultValues: {
-      name: editingCalendar?.name ?? '',
-      year: editingCalendar ? String(editingCalendar.year) : new Date().getFullYear().toString(),
+      name: editingCalendar?.name ?? defaultCalendarName(currentYear),
+      year: editingCalendar ? String(editingCalendar.year) : String(currentYear),
     },
   });
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const nameValue = watch('name');
   const yearValue = watch('year');
+  const parsedYearValue = parseInt(yearValue, 10);
+
+  const isEditing = !!editingCalendar;
+  const sourceCalendar = isEditing ? undefined : findSourceCalendar(calendars, parsedYearValue - 1);
 
   const createCalendarMutation = useCreateCalendar({
     onSuccess: () => {
       onClose();
-      reset({ name: '', year: new Date().getFullYear().toString() });
+      reset({ name: defaultCalendarName(currentYear), year: String(currentYear) });
     },
   });
 
@@ -70,8 +85,16 @@ export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({
     },
   });
 
-  const isEditing = !!editingCalendar;
   const isPending = createCalendarMutation.isPending || updateCalendarMutation.isPending;
+
+  const handleYearChange = (newYear: string, onChange: (value: string) => void) => {
+    // Keep the suggested name in step with the year unless the admin typed their own
+    const currentName = getValues('name').trim();
+    if (!isEditing && (!currentName || currentName === defaultCalendarName(getValues('year')))) {
+      setValue('name', defaultCalendarName(newYear));
+    }
+    onChange(newYear);
+  };
 
   const onSubmit = handleSubmit((data) => {
     const parsedYear = parseInt(data.year, 10);
@@ -82,20 +105,26 @@ export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({
       });
       return;
     }
+    const source = findSourceCalendar(calendars, parsedYear - 1);
     createCalendarMutation.mutate({
       name: data.name,
       year: parsedYear,
+      ...(copyPrevious && source ? { clone_from_calendar_id: source.id } : {}),
     });
   });
 
-  const yearOptions = Array.from({ length: 10 }, (_, i) => {
-    const y = new Date().getFullYear() + i;
-    return { value: y.toString(), label: y.toString() };
-  });
+  const yearOptions = useMemo(() => {
+    const years = new Set<number>();
+    for (let i = -1; i < 10; i += 1) years.add(currentYear + i);
+    if (editingCalendar) years.add(editingCalendar.year);
+    return Array.from(years)
+      .sort((a, b) => a - b)
+      .map((y) => ({ value: y.toString(), label: y.toString() }));
+  }, [currentYear, editingCalendar]);
 
   return (
     <Dialog
-      title={isEditing ? 'Edit Calendar' : 'Add New Calendar'}
+      title={isEditing ? 'Edit calendar' : 'Add calendar'}
       open={open}
       onClose={onClose}
       maxWidth="450px"
@@ -117,13 +146,6 @@ export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({
       }
     >
       <form className={styles.form} onSubmit={onSubmit} noValidate>
-        <Input
-          label="Calendar Name"
-          placeholder="e.g. India - 2026"
-          {...register('name')}
-          error={errors.name?.message}
-          required
-        />
         <Controller
           name="year"
           control={control}
@@ -132,34 +154,37 @@ export const AddCalendarDialog: React.FC<AddCalendarDialogProps> = ({
               label="Year"
               options={yearOptions}
               value={field.value}
-              onChange={(e) => field.onChange(e.target.value)}
+              onChange={(e) => handleYearChange(e.target.value, field.onChange)}
               error={errors.year?.message}
               required
             />
           )}
         />
-        <div className={styles.toggleRow}>
-          <div className={styles.toggleInfo}>
-            <span className={styles.toggleLabel}>Status</span>
-            <span className={styles.toggleDescription}>Set the initial visibility state</span>
+        <Input
+          label="Calendar name"
+          placeholder={defaultCalendarName(yearValue)}
+          {...register('name')}
+          error={errors.name?.message}
+          required
+        />
+        {!isEditing && sourceCalendar && (
+          <div className={styles.toggleRow}>
+            <div className={styles.toggleInfo}>
+              <span className={styles.toggleLabel}>Copy holidays from {parsedYearValue - 1}</span>
+              <span className={styles.toggleDescription}>
+                Starts with the {sourceCalendar.holiday_count || 0} holidays in “
+                {sourceCalendar.name}”. You can change the dates afterwards.
+              </span>
+            </div>
+            <ToggleButton checked={copyPrevious} onChange={setCopyPrevious} />
           </div>
-          <div className={styles.statusBadge}>
-            <span className={isActive ? styles.activeText : styles.inactiveText}>
-              {isActive ? 'ACTIVE' : 'INACTIVE'}
-            </span>
-            <ToggleButton checked={isActive} onChange={setIsActive} />
-          </div>
-        </div>
-        <div className={styles.toggleRow}>
-          <div className={styles.toggleInfo}>
-            <span className={styles.toggleLabel}>Clone from previous year</span>
-            <span className={styles.toggleDescription}>
-              Automatically copy holidays and regional savings from the {parseInt(yearValue) - 1}{' '}
-              calendar.
-            </span>
-          </div>
-          <ToggleButton checked={copyPrevious} onChange={setCopyPrevious} />
-        </div>
+        )}
+        {!isEditing && (
+          <p className={styles.hint}>
+            New calendars start inactive. Set one as active when it&apos;s ready — employees are
+            notified then.
+          </p>
+        )}
       </form>
     </Dialog>
   );

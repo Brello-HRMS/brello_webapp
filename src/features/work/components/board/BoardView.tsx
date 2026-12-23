@@ -10,7 +10,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronRight, Kanban, Rows3 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Kanban, Rows3, SlidersHorizontal } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useCreateWorkTask } from '../../hooks/useWorkTaskMutations';
@@ -29,6 +29,7 @@ import { useWorkLinks } from '../../hooks/useWorkTaskDetail';
 import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
 import { BoardCard, BoardCardContent } from './BoardCard';
+import { CARD_FIELD_OPTIONS, useCardFields, type CardFieldId } from './cardFields';
 import { BoardColumn } from './BoardColumn';
 import {
   buildLanes,
@@ -67,11 +68,14 @@ export const BoardView = () => {
     epics,
     doneStatusIds,
     subItemProgress,
+    sprintsEnabled,
     isLoading,
     isError,
     refetch,
   } = useWorkBoard(projectId);
   const { canCreate, canEdit } = useWorkPermissions();
+  const [cardShow, setCardShow] = useCardFields(projectId);
+  const cardShowSet = useMemo(() => new Set(cardShow), [cardShow]);
   const createTask = useCreateWorkTask(projectId);
   const { changeStatus, updateTask, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
     projectId,
@@ -88,9 +92,11 @@ export const BoardView = () => {
     return counts;
   }, [links]);
 
-  const [groupBy, setGroupBy] = useState<BoardGroupBy>(
+  const [storedGroupBy, setGroupBy] = useState<BoardGroupBy>(
     () => (localStorage.getItem(GROUP_STORAGE_KEY) as BoardGroupBy) || 'none',
   );
+  // Swimlanes are a Sprints-mode tool; simple boards are always one lane
+  const groupBy: BoardGroupBy = sprintsEnabled ? storedGroupBy : 'none';
   const [collapsedLanes, setCollapsedLanes] = useState<Set<string>>(new Set());
   const [activeTask, setActiveTask] = useState<WorkTask | null>(null);
 
@@ -218,24 +224,49 @@ export const BoardView = () => {
     <div className={styles.boardView}>
       {toolbarSlot &&
         createPortal(
-          <PickerMenu
-            align="right"
-            value={groupBy}
-            options={GROUP_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
-            onChange={(v) => handleGroupBy(v as BoardGroupBy)}
-            ariaLabel="Group board by"
-            trigger={() => (
-              <span
-                className={cx(
-                  layoutStyles.filterChip,
-                  groupBy !== 'none' && layoutStyles.filterChipActive,
+          <>
+            {sprintsEnabled && (
+              <PickerMenu
+                align="right"
+                value={groupBy}
+                options={GROUP_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+                onChange={(v) => handleGroupBy(v as BoardGroupBy)}
+                ariaLabel="Group board by"
+                trigger={() => (
+                  <span
+                    className={cx(
+                      layoutStyles.filterChip,
+                      groupBy !== 'none' && layoutStyles.filterChipActive,
+                    )}
+                  >
+                    <Rows3 size={14} aria-hidden />
+                    {groupBy === 'none' ? 'Group' : `Group: ${groupLabel}`}
+                  </span>
                 )}
-              >
-                <Rows3 size={14} aria-hidden />
-                {groupBy === 'none' ? 'Group' : `Group: ${groupLabel}`}
-              </span>
+              />
             )}
-          />,
+            <PickerMenu
+              multiple
+              align="right"
+              value={cardShow}
+              options={CARD_FIELD_OPTIONS.filter((o) => !o.sprintsOnly || sprintsEnabled).map(
+                (o) => ({ value: o.id, label: o.label }),
+              )}
+              onChange={(v) => setCardShow(v as CardFieldId[])}
+              ariaLabel="Choose what cards show"
+              trigger={() => (
+                <span
+                  className={cx(
+                    layoutStyles.filterChip,
+                    cardShow.length > 0 && layoutStyles.filterChipActive,
+                  )}
+                >
+                  <SlidersHorizontal size={14} aria-hidden />
+                  Card fields
+                </span>
+              )}
+            />
+          </>,
           toolbarSlot,
         )}
 
@@ -321,6 +352,7 @@ export const BoardView = () => {
                             isDone={doneStatusIds.has(task.status_id)}
                             subItems={subItemProgress.get(task.id)}
                             cardFields={cardFields}
+                            show={cardShowSet}
                             blockedBy={blockersByTask.get(task.id)}
                             draggable={canEdit}
                             onOpen={openTask}
@@ -347,6 +379,7 @@ export const BoardView = () => {
                 isDone={doneStatusIds.has(activeTask.status_id)}
                 subItems={subItemProgress.get(activeTask.id)}
                 cardFields={cardFields}
+                show={cardShowSet}
                 blockedBy={blockersByTask.get(activeTask.id)}
               />
             </article>

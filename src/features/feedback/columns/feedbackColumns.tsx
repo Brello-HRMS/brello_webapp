@@ -7,31 +7,26 @@ import type { FeedbackTicket } from '../types/feedbackTypes';
 import type { ColumnDef } from '@tanstack/react-table';
 
 const CATEGORY_LABEL: Record<FeedbackCategory, string> = {
-  [FeedbackCategory.FEATURE_REQUEST]: 'Feature Request',
+  [FeedbackCategory.FEATURE_REQUEST]: 'Feature request',
   [FeedbackCategory.SUGGESTION]: 'Suggestion',
   [FeedbackCategory.PRAISE]: 'Praise',
   [FeedbackCategory.BUG]: 'Bug',
-  [FeedbackCategory.UI_UX]: 'UI / UX Issue',
+  [FeedbackCategory.UI_UX]: 'Hard to use',
   [FeedbackCategory.PERFORMANCE]: 'Performance',
-  [FeedbackCategory.DATA_ISSUE]: 'Data Issue',
+  [FeedbackCategory.DATA_ISSUE]: 'Wrong data',
 };
 
-interface FeedbackColumnsProps {
-  onView: (ticket: FeedbackTicket) => void;
-}
-
-export const feedbackColumns = ({ onView }: FeedbackColumnsProps): ColumnDef<FeedbackTicket>[] => [
+/** Columns for the person's own requests; rows open the detail drawer on click. */
+export const feedbackColumns = (): ColumnDef<FeedbackTicket>[] => [
   {
     id: 'title',
-    header: 'Title',
+    header: 'Request',
     size: 260,
     cell: (info) => {
       const t = info.row.original;
       return (
         <div className={styles.titleCell}>
-          <span className={styles.clickable} onClick={() => onView(t)}>
-            {t.title}
-          </span>
+          <span className={styles.clickable}>{t.title}</span>
           <span className={styles.categoryChip}>{CATEGORY_LABEL[t.category]}</span>
         </div>
       );
@@ -47,7 +42,7 @@ export const feedbackColumns = ({ onView }: FeedbackColumnsProps): ColumnDef<Fee
         <span
           className={`${styles.typeChip} ${type === FeedbackType.FEEDBACK ? styles.typeFeedback : styles.typeIssue}`}
         >
-          {type === FeedbackType.FEEDBACK ? 'Feedback' : 'Issue Report'}
+          {type === FeedbackType.FEEDBACK ? 'Idea' : 'Problem'}
         </span>
       );
     },

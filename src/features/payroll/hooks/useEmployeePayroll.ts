@@ -22,6 +22,7 @@ export const useEmployeeList = (params: {
     page: query.data?.page ?? params.page,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 };
 

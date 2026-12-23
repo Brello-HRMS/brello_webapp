@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Search, Eye, Command, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Search, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 
 import { DataTable } from '../../../components/common/DataTable/DataTable';
 import { Select } from '../../../components/common/Select/Select';
 import { Loader } from '../../../components/common/Loader/Loader';
+import { ErrorState } from '../../../components/common/ErrorState/ErrorState';
 import styles from '../styles/LeaveBalanceView.module.scss';
 import { useLeaveBalances } from '../../../hooks/useLeaveBalances';
 import { useDepartments } from '../../department/hooks/useDepartments';
@@ -27,7 +28,12 @@ export const LeaveBalanceView: React.FC = () => {
   const [selectedEmployee, setSelectedEmployee] = useState<ListBalanceItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const { data: balanceResponse, isLoading } = useLeaveBalances({
+  const {
+    data: balanceResponse,
+    isLoading,
+    isError,
+    refetch,
+  } = useLeaveBalances({
     leave_year: yearFilter,
     department_id: deptFilter === 'all' ? undefined : deptFilter,
     sort_by: sort.sortBy,
@@ -131,22 +137,6 @@ export const LeaveBalanceView: React.FC = () => {
         );
       },
     },
-
-    {
-      header: 'Action',
-      id: 'action',
-      cell: ({ row }) => (
-        <div
-          className={styles.actionCell}
-          onClick={() => {
-            setSelectedEmployee(row.original);
-            setIsModalOpen(true);
-          }}
-        >
-          <Eye size={18} />
-        </div>
-      ),
-    },
   ];
 
   return (
@@ -161,9 +151,6 @@ export const LeaveBalanceView: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <div className={styles.commandIcon}>
-              <Command size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> /
-            </div>
           </div>
           <div className={styles.selectWrapper}>
             <Select
@@ -187,7 +174,14 @@ export const LeaveBalanceView: React.FC = () => {
       </div>
 
       <div className={styles.tableCard}>
-        {isLoading ? (
+        {isError ? (
+          <ErrorState
+            title="Couldn't load leave balances"
+            onRetry={() => {
+              void refetch();
+            }}
+          />
+        ) : isLoading ? (
           <div className={styles.stateBox}>
             <Loader size="sm" />
           </div>
@@ -195,6 +189,15 @@ export const LeaveBalanceView: React.FC = () => {
           <DataTable
             columns={columns}
             data={data}
+            onRowClick={(row) => {
+              setSelectedEmployee(row);
+              setIsModalOpen(true);
+            }}
+            emptyMessage={
+              searchTerm || deptFilter !== 'all'
+                ? 'No employees match these filters.'
+                : 'No leave balances for this year yet.'
+            }
             pagination={pagination}
             onPaginationChange={setPagination}
             manualPagination={true}

@@ -1,38 +1,21 @@
-import React, { useEffect } from 'react';
-import { Code, Tv, Users, Gamepad2, Headphones, Layers, FileText, Banknote } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import React, { useEffect, useRef } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { Dialog, Button } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
+import { Select } from '../../../../components/ui/Select/Select';
 import { useCreateDesignation } from '../../hooks/useCreateDesignation';
 import { useUpdateDesignation } from '../../hooks/useUpdateDesignation';
-import { Status } from '../../../../types/common';
-import { Select } from '../../../../components/ui/Select/Select';
 import { useDepartments } from '../../../department/hooks/useDepartments';
+import { generateCode } from '../../../department/utils/generateCode';
+import { Status } from '../../../../types/common';
 
 import styles from './AddDesignationModal.module.scss';
 
-import type { Designation, CreateDesignationParams } from '../../types/designationType';
-import type { Department } from '../../../department/types/departmentType';
-
-interface AddDesignationModalProps {
-  open: boolean;
-  onClose: () => void;
-  designation?: Designation | null;
-}
-
-const departmentIcons: Record<string, React.ReactNode> = {
-  code: <Code size={20} />,
-  tv: <Tv size={20} />,
-  users: <Users size={20} />,
-  gamepad: <Gamepad2 size={20} />,
-  headphones: <Headphones size={20} />,
-  layers: <Layers size={20} />,
-  file: <FileText size={20} />,
-  banknote: <Banknote size={20} />,
-};
+import type { Designation } from '../../types/designationType';
+import type { MasterFormModalProps } from '../../../department/components/MasterList/masterListTypes';
 
 const designationSchema = z.object({
   title: z
@@ -46,81 +29,81 @@ const designationSchema = z.object({
     .min(1, 'Designation code is required')
     .max(20, 'Designation code must be at most 20 characters'),
   department_id: z.string().trim().min(1, 'Department is required'),
-  isActive: z.boolean(),
 });
 
 type DesignationFormValues = z.infer<typeof designationSchema>;
 
-const initialFormValues: DesignationFormValues = {
-  code: '',
-  title: '',
-  department_id: '',
-  isActive: true,
-};
+const emptyValues: DesignationFormValues = { code: '', title: '', department_id: '' };
 
-export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
+/**
+ * Add or edit a designation. The code is suggested from the name and cannot
+ * be changed after creation (the API ignores code changes).
+ */
+export const AddDesignationModal: React.FC<MasterFormModalProps<Designation>> = ({
   open,
   onClose,
-  designation,
+  item: designation,
 }) => {
   const { mutate: createDesig, isPending: isCreating } = useCreateDesignation();
   const { mutate: updateDesig, isPending: isUpdating } = useUpdateDesignation();
+  const { data: response } = useDepartments(
+    { status: Status.ACTIVE, limit: 200 },
+    { enabled: open },
+  );
 
   const isPending = isCreating || isUpdating;
   const isEdit = !!designation;
+  const codeTouched = useRef(isEdit);
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
-    watch,
+    setValue,
     formState: { errors },
   } = useForm<DesignationFormValues>({
     resolver: zodResolver(designationSchema),
-    defaultValues: initialFormValues,
+    defaultValues: emptyValues,
   });
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const departmentId = watch('department_id');
-
   useEffect(() => {
-    if (open) {
-      if (designation) {
-        reset({
-          code: designation.code,
-          title: designation.title,
-          department_id: designation.department_id || '',
-          isActive: designation.status === Status.ACTIVE,
-        });
-      } else {
-        reset(initialFormValues);
-      }
-    }
+    if (!open) return;
+    codeTouched.current = !!designation;
+    reset(
+      designation
+        ? {
+            code: designation.code,
+            title: designation.title,
+            department_id: designation.department_id || '',
+          }
+        : emptyValues,
+    );
   }, [open, designation, reset]);
 
-  const onSubmit = (data: DesignationFormValues) => {
-    const payload: CreateDesignationParams = {
-      code: data.code.toUpperCase(),
-      title: data.title,
-      status: data.isActive ? Status.ACTIVE : Status.INACTIVE,
-      department_id: data.department_id,
-    };
+  const departmentOptions = (response?.data?.data ?? []).map((department) => ({
+    label: department.name,
+    value: department.id,
+  }));
 
+  const titleField = register('title');
+
+  const onSubmit = (data: DesignationFormValues) => {
     if (isEdit && designation) {
       updateDesig(
-        { id: designation.id, params: payload },
-        {
-          onSuccess: () => {
-            onClose();
-          },
-        },
+        { id: designation.id, params: { title: data.title, department_id: data.department_id } },
+        { onSuccess: onClose },
       );
     } else {
-      createDesig(payload, {
-        onSuccess: () => {
-          onClose();
+      createDesig(
+        {
+          code: data.code.toUpperCase(),
+          title: data.title,
+          status: Status.ACTIVE,
+          department_id: data.department_id,
         },
-      });
+        { onSuccess: onClose },
+      );
     }
   };
 
@@ -142,25 +125,14 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
         className={styles.saveAction}
         isLoading={isPending}
       >
-        {isEdit ? 'Save changes' : 'Create designation'}
+        {isEdit ? 'Save changes' : 'Add designation'}
       </Button>
     </div>
   );
 
-  const { data: response } = useDepartments({ limit: 100 });
-  const departmentOptions =
-    response?.data.data.map((department: Department) => ({
-      label: department.name,
-      value: department.id,
-    })) || [];
-
-  const selectedDepartment = response?.data.data.find(
-    (dept: Department) => dept.id === departmentId,
-  );
-
   return (
     <Dialog
-      title={isEdit ? 'Edit Designation' : 'Add New Designation'}
+      title={isEdit ? 'Edit designation' : 'Add designation'}
       open={open}
       onClose={onClose}
       actions={actions}
@@ -168,66 +140,55 @@ export const AddDesignationModal: React.FC<AddDesignationModalProps> = ({
       position="right"
     >
       <form className={styles.formContainer} onSubmit={handleSubmit(onSubmit)} noValidate>
-        <div className={styles.formGroup}>
-          <Input
-            label="Designation Name*"
-            required
-            placeholder="e.g., Senior Developer"
-            {...register('title')}
-            error={errors.title?.message}
-          />
-        </div>
+        <Input
+          label="Designation name"
+          required
+          placeholder="e.g. Senior developer"
+          autoFocus
+          {...titleField}
+          onChange={(e) => {
+            void titleField.onChange(e);
+            if (!codeTouched.current) {
+              setValue('code', generateCode(e.target.value));
+            }
+          }}
+          error={errors.title?.message}
+        />
 
         <div>
-          <Input
-            label="Designation Code*"
-            required
-            placeholder="e.g., SD"
-            {...register('code')}
-            error={errors.code?.message}
-          />
-        </div>
-
-        <div>
-          <Select
-            label="Department*"
-            required
-            placeholder="Select department"
-            {...register('department_id')}
-            options={departmentOptions}
-            error={errors.department_id?.message}
-          />
-        </div>
-
-        <div className={styles.statusRow}>
-          <div>
-            <label className={styles.statusLabel}>Status</label>
-            <span className={styles.statusSubLabel}>Set the initial visibility state</span>
-          </div>
-          <div className={styles.toggleContainer}>
-            <span className={styles.activeText}>Active</span>
-            <label className={styles.switch}>
-              <input type="checkbox" {...register('isActive')} />
-              <span className={styles.slider}></span>
-            </label>
-          </div>
-        </div>
-
-        <div className={styles.departmentIconCard}>
-          <div className={styles.departmentIconBox}>
-            {selectedDepartment?.icon ? (
-              departmentIcons[selectedDepartment.icon] || <Code size={20} />
-            ) : (
-              <Code size={20} />
+          <Controller
+            name="code"
+            control={control}
+            render={({ field }) => (
+              <Input
+                label="Code"
+                required
+                placeholder="e.g. SD"
+                value={field.value.toUpperCase()}
+                onChange={(e) => {
+                  codeTouched.current = true;
+                  field.onChange(e.target.value.toUpperCase());
+                }}
+                disabled={isEdit}
+                error={errors.code?.message}
+              />
             )}
-          </div>
-          <div className={styles.departmentIconInfo}>
-            <span className={styles.departmentIconTitle}>Department Icon</span>
-            <span className={styles.departmentIconDesc}>
-              This designation will automatically use the selected department's icon.
-            </span>
-          </div>
+          />
+          <p className={styles.hint}>
+            {isEdit
+              ? "A designation's code can't be changed."
+              : 'Suggested from the name. You can change it.'}
+          </p>
         </div>
+
+        <Select
+          label="Department"
+          required
+          placeholder="Select department"
+          {...register('department_id')}
+          options={departmentOptions}
+          error={errors.department_id?.message}
+        />
       </form>
     </Dialog>
   );

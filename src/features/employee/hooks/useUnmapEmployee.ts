@@ -24,9 +24,14 @@ export const useUnmapEmployee = (
             }),
           ),
         );
-        showToast('Employees removed successfully', 'success');
+        showToast(
+          payload.userIds.length === 1
+            ? 'Employee removed'
+            : `${payload.userIds.length} employees removed`,
+          'success',
+        );
       } catch (error) {
-        const message = (error as ApiError)?.data?.message || 'Failed to unmap employees';
+        const message = (error as ApiError)?.data?.message || 'Failed to remove employees';
         showToast(message, 'error');
         throw error;
       }

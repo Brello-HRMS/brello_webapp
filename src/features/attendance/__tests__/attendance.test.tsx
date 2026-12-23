@@ -10,7 +10,7 @@ import * as attendanceRootApi from '../../../api/attendance';
 import DailyPreviewPage from '../../../pages/attendance/DailyPreviewPage';
 import MyAttendancePage from '../../../pages/attendance/MyAttendancePage';
 import AttendanceSetupPage from '../../../pages/attendance/setup/AttendanceSetupPage';
-import AddManualEntryModal from '../../../components/attendance/AddManualEntryModal';
+import { ManualEntryDrawer } from '../components/ManualEntryDrawer';
 import { showToast } from '../../ToastFeature/ShowToast';
 
 vi.mock('../../../lib/axios', () => ({
@@ -28,6 +28,15 @@ vi.mock('../../ToastFeature/ShowToast', () => ({
 }));
 
 const okResponse = <T,>(data: T) => data as never;
+
+// MultiSelect measures its tags; jsdom has no ResizeObserver
+if (!('ResizeObserver' in globalThis)) {
+  (globalThis as Record<string, unknown>).ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
 
 function makeWrapper() {
   const qc = new QueryClient({
@@ -207,7 +216,8 @@ describe('Attendance Feature API, Hooks & Pages', () => {
     });
 
     expect(screen.getByText('14')).toBeInTheDocument();
-    expect(screen.getByText('Present')).toBeInTheDocument();
+    // "Present" is both a stat-card filter and the row's status
+    expect(screen.getAllByText('Present')).toHaveLength(2);
     expect(screen.getByText('8h 30m')).toBeInTheDocument();
     expect(screen.getByText('On time')).toBeInTheDocument();
 
@@ -218,15 +228,128 @@ describe('Attendance Feature API, Hooks & Pages', () => {
       expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('search=Alice'));
     });
 
+    // Stat cards filter the list by status
+    fireEvent.click(screen.getByRole('button', { name: /Absent/i }));
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledWith(
+        expect.stringContaining('attendance_status=ABSENT'),
+      );
+    });
+    expect(screen.getByRole('button', { name: /Absent/i })).toHaveAttribute('aria-pressed', 'true');
+
     fireEvent.click(screen.getByRole('button', { name: /Add manual entry/i }));
     await waitFor(() => {
-      expect(screen.getByText('Add Manual Entry')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Add manual entry' })).toBeInTheDocument();
+    });
+    // The date being viewed is pre-filled
+    const dateInput = document.querySelector('#manual-entry-date') as HTMLInputElement;
+    expect(dateInput.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('edits and deletes a record from the daily view row menu', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/attendance/shifts')) {
+        return okResponse({ success: true, data: { data: [] } });
+      }
+      return okResponse({
+        success: true,
+        data: {
+          summary: {
+            present: 1,
+            absent: 0,
+            late: 0,
+            half_day: 0,
+            on_leave: 0,
+            missed_checkout: 0,
+            office_in: 1,
+            remote_in: 0,
+            geo_violations: 0,
+          },
+          items: [
+            {
+              attendance_id: 'att-1',
+              employee: {
+                employee_id: 'emp-1',
+                name: 'Alice Johnson',
+                emp_code: 'EMP-001',
+                department: 'Engineering',
+              },
+              date: '2026-06-15',
+              shift: null,
+              check_in: '09:05 AM',
+              check_out: '06:10 PM',
+              worked_hours: '9:05',
+              attendance_mode: 'OFFICE_IN',
+              attendance_status: 'PRESENT',
+              geo_status: null,
+              distance_from_office_meters: null,
+              source: 'WEB',
+              remote_reason: null,
+              notes: null,
+            },
+          ],
+          pagination: { page: 1, limit: 20, total: 1 },
+        },
+      });
+    });
+    vi.mocked(apiClient.put).mockResolvedValue(okResponse({ success: true, data: {} }));
+    vi.mocked(apiClient.delete).mockResolvedValue(okResponse({ success: true }));
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <DailyPreviewPage />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(screen.getByText('Alice Johnson')).toBeInTheDocument());
+
+    // Row click opens the record for editing, times converted to 24h
+    fireEvent.click(screen.getByText('Alice Johnson'));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Edit attendance' })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/i }));
+    await waitFor(() => {
+      expect(apiClient.put).toHaveBeenCalledWith(
+        expect.stringContaining('/attendance/admin/att-1'),
+        expect.objectContaining({ check_in: '09:05', check_out: '18:10' }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Actions for Alice Johnson/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(screen.getByText('Delete attendance record?')).toBeInTheDocument();
+    });
+    const deleteButtons = screen.getAllByRole('button', { name: 'Delete' });
+    fireEvent.click(deleteButtons[deleteButtons.length - 1]);
+    await waitFor(() => {
+      expect(apiClient.delete).toHaveBeenCalledWith(
+        expect.stringContaining('/attendance/admin/att-1'),
+      );
     });
   });
 
-  it('validates and submits AddManualEntryModal successfully', async () => {
-    vi.mocked(apiClient.get).mockResolvedValue(
-      okResponse({
+  it('validates and submits the manual entry drawer with shift times pre-filled', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/attendance/shifts')) {
+        return okResponse({
+          success: true,
+          data: {
+            data: [
+              {
+                id: 'sh-1',
+                name: 'General',
+                start_time: '09:30',
+                end_time: '18:30',
+                status: 'ACTIVE',
+              },
+            ],
+          },
+        });
+      }
+      return okResponse({
         success: true,
         data: {
           data: [
@@ -234,8 +357,8 @@ describe('Attendance Feature API, Hooks & Pages', () => {
           ],
           meta: { total: 1, page: 1, limit: 1000, totalPages: 1 },
         },
-      }),
-    );
+      });
+    });
     vi.mocked(apiClient.post).mockResolvedValue(
       okResponse({ success: true, data: { id: 'att-9' } }),
     );
@@ -244,7 +367,7 @@ describe('Attendance Feature API, Hooks & Pages', () => {
     const Wrapper = makeWrapper();
     render(
       <Wrapper>
-        <AddManualEntryModal isOpen={true} onClose={onClose} />
+        <ManualEntryDrawer isOpen={true} onClose={onClose} />
       </Wrapper>,
     );
 
@@ -252,8 +375,12 @@ describe('Attendance Feature API, Hooks & Pages', () => {
       expect(screen.getByRole('button', { name: /Select Employee/i })).not.toBeDisabled();
     });
 
+    await waitFor(() => {
+      expect(screen.getByText(/pre-filled from the General shift/i)).toBeInTheDocument();
+    });
+
     // Trigger validation errors before filling required fields
-    fireEvent.click(screen.getByRole('button', { name: /Save Entry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save entry/i }));
     await waitFor(() => {
       expect(screen.getByText('Employee is required')).toBeInTheDocument();
       expect(screen.getByText('Date is required')).toBeInTheDocument();
@@ -264,7 +391,7 @@ describe('Attendance Feature API, Hooks & Pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /Select Employee/i }));
     fireEvent.click(screen.getByText('Alice Johnson'));
 
-    const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement;
+    const dateInput = document.querySelector('#manual-entry-date') as HTMLInputElement;
     fireEvent.change(dateInput, { target: { value: '2026-06-15' } });
 
     fireEvent.click(screen.getByText('Remote'));
@@ -276,7 +403,7 @@ describe('Attendance Feature API, Hooks & Pages', () => {
       { target: { value: 'Approved by lead' } },
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Save Entry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save entry/i }));
 
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith(
@@ -284,8 +411,8 @@ describe('Attendance Feature API, Hooks & Pages', () => {
         {
           employee_id: 'emp-1',
           date: '2026-06-15',
-          check_in: '09:00',
-          check_out: '17:35',
+          check_in: '09:30',
+          check_out: '18:30',
           attendance_mode: 'REMOTE_IN',
           remote_reason: 'Client visit',
           notes: 'Approved by lead',
@@ -360,21 +487,92 @@ describe('Attendance Feature API, Hooks & Pages', () => {
       </Wrapper>,
     );
 
+    // Default view: one list of policies with hours and days off
+    await waitFor(() => {
+      expect(screen.getByText('Standard Rule')).toBeInTheDocument();
+      expect(screen.getByText('09:00–18:00')).toBeInTheDocument();
+      expect(screen.getByText('2nd & 4th Sat, Sun off')).toBeInTheDocument();
+    });
+
+    // The separate screens are still reachable under Advanced
+    fireEvent.click(screen.getByRole('button', { name: /Advanced/i }));
     await waitFor(() => {
       expect(screen.getByText('General Shift')).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: /Create shift/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /2\. Weekly Offs/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Weekly offs/i }));
     await waitFor(() => {
       expect(screen.getByText('Weekend Off')).toBeInTheDocument();
       expect(screen.getByText('Sunday, 2nd & 4th Saturdays off')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /3\. Rules/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Rules/i }));
     await waitFor(() => {
       expect(screen.getByText('Standard Rule')).toBeInTheDocument();
     });
+  });
+
+  it('creates a whole attendance policy from one drawer', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/attendance/')) {
+        return okResponse({ success: true, data: { data: [] } });
+      }
+      return okResponse({ success: true, data: { data: [] } });
+    });
+    vi.mocked(apiClient.post).mockImplementation(async (url: string) => {
+      if (url.endsWith('/attendance/shifts'))
+        return okResponse({ success: true, data: { id: 'sh-9' } });
+      if (url.endsWith('/attendance/weekly-offs'))
+        return okResponse({ success: true, data: { id: 'wo-9' } });
+      if (url.endsWith('/attendance/rules'))
+        return okResponse({ success: true, data: { id: 'r-9' } });
+      return okResponse({ success: true, data: {} });
+    });
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <AttendanceSetupPage />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('No attendance policy yet')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /New policy/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'New attendance policy' })).toBeInTheDocument();
+    });
+
+    // Suggested defaults (9–6, Mon–Fri, Saturday off) are enough to save
+    // The drawer's button (the empty state has one with the same label behind it)
+    const createButtons = screen.getAllByRole('button', { name: /^Create policy$/i });
+    fireEvent.click(createButtons[createButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/attendance/rules'),
+        expect.objectContaining({ name: 'Standard', shift_id: 'sh-9', weekly_off_id: 'wo-9' }),
+      );
+    });
+    expect(apiClient.post).toHaveBeenCalledWith(
+      expect.stringContaining('/attendance/shifts'),
+      expect.objectContaining({
+        start_time: '09:00',
+        end_time: '18:00',
+        full_day_hours: 9,
+        is_night_shift: false,
+      }),
+    );
+    expect(apiClient.post).toHaveBeenCalledWith(
+      expect.stringContaining('/attendance/weekly-offs'),
+      expect.objectContaining({
+        working_days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        saturday_rule: 'ALL_OFF',
+      }),
+    );
+    expect(showToast).toHaveBeenCalledWith('Attendance policy created', 'success');
   });
 
   it('renders MyAttendancePage week summary, history, and correction request modal', async () => {
@@ -465,14 +663,16 @@ describe('Attendance Feature API, Hooks & Pages', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/3 \/ 5 workdays present/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Request Correction/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Fix this day/i })).toBeInTheDocument();
     });
+    // Status is shown in words, not the raw enum
+    expect(screen.getAllByText('Present').length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: /Request Correction/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Fix this day/i }));
     fireEvent.change(screen.getByLabelText(/Reason/i), {
       target: { value: 'Left the office at 6:15 PM cleanly' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Submit Request/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Send for approval/i }));
 
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith(

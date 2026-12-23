@@ -12,7 +12,8 @@ export const useDeletePolicyType = () => {
     mutationFn: (id: string) => deletePolicyType(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['policy-types'] });
-      showToast('Policy type deleted successfully', 'success');
+      queryClient.invalidateQueries({ queryKey: ['policies-grouped'] });
+      showToast('Category deleted', 'success');
     },
     onError: (error: ApiError) => {
       const message = error?.data?.message || 'Failed to delete policy type';

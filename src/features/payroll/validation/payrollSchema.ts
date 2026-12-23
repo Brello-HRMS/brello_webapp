@@ -71,13 +71,22 @@ export const addComponentSchema = z
     componentType: z.enum(['earning', 'deduction', 'bonus']),
     category: z.enum(['fixed', 'variable', 'statutory']),
     calculationType: z.enum(['fixed', 'percentage', 'residual']),
-    value: z.union([z.string().trim().min(1, 'Amount/Percentage is required.'), z.number()]),
+    // Not asked for "whatever is left of the CTC" (residual) components.
+    value: z.union([z.string().trim(), z.number()]),
     calculateFrom: z.string().optional(),
     taxable: z.boolean(),
     status: z.boolean(),
   })
   .superRefine((data, ctx) => {
     const numVal = Number(data.value);
+    if (data.calculationType !== 'residual' && String(data.value).trim() === '') {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Amount/Percentage is required.',
+        path: ['value'],
+      });
+      return;
+    }
     if (data.calculationType !== 'residual') {
       if (!Number.isFinite(numVal) || numVal < 0) {
         ctx.addIssue({

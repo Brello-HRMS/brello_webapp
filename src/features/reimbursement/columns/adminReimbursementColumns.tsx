@@ -1,8 +1,10 @@
-import { Pencil } from 'lucide-react';
+import { Check, X, Wallet, Paperclip } from 'lucide-react';
 
+import { Checkbox } from '../../../components/common/Checkbox/Checkbox';
 import { getInitials } from '../../../utils/stringUtils';
 import { formatINR } from '../../../utils/numberUtils';
 import { ReimbursementStatus } from '../types/reimbursementTypes';
+import { isAwaitingDecision, isAwaitingPayment } from '../utils/statusFilters';
 
 import styles from './adminReimbursementColumns.module.scss';
 
@@ -10,30 +12,70 @@ import type { Reimbursement } from '../types/reimbursementTypes';
 import type { ColumnDef } from '@tanstack/react-table';
 
 interface AdminReimbursementColumnsProps {
+  /** @deprecated Row click opens the review drawer; kept for compatibility. */
   onEdit?: (reimbursement: Reimbursement) => void;
+  onApprove?: (reimbursement: Reimbursement) => void;
+  onReject?: (reimbursement: Reimbursement) => void;
+  onMarkPaid?: (reimbursement: Reimbursement) => void;
+  /** When given, a checkbox column is shown for bulk actions */
+  selection?: {
+    selectedIds: Set<string>;
+    toggle: (id: string) => void;
+    toggleAll: () => void;
+    allSelected: boolean;
+    someSelected: boolean;
+  };
 }
 
-const renderStatusBadge = (status: ReimbursementStatus) => {
+const renderStatusBadge = (r: Reimbursement) => {
+  if (r.is_paid) {
+    return <span className={`${styles.statusBadge} ${styles.statusPaid}`}>Paid</span>;
+  }
   const cls =
-    status === ReimbursementStatus.APPROVED
+    r.reimb_status === ReimbursementStatus.APPROVED
       ? styles.statusApproved
-      : status === ReimbursementStatus.REJECTED
+      : r.reimb_status === ReimbursementStatus.REJECTED
         ? styles.statusRejected
         : styles.statusPending;
-
   const label =
-    status === ReimbursementStatus.APPROVED
-      ? '✓ Approved'
-      : status === ReimbursementStatus.REJECTED
-        ? '✕ Rejected'
-        : '⊙ Pending';
-
+    r.reimb_status === ReimbursementStatus.APPROVED ? 'Approved · unpaid' : r.reimb_status;
   return <span className={`${styles.statusBadge} ${cls}`}>{label}</span>;
 };
 
+const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
 export const adminReimbursementColumns = ({
-  onEdit,
+  onApprove,
+  onReject,
+  onMarkPaid,
+  selection,
 }: AdminReimbursementColumnsProps): ColumnDef<Reimbursement>[] => [
+  ...(selection
+    ? ([
+        {
+          id: 'select',
+          size: 44,
+          header: () => (
+            <Checkbox
+              aria-label="Select all on this page"
+              checked={selection.allSelected}
+              indeterminate={!selection.allSelected && selection.someSelected}
+              onChange={selection.toggleAll}
+            />
+          ),
+          cell: (info) => (
+            // The row itself opens the review drawer; keep checkbox clicks from reaching it
+            <span onClick={stop}>
+              <Checkbox
+                aria-label={`Select ${info.row.original.title}`}
+                checked={selection.selectedIds.has(info.row.original.id)}
+                onChange={() => selection.toggle(info.row.original.id)}
+              />
+            </span>
+          ),
+        },
+      ] as ColumnDef<Reimbursement>[])
+    : []),
   {
     id: 'employee',
     header: 'Employee',
@@ -81,35 +123,59 @@ export const adminReimbursementColumns = ({
     id: 'status',
     header: 'Status',
     size: 130,
-    cell: (info) => renderStatusBadge(info.row.original.reimb_status),
+    cell: (info) => renderStatusBadge(info.row.original),
   },
   {
-    id: 'is_paid',
-    header: 'Paid',
-    size: 80,
-    cell: (info) => (
-      <span className={styles.paidToggle}>
-        {info.row.original.is_paid ? (
-          <span className={styles.paidYes}>Yes</span>
-        ) : (
-          <span className={styles.paidNo}>No</span>
-        )}
-      </span>
-    ),
+    id: 'attachments',
+    header: 'Receipts',
+    size: 90,
+    cell: (info) => {
+      const count = info.row.original.attachments?.length ?? 0;
+      return count > 0 ? (
+        <span className={styles.attachmentCount} title={`${count} receipt${count > 1 ? 's' : ''}`}>
+          <Paperclip size={13} aria-hidden />
+          {count}
+        </span>
+      ) : (
+        <span className={styles.noAttachment}>None</span>
+      );
+    },
   },
   {
     id: 'action',
-    header: 'Action',
-    size: 80,
-    cell: (info) =>
-      onEdit && (
-        <button
-          className={styles.actionBtn}
-          onClick={() => onEdit(info.row.original)}
-          title="Edit reimbursement"
-        >
-          <Pencil size={15} />
-        </button>
-      ),
+    header: '',
+    size: 200,
+    cell: (info) => {
+      const r = info.row.original;
+      if (isAwaitingDecision(r) && (onApprove || onReject)) {
+        return (
+          <div className={styles.rowActions} onClick={stop}>
+            {onReject && (
+              <button type="button" className={styles.rejectBtn} onClick={() => onReject(r)}>
+                <X size={14} aria-hidden />
+                Reject
+              </button>
+            )}
+            {onApprove && (
+              <button type="button" className={styles.approveBtn} onClick={() => onApprove(r)}>
+                <Check size={14} aria-hidden />
+                Approve
+              </button>
+            )}
+          </div>
+        );
+      }
+      if (isAwaitingPayment(r) && onMarkPaid) {
+        return (
+          <div className={styles.rowActions} onClick={stop}>
+            <button type="button" className={styles.approveBtn} onClick={() => onMarkPaid(r)}>
+              <Wallet size={14} aria-hidden />
+              Mark paid
+            </button>
+          </div>
+        );
+      }
+      return null;
+    },
   },
 ];

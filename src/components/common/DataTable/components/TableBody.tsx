@@ -2,15 +2,23 @@ import { flexRender, type Table } from '@tanstack/react-table';
 
 import styles from '../DataTable.module.scss';
 
+import type { ReactNode } from 'react';
+
 interface TableBodyProps<TData> {
   table: Table<TData>;
   onRowClick?: (row: TData) => void;
   isLoading?: boolean;
+  emptyMessage?: ReactNode;
 }
 
 const SKELETON_ROW_COUNT = 6;
 
-export const TableBody = <TData,>({ table, onRowClick, isLoading }: TableBodyProps<TData>) => {
+export const TableBody = <TData,>({
+  table,
+  onRowClick,
+  isLoading,
+  emptyMessage,
+}: TableBodyProps<TData>) => {
   const visibleColumns = table.getVisibleLeafColumns();
 
   // While loading with no data yet, show skeleton rows instead of flashing the
@@ -79,9 +87,7 @@ export const TableBody = <TData,>({ table, onRowClick, isLoading }: TableBodyPro
       ) : (
         <tr>
           <td colSpan={table.getAllColumns().length}>
-            <div className={styles.noResults}>
-              <p>No results found</p>
-            </div>
+            <div className={styles.noResults}>{emptyMessage ?? <p>No results found</p>}</div>
           </td>
         </tr>
       )}

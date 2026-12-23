@@ -17,38 +17,9 @@
     border-color: var(--color-gray-300);
   }
 
-  &.selecting {
-    cursor: pointer;
-  }
-
   &.selected {
     border-color: var(--color-primary-purple);
     background-color: var(--color-primary-purple-hover);
-  }
-}
-
-.actionMenu {
-  position: absolute;
-  top: var(--spacing-4);
-  right: var(--spacing-4);
-  color: var(--color-text-tertiary);
-  cursor: pointer;
-  background: none;
-  border: none;
-  padding: var(--spacing-1);
-  border-radius: var(--radius-sm);
-  transition:
-    background-color var(--duration-fast) ease,
-    color var(--duration-fast) ease;
-
-  &:hover {
-    background-color: var(--color-gray-100);
-    color: var(--color-text-primary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
   }
 }
 
@@ -140,12 +111,17 @@
   margin-top: auto;
 }
 
-.typeBadge {
-  padding: 0.125rem var(--spacing-2);
-  border-radius: var(--radius-full);
-  background-color: var(--color-blue-50);
-  border: none;
-  color: var(--color-blue-700);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
+.cardControls {
+  position: absolute;
+  top: var(--spacing-4);
+  left: var(--spacing-4);
+  right: var(--spacing-4);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

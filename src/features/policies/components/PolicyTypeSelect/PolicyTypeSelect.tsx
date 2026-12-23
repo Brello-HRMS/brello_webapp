@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Check, Plus, ChevronDown, Calendar, Users, Lock, Anchor, Pencil } from 'lucide-react';
+import { Check, Plus, ChevronDown, Pencil } from 'lucide-react';
+
+import { getCategoryIcon, getCategoryIconStyle } from '../../utils/categoryIcon';
 
 import styles from './PolicyTypeSelect.module.scss';
 
@@ -14,25 +16,13 @@ interface PolicyTypeSelectProps {
   placeholder?: string;
 }
 
-const ICON_MAP: Record<string, React.ReactNode> = {
-  calendar: <Calendar size={14} />,
-  users: <Users size={14} />,
-  lock: <Lock size={14} />,
-};
-
-const ICON_COLOR_MAP: Record<string, { bg: string; color: string }> = {
-  calendar: { bg: '#eefcf5', color: '#16b364' },
-  users: { bg: '#fdf4ec', color: '#e58728' },
-  lock: { bg: '#f4f3ff', color: '#7a5af8' },
-};
-
 export const PolicyTypeSelect: React.FC<PolicyTypeSelectProps> = ({
   categories,
   value,
   onChange,
   onAddCategory,
   onRenameCategory,
-  placeholder = 'Select policy type',
+  placeholder = 'Select category',
 }) => {
   const [open, setOpen] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
@@ -98,12 +88,9 @@ export const PolicyTypeSelect: React.FC<PolicyTypeSelectProps> = ({
           <span className={styles.selectedItem}>
             <span
               className={styles.categoryIcon}
-              style={{
-                backgroundColor: ICON_COLOR_MAP[selectedCategory.iconName]?.bg || '#f4f3ff',
-                color: ICON_COLOR_MAP[selectedCategory.iconName]?.color || '#7a5af8',
-              }}
+              style={getCategoryIconStyle(selectedCategory.iconName)}
             >
-              {ICON_MAP[selectedCategory.iconName] || <Anchor size={14} />}
+              {getCategoryIcon(selectedCategory.iconName, 14)}
             </span>
             {selectedCategory.name}
           </span>
@@ -126,14 +113,8 @@ export const PolicyTypeSelect: React.FC<PolicyTypeSelectProps> = ({
                   setOpen(false);
                 }}
               >
-                <span
-                  className={styles.categoryIcon}
-                  style={{
-                    backgroundColor: ICON_COLOR_MAP[cat.iconName]?.bg || '#f4f3ff',
-                    color: ICON_COLOR_MAP[cat.iconName]?.color || '#7a5af8',
-                  }}
-                >
-                  {ICON_MAP[cat.iconName] || <Anchor size={14} />}
+                <span className={styles.categoryIcon} style={getCategoryIconStyle(cat.iconName)}>
+                  {getCategoryIcon(cat.iconName, 14)}
                 </span>
 
                 {editingId === cat.id ? (
@@ -158,9 +139,9 @@ export const PolicyTypeSelect: React.FC<PolicyTypeSelectProps> = ({
                   <button
                     type="button"
                     className={styles.editBtn}
-                    title="Double-click to rename"
-                    onDoubleClick={(e) => startEdit(e, cat)}
-                    onClick={(e) => e.stopPropagation()}
+                    title="Rename"
+                    aria-label={`Rename ${cat.name}`}
+                    onClick={(e) => startEdit(e, cat)}
                   >
                     <Pencil size={12} />
                   </button>
@@ -192,7 +173,7 @@ export const PolicyTypeSelect: React.FC<PolicyTypeSelectProps> = ({
             ) : (
               <button type="button" className={styles.addButton} onClick={() => setAddingNew(true)}>
                 <Plus size={14} />
-                Add new type
+                Add category
               </button>
             )}
           </div>

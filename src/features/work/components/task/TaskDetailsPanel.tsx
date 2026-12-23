@@ -1,10 +1,9 @@
-import { useMemo, type ReactNode } from 'react';
-import { ChevronDown, Layers } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Layers, Plus } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkSprints } from '../../hooks/useWorkProjectResources';
 import { useUpdateWorkTask } from '../../hooks/useWorkTaskMutations';
-import { isTransitionAllowed } from '../board/boardModel';
 import { formatLongDate, formatRelative } from '../../utils/workFormat';
 import {
   CREATABLE_TASK_TYPES,
@@ -28,20 +27,87 @@ interface TaskDetailsPanelProps {
   projectId: string;
   task: WorkTask;
   canEdit: boolean;
-  onStatusChange: (statusId: string) => void;
 }
 
-export const TaskDetailsPanel = ({
-  projectId,
-  task,
-  canEdit,
-  onStatusChange,
-}: TaskDetailsPanelProps) => {
-  const { board, statuses, statusById, memberById, epics, labels } = useWorkBoard(projectId);
+const hasValue = (v: unknown) =>
+  v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
+
+/**
+ * Assignee, due date and priority are always shown. Other fields appear when
+ * they have a value; the rest are one click away under "+ Add field".
+ * Remount per task (key={task.id}) so revealed fields reset.
+ */
+export const TaskDetailsPanel = ({ projectId, task, canEdit }: TaskDetailsPanelProps) => {
+  const { board, memberById, epics, labels, sprintsEnabled } = useWorkBoard(projectId);
   const { data: sprints = [] } = useWorkSprints(projectId);
   const updateTask = useUpdateWorkTask(projectId);
+  const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
+  const customFields = board?.customFields ?? [];
 
-  const status = statusById.get(task.status_id);
+  const show = (id: string, isSet: boolean) => isSet || revealed.has(id);
+  const reveal = (id: string) => setRevealed((prev) => new Set(prev).add(id));
+
+  const optionalFields: Array<{ id: string; label: string; visible: boolean; available: boolean }> =
+    [
+      {
+        id: 'type',
+        label: 'Type',
+        visible: show('type', task.task_type !== 'TASK'),
+        available: task.task_type !== 'SUB_ITEM',
+      },
+      {
+        id: 'sprint',
+        label: 'Sprint',
+        visible: show('sprint', !!task.sprint_id),
+        available: sprintsEnabled,
+      },
+      {
+        id: 'epic',
+        label: 'Epic',
+        visible: show('epic', !!task.epic_id),
+        available: task.task_type !== 'EPIC',
+      },
+      {
+        id: 'points',
+        label: 'Story points',
+        visible: show('points', task.story_points !== null),
+        available: sprintsEnabled,
+      },
+      {
+        id: 'start',
+        label: 'Start date',
+        visible: show('start', !!task.start_date),
+        available: true,
+      },
+      {
+        id: 'repeat',
+        label: 'Repeat',
+        visible: show('repeat', !!task.recurrence),
+        available: !task.parent_task_id,
+      },
+      {
+        id: 'labels',
+        label: 'Labels',
+        visible: show('labels', (task.labels ?? []).length > 0),
+        available: true,
+      },
+      ...customFields.map((f) => ({
+        id: `cf:${f.id}`,
+        label: f.label,
+        visible: show(`cf:${f.id}`, f.is_required || hasValue(task.custom_values?.[f.key])),
+        available: true,
+      })),
+      {
+        id: 'time',
+        label: 'Time tracking',
+        visible: show('time', task.logged_minutes > 0),
+        available: true,
+      },
+    ];
+  const isVisible = (id: string) =>
+    optionalFields.some((f) => f.id === id && f.available && f.visible);
+  const addable = optionalFields.filter((f) => f.available && !f.visible);
+
   const members = useMemo(() => board?.teamMembers ?? [], [board?.teamMembers]);
   const update = (payload: UpdateWorkTaskPayload) =>
     updateTask.mutate({ taskId: task.id, payload });
@@ -63,30 +129,6 @@ export const TaskDetailsPanel = ({
 
   return (
     <aside className={styles.side} aria-label="Details">
-      <PickerMenu
-        value={task.status_id}
-        disabled={!canEdit}
-        options={statuses.map((s) => ({
-          value: s.id,
-          label: s.name,
-          hint: isTransitionAllowed(status, s.id) ? undefined : 'Not allowed from current status',
-          disabled: !isTransitionAllowed(status, s.id),
-          icon: <span className={styles.dot} style={{ backgroundColor: s.color }} />,
-        }))}
-        onChange={onStatusChange}
-        className={styles.statusPicker}
-        trigger={() => (
-          <span
-            className={styles.statusButton}
-            style={{ backgroundColor: status?.color ?? '#64748b' }}
-          >
-            {status?.name ?? 'No status'}
-            {canEdit && <ChevronDown size={16} aria-hidden />}
-          </span>
-        )}
-      />
-      {task.resolution && <p className={styles.resolution}>Resolution: {task.resolution}</p>}
-
       <div className={styles.detailsCard}>
         <h3 className={styles.detailsTitle}>Details</h3>
 
@@ -116,10 +158,16 @@ export const TaskDetailsPanel = ({
           />
         </Row>
 
-        <Row label="Reporter">
-          <span className={styles.valueStatic}>
-            <MemberAvatar member={memberById.get(task.reporter_id)} size="sm" withName />
-          </span>
+        <Row label="Due date">
+          <input
+            type="date"
+            className={styles.inlineInput}
+            value={task.due_date ?? ''}
+            min={task.start_date ?? undefined}
+            disabled={!canEdit}
+            aria-label="Due date"
+            onChange={(e) => update({ due_date: e.target.value || null })}
+          />
         </Row>
 
         <Row label="Priority">
@@ -140,7 +188,7 @@ export const TaskDetailsPanel = ({
           />
         </Row>
 
-        {task.task_type !== 'SUB_ITEM' && (
+        {isVisible('type') && (
           <Row label="Type">
             <PickerMenu
               value={task.task_type}
@@ -160,37 +208,39 @@ export const TaskDetailsPanel = ({
           </Row>
         )}
 
-        <Row label="Sprint">
-          <PickerMenu
-            value={task.sprint_id}
-            disabled={!canEdit}
-            emptyText="No open sprints"
-            options={sprints
-              .filter((s) => s.sprint_status !== 'COMPLETED' || s.id === task.sprint_id)
-              .map((s) => ({
-                value: s.id,
-                label: s.name,
-                hint:
-                  s.sprint_status === 'ACTIVE'
-                    ? 'Active'
-                    : s.sprint_status === 'PLANNED'
-                      ? 'Planned'
-                      : 'Completed',
-              }))}
-            onChange={(v) => update({ sprint_id: v })}
-            footer={clearFooter('Move to backlog', { sprint_id: null }, !!task.sprint_id)}
-            trigger={() => (
-              <span className={styles.valueButton}>
-                <Layers size={14} aria-hidden />
-                {sprints.find((s) => s.id === task.sprint_id)?.name ?? (
-                  <span className={styles.placeholder}>Backlog</span>
-                )}
-              </span>
-            )}
-          />
-        </Row>
+        {isVisible('sprint') && (
+          <Row label="Sprint">
+            <PickerMenu
+              value={task.sprint_id}
+              disabled={!canEdit}
+              emptyText="No open sprints"
+              options={sprints
+                .filter((s) => s.sprint_status !== 'COMPLETED' || s.id === task.sprint_id)
+                .map((s) => ({
+                  value: s.id,
+                  label: s.name,
+                  hint:
+                    s.sprint_status === 'ACTIVE'
+                      ? 'Active'
+                      : s.sprint_status === 'PLANNED'
+                        ? 'Planned'
+                        : 'Completed',
+                }))}
+              onChange={(v) => update({ sprint_id: v })}
+              footer={clearFooter('Move to backlog', { sprint_id: null }, !!task.sprint_id)}
+              trigger={() => (
+                <span className={styles.valueButton}>
+                  <Layers size={14} aria-hidden />
+                  {sprints.find((s) => s.id === task.sprint_id)?.name ?? (
+                    <span className={styles.placeholder}>Backlog</span>
+                  )}
+                </span>
+              )}
+            />
+          </Row>
+        )}
 
-        {task.task_type !== 'EPIC' && (
+        {isVisible('epic') && (
           <Row label="Epic">
             <PickerMenu
               value={task.epic_id}
@@ -220,49 +270,41 @@ export const TaskDetailsPanel = ({
           </Row>
         )}
 
-        <Row label="Story points">
-          <input
-            key={`sp-${task.story_points}`}
-            type="number"
-            min={0}
-            max={999}
-            className={styles.inlineInput}
-            defaultValue={task.story_points ?? ''}
-            disabled={!canEdit}
-            placeholder="None"
-            aria-label="Story points"
-            onBlur={(e) => {
-              const next = e.target.value === '' ? null : Number(e.target.value);
-              if (next !== task.story_points) update({ story_points: next });
-            }}
-          />
-        </Row>
+        {isVisible('points') && (
+          <Row label="Story points">
+            <input
+              key={`sp-${task.story_points}`}
+              type="number"
+              min={0}
+              max={999}
+              className={styles.inlineInput}
+              defaultValue={task.story_points ?? ''}
+              disabled={!canEdit}
+              placeholder="None"
+              aria-label="Story points"
+              onBlur={(e) => {
+                const next = e.target.value === '' ? null : Number(e.target.value);
+                if (next !== task.story_points) update({ story_points: next });
+              }}
+            />
+          </Row>
+        )}
 
-        <Row label="Start date">
-          <input
-            type="date"
-            className={styles.inlineInput}
-            value={task.start_date ?? ''}
-            max={task.due_date ?? undefined}
-            disabled={!canEdit}
-            aria-label="Start date"
-            onChange={(e) => update({ start_date: e.target.value || null })}
-          />
-        </Row>
+        {isVisible('start') && (
+          <Row label="Start date">
+            <input
+              type="date"
+              className={styles.inlineInput}
+              value={task.start_date ?? ''}
+              max={task.due_date ?? undefined}
+              disabled={!canEdit}
+              aria-label="Start date"
+              onChange={(e) => update({ start_date: e.target.value || null })}
+            />
+          </Row>
+        )}
 
-        <Row label="Due date">
-          <input
-            type="date"
-            className={styles.inlineInput}
-            value={task.due_date ?? ''}
-            min={task.start_date ?? undefined}
-            disabled={!canEdit}
-            aria-label="Due date"
-            onChange={(e) => update({ due_date: e.target.value || null })}
-          />
-        </Row>
-
-        {!task.parent_task_id && (
+        {isVisible('repeat') && (
           <Row label="Repeat">
             <TaskRecurrence
               task={task}
@@ -272,20 +314,20 @@ export const TaskDetailsPanel = ({
           </Row>
         )}
 
-        <Row label="Labels">
-          <LabelEditor
-            value={task.labels ?? []}
-            suggestions={labels}
-            disabled={!canEdit}
-            onChange={(next) => update({ labels: next })}
-          />
-        </Row>
-      </div>
+        {isVisible('labels') && (
+          <Row label="Labels">
+            <LabelEditor
+              value={task.labels ?? []}
+              suggestions={labels}
+              disabled={!canEdit}
+              onChange={(next) => update({ labels: next })}
+            />
+          </Row>
+        )}
 
-      {(board?.customFields.length ?? 0) > 0 && (
-        <div className={styles.detailsCard}>
-          <h3 className={styles.detailsTitle}>Fields</h3>
-          {board?.customFields.map((field) => (
+        {customFields
+          .filter((field) => isVisible(`cf:${field.id}`))
+          .map((field) => (
             <Row key={field.id} label={field.label + (field.is_required ? ' *' : '')}>
               <CustomFieldInput
                 field={field}
@@ -296,13 +338,35 @@ export const TaskDetailsPanel = ({
               />
             </Row>
           ))}
-        </div>
+
+        {canEdit && addable.length > 0 && (
+          <PickerMenu
+            value={null}
+            options={addable.map((f) => ({ value: f.id, label: f.label }))}
+            onChange={reveal}
+            ariaLabel="Add a field"
+            className={styles.addFieldPicker}
+            trigger={() => (
+              <span className={styles.addLink}>
+                <Plus size={14} aria-hidden /> Add field
+              </span>
+            )}
+          />
+        )}
+      </div>
+
+      {isVisible('time') && (
+        <TaskTimeTracking
+          projectId={projectId}
+          task={task}
+          canEdit={canEdit}
+          startOpen={task.logged_minutes === 0}
+        />
       )}
 
-      <TaskTimeTracking projectId={projectId} task={task} canEdit={canEdit} />
-
       <p className={styles.timestamps}>
-        Created {formatLongDate(task.created_at)} · Updated {formatRelative(task.updated_at)}
+        Created by {memberById.get(task.reporter_id)?.name ?? 'a former member'} on{' '}
+        {formatLongDate(task.created_at)} · Updated {formatRelative(task.updated_at)}
       </p>
     </aside>
   );

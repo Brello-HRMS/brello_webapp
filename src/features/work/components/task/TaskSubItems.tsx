@@ -20,6 +20,8 @@ interface TaskSubItemsProps {
   canCreate: boolean;
   canEdit: boolean;
   onOpenTask: (taskId: string) => void;
+  /** Start with the "new sub-item" input open (added from the drawer's "+ Add" menu) */
+  autoAdd?: boolean;
 }
 
 export const TaskSubItems = ({
@@ -29,6 +31,7 @@ export const TaskSubItems = ({
   canCreate,
   canEdit,
   onOpenTask,
+  autoAdd = false,
 }: TaskSubItemsProps) => {
   const { statuses, statusById, memberById, doneStatusIds } = useWorkBoard(projectId);
   const createTask = useCreateWorkTask(projectId);
@@ -37,7 +40,7 @@ export const TaskSubItems = ({
     statusById,
   );
   const [draft, setDraft] = useState('');
-  const [isAdding, setIsAdding] = useState(false);
+  const [isAdding, setIsAdding] = useState(autoAdd && canCreate);
 
   const firstDone = statuses.find((s) => s.category === 'DONE');
   const firstOpen =

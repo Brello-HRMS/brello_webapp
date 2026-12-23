@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import {
   PageHeader,
@@ -7,7 +7,7 @@ import {
   Button,
   NoDataFound,
   WarningModal,
-  Select,
+  ErrorState,
 } from '../../components/common';
 import {
   useMyReimbursements,
@@ -15,20 +15,20 @@ import {
 } from '../../features/reimbursement/hooks/useReimbursement';
 import { employeeReimbursementColumns } from '../../features/reimbursement/columns/employeeReimbursementColumns';
 import { AddReimbursementModal } from '../../features/reimbursement/components/AddReimbursementModal/AddReimbursementModal';
-import { ReimbursementStatus } from '../../features/reimbursement/types/reimbursementTypes';
+import { StatusFilterChips } from '../../features/reimbursement/components/StatusFilterChips/StatusFilterChips';
+import {
+  filterToQuery,
+  type ReimbursementFilterKey,
+} from '../../features/reimbursement/utils/statusFilters';
 import noDepartmentImage from '../../assets/svg/department/no_department_found.svg';
 
 import styles from './EmployeeReimbursementPage.module.scss';
 
-import type {
-  Reimbursement,
-  ReimbursementStatusString,
-} from '../../features/reimbursement/types/reimbursementTypes';
+import type { Reimbursement } from '../../features/reimbursement/types/reimbursementTypes';
 
 const EmployeeReimbursementPage: React.FC = () => {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [paidFilter, setPaidFilter] = useState<string>('');
+  const [filter, setFilter] = useState<ReimbursementFilterKey>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingReimbursement, setEditingReimbursement] = useState<Reimbursement | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -38,17 +38,12 @@ const EmployeeReimbursementPage: React.FC = () => {
     () => ({
       page: pagination.pageIndex + 1,
       limit: pagination.pageSize,
-      ...(statusFilter ? { status: statusFilter as ReimbursementStatusString } : {}),
-      ...(paidFilter === 'paid'
-        ? { is_paid: true }
-        : paidFilter === 'unpaid'
-          ? { is_paid: false }
-          : {}),
+      ...filterToQuery(filter),
     }),
-    [pagination, statusFilter, paidFilter],
+    [pagination, filter],
   );
 
-  const { items, isLoading, pagination: meta } = useMyReimbursements(queryParams);
+  const { items, isLoading, error, refetch, pagination: meta } = useMyReimbursements(queryParams);
   const { deleteReimbursement, isDeleting } = useDeleteReimbursement();
 
   const handleAdd = useCallback(() => {
@@ -99,83 +94,71 @@ const EmployeeReimbursementPage: React.FC = () => {
     </Button>
   );
 
-  if (isLoading) {
-    return (
-      <div className={styles.page}>
-        <PageHeader
-          title="Reimbursements"
-          subtitle="Submit and track your expense requests"
-          actions={addButton}
+  const handleFilterChange = (key: ReimbursementFilterKey) => {
+    setFilter(key);
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  };
+
+  const hasNoClaimsAtAll = !isLoading && !error && items.length === 0 && filter === 'all';
+
+  const renderBody = () => {
+    if (error) {
+      return (
+        <ErrorState
+          title="Couldn't load your reimbursements"
+          onRetry={() => {
+            void refetch();
+          }}
         />
-        <div className={styles.loader}>
-          <Loader2 className={styles.spin} size={28} />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={styles.page}>
-      <PageHeader
-        title="Reimbursements"
-        subtitle="Submit and track your expense requests"
-        actions={items.length > 0 || statusFilter || paidFilter ? addButton : undefined}
-      />
-
-      <div className={styles.filters}>
-        <div className={styles.filterWide}>
-          <Select
-            label="Status"
-            value={statusFilter}
-            onChange={(val) => {
-              setStatusFilter(String(val));
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
-            }}
-            options={[
-              { value: '', label: 'All Statuses' },
-              { value: ReimbursementStatus.PENDING, label: 'Pending' },
-              { value: ReimbursementStatus.APPROVED, label: 'Approved' },
-              { value: ReimbursementStatus.REJECTED, label: 'Rejected' },
-            ]}
-          />
-        </div>
-        <div className={styles.filterNarrow}>
-          <Select
-            label="Payout"
-            value={paidFilter}
-            onChange={(val) => {
-              setPaidFilter(String(val));
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
-            }}
-            options={[
-              { value: '', label: 'All Payouts' },
-              { value: 'paid', label: 'Paid' },
-              { value: 'unpaid', label: 'Unpaid' },
-            ]}
-          />
-        </div>
-      </div>
-
-      {items.length === 0 ? (
+      );
+    }
+    if (hasNoClaimsAtAll) {
+      return (
         <NoDataFound
-          title="No Reimbursements Added Yet"
-          description="You haven't submitted any reimbursement requests. Add one to track your expenses."
+          title="No reimbursements yet"
+          description="Submit a claim with your receipt and track it here until it's paid."
           buttonText="Add reimbursement"
           onButtonClick={handleAdd}
           noDataImage={noDepartmentImage}
           noDataImageAlt="No reimbursements"
         />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={items}
-          rowIdField="id"
-          pagination={pagination}
-          onPaginationChange={setPagination}
-          pageCount={pageCount}
-          manualPagination
-        />
+      );
+    }
+    return (
+      <DataTable
+        columns={columns}
+        data={items}
+        rowIdField="id"
+        isLoading={isLoading}
+        emptyMessage={
+          <div className={styles.empty}>
+            <p>No claims match this filter.</p>
+            <Button variant="secondary" size="sm" onClick={() => handleFilterChange('all')}>
+              Show all claims
+            </Button>
+          </div>
+        }
+        pagination={pagination}
+        onPaginationChange={setPagination}
+        pageCount={pageCount}
+        manualPagination
+      />
+    );
+  };
+
+  return (
+    <div className={styles.page}>
+      <PageHeader
+        title="Reimbursements"
+        subtitle="Submit and track your expense claims"
+        actions={hasNoClaimsAtAll ? undefined : addButton}
+      />
+
+      {!hasNoClaimsAtAll && (
+        <StatusFilterChips value={filter} onChange={handleFilterChange} allFirst />
       )}
+
+      {renderBody()}
 
       <AddReimbursementModal
         isOpen={isModalOpen}
@@ -186,8 +169,8 @@ const EmployeeReimbursementPage: React.FC = () => {
       <WarningModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
-        title="Delete Reimbursement?"
-        description={`Are you sure you want to delete the reimbursement "${selectedReimbursement?.title}"? This action cannot be undone.`}
+        title="Delete this claim?"
+        description={`"${selectedReimbursement?.title}" will be removed. This can’t be undone.`}
         actionLabel="Delete"
         isActionLoading={isDeleting}
         onAction={handleConfirmDelete}

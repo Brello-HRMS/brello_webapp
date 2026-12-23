@@ -1,10 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Users } from 'lucide-react';
 import { useForm, Controller, type SubmitHandler, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Dialog } from '../../../../components/common/Dialog/Dialog';
 import { Button } from '../../../../components/common/Button/Button';
 import { Select, type SelectOption } from '../../../../components/common/Select/Select';
+import { MultiSelect } from '../../../../components/common/MultiSelect/MultiSelect';
+import { WarningModal } from '../../../../components/common/WarningModal/WarningModal';
+import { getDashboardStats } from '../../../../api/employees';
 import { MarkdownEditor } from '../../../../components/common/MarkdownEditor/MarkdownEditor';
 import { Input } from '../../../../components/ui/Input/Input';
 import {
@@ -27,7 +32,7 @@ import {
 
 import styles from './CreateAnnouncementModal.module.scss';
 
-import type { Announcement } from '../../types/announcementTypes';
+import type { Announcement, CreateAnnouncementPayload } from '../../types/announcementTypes';
 
 interface CreateAnnouncementModalProps {
   isOpen: boolean;
@@ -41,17 +46,22 @@ const PRIORITY_OPTIONS: SelectOption[] = [
   { value: AnnouncementPriority.URGENT, label: 'Urgent' },
 ];
 
-const PUBLISH_TYPE_OPTIONS: SelectOption[] = [
-  { value: AnnouncementPublishType.INSTANT, label: 'Publish immediately' },
-  { value: AnnouncementPublishType.SCHEDULED, label: 'Schedule for later' },
-];
-
 const AUDIENCE_OPTIONS: SelectOption[] = [
-  { value: AnnouncementAudienceType.ALL, label: 'Entire company' },
+  { value: AnnouncementAudienceType.ALL, label: 'Everyone' },
   { value: AnnouncementAudienceType.DEPARTMENT, label: 'Specific departments' },
-  { value: AnnouncementAudienceType.LOCATION, label: 'Specific locations' },
+  { value: AnnouncementAudienceType.LOCATION, label: 'By work location' },
   { value: AnnouncementAudienceType.EMPLOYEE, label: 'Specific employees' },
 ];
+
+// Audience "location" matches the employee profile's work location, which is
+// one of these values (see the employee form), not a city.
+const WORK_LOCATION_OPTIONS = [
+  { value: 'ONSITE', label: 'Onsite' },
+  { value: 'REMOTE', label: 'Remote' },
+  { value: 'HYBRID', label: 'Hybrid' },
+];
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const DEFAULT_VALUES: AnnouncementSchemaType = {
   title: '',
@@ -95,9 +105,12 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
 
   const publishType = useWatch({ control, name: 'publish_type' });
   const audienceType = useWatch({ control, name: 'audience_type' });
-  const selectedDeptIds = useWatch({ control, name: 'department_ids' }) ?? [];
-  const selectedEmpIds = useWatch({ control, name: 'employee_ids' }) ?? [];
-  const selectedLocationIds = useWatch({ control, name: 'location_ids' }) ?? [];
+  const watchedDeptIds = useWatch({ control, name: 'department_ids' });
+  const watchedEmpIds = useWatch({ control, name: 'employee_ids' });
+  const watchedLocationIds = useWatch({ control, name: 'location_ids' });
+  const selectedDeptIds = useMemo(() => watchedDeptIds ?? [], [watchedDeptIds]);
+  const selectedEmpIds = useMemo(() => watchedEmpIds ?? [], [watchedEmpIds]);
+  const selectedLocationIds = useMemo(() => watchedLocationIds ?? [], [watchedLocationIds]);
 
   const { data: deptRes } = useDepartments(
     { limit: 100 },
@@ -107,13 +120,57 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
     enabled: isOpen && audienceType === AnnouncementAudienceType.EMPLOYEE,
   });
 
-  const departments = deptRes?.data?.data ?? [];
-  const employees = empRes?.data ?? [];
+  const departments = useMemo(() => deptRes?.data?.data ?? [], [deptRes]);
+  const employees = useMemo(() => empRes?.data ?? [], [empRes]);
+  const { data: orgStats } = useQuery({
+    queryKey: ['dashboard', 'stats'],
+    queryFn: getDashboardStats,
+    enabled: isOpen,
+    staleTime: 5 * 60 * 1000,
+  });
 
-  const toggleId = (field: 'department_ids' | 'employee_ids', current: string[], id: string) => {
-    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-    setValue(field, next, { shouldValidate: true });
-  };
+  const [pendingPayload, setPendingPayload] = useState<CreateAnnouncementPayload | null>(null);
+  const sendPush = useWatch({ control, name: 'send_push' });
+  const sendEmail = useWatch({ control, name: 'send_email' });
+
+  /** Plain-language "who gets this and how" line, shown in the form and the confirm. */
+  const audienceSummary = useMemo(() => {
+    let who: string;
+    switch (audienceType) {
+      case AnnouncementAudienceType.DEPARTMENT:
+        who = selectedDeptIds.length
+          ? `everyone in ${plural(selectedDeptIds.length, 'department')}`
+          : 'no one yet — choose departments';
+        break;
+      case AnnouncementAudienceType.EMPLOYEE:
+        who = selectedEmpIds.length
+          ? plural(selectedEmpIds.length, 'person', 'people')
+          : 'no one yet — choose employees';
+        break;
+      case AnnouncementAudienceType.LOCATION:
+        who = selectedLocationIds.length
+          ? `everyone working ${selectedLocationIds
+              .map((id) => WORK_LOCATION_OPTIONS.find((o) => o.value === id)?.label ?? id)
+              .join(' or ')}`
+          : 'no one yet — choose a work location';
+        break;
+      default:
+        who =
+          orgStats?.total_employees != null
+            ? `all ${plural(orgStats.total_employees, 'person', 'people')}`
+            : 'everyone';
+    }
+    const channels = [sendEmail && 'email', sendPush && 'push'].filter(Boolean).join(' + ');
+    return `Sends to ${who}${channels ? ` by ${channels}` : ' (in-app only)'}`;
+  }, [
+    audienceType,
+    selectedDeptIds.length,
+    selectedEmpIds.length,
+    selectedLocationIds,
+    orgStats,
+    sendEmail,
+    sendPush,
+  ]);
 
   useEffect(() => {
     if (resolvedAnnouncement) {
@@ -154,11 +211,11 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
       data.audience_type === AnnouncementAudienceType.LOCATION &&
       data.location_ids.length === 0
     ) {
-      showToast('Please specify at least one location', 'error');
+      showToast('Please choose at least one work location', 'error');
       return;
     }
 
-    const payload = {
+    const payload: CreateAnnouncementPayload = {
       title: data.title,
       description_html: data.description_html,
       priority: data.priority,
@@ -177,72 +234,128 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
 
     if (isEditing && editingAnnouncement) {
       await updateAnnouncement({ id: editingAnnouncement.id, data: payload });
-    } else {
-      await createAnnouncement(payload);
+      reset(DEFAULT_VALUES);
+      onClose();
+      return;
     }
+    // Publishing reaches people, so confirm with a summary first.
+    setPendingPayload(payload);
+  };
 
-    reset(DEFAULT_VALUES);
-    onClose();
+  const confirmCreate = async () => {
+    if (!pendingPayload) return;
+    try {
+      await createAnnouncement(pendingPayload);
+      setPendingPayload(null);
+      reset(DEFAULT_VALUES);
+      onClose();
+    } catch {
+      // The hook shows the error toast; keep the confirm open to retry.
+    }
+  };
+
+  const submitAs = (type: AnnouncementPublishType) => {
+    setValue('publish_type', type);
+    void handleSubmit(onSubmit)();
   };
 
   const handleClose = () => {
+    setPendingPayload(null);
     reset(DEFAULT_VALUES);
     onClose();
   };
 
+  const isScheduling = publishType === AnnouncementPublishType.SCHEDULED;
+  const formatSchedule = (value?: string) =>
+    value
+      ? new Date(value).toLocaleString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '';
+
   return (
-    <Dialog
-      title={isEditing ? 'Edit Announcement' : 'Create Announcement'}
-      open={isOpen}
-      onClose={handleClose}
-      maxWidth="640px"
-      position="right"
-      actions={
-        <div className={styles.footer}>
-          <Button variant="secondary" onClick={handleClose} disabled={isSaving}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSubmit(onSubmit)} disabled={isSaving}>
-            {isSaving ? 'Saving...' : isEditing ? 'Save changes' : 'Create'}
-          </Button>
-        </div>
-      }
-    >
-      <div className={styles.body}>
-        <Input
-          label="Title"
-          required
-          placeholder="Enter announcement title"
-          error={errors.title?.message}
-          {...register('title')}
-        />
-
-        <div className={styles.field}>
-          <label className={styles.label}>
-            Description <span className={styles.asterisk}>*</span>
-          </label>
-          <Controller
-            name="description_html"
-            control={control}
-            render={({ field }) => (
-              <div
-                className={`${styles.editorWrapper} ${errors.description_html ? styles.hasError : ''}`}
+    <>
+      <Dialog
+        title={isEditing ? 'Edit announcement' : 'New announcement'}
+        open={isOpen}
+        onClose={handleClose}
+        maxWidth="640px"
+        position="right"
+        actions={
+          <div className={styles.footer}>
+            <Button variant="secondary" onClick={handleClose} disabled={isSaving}>
+              Cancel
+            </Button>
+            {isEditing ? (
+              <Button variant="primary" onClick={handleSubmit(onSubmit)} disabled={isSaving}>
+                {isSaving ? 'Saving...' : 'Save changes'}
+              </Button>
+            ) : isScheduling ? (
+              <Button
+                variant="primary"
+                onClick={() => submitAs(AnnouncementPublishType.SCHEDULED)}
+                disabled={isSaving}
               >
-                <MarkdownEditor
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder="Write your announcement content here..."
-                  height={220}
-                />
-              </div>
+                Schedule
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => setValue('publish_type', AnnouncementPublishType.SCHEDULED)}
+                  disabled={isSaving}
+                >
+                  Schedule…
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={() => submitAs(AnnouncementPublishType.INSTANT)}
+                  disabled={isSaving}
+                >
+                  Publish now
+                </Button>
+              </>
             )}
+          </div>
+        }
+      >
+        <div className={styles.body}>
+          <Input
+            label="Title"
+            required
+            placeholder="Enter announcement title"
+            error={errors.title?.message}
+            {...register('title')}
           />
-          {errors.description_html && (
-            <span className={styles.errorText}>{errors.description_html.message}</span>
-          )}
-        </div>
 
-        <div className={styles.row}>
+          <div className={styles.field}>
+            <label className={styles.label}>
+              Description <span className={styles.asterisk}>*</span>
+            </label>
+            <Controller
+              name="description_html"
+              control={control}
+              render={({ field }) => (
+                <div
+                  className={`${styles.editorWrapper} ${errors.description_html ? styles.hasError : ''}`}
+                >
+                  <MarkdownEditor
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Write your announcement content here..."
+                    height={220}
+                  />
+                </div>
+              )}
+            />
+            {errors.description_html && (
+              <span className={styles.errorText}>{errors.description_html.message}</span>
+            )}
+          </div>
+
           <Controller
             name="priority"
             control={control}
@@ -258,154 +371,144 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
             )}
           />
 
+          {isScheduling && (
+            <div className={styles.field}>
+              <Input
+                label="Publish on"
+                required
+                type="datetime-local"
+                error={errors.scheduled_at?.message}
+                {...register('scheduled_at')}
+              />
+              {!isEditing && (
+                <button
+                  type="button"
+                  className={styles.linkButton}
+                  onClick={() => setValue('publish_type', AnnouncementPublishType.INSTANT)}
+                >
+                  Publish now instead
+                </button>
+              )}
+            </div>
+          )}
+
           <Controller
-            name="publish_type"
+            name="audience_type"
             control={control}
             render={({ field }) => (
               <Select
-                label="Publish type"
+                label="Audience"
                 required
-                options={PUBLISH_TYPE_OPTIONS}
+                options={AUDIENCE_OPTIONS}
                 value={field.value}
                 onChange={(val) => field.onChange(String(val))}
-                error={errors.publish_type?.message}
+                error={errors.audience_type?.message}
               />
             )}
           />
-        </div>
 
-        {publishType === AnnouncementPublishType.SCHEDULED && (
-          <Input
-            label="Schedule date & time"
-            required
-            type="datetime-local"
-            error={errors.scheduled_at?.message}
-            {...register('scheduled_at')}
-          />
-        )}
-
-        <Controller
-          name="audience_type"
-          control={control}
-          render={({ field }) => (
-            <Select
-              label="Audience"
+          {audienceType === AnnouncementAudienceType.DEPARTMENT && (
+            <MultiSelect
+              label="Departments"
               required
-              options={AUDIENCE_OPTIONS}
-              value={field.value}
-              onChange={(val) => field.onChange(String(val))}
-              error={errors.audience_type?.message}
+              placeholder="Search departments"
+              options={departments.map((d) => ({ value: d.id, label: d.name }))}
+              value={selectedDeptIds}
+              onChange={(ids) =>
+                setValue('department_ids', ids.map(String), { shouldValidate: true })
+              }
+              error={errors.department_ids?.message}
             />
           )}
-        />
 
-        {audienceType === AnnouncementAudienceType.DEPARTMENT && (
-          <div className={styles.field}>
-            <label className={styles.label}>
-              Select Departments ({selectedDeptIds.length} selected)
-            </label>
-            <div className={styles.checkList}>
-              {departments.map((dept) => {
-                const checked = selectedDeptIds.includes(dept.id);
-                return (
-                  <label key={dept.id} className={styles.checkItem}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleId('department_ids', selectedDeptIds, dept.id)}
-                    />
-                    <span>{dept.name}</span>
-                  </label>
-                );
-              })}
+          {audienceType === AnnouncementAudienceType.EMPLOYEE && (
+            <MultiSelect
+              label="Employees"
+              required
+              placeholder="Search employees"
+              options={employees.map((e) => ({ value: e.id, label: e.name }))}
+              value={selectedEmpIds}
+              onChange={(ids) =>
+                setValue('employee_ids', ids.map(String), { shouldValidate: true })
+              }
+              error={errors.employee_ids?.message}
+            />
+          )}
+
+          {audienceType === AnnouncementAudienceType.LOCATION && (
+            <MultiSelect
+              label="Work location"
+              required
+              placeholder="Choose work locations"
+              options={WORK_LOCATION_OPTIONS}
+              value={selectedLocationIds}
+              onChange={(ids) =>
+                setValue('location_ids', ids.map(String), { shouldValidate: true })
+              }
+              error={errors.location_ids?.message}
+            />
+          )}
+
+          <div className={styles.toggleRow}>
+            <div className={styles.toggleInfo}>
+              <span className={styles.toggleLabel}>Push notification</span>
+              <span className={styles.toggleHint}>Send push alert to mobile devices</span>
             </div>
-            {errors.department_ids && (
-              <span className={styles.errorText}>{errors.department_ids.message}</span>
-            )}
+            <Controller
+              name="send_push"
+              control={control}
+              render={({ field }) => (
+                <button
+                  type="button"
+                  className={`${styles.toggleBtn} ${field.value ? styles.active : ''}`}
+                  onClick={() => field.onChange(!field.value)}
+                />
+              )}
+            />
           </div>
-        )}
 
-        {audienceType === AnnouncementAudienceType.EMPLOYEE && (
-          <div className={styles.field}>
-            <label className={styles.label}>
-              Select Employees ({selectedEmpIds.length} selected)
-            </label>
-            <div className={styles.checkList}>
-              {employees.map((emp) => {
-                const checked = selectedEmpIds.includes(emp.id);
-                return (
-                  <label key={emp.id} className={styles.checkItem}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleId('employee_ids', selectedEmpIds, emp.id)}
-                    />
-                    <span>{emp.name}</span>
-                  </label>
-                );
-              })}
+          <div className={styles.toggleRow}>
+            <div className={styles.toggleInfo}>
+              <span className={styles.toggleLabel}>Email notification</span>
+              <span className={styles.toggleHint}>Send email to targeted employees</span>
             </div>
-            {errors.employee_ids && (
-              <span className={styles.errorText}>{errors.employee_ids.message}</span>
-            )}
+            <Controller
+              name="send_email"
+              control={control}
+              render={({ field }) => (
+                <button
+                  type="button"
+                  className={`${styles.toggleBtn} ${field.value ? styles.active : ''}`}
+                  onClick={() => field.onChange(!field.value)}
+                />
+              )}
+            />
           </div>
-        )}
-
-        {audienceType === AnnouncementAudienceType.LOCATION && (
-          <Input
-            label="Location IDs / Names (comma-separated)"
-            placeholder="e.g., Bengaluru, Mumbai"
-            value={selectedLocationIds.join(', ')}
-            error={errors.location_ids?.message}
-            onChange={(e) =>
-              setValue(
-                'location_ids',
-                e.target.value
-                  .split(',')
-                  .map((s) => s.trim())
-                  .filter(Boolean),
-                { shouldValidate: true },
-              )
-            }
-          />
-        )}
-
-        <div className={styles.toggleRow}>
-          <div className={styles.toggleInfo}>
-            <span className={styles.toggleLabel}>Push notification</span>
-            <span className={styles.toggleHint}>Send push alert to mobile devices</span>
-          </div>
-          <Controller
-            name="send_push"
-            control={control}
-            render={({ field }) => (
-              <button
-                type="button"
-                className={`${styles.toggleBtn} ${field.value ? styles.active : ''}`}
-                onClick={() => field.onChange(!field.value)}
-              />
-            )}
-          />
+          <p className={styles.audienceSummary}>
+            <Users size={16} />
+            {audienceSummary}
+          </p>
         </div>
-
-        <div className={styles.toggleRow}>
-          <div className={styles.toggleInfo}>
-            <span className={styles.toggleLabel}>Email notification</span>
-            <span className={styles.toggleHint}>Send email to targeted employees</span>
-          </div>
-          <Controller
-            name="send_email"
-            control={control}
-            render={({ field }) => (
-              <button
-                type="button"
-                className={`${styles.toggleBtn} ${field.value ? styles.active : ''}`}
-                onClick={() => field.onChange(!field.value)}
-              />
-            )}
-          />
-        </div>
-      </div>
-    </Dialog>
+      </Dialog>
+      <WarningModal
+        isOpen={!!pendingPayload}
+        onClose={() => setPendingPayload(null)}
+        title={
+          pendingPayload?.publish_type === AnnouncementPublishType.SCHEDULED
+            ? `Schedule for ${formatSchedule(pendingPayload.scheduled_at)}?`
+            : 'Publish now?'
+        }
+        description={`"${pendingPayload?.title ?? ''}" — ${audienceSummary}.`}
+        actionLabel={
+          isCreating
+            ? 'Saving...'
+            : pendingPayload?.publish_type === AnnouncementPublishType.SCHEDULED
+              ? 'Schedule'
+              : 'Publish now'
+        }
+        isActionLoading={isCreating}
+        onAction={confirmCreate}
+      />
+    </>
   );
 };

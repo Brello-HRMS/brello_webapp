@@ -135,7 +135,7 @@ const SignatoriesPage: React.FC<SignatoriesPageProps> = ({ setHeaderActions }) =
       <>
         <NoDataFound
           title="No Signatories Added Yet"
-          description="Add a signatory to attach their name, designation and signature to generated letters."
+          description="Add a signatory to attach their name, designation and signature to issued letters."
           buttonText={hasCreateAccess ? 'Add Signatory' : undefined}
           onButtonClick={hasCreateAccess ? handleAddSignatory : undefined}
           showButtonIcon={hasCreateAccess}

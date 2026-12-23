@@ -1,9 +1,11 @@
-import React from 'react';
-import { Info } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 import { Input } from '../../../../components/ui/Input/Input';
 import { Select } from '../../../../components/common/Select/Select';
 import { ToggleButton } from '../../../../components/common/ToggleButton/ToggleButton';
+import { MONTH_OPTIONS } from '../../utils/payrollStatus';
+import { DEFAULT_PAYROLL_CYCLE } from '../../data/payrollDefaults';
 
 import styles from './PayrollCycleSetup.module.scss';
 
@@ -15,35 +17,20 @@ import type {
   AttendanceCutoffType,
 } from '../../types/payrollConfigTypes';
 
-const FINANCIAL_MONTH_OPTIONS = [
-  { value: 'jan', label: 'January' },
-  { value: 'feb', label: 'February' },
-  { value: 'mar', label: 'March' },
-  { value: 'apr', label: 'April' },
-  { value: 'may', label: 'May' },
-  { value: 'jun', label: 'June' },
-  { value: 'jul', label: 'July' },
-  { value: 'aug', label: 'August' },
-  { value: 'sep', label: 'September' },
-  { value: 'oct', label: 'October' },
-  { value: 'nov', label: 'November' },
-  { value: 'dec', label: 'December' },
-];
-
 const PAYOUT_TYPE_OPTIONS = [
-  { value: 'last_working_day', label: 'Last Working Day' },
-  { value: 'first_working_day', label: 'First Working Day' },
-  { value: 'custom', label: 'Custom Date' },
+  { value: 'last_working_day', label: 'Last working day of the month' },
+  { value: 'first_working_day', label: 'First working day of the month' },
+  { value: 'custom', label: 'A fixed date' },
 ];
 
 const PAYOUT_DAY_SHIFT_OPTIONS = [
-  { value: 'previous', label: 'Previous Working Day' },
-  { value: 'next', label: 'Next Working Day' },
+  { value: 'previous', label: 'The working day before' },
+  { value: 'next', label: 'The working day after' },
 ];
 
 const ATTENDANCE_CUTOFF_TYPE_OPTIONS = [
-  { value: 'days_before_month_end', label: 'Days Before Month End' },
-  { value: 'fixed_date', label: 'Fixed Date' },
+  { value: 'days_before_month_end', label: 'A number of days before month end' },
+  { value: 'fixed_date', label: 'A fixed date each month' },
 ];
 
 interface PayrollCycleSetupProps {
@@ -51,18 +38,10 @@ interface PayrollCycleSetupProps {
   onChange: (updated: PayrollCycleConfig) => void;
 }
 
-const DEFAULT_CYCLE: PayrollCycleConfig = {
-  financial_start_month: 'apr',
-  payout_type: 'last_working_day',
-  payout_date: null,
-  payout_day_shift: null,
-  consider_holidays: true,
-  attendance_cutoff_type: 'days_before_month_end',
-  attendance_cutoff_value: 4,
-};
-
+/** When employees are paid; the rarely changed rules sit under "Advanced". */
 export const PayrollCycleSetup: React.FC<PayrollCycleSetupProps> = ({ config, onChange }) => {
-  const currentConfig = config || DEFAULT_CYCLE;
+  const currentConfig = config || DEFAULT_PAYROLL_CYCLE;
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const handleChange = <K extends keyof PayrollCycleConfig>(
     key: K,
@@ -72,23 +51,13 @@ export const PayrollCycleSetup: React.FC<PayrollCycleSetupProps> = ({ config, on
   };
 
   const isCustomPayout = currentConfig.payout_type === 'custom';
-  const cutoffLabel =
-    currentConfig.attendance_cutoff_type === 'days_before_month_end'
-      ? 'Days Before Month End*'
-      : 'Fixed Cut-off Date (day of month)*';
+  const isDaysBefore = currentConfig.attendance_cutoff_type === 'days_before_month_end';
 
   return (
     <div className={styles.container}>
-      <div className={styles.row3}>
+      <div className={styles.row2}>
         <Select
-          label="Financial Year Start Month"
-          required
-          options={FINANCIAL_MONTH_OPTIONS}
-          value={currentConfig.financial_start_month}
-          onChange={(val) => handleChange('financial_start_month', val as FinancialMonth)}
-        />
-        <Select
-          label="Payout Type"
+          label="Pay employees on"
           required
           options={PAYOUT_TYPE_OPTIONS}
           value={currentConfig.payout_type}
@@ -97,36 +66,28 @@ export const PayrollCycleSetup: React.FC<PayrollCycleSetupProps> = ({ config, on
             onChange({
               ...currentConfig,
               payout_type: next,
-              payout_date: next !== 'custom' ? null : currentConfig.payout_date,
-              payout_day_shift: next !== 'custom' ? null : currentConfig.payout_day_shift,
+              payout_date: next !== 'custom' ? null : (currentConfig.payout_date ?? 1),
+              payout_day_shift:
+                next !== 'custom' ? null : (currentConfig.payout_day_shift ?? 'previous'),
             });
           }}
         />
-        <Select
-          label="Attendance Cutoff Type"
-          required
-          options={ATTENDANCE_CUTOFF_TYPE_OPTIONS}
-          value={currentConfig.attendance_cutoff_type}
-          onChange={(val) => handleChange('attendance_cutoff_type', val as AttendanceCutoffType)}
-        />
-        <Input
-          label={cutoffLabel}
-          type="number"
-          value={currentConfig.attendance_cutoff_value || 0}
-          onChange={(e) => handleChange('attendance_cutoff_value', Number(e.target.value))}
-        />
+        {isCustomPayout && (
+          <Input
+            label="Day of the month (1–31)*"
+            type="number"
+            min={1}
+            max={31}
+            value={currentConfig.payout_date ?? ''}
+            onChange={(e) => handleChange('payout_date', Number(e.target.value))}
+          />
+        )}
       </div>
 
       {isCustomPayout && (
         <div className={styles.row2}>
-          <Input
-            label="Payout Date (1–31)*"
-            type="number"
-            value={currentConfig.payout_date ?? ''}
-            onChange={(e) => handleChange('payout_date', Number(e.target.value))}
-          />
           <Select
-            label="If Holiday Falls On Payout Date"
+            label="If that day is a holiday, pay on"
             options={PAYOUT_DAY_SHIFT_OPTIONS}
             value={currentConfig.payout_day_shift ?? ''}
             onChange={(val) => handleChange('payout_day_shift', val as PayoutDayShift)}
@@ -134,18 +95,65 @@ export const PayrollCycleSetup: React.FC<PayrollCycleSetupProps> = ({ config, on
         </div>
       )}
 
-      <div className={styles.toggleRow}>
-        <span className={styles.toggleLabel}>Consider public holidays in payout scheduling</span>
-        <ToggleButton
-          checked={currentConfig.consider_holidays}
-          onChange={(checked) => handleChange('consider_holidays', checked)}
-        />
-      </div>
+      <button
+        type="button"
+        className={styles.advancedToggle}
+        aria-expanded={showAdvanced}
+        onClick={() => setShowAdvanced((v) => !v)}
+      >
+        {showAdvanced ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        Advanced
+        {!showAdvanced && (
+          <span className={styles.advancedSummary}>
+            Financial year starts in{' '}
+            {MONTH_OPTIONS.find((m) => m.value === currentConfig.financial_start_month)?.label} ·
+            attendance cut-off{' '}
+            {isDaysBefore
+              ? `${currentConfig.attendance_cutoff_value} days before month end`
+              : `on day ${currentConfig.attendance_cutoff_value}`}
+          </span>
+        )}
+      </button>
 
-      <div className={styles.infoBanner}>
-        <Info size={16} className={styles.infoIcon} />
-        <span>Payroll reminders are automatically triggered before payout</span>
-      </div>
+      {showAdvanced && (
+        <div className={styles.advanced}>
+          <div className={styles.row3}>
+            <Select
+              label="Financial year starts in"
+              required
+              options={MONTH_OPTIONS}
+              value={currentConfig.financial_start_month}
+              onChange={(val) => handleChange('financial_start_month', val as FinancialMonth)}
+            />
+            <Select
+              label="Attendance is counted up to"
+              required
+              options={ATTENDANCE_CUTOFF_TYPE_OPTIONS}
+              value={currentConfig.attendance_cutoff_type}
+              onChange={(val) =>
+                handleChange('attendance_cutoff_type', val as AttendanceCutoffType)
+              }
+            />
+            <Input
+              label={isDaysBefore ? 'Days before month end*' : 'Day of the month*'}
+              type="number"
+              min={isDaysBefore ? 0 : 1}
+              value={currentConfig.attendance_cutoff_value || 0}
+              onChange={(e) => handleChange('attendance_cutoff_value', Number(e.target.value))}
+            />
+          </div>
+
+          <div className={styles.toggleRow}>
+            <ToggleButton
+              checked={currentConfig.consider_holidays}
+              onChange={(checked) => handleChange('consider_holidays', checked)}
+            />
+            <span className={styles.toggleLabel}>
+              Skip public holidays when working out the pay day
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

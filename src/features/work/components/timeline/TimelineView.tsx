@@ -177,7 +177,7 @@ export const TimelineView = () => {
         <div className={styles.scroller} ref={scrollerRef}>
           <div className={styles.canvas} style={{ width: LEFT_PANE_WIDTH + totalWidth }}>
             <div className={styles.headerRow}>
-              <div className={styles.corner}>Work item</div>
+              <div className={styles.corner}>Task</div>
               <TimelineScale
                 top={scaleTop}
                 bottom={scaleBottom}

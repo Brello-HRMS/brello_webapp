@@ -90,3 +90,15 @@
 .divider {
   display: none;
 }
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  margin-bottom: var(--spacing-4);
+
+  .sectionTitle {
+    margin: 0;
+  }
+}

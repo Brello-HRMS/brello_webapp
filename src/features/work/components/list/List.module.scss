@@ -1,4 +1,6 @@
 $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
+// Simple projects: no story points column
+$columns-no-points: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 7rem;
 
 .listView {
   display: flex;
@@ -148,6 +150,10 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   grid-template-columns: $columns;
   align-items: center;
   min-width: 70rem;
+
+  &.noPoints {
+    grid-template-columns: $columns-no-points;
+  }
 }
 
 .headerRow {

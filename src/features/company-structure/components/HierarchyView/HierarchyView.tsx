@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Network, List, Search, Users } from 'lucide-react';
 
 import { Loader } from '../../../../components/common/Loader/Loader';
-import { NoDataFound } from '../../../../components/common';
+import { ErrorState, NoDataFound } from '../../../../components/common';
 import { useDebounce } from '../../../../hooks/useDebounce';
 import { OrgTree } from '../OrgTree/OrgTree';
 import { OrgList } from '../OrgList/OrgList';
@@ -18,13 +18,24 @@ type ViewMode = 'tree' | 'list';
 interface HierarchyViewProps {
   roots: HierarchyNode[];
   isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   emptyTitle?: string;
   emptyDescription?: string;
+  /** Primary action on the empty state, e.g. "Go to employees" */
+  emptyAction?: { label: string; onClick: () => void };
+  canOpenProfile?: boolean;
+  canChangeManager?: boolean;
 }
 
 export const HierarchyView = ({
   roots,
   isLoading,
+  isError,
+  onRetry,
+  emptyAction,
+  canOpenProfile,
+  canChangeManager,
   emptyTitle = 'No hierarchy to show',
   emptyDescription = 'Once employees have reporting managers set, the company structure will appear here.',
 }: HierarchyViewProps) => {
@@ -52,8 +63,20 @@ export const HierarchyView = ({
     );
   }
 
+  if (isError) {
+    return <ErrorState title="Couldn't load the company structure" onRetry={onRetry} />;
+  }
+
   if (!roots.length) {
-    return <NoDataFound title={emptyTitle} description={emptyDescription} showButtonIcon={false} />;
+    return (
+      <NoDataFound
+        title={emptyTitle}
+        description={emptyDescription}
+        buttonText={emptyAction?.label}
+        onButtonClick={emptyAction?.onClick}
+        showButtonIcon={false}
+      />
+    );
   }
 
   return (
@@ -110,6 +133,8 @@ export const HierarchyView = ({
             <NoDataFound
               title="No matches"
               description={`No one matches "${debouncedSearch}".`}
+              buttonText="Clear search"
+              onButtonClick={() => setSearch('')}
               showButtonIcon={false}
             />
           ) : viewMode === 'tree' ? (
@@ -129,7 +154,10 @@ export const HierarchyView = ({
 
         {selectedNode && (
           <PersonDetailPanel
+            key={selectedNode.id}
             node={selectedNode}
+            canOpenProfile={canOpenProfile}
+            canChangeManager={canChangeManager}
             managers={selectedManagers}
             onClose={() => setSelectedId(null)}
             onSelect={(n) => setSelectedId(n.id)}

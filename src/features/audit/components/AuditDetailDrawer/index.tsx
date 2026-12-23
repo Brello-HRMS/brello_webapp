@@ -26,7 +26,7 @@ const initials = (name: string) =>
 const toLabel = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 export const AuditDetailDrawer = ({ log, onClose }: AuditDetailDrawerProps) => (
-  <Dialog title="Audit Log Detail" open={!!log} onClose={onClose} position="right" maxWidth="580px">
+  <Dialog title="Change details" open={!!log} onClose={onClose} position="right" maxWidth="580px">
     {log && (
       <div className={styles.body}>
         {/* ── Event identity ── */}

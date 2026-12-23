@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pencil } from 'lucide-react';
 
+import { Button } from '../../../components/common/Button/Button';
 import styles from '../PayrollEmployeeDetailPage.module.scss';
 
 import type { EmployeeSalaryStructure } from '../../../features/payroll/types/payrollConfigTypes';
@@ -38,7 +39,7 @@ export const EmployeeProfileCard: React.FC<EmployeeProfileCardProps> = ({
             {hasSalary ? (
               <span className={styles.statusBadgeActive}>● Active</span>
             ) : (
-              <span className={styles.statusBadgeNone}>● No Salary</span>
+              <span className={styles.statusBadgeNone}>● No salary</span>
             )}
             {hasSalary && salaryStructure?.ctc && (
               <span className={styles.idBadge}>Annual CTC: {formatINR(salaryStructure.ctc)}</span>
@@ -49,14 +50,14 @@ export const EmployeeProfileCard: React.FC<EmployeeProfileCardProps> = ({
 
       <div className={styles.headerActions}>
         {isEditing ? (
-          <button className={styles.cancelButton} onClick={onCancelEdit}>
+          <Button variant="outline" onClick={onCancelEdit}>
             Cancel
-          </button>
+          </Button>
         ) : (
-          <button className={styles.editButton} onClick={onStartEdit}>
+          <Button variant="outline" onClick={onStartEdit}>
             <Pencil size={15} />
-            {hasSalary ? 'Edit' : 'Assign Salary'}
-          </button>
+            {hasSalary ? 'Edit salary' : 'Assign salary'}
+          </Button>
         )}
       </div>
     </div>
