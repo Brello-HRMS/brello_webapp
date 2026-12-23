@@ -14,7 +14,14 @@ import { getAuthUser } from '../../../../utils/authUtils';
 import { cx } from '../../utils/cx';
 import { formatRelative, formatLongDate } from '../../utils/workFormat';
 import { MemberAvatar } from '../shared/WorkBadges';
+import {
+  mentionsForDisplay,
+  toEditableText,
+  toStoredBody,
+  type MentionMap,
+} from '../../utils/mentions';
 
+import { MentionTextarea } from './MentionTextarea';
 import styles from './TaskDrawer.module.scss';
 
 import type {
@@ -47,6 +54,7 @@ export const TaskActivity = ({
 }: TaskActivityProps) => {
   const [tab, setTab] = useState<Tab>('comments');
   const [body, setBody] = useState('');
+  const [bodyMentions, setBodyMentions] = useState<MentionMap>(() => new Map());
   const [isInternal, setIsInternal] = useState(false);
   const addComment = useAddWorkComment(taskId);
   const updateComment = useUpdateWorkComment(taskId);
@@ -54,6 +62,7 @@ export const TaskActivity = ({
   const { canEdit, canDelete } = useWorkPermissions();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState('');
+  const [editMentions, setEditMentions] = useState<MentionMap>(() => new Map());
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const me = getAuthUser();
 
@@ -71,6 +80,11 @@ export const TaskActivity = ({
   }, [deletingId]);
 
   const meMember = me ? memberById.get(me.id) : undefined;
+  // Everyone but me can be mentioned
+  const mentionable = useMemo(
+    () => [...memberById.values()].filter((m) => m.id !== me?.id),
+    [memberById, me?.id],
+  );
 
   const orderedComments = useMemo(
     () => [...comments].sort((a, b) => b.created_at.localeCompare(a.created_at)),
@@ -81,10 +95,11 @@ export const TaskActivity = ({
     const text = body.trim();
     if (!text) return;
     addComment.mutate(
-      { body: text, is_internal: isInternal },
+      { body: toStoredBody(text, bodyMentions), is_internal: isInternal },
       {
         onSuccess: () => {
           setBody('');
+          setBodyMentions(new Map());
           setIsInternal(false);
         },
       },
@@ -92,15 +107,17 @@ export const TaskActivity = ({
   }
 
   function startEdit(c: WorkComment) {
+    const { text, mentions } = toEditableText(c.body);
     setEditingId(c.id);
-    setEditBody(c.body);
+    setEditBody(text);
+    setEditMentions(mentions);
   }
 
   function handleSaveEdit() {
     const text = editBody.trim();
     if (!editingId || !text) return;
     updateComment.mutate(
-      { commentId: editingId, body: text },
+      { commentId: editingId, body: toStoredBody(text, editMentions) },
       { onSuccess: () => setEditingId(null) },
     );
   }
@@ -188,10 +205,12 @@ export const TaskActivity = ({
               size="md"
             />
             <div className={styles.composerBody}>
-              <textarea
+              <MentionTextarea
                 value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="Add a comment… (Markdown supported)"
+                onChange={setBody}
+                members={mentionable}
+                onMention={(name, id) => setBodyMentions((m) => new Map(m).set(name, id))}
+                placeholder="Add a comment… Type @ to mention someone"
                 aria-label="Comment"
                 rows={body ? 4 : 2}
                 onKeyDown={(e) => {
@@ -271,9 +290,13 @@ export const TaskActivity = ({
                       </div>
                       {isEditing ? (
                         <div className={styles.composerBody}>
-                          <textarea
+                          <MentionTextarea
                             value={editBody}
-                            onChange={(e) => setEditBody(e.target.value)}
+                            onChange={setEditBody}
+                            members={mentionable}
+                            onMention={(name, id) =>
+                              setEditMentions((m) => new Map(m).set(name, id))
+                            }
                             aria-label="Edit comment"
                             rows={4}
                             autoFocus
@@ -298,7 +321,10 @@ export const TaskActivity = ({
                               <Button
                                 size="sm"
                                 onClick={handleSaveEdit}
-                                disabled={!editBody.trim() || editBody.trim() === c.body}
+                                disabled={
+                                  !editBody.trim() ||
+                                  toStoredBody(editBody.trim(), editMentions) === c.body
+                                }
                                 isLoading={updateComment.isPending}
                               >
                                 Save
@@ -307,7 +333,7 @@ export const TaskActivity = ({
                           </div>
                         </div>
                       ) : (
-                        <MarkdownEditor value={c.body} previewOnly />
+                        <MarkdownEditor value={mentionsForDisplay(c.body)} previewOnly />
                       )}
                     </div>
                   </li>

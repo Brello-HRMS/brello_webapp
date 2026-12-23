@@ -216,6 +216,13 @@ export interface WorkTaskAttachment {
   created_at: string;
 }
 
+export interface WorkBurndownPoint {
+  date: string;
+  day: string;
+  ideal: number;
+  actual: number | null;
+}
+
 export interface WorkInsights {
   totalTasks: number;
   completedTasks: number;
@@ -230,7 +237,17 @@ export interface WorkInsights {
     count: number;
   }>;
   velocity: Array<{ name: string; points: number }>;
-  burndown: Array<{ day: string; ideal: number; actual: number }>;
+  /** One point per sprint day; `actual` is null for future days and days before tracking began */
+  burndown: WorkBurndownPoint[];
+  burndownSprint: {
+    id: string;
+    name: string;
+    start_date: string | null;
+    end_date: string | null;
+    sprint_status: WorkSprintStatus;
+  } | null;
+  /** First day with recorded burndown data */
+  burndownTrackedSince: string | null;
   epicRollups: Array<{
     epic_id: string;
     task_key: string;

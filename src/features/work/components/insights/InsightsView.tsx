@@ -4,7 +4,7 @@ import moment from 'moment';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkInsights } from '../../hooks/useWorkProjectResources';
-import { formatMinutes } from '../../utils/workFormat';
+import { formatMinutes, formatShortDate } from '../../utils/workFormat';
 import { useWorkProjectContext } from '../layout/workOutletContext';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 
@@ -15,6 +15,8 @@ import { DueList, EpicProgressList, WorkloadList, type WorkloadRow } from './Ins
 import { StatusDistribution } from './StatusDistribution';
 import { VelocityChart } from './VelocityChart';
 import styles from './Insights.module.scss';
+
+import type { WorkInsights } from '../../types/workTypes';
 
 /** Look-ahead window for the "due soon" panel */
 const DUE_SOON_DAYS = 7;
@@ -129,13 +131,17 @@ export const InsightsView = () => {
 
         <InsightsPanel
           title="Sprint burndown"
-          description="Estimated from current progress — daily history is not tracked yet."
+          description={burndownDescription(insights)}
           table={
             insights.burndown.length > 0 ? (
               <ChartDataTable
                 caption="Sprint burndown"
                 headers={['Day', 'Ideal', 'Remaining']}
-                rows={insights.burndown.map((d) => [d.day, d.ideal, d.actual])}
+                rows={insights.burndown.map((d) => [
+                  formatShortDate(d.date),
+                  d.ideal,
+                  d.actual ?? '—',
+                ])}
               />
             ) : undefined
           }
@@ -143,7 +149,11 @@ export const InsightsView = () => {
           {insights.burndown.length > 0 ? (
             <BurndownChart data={insights.burndown} />
           ) : (
-            <WorkEmptyState title="No sprint scope yet" compact />
+            <WorkEmptyState
+              title="No sprint to chart"
+              description="Start a sprint to see its burndown."
+              compact
+            />
           )}
         </InsightsPanel>
 
@@ -203,3 +213,15 @@ export const InsightsView = () => {
 };
 
 export default InsightsView;
+
+/** Says which sprint is charted and since when its history has been recorded */
+function burndownDescription(insights: WorkInsights): string {
+  const sprint = insights.burndownSprint;
+  if (!sprint) return 'Remaining points in the current sprint, recorded daily.';
+  const finished = sprint.sprint_status === 'COMPLETED' ? ' (completed)' : '';
+  const since = insights.burndownTrackedSince;
+  const lateStart = since && sprint.start_date && since > sprint.start_date;
+  return lateStart
+    ? `${sprint.name}${finished} · remaining points recorded daily since ${formatShortDate(since)}`
+    : `${sprint.name}${finished} · remaining points recorded daily`;
+}

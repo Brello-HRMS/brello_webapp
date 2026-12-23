@@ -67,6 +67,26 @@ const SECTIONS: { title: string; events: EventRow[] }[] = [
       { event_type: 'payroll.reminder', label: 'Payroll reminder', channels: ['IN_APP', 'EMAIL'] },
     ],
   },
+  {
+    title: 'Work',
+    events: [
+      {
+        event_type: 'work.task_assigned',
+        label: 'Task assigned to you',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.mentioned',
+        label: 'Mentioned in a comment',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.status_changed',
+        label: 'Status changed on your task',
+        channels: ['IN_APP', 'PUSH'],
+      },
+    ],
+  },
 ];
 
 const ALL_CHANNELS: Channel[] = ['IN_APP', 'EMAIL', 'PUSH'];

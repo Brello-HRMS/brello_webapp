@@ -1,22 +1,30 @@
 import { useState } from 'react';
 
+import { formatLongDate, formatShortDate } from '../../utils/workFormat';
+
 import { AXIS_TEXT, GRID_INK, niceTicks, REFERENCE_INK, SERIES_1 } from './chartUtils';
 import styles from './Insights.module.scss';
 
-import type { WorkInsights } from '../../types/workTypes';
+import type { WorkBurndownPoint } from '../../types/workTypes';
 
 const W = 560;
 const H = 220;
 const PAD = { top: 16, right: 64, bottom: 28, left: 36 };
+/** Most x-axis labels shown before thinning them out */
+const MAX_X_LABELS = 8;
 
 interface BurndownChartProps {
-  data: WorkInsights['burndown'];
+  data: WorkBurndownPoint[];
 }
 
-/** Ideal (dashed reference) vs remaining scope. One y-axis, two series, end-labelled. */
+/**
+ * Ideal (dashed reference) vs recorded remaining scope. One y-axis, two series,
+ * end-labelled. Days with no recorded value (future, or before tracking began)
+ * leave a gap in the remaining line.
+ */
 export const BurndownChart = ({ data }: BurndownChartProps) => {
   const [hover, setHover] = useState<number | null>(null);
-  const maxValue = Math.max(1, ...data.flatMap((d) => [d.ideal, d.actual]));
+  const maxValue = Math.max(1, ...data.flatMap((d) => [d.ideal, d.actual ?? 0]));
   const ticks = niceTicks(maxValue);
   const top = ticks[ticks.length - 1];
   const plotW = W - PAD.left - PAD.right;
@@ -24,19 +32,37 @@ export const BurndownChart = ({ data }: BurndownChartProps) => {
   const x = (i: number) =>
     PAD.left + (data.length > 1 ? (i / (data.length - 1)) * plotW : plotW / 2);
   const y = (v: number) => PAD.top + plotH - (v / top) * plotH;
-  const path = (key: 'ideal' | 'actual') =>
-    data
-      .map((d, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`)
-      .join(' ');
 
-  const last = data[data.length - 1];
+  const idealPath = data
+    .map((d, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(d.ideal).toFixed(1)}`)
+    .join(' ');
+  // Start a new segment after every gap
+  const actualPath = data
+    .map((d, i) => {
+      if (d.actual === null) return '';
+      const continues = i > 0 && data[i - 1].actual !== null;
+      return `${continues ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.actual).toFixed(1)}`;
+    })
+    .join(' ');
+
+  const lastKnownIndex = data.reduce((acc, d, i) => (d.actual !== null ? i : acc), -1);
+  const lastKnown = lastKnownIndex >= 0 ? data[lastKnownIndex] : null;
+  const lastPoint = data[data.length - 1];
+  const labelEvery = Math.ceil(data.length / MAX_X_LABELS);
   const hovered = hover !== null ? data[hover] : null;
-  // Keep the two end labels from colliding
-  const actualLabelY = y(last.actual);
+
+  // Keep the two end labels from colliding when they share the last column
+  const actualLabelY = lastKnown?.actual != null ? y(lastKnown.actual) : null;
   const idealLabelY =
-    Math.abs(y(last.ideal) - actualLabelY) < 14
-      ? actualLabelY + (y(last.ideal) >= actualLabelY ? 14 : -14)
-      : y(last.ideal);
+    actualLabelY !== null &&
+    lastKnownIndex === data.length - 1 &&
+    Math.abs(y(lastPoint.ideal) - actualLabelY) < 14
+      ? actualLabelY + (y(lastPoint.ideal) >= actualLabelY ? 14 : -14)
+      : y(lastPoint.ideal);
+
+  const summary = lastKnown
+    ? `Burndown: ${lastKnown.actual} points remaining on ${formatLongDate(lastKnown.date)}, against an ideal of ${lastKnown.ideal}.`
+    : 'Burndown: no remaining scope recorded yet.';
 
   return (
     <div className={styles.chartWrap}>
@@ -54,7 +80,7 @@ export const BurndownChart = ({ data }: BurndownChartProps) => {
         viewBox={`0 0 ${W} ${H}`}
         className={styles.svg}
         role="img"
-        aria-label={`Burndown: ${last.actual} points remaining against an ideal of ${last.ideal} by ${last.day}.`}
+        aria-label={summary}
         onMouseLeave={() => setHover(null)}
       >
         {ticks.map((t) => (
@@ -72,39 +98,51 @@ export const BurndownChart = ({ data }: BurndownChartProps) => {
             </text>
           </g>
         ))}
-        {data.map((d, i) => (
-          <text
-            key={d.day}
-            x={x(i)}
-            y={H - 8}
-            textAnchor="middle"
-            className={styles.axisText}
-            fill={AXIS_TEXT}
-          >
-            {d.day}
-          </text>
-        ))}
+        {data.map((d, i) =>
+          i % labelEvery === 0 || i === data.length - 1 ? (
+            <text
+              key={d.date}
+              x={x(i)}
+              y={H - 8}
+              textAnchor="middle"
+              className={styles.axisText}
+              fill={AXIS_TEXT}
+            >
+              {formatShortDate(d.date)}
+            </text>
+          ) : null,
+        )}
 
         {hover !== null && (
           <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} stroke="#d0d5dd" />
         )}
 
         <path
-          d={path('ideal')}
+          d={idealPath}
           fill="none"
           stroke={REFERENCE_INK}
           strokeWidth={2}
           strokeDasharray="5 4"
         />
-        <path
-          d={path('actual')}
-          fill="none"
-          stroke={SERIES_1}
-          strokeWidth={2}
-          strokeLinejoin="round"
-        />
+        {actualPath && (
+          <path
+            d={actualPath}
+            fill="none"
+            stroke={SERIES_1}
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+        )}
+        {/* A lone recorded day has no line to draw; mark it with a dot */}
+        {data.map((d, i) =>
+          d.actual !== null &&
+          (i === 0 || data[i - 1].actual === null) &&
+          (i === data.length - 1 || data[i + 1].actual === null) ? (
+            <circle key={`dot-${d.date}`} cx={x(i)} cy={y(d.actual)} r={3} fill={SERIES_1} />
+          ) : null,
+        )}
 
-        {hovered && hover !== null && (
+        {hovered && hover !== null && hovered.actual !== null && (
           <circle
             cx={x(hover)}
             cy={y(hovered.actual)}
@@ -115,22 +153,24 @@ export const BurndownChart = ({ data }: BurndownChartProps) => {
           />
         )}
 
-        <text x={x(data.length - 1) + 8} y={actualLabelY} dy="0.32em" className={styles.endLabel}>
-          {last.actual} left
-        </text>
+        {lastKnown && actualLabelY !== null && (
+          <text x={x(lastKnownIndex) + 8} y={actualLabelY} dy="0.32em" className={styles.endLabel}>
+            {lastKnown.actual} left
+          </text>
+        )}
         <text
           x={x(data.length - 1) + 8}
           y={idealLabelY}
           dy="0.32em"
           className={styles.endLabelMuted}
         >
-          {last.ideal} ideal
+          {lastPoint.ideal} ideal
         </text>
 
         {/* Hit areas wider than the marks */}
         {data.map((d, i) => (
           <rect
-            key={`hit-${d.day}`}
+            key={`hit-${d.date}`}
             x={x(i) - plotW / (2 * Math.max(1, data.length - 1))}
             y={PAD.top}
             width={plotW / Math.max(1, data.length - 1)}
@@ -146,10 +186,10 @@ export const BurndownChart = ({ data }: BurndownChartProps) => {
           style={{ left: `${(x(hover) / W) * 100}%`, top: `${(PAD.top / H) * 100}%` }}
           role="status"
         >
-          <strong>{hovered.day}</strong>
+          <strong>{formatLongDate(hovered.date)}</strong>
           <span>
             <i className={styles.swatch} style={{ backgroundColor: SERIES_1 }} />
-            Remaining <b>{hovered.actual}</b>
+            Remaining <b>{hovered.actual ?? '—'}</b>
           </span>
           <span>
             <i className={styles.swatch} style={{ backgroundColor: REFERENCE_INK }} />
