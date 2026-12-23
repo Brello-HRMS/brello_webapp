@@ -684,4 +684,75 @@ describe('Attendance Feature API, Hooks & Pages', () => {
       );
     });
   });
+  it('lets an employee fix an absent day with times pre-filled from the shift', async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/attendance/me/history')) {
+        return okResponse({
+          success: true,
+          data: {
+            items: [
+              {
+                attendance_id: 'att-abs',
+                date: '2026-06-12',
+                check_in: null,
+                check_out: null,
+                worked_hours: '00:00',
+                attendance_mode: null,
+                attendance_status: 'ABSENT',
+                shift: 'General',
+                remote_reason: null,
+                office_name: null,
+                check_in_location: null,
+                auto_checkout_session_id: null,
+                auto_checkout_at: null,
+                check_in_at: null,
+                check_out_at: null,
+                shift_start_time: '09:30',
+                shift_end_time: '18:30',
+              },
+            ],
+            pagination: { page: 1, limit: 15, total: 1 },
+          },
+        });
+      }
+      if (url.includes('/attendance/me/correction-requests')) {
+        return okResponse({ success: true, data: { data: [], total: 0 } });
+      }
+      if (url.includes('/attendance/me/team/today')) {
+        return okResponse({ success: true, data: { loggedIn: [], notLoggedIn: [] } });
+      }
+      return okResponse({ success: true, data: {} });
+    });
+    vi.mocked(apiClient.post).mockResolvedValue(
+      okResponse({ success: true, data: { id: 'cor-2' } }),
+    );
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <MyAttendancePage />
+      </Wrapper>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Fix this day/i }));
+    expect(screen.getByLabelText('Check-in')).toHaveValue('09:30');
+    expect(screen.getByLabelText('Check-out')).toHaveValue('18:30');
+    fireEvent.change(screen.getByLabelText(/Reason/i), {
+      target: { value: 'Biometric device was down all day' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Send for approval/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/attendance/me/correction-requests'),
+        expect.objectContaining({
+          correction_type: 'ABSENT',
+          date: '2026-06-12',
+          requested_check_in_at: new Date(2026, 5, 12, 9, 30).toISOString(),
+          requested_check_out_at: new Date(2026, 5, 12, 18, 30).toISOString(),
+          employee_reason: 'Biometric device was down all day',
+        }),
+      );
+    });
+  });
 });

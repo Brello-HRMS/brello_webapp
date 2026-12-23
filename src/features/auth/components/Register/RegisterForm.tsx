@@ -28,19 +28,13 @@ type PublicPlan = {
 };
 
 const registerSchema = z.object({
-  // The sign-up API requires first name, last name (2+ characters each) and phone.
   firstName: z
     .string()
     .trim()
     .min(1, 'Enter your first name')
     .min(2, 'Use at least 2 characters')
     .max(100, 'Too long'),
-  lastName: z
-    .string()
-    .trim()
-    .min(1, 'Enter your last name')
-    .min(2, 'Use at least 2 characters')
-    .max(100, 'Too long'),
+  lastName: z.string().trim().max(100, 'Too long'),
   email: z
     .string()
     .trim()
@@ -49,8 +43,7 @@ const registerSchema = z.object({
   phone: z
     .string()
     .trim()
-    .min(1, 'Enter your phone number')
-    .regex(/^[0-9]{10}$/, 'Enter a 10-digit phone number'),
+    .refine((v) => v === '' || /^[0-9]{10}$/.test(v), 'Enter a 10-digit phone number'),
   agreeToTerms: z.boolean().refine((val) => val === true, 'Agree to the terms to continue'),
 });
 
@@ -120,8 +113,8 @@ export const RegisterForm: React.FC = () => {
       {
         email: data.email,
         first_name: data.firstName,
-        last_name: data.lastName,
-        phone: data.phone,
+        last_name: data.lastName || undefined,
+        phone: data.phone || undefined,
         plan_id: activePlanId,
         enterprise_id: enterpriseId,
         location: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -151,7 +144,7 @@ export const RegisterForm: React.FC = () => {
           error={errors.firstName?.message}
         />
         <Input
-          label="Last name *"
+          label="Last name (optional)"
           autoComplete="family-name"
           {...register('lastName')}
           error={errors.lastName?.message}
@@ -166,7 +159,11 @@ export const RegisterForm: React.FC = () => {
           type="email"
           error={errors.email?.message}
         />
-        <PhoneInput label="Phone number *" {...register('phone')} error={errors.phone?.message} />
+        <PhoneInput
+          label="Phone number (optional)"
+          {...register('phone')}
+          error={errors.phone?.message}
+        />
       </div>
 
       <div className={elementsStyles.checkboxGroup}>

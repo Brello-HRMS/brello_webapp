@@ -20,8 +20,11 @@ import {
   getApprovalSteps,
   approveOfferStep,
   rejectOfferStep,
+  previewDraftOfferLetter,
+  previewOfferLetter,
 } from '../api/offer.api';
 
+import type { ApiError } from '../../../types/common';
 import type {
   CreateOfferParams,
   UpdateOfferParams,
@@ -29,8 +32,13 @@ import type {
   WithdrawOfferParams,
   ExtendExpiryParams,
   OfferFilters,
+  OfferAnalyticsQuery,
+  PreviewOfferLetterParams,
   UpdateOfferSettingsParams,
 } from '../types/offerTypes';
+
+const errorMessage = (error: unknown, fallback: string) =>
+  (error as ApiError)?.data?.message || fallback;
 
 const KEYS = {
   offers: ['offers'] as const,
@@ -38,16 +46,19 @@ const KEYS = {
   offerDetail: (id: string) => [...KEYS.offers, 'detail', id] as const,
   timeline: (id: string) => [...KEYS.offers, 'timeline', id] as const,
   versions: (id: string) => [...KEYS.offers, 'versions', id] as const,
-  analytics: ['offer-analytics'] as const,
+  analytics: (query?: OfferAnalyticsQuery) => ['offer-analytics', query] as const,
+  letterPreview: (offerId: string | undefined, params: PreviewOfferLetterParams) =>
+    [...KEYS.offers, 'letter-preview', offerId ?? 'draft', params] as const,
   settings: ['offer-settings'] as const,
   pendingApprovals: ['offer-pending-approvals'] as const,
   approvalSteps: (id: string) => [...KEYS.offers, 'approval-steps', id] as const,
 };
 
-export function useOffers(filters?: OfferFilters) {
+export function useOffers(filters?: OfferFilters, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: KEYS.offerList(filters),
     queryFn: () => getOffers(filters),
+    enabled: options.enabled ?? true,
   });
 }
 
@@ -101,11 +112,17 @@ export function useSendOffer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, params }: { id: string; params?: SendOfferParams }) => sendOffer(id, params),
-    onSuccess: () => {
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: KEYS.offers });
-      toast.success('Offer sent to candidate');
+      qc.invalidateQueries({ queryKey: KEYS.pendingApprovals });
+      // An offer covered by the org's approval chain goes to the approvers first.
+      if (res?.data?.offer_status === 'PENDING_APPROVAL') {
+        toast.info('Sent for approval. You can send it to the candidate once it’s approved.');
+      } else {
+        toast.success('Offer sent to candidate');
+      }
     },
-    onError: () => toast.error('Failed to send offer'),
+    onError: (error) => toast.error(errorMessage(error, 'Failed to send offer')),
   });
 }
 
@@ -135,10 +152,31 @@ export function useExtendOfferExpiry() {
   });
 }
 
-export function useOfferAnalytics() {
+export function useOfferAnalytics(query?: OfferAnalyticsQuery) {
   return useQuery({
-    queryKey: KEYS.analytics,
-    queryFn: () => getOfferAnalytics(),
+    queryKey: KEYS.analytics(query),
+    queryFn: () => getOfferAnalytics(query),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/**
+ * The letter rendered by the server with this offer's values — the same model
+ * the sent PDF uses. Pass `offerId` for a saved offer (params override its
+ * stored values); omit it for an unsaved wizard draft.
+ */
+export function useOfferLetterPreview(
+  params: PreviewOfferLetterParams,
+  options: { offerId?: string; enabled?: boolean } = {},
+) {
+  const { offerId, enabled = true } = options;
+  return useQuery({
+    queryKey: KEYS.letterPreview(offerId, params),
+    queryFn: () =>
+      offerId ? previewOfferLetter(offerId, params) : previewDraftOfferLetter(params),
+    enabled: enabled && !!params.template_id && (!!offerId || !!params.candidate_id),
+    retry: false,
+    staleTime: 30_000,
   });
 }
 
@@ -157,7 +195,7 @@ export function useUpdateOfferSettings() {
       qc.invalidateQueries({ queryKey: KEYS.settings });
       toast.success('Settings saved');
     },
-    onError: () => toast.error('Failed to save settings'),
+    onError: (error) => toast.error(errorMessage(error, 'Failed to save settings')),
   });
 }
 

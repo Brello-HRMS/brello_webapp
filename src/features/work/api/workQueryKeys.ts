@@ -12,4 +12,5 @@ export const workKeys = {
   pages: (projectId: string) => [...workKeys.all, 'pages', projectId] as const,
   insights: (projectId: string) => [...workKeys.all, 'insights', projectId] as const,
   filters: (projectId: string) => [...workKeys.all, 'filters', projectId] as const,
+  clientProjects: () => [...workKeys.all, 'client-projects'] as const,
 };

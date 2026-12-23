@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import DOMPurify from 'dompurify';
 
+import { groupBlocks, modelBlocks } from '../../../letter-management/utils/letterBlocks';
+
 import styles from './OfferLetterPreview.module.scss';
 
 import type { RenderModel } from '../../../letter-management/types/letterTypes';
@@ -48,19 +50,20 @@ export const OfferLetterPreview = ({ model, customHtml }: Props) => {
   return (
     <article className={styles.sheet}>
       {model.heading && <h2 className={styles.heading}>{withMarkedPlaceholders(model.heading)}</h2>}
-      {model.paragraphs.map((paragraph, index) =>
-        paragraph.trim() ? (
-          <p key={index} className={styles.paragraph}>
-            {withMarkedPlaceholders(paragraph)}
-          </p>
-        ) : null,
-      )}
-      {model.bulletList.length > 0 && (
-        <ul className={styles.bullets}>
-          {model.bulletList.map((item, index) => (
-            <li key={index}>{withMarkedPlaceholders(item)}</li>
-          ))}
-        </ul>
+      {groupBlocks(modelBlocks(model)).map((group) =>
+        group.kind === 'paragraph' ? (
+          group.text.trim() ? (
+            <p key={group.index} className={styles.paragraph}>
+              {withMarkedPlaceholders(group.text)}
+            </p>
+          ) : null
+        ) : (
+          <ul key={group.index} className={styles.bullets}>
+            {group.items.map((item, index) => (
+              <li key={index}>{withMarkedPlaceholders(item)}</li>
+            ))}
+          </ul>
+        ),
       )}
       {model.salaryTable && (
         <table className={styles.salaryTable}>

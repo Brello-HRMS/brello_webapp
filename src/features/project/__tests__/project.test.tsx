@@ -655,7 +655,17 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
       return okResponse({});
     });
     vi.mocked(apiClient.post).mockImplementation(async (url: string) => {
-      if (url.includes('/timesheet/b/approve')) throw { message: 'Locked' };
+      if (url.includes('/timesheet/bulk-approve')) {
+        return okResponse({
+          action: 'approve',
+          succeeded: 1,
+          failed: 1,
+          results: [
+            { id: 'a', success: true, submission_status: 'APPROVED' },
+            { id: 'b', success: false, error: 'Locked' },
+          ],
+        });
+      }
       return okResponse({ success: true, submission_status: 'APPROVED' });
     });
 
@@ -670,8 +680,14 @@ describe('Project & Timesheet Feature API, Components & Pages', () => {
     fireEvent.click(screen.getByRole('button', { name: /Approve selected \(2\)/i }));
 
     await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/timesheet/a/approve'));
-      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/timesheet/b/approve'));
+      // One request for the whole selection, with per-entry results
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/timesheet/bulk-approve'),
+        { ids: ['a', 'b'] },
+      );
+      expect(apiClient.post).not.toHaveBeenCalledWith(
+        expect.stringContaining('/timesheet/a/approve'),
+      );
       expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Approved 1 of 2'), 'warning');
     });
   });

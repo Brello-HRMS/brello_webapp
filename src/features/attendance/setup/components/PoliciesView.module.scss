@@ -26,3 +26,15 @@
 .dangerItem {
   color: var(--color-error-600);
 }
+
+.defaultTag {
+  display: inline-block;
+  margin-left: var(--spacing-2);
+  padding: 0 var(--spacing-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-purple-hover);
+  color: var(--color-primary-purple);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  vertical-align: middle;
+}

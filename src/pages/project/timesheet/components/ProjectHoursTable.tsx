@@ -13,8 +13,10 @@ export interface TimesheetEntryData {
   projectId: string;
   projectName: string;
   date: string; // YYYY-MM-DD
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm
+  /** HH:mm, or '' for an hours-only entry */
+  startTime: string;
+  /** HH:mm, or '' for an hours-only entry */
+  endTime: string;
   hours: number;
   description: string;
   notes?: string;

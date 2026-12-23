@@ -7,6 +7,7 @@ import type {
   CreateLetterTemplateParams,
   UpdateLetterTemplateParams,
   TemplateStatus,
+  LetterTemplateType,
   VariableGroup,
   RenderModel,
 } from '../types/letterTypes';
@@ -17,6 +18,7 @@ const VARIABLES_BASE = `${envVars.BRELLO_BASE_API}/letter-management/variables`;
 export interface LetterTemplateFilters {
   category_id?: string;
   status?: TemplateStatus;
+  type?: LetterTemplateType;
   search?: string;
 }
 

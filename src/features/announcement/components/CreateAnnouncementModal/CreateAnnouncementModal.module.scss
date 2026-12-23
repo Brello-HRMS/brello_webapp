@@ -117,6 +117,31 @@
   padding-top: var(--spacing-2);
 }
 
+// "Publish now" with a chevron that opens "Schedule…"
+.splitButton {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.splitMain {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.splitToggle {
+  padding-inline: var(--spacing-2);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 1px solid rgb(255 255 255 / 35%);
+}
+
+// The footer sits at the bottom of the drawer: open the menu upwards
+.splitMenu {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+  width: 10rem;
+}
+
 .checkList {
   display: flex;
   flex-wrap: wrap;

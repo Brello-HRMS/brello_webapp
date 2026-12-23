@@ -11,12 +11,11 @@ import { showToast } from '../../ToastFeature/ShowToast';
 import styles from '../styles/LeaveRequestsListView.module.scss';
 import { type LeaveRequestItem, LeaveRequestStatus } from '../../../types/leaveRequest';
 import { formatDays } from '../utils/formatDays';
+import { useUndoLeaveDecision } from '../hooks/useUndoLeaveDecision';
 
 import { RequestDetailsModal } from './RequestDetailsModal';
 
 import type { ColumnDef } from '@tanstack/react-table';
-
-/** How long an approval can be undone before it is sent to the server. */
 
 type StatusFilter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
 
@@ -66,6 +65,7 @@ export const LeaveRequestsListView: React.FC = () => {
   });
 
   const { mutate: approveRequest } = useApproveLeaveRequest();
+  const { undoAction } = useUndoLeaveDecision();
 
   const requests = useMemo(
     () => (response?.data || []).filter((r) => !queuedIds.includes(r.id)),
@@ -87,14 +87,15 @@ export const LeaveRequestsListView: React.FC = () => {
 
   const openDetails = (id: string) => setSelectedRequestId(id);
 
-  // Approve right away: there is no endpoint to undo an approval, and holding it
-  // back for an undo window risks losing it if the tab is closed.
+  // Approve right away (never hold it back); the toast's Undo moves it back to
+  // pending on the server within a short window.
   const queueApproval = (req: LeaveRequestItem) => {
     setQueuedIds((ids) => [...ids, req.id]);
     approveRequest(
       { id: req.id },
       {
-        onSuccess: () => showToast(`Leave approved for ${req.employee_name}`, 'success'),
+        onSuccess: () =>
+          showToast(`Leave approved for ${req.employee_name}`, 'success', undoAction([req.id])),
         onSettled: () => setQueuedIds((ids) => ids.filter((x) => x !== req.id)),
       },
     );
@@ -112,12 +113,18 @@ export const LeaveRequestsListView: React.FC = () => {
 
     const failed = results.filter((r) => r.status === 'rejected').length;
     const ok = ids.length - failed;
+    const approvedIds = ids.filter((_, i) => results[i].status === 'fulfilled');
     if (failed === 0) {
-      showToast(`${ok} ${ok === 1 ? 'request' : 'requests'} approved`, 'success');
+      showToast(
+        `${ok} ${ok === 1 ? 'request' : 'requests'} approved`,
+        'success',
+        undoAction(approvedIds),
+      );
     } else {
       showToast(
         `${ok} approved, ${failed} couldn't be approved — open them to see why`,
         ok > 0 ? 'warning' : 'error',
+        undoAction(approvedIds),
       );
     }
   };

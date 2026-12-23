@@ -10,9 +10,11 @@ import { OfferReviewStep } from '../../features/offer-management/components/wiza
 import {
   useOffer,
   useCreateOffer,
+  useOfferSettings,
   useSendOffer,
   useUpdateOffer,
 } from '../../features/offer-management/hooks/useOffers';
+import { sendNeedsApproval } from '../../features/offer-management/utils/approvalChain';
 import { useOfferCandidate } from '../../features/offer-management/hooks/useOfferCandidates';
 import {
   clearOfferDraft,
@@ -156,6 +158,17 @@ const OfferCreatePage = () => {
   const { mutate: createOffer, isPending: isCreating } = useCreateOffer();
   const { mutate: updateOffer, isPending: isUpdating } = useUpdateOffer();
   const { mutate: sendOffer, isPending: isSending } = useSendOffer();
+  const { data: offerSettingsRes } = useOfferSettings();
+  const needsApproval = sendNeedsApproval(
+    editOffer ?? null,
+    offerSettingsRes?.data?.approval_chain,
+    state.compensation.ctc_annual,
+  );
+  const sendLabel = needsApproval
+    ? 'Send for approval'
+    : isEditMode
+      ? 'Send new version'
+      : 'Send offer';
   const { runDryRun } = useDryRun();
   const isBusy = isCreating || isUpdating || isSending;
 
@@ -421,7 +434,7 @@ const OfferCreatePage = () => {
                   onClick={() => setIsConfirmingSend(true)}
                   disabled={isBusy}
                 >
-                  <Send size={15} /> {isEditMode ? 'Send new version' : 'Send offer'}
+                  <Send size={15} /> {sendLabel}
                 </Button>
               </>
             )}
@@ -432,18 +445,31 @@ const OfferCreatePage = () => {
       <WarningModal
         isOpen={isConfirmingSend}
         onClose={() => setIsConfirmingSend(false)}
-        title={isEditMode ? 'Send the new version?' : 'Send this offer?'}
-        description={
-          <>
-            {candidateName}
-            {candidate?.email ? ` (${candidate.email})` : ''} will get an email with a link to view
-            and respond to the offer
-            {state.details.position ? ` for ${state.details.position}` : ''}
-            {ctcLabel ? ` at ${ctcLabel}` : ''}
-            {joiningLabel ? `, joining ${joiningLabel}` : ''}.
-          </>
+        title={
+          needsApproval
+            ? 'Send this offer for approval?'
+            : isEditMode
+              ? 'Send the new version?'
+              : 'Send this offer?'
         }
-        actionLabel={isSending ? 'Sending…' : 'Send offer'}
+        description={
+          needsApproval ? (
+            <>
+              Your organisation needs this offer approved first. It goes to the approvers in order;
+              once everyone approves, you can send it to {candidateName || 'the candidate'}.
+            </>
+          ) : (
+            <>
+              {candidateName}
+              {candidate?.email ? ` (${candidate.email})` : ''} will get an email with a link to
+              view and respond to the offer
+              {state.details.position ? ` for ${state.details.position}` : ''}
+              {ctcLabel ? ` at ${ctcLabel}` : ''}
+              {joiningLabel ? `, joining ${joiningLabel}` : ''}.
+            </>
+          )
+        }
+        actionLabel={isSending ? 'Sending…' : sendLabel}
         actionVariant="primary"
         onAction={handleConfirmSend}
         isActionLoading={isBusy}

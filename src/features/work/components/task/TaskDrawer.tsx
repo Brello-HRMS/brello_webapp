@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, Copy, CopyPlus, Flag, Link2, MoreHorizontal, Trash2, X } from 'lucide-react';
 
-import { WarningModal } from '../../../../components/common/WarningModal/WarningModal';
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkTaskDetail } from '../../hooks/useWorkTaskDetail';
 import {
@@ -41,23 +40,22 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
   const { canEdit, canCreate, canDelete } = useWorkPermissions();
   const updateTask = useUpdateWorkTask(projectId);
   const cloneTask = useCloneWorkTask(projectId);
-  const deleteTask = useDeleteWorkTask(projectId);
+  // Deletes at once; the toast offers Undo instead of a confirm dialog
+  const deleteTask = useDeleteWorkTask(projectId, { undoable: true });
   const { changeStatus, promptResolution, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
     projectId,
     statusById,
   );
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
   // Escape closes the drawer (pickers stop propagation while they are open)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Nested dialogs mark Escape as handled so it only closes them
       if (e.defaultPrevented) return;
-      if (e.key === 'Escape' && !confirmDelete && !resolutionPrompt.isOpen) onClose();
+      if (e.key === 'Escape' && !resolutionPrompt.isOpen) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, confirmDelete, resolutionPrompt.isOpen]);
+  }, [onClose, resolutionPrompt.isOpen]);
 
   const task = data?.task;
   const parent = task?.parent_task_id ? taskById.get(task.parent_task_id) : undefined;
@@ -77,7 +75,9 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
     } else if (action === 'copy') {
       copyLink();
     } else if (action === 'delete') {
-      setConfirmDelete(true);
+      // The request goes out now; Undo in the toast restores the task
+      deleteTask.mutate(task.id);
+      onClose();
     }
   }
 
@@ -223,24 +223,6 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
         )}
       </aside>
 
-      <WarningModal
-        isOpen={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        title={`Delete ${task?.task_key ?? 'task'}?`}
-        description="The task, its comments and its history will no longer be visible. Sub-items are not deleted."
-        actionLabel="Delete"
-        actionVariant="danger"
-        isActionLoading={deleteTask.isPending}
-        onAction={() =>
-          task &&
-          deleteTask.mutate(task.id, {
-            onSuccess: () => {
-              setConfirmDelete(false);
-              onClose();
-            },
-          })
-        }
-      />
       <ResolutionModal {...resolutionPrompt} />
       <BlockedDoneDialog {...blockedPrompt} />
     </div>,

@@ -102,6 +102,19 @@ export const correctionRequestSchema = z.object({
     .max(500, 'Reason must be at most 500 characters'),
 });
 
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** "Fix this day": the times the employee actually worked, plus a reason. */
+export const dayCorrectionSchema = z.object({
+  checkIn: z.string().regex(HHMM, 'Enter your check-in time'),
+  checkOut: z.string().regex(HHMM, 'Enter your check-out time'),
+  correctionReason: z
+    .string()
+    .trim()
+    .min(10, 'Please provide a reason of at least 10 characters')
+    .max(500, 'Reason must be at most 500 characters'),
+});
+
 /** One-drawer attendance policy: hours + weekly offs + rules + who it applies to. */
 export const attendancePolicySchema = z
   .object({

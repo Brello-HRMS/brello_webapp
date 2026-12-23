@@ -3,6 +3,8 @@ import React, { useEffect } from 'react';
 import { Dialog } from '../../../../components/common/Dialog/Dialog';
 import { Loader } from '../../../../components/common/Loader/Loader';
 import { useTemplatePreview } from '../../hooks/useLetterTemplates';
+import { LetterBlocks } from '../LetterBlocks/LetterBlocks';
+import { modelBlocks } from '../../utils/letterBlocks';
 
 import styles from './TemplatePreviewModal.module.scss';
 
@@ -18,20 +20,11 @@ export interface TemplatePreviewModalProps {
 const TemplatePreviewContent: React.FC<{ preview: RenderModel }> = ({ preview }) => (
   <div className={styles.previewPanel}>
     {preview.heading && <h4 className={styles.previewHeading}>{preview.heading}</h4>}
-    {preview.paragraphs.map((paragraph, index) =>
-      paragraph.trim() ? (
-        <p key={index} className={styles.previewParagraph}>
-          {paragraph}
-        </p>
-      ) : null,
-    )}
-    {preview.bulletList.length > 0 && (
-      <ul className={styles.previewBulletList}>
-        {preview.bulletList.map((item, index) => (
-          <li key={index}>{item}</li>
-        ))}
-      </ul>
-    )}
+    <LetterBlocks
+      blocks={modelBlocks(preview)}
+      paragraphClassName={styles.previewParagraph}
+      listClassName={styles.previewBulletList}
+    />
     {preview.salaryTable && (
       <table className={styles.previewSalaryTable}>
         <thead>

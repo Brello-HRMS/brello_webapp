@@ -71,6 +71,17 @@ export const updateReimbursementStatus = async (
   return res.data;
 };
 
+/**
+ * Undo a just-made approve/reject: the claim goes back to Pending. The server
+ * only allows this for the same reviewer, within 2 minutes, before payout.
+ */
+export const revertReimbursementDecision = async (id: string): Promise<Reimbursement> => {
+  const res = await apiClient.post<unknown, ApiResponse<Reimbursement>>(
+    `${ADMIN_BASE_URL}/${id}/revert`,
+  );
+  return res.data;
+};
+
 export const markReimbursementPaid = async (id: string): Promise<Reimbursement> => {
   const res = await apiClient.patch<unknown, ApiResponse<Reimbursement>>(
     `${ADMIN_BASE_URL}/${id}/mark-paid`,

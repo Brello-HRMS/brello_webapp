@@ -140,7 +140,7 @@ const PayrollRunDetailPage: React.FC = () => {
 
   const handleCalculate = () => {
     if (!run || calculateRun.isPending) return;
-    calculateRun.mutate(run.run_status);
+    calculateRun.mutate();
   };
 
   const handleExportCsv = async () => {

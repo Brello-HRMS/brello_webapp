@@ -1,8 +1,8 @@
 export type RegisterRequest = {
   email: string;
   first_name: string;
-  last_name: string;
-  phone: string;
+  last_name?: string;
+  phone?: string;
   plan_id: string;
   enterprise_id?: string;
   location?: string;
@@ -19,13 +19,11 @@ export type RegisterResponse = {
 export type VerifyOtpRequest = {
   email: string;
   otp: string;
+  device_fingerprint?: string;
 };
 
-// Update this according to your actual API response
-export type VerifyOtpResponse = {
-  message: string;
-  data?: unknown;
-};
+/** Verifying the sign-up code logs the person in: same shape as the login response. */
+export type VerifyOtpResponse = LoginResponse;
 
 export type ResendOtpRequest = {
   email: string;
@@ -49,6 +47,7 @@ export type User = {
   id: string;
   email: string;
   first_name: string;
+  /** '' when it wasn't given at sign-up */
   last_name: string;
   enterprise_id: string | null;
   organization_id: string | null;
@@ -90,7 +89,8 @@ export type VerifyLoginOtpRequest = {
 export type SetupCompanyRequest = {
   name: string;
   subdomain: string;
-  business_type_id: string;
+  /** Industry; optional (can be set later on the organisation profile) */
+  business_type_id?: string;
   user_id: string;
 };
 

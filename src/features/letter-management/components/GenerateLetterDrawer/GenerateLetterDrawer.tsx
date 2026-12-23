@@ -11,6 +11,8 @@ import {
 } from '../../hooks/useIssuedLetters';
 import { useLetterCategories } from '../../hooks/useLetterCategories';
 import { useLetterTemplates, useVariableRegistry } from '../../hooks/useLetterTemplates';
+import { LetterBlocks } from '../LetterBlocks/LetterBlocks';
+import { modelBlocks } from '../../utils/letterBlocks';
 
 import styles from './GenerateLetterDrawer.module.scss';
 
@@ -28,20 +30,11 @@ const createIdempotencyKey = () => crypto.randomUUID();
 const LetterPreview: React.FC<{ preview: RenderModel }> = ({ preview }) => (
   <div className={styles.previewPanel}>
     {preview.heading && <h4 className={styles.previewHeading}>{preview.heading}</h4>}
-    {preview.paragraphs.map((paragraph, index) =>
-      paragraph.trim() ? (
-        <p key={index} className={styles.previewParagraph}>
-          {paragraph}
-        </p>
-      ) : null,
-    )}
-    {preview.bulletList.length > 0 && (
-      <ul className={styles.previewBulletList}>
-        {preview.bulletList.map((item, index) => (
-          <li key={index}>{item}</li>
-        ))}
-      </ul>
-    )}
+    <LetterBlocks
+      blocks={modelBlocks(preview)}
+      paragraphClassName={styles.previewParagraph}
+      listClassName={styles.previewBulletList}
+    />
     {preview.salaryTable && (
       <table className={styles.previewSalaryTable}>
         <thead>

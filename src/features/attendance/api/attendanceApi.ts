@@ -55,3 +55,40 @@ export const updateAttendanceRecord = async (
 export const deleteAttendanceRecord = async (attendanceId: string) => {
   return apiClient.delete(`${envVars.BRELLO_BASE_API}/attendance/admin/${attendanceId}`);
 };
+
+// --- Attendance policy: remove people from a policy ---
+
+/** Removes departments from a policy; their employees fall back to the default policy. */
+export const unassignRuleFromDepartments = (ruleId: string, department_ids: string[]) =>
+  apiClient.post(`${envVars.BRELLO_BASE_API}/attendance/rules/${ruleId}/unassign/departments`, {
+    department_ids,
+  });
+
+/** Removes employees from a policy; they fall back to their department's or the default policy. */
+export const unassignRuleFromEmployees = (ruleId: string, employee_ids: string[]) =>
+  apiClient.post(`${envVars.BRELLO_BASE_API}/attendance/rules/${ruleId}/unassign/employees`, {
+    employee_ids,
+  });
+
+// --- Employee "Fix this day" corrections (any past day) ---
+
+export type DayCorrectionType = 'MISSED_CHECK_IN' | 'MISSED_CHECK_OUT' | 'WRONG_TIME' | 'ABSENT';
+
+export interface DayCorrectionPayload {
+  correction_type: DayCorrectionType;
+  /** YYYY-MM-DD */
+  date: string;
+  /** ISO 8601 */
+  requested_check_in_at?: string;
+  /** ISO 8601 */
+  requested_check_out_at?: string;
+  employee_reason: string;
+}
+
+export const submitDayCorrection = async (payload: DayCorrectionPayload) => {
+  const res = (await apiClient.post(
+    `${envVars.BRELLO_BASE_API}/attendance/me/correction-requests`,
+    payload,
+  )) as { data: unknown };
+  return res.data;
+};

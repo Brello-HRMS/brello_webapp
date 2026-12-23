@@ -9,6 +9,7 @@ import type {
   DisburseRunPayload,
   FinancialMonth,
   PayrollItemStatus,
+  PayrollPayoutStatus,
   PayrollRunStatus,
 } from '../types/payrollConfigTypes';
 
@@ -17,7 +18,11 @@ const getApiErrorMessage = (err: unknown, fallback: string): string => {
   return maybeResponse?.data?.message || fallback;
 };
 
-export const usePayrollRuns = (filters?: { status?: PayrollRunStatus; year?: number }) => {
+export const usePayrollRuns = (filters?: {
+  status?: PayrollRunStatus;
+  year?: number;
+  payout_status?: PayrollPayoutStatus;
+}) => {
   return useQuery({
     queryKey: ['payroll', 'runs', filters],
     queryFn: () => payrollApi.getPayrollRuns(filters),
@@ -146,10 +151,10 @@ export const useProcessPayrollRun = (runId: string) => {
 };
 
 /**
- * "Calculate payroll" in one step: while the run is a draft it first prepares
- * the roster (attendance, leave, salary snapshot for every eligible employee)
- * and then processes it. A calculated run is simply processed again. Both
- * server steps are safe to repeat until the run is published.
+ * "Calculate payroll" in one step. The server prepares a draft run (roster,
+ * attendance, salary snapshot for every eligible employee) and processes it;
+ * a calculated run is simply processed again. It refuses while attendance
+ * corrections for the period are waiting for review.
  */
 export const useCalculatePayrollRun = (runId: string) => {
   const queryClient = useQueryClient();
@@ -160,16 +165,8 @@ export const useCalculatePayrollRun = (runId: string) => {
     queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
   };
   return useMutation({
-    mutationFn: async (runStatus: PayrollRunStatus) => {
-      const prepared =
-        runStatus === 'draft' ? await payrollApi.preparePayrollRun(runId) : undefined;
-      if (prepared && prepared.total_employees === 0) {
-        throw new Error('No eligible employees found for this pay period.');
-      }
-      const processed = await payrollApi.processPayrollRun(runId);
-      return { prepared, processed };
-    },
-    onSuccess: ({ processed }) => {
+    mutationFn: () => payrollApi.calculatePayrollRun(runId),
+    onSuccess: (processed) => {
       invalidate();
       if (processed.queued) {
         toast.info(
@@ -184,11 +181,9 @@ export const useCalculatePayrollRun = (runId: string) => {
       );
     },
     onError: (err: unknown) => {
-      // Preparing may have succeeded even if processing failed.
+      // The roster may have been prepared even if processing failed.
       invalidate();
-      toast.error(
-        getApiErrorMessage(err, (err as Error)?.message || 'Failed to calculate payroll'),
-      );
+      toast.error(getApiErrorMessage(err, 'Failed to calculate payroll'));
     },
   });
 };

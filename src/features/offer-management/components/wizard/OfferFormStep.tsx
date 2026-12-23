@@ -13,7 +13,7 @@ import { useSalaryTemplates } from '../../../payroll/hooks/usePayrollConfig';
 import { useGroupedPolicies } from '../../../policies/hooks/useGroupedPolicies';
 import { useOfferCandidates } from '../../hooks/useOfferCandidates';
 import { useOfferLetterTemplates } from '../../hooks/useOfferLetterTemplates';
-import { useOffers, useOfferSettings } from '../../hooks/useOffers';
+import { useOfferSettings } from '../../hooks/useOffers';
 import { offerFormSchema, type OfferFormValues } from '../../validation/offerSchemas';
 import { AddCandidateModal } from '../AddCandidateModal/AddCandidateModal';
 
@@ -73,7 +73,6 @@ export const OfferFormStep = ({
   const { data: settingsRes } = useOfferSettings();
   const { templates: salaryTemplates, isLoading: isLoadingSalaryTemplates } = useSalaryTemplates();
   const { data: policyGroups } = useGroupedPolicies();
-  const { data: recentOffersRes } = useOffers({ limit: 20 });
 
   const {
     register,
@@ -122,21 +121,25 @@ export const OfferFormStep = ({
     }
   }, [salaryTemplates, getValues, setValue]);
 
-  // Probation / notice: there are no organisation-level defaults yet, so reuse the last offer's.
+  // Probation / notice: the organisation defaults from Offer settings, only when empty.
   const prefilledTermsRef = useRef(false);
-  const [termsFromLastOffer, setTermsFromLastOffer] = useState(false);
+  const [termsFromDefaults, setTermsFromDefaults] = useState(false);
   useEffect(() => {
-    if (prefilledTermsRef.current || !recentOffersRes) return;
+    const settings = settingsRes?.data;
+    if (prefilledTermsRef.current || !settings) return;
     prefilledTermsRef.current = true;
-    if (getValues('probation_days') != null || getValues('notice_period_days') != null) return;
-    const last = recentOffersRes.data.data.find(
-      (o) => o.probation_days != null || o.notice_period_days != null,
-    );
-    if (!last) return;
-    if (last.probation_days != null) setValue('probation_days', last.probation_days);
-    if (last.notice_period_days != null) setValue('notice_period_days', last.notice_period_days);
-    setTermsFromLastOffer(true);
-  }, [recentOffersRes, getValues, setValue]);
+    const isEmpty = (v: unknown) => v == null || (typeof v === 'number' && Number.isNaN(v));
+    let applied = false;
+    if (settings.default_probation_days != null && isEmpty(getValues('probation_days'))) {
+      setValue('probation_days', settings.default_probation_days);
+      applied = true;
+    }
+    if (settings.default_notice_period_days != null && isEmpty(getValues('notice_period_days'))) {
+      setValue('notice_period_days', settings.default_notice_period_days);
+      applied = true;
+    }
+    setTermsFromDefaults(applied);
+  }, [settingsRes, getValues, setValue]);
 
   const policies = useMemo(
     () =>
@@ -372,9 +375,9 @@ export const OfferFormStep = ({
                 {...register('notice_period_days', { valueAsNumber: true })}
               />
             </div>
-            {termsFromLastOffer && (
+            {termsFromDefaults && (
               <p className={styles.fieldHint}>
-                Probation and notice are copied from your last offer.
+                Probation and notice use your organisation’s defaults from Offer settings.
               </p>
             )}
 

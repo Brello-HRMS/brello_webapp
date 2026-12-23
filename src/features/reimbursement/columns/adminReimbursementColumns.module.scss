@@ -176,3 +176,14 @@
     background: var(--color-error-50);
   }
 }
+
+.titleCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.categoryText {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}

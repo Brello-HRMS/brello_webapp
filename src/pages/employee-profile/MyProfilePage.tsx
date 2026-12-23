@@ -103,6 +103,8 @@ const MyProfilePage: React.FC = () => {
                 contacts={detail.emergencyContact ?? []}
                 canEdit
                 onAdd={(data) => m.addEmergencyContact.mutateAsync(data)}
+                onUpdate={(itemId, data) => m.updateEmergencyContact.mutateAsync({ itemId, data })}
+                onDelete={(itemId) => m.deleteEmergencyContact.mutateAsync(itemId)}
               />
               <PayrollSummaryCard employee={detail} />
               {detail.assets?.length > 0 && (

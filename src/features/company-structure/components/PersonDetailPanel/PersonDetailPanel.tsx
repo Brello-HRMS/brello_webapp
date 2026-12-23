@@ -51,13 +51,16 @@ export const PersonDetailPanel = ({
     setIsChangingManager(true);
   };
 
+  const unchanged = managerId === (node.reportsToId ?? '');
+
   const saveManager = () => {
-    if (!managerId || managerId === node.reportsToId) {
+    if (unchanged) {
       setIsChangingManager(false);
       return;
     }
     changeManager(
-      { employeeId: node.id, managerId },
+      // '' is "No manager": remove the current one
+      { employeeId: node.id, managerId: managerId || null },
       { onSuccess: () => setIsChangingManager(false) },
     );
   };
@@ -104,11 +107,6 @@ export const PersonDetailPanel = ({
       {isChangingManager && (
         <div className={styles.changeManager}>
           <ManagerSelect value={managerId} onChange={setManagerId} excludeIds={excludeIds} />
-          {!managerId && node.reportsToId && (
-            <p className={styles.hint}>
-              Removing a manager isn't supported yet. Pick a new manager instead.
-            </p>
-          )}
           <div className={styles.changeActions}>
             <Button
               variant="secondary"
@@ -121,7 +119,7 @@ export const PersonDetailPanel = ({
               variant="primary"
               onClick={saveManager}
               isLoading={isPending}
-              disabled={!managerId || managerId === node.reportsToId}
+              disabled={unchanged}
             >
               Save
             </Button>

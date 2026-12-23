@@ -17,10 +17,19 @@ import {
   type AttendanceCorrectionItem,
   type AttendanceHistoryItem,
 } from '../../api/attendance';
+import { submitDayCorrection } from '../../features/attendance/api/attendanceApi';
+import {
+  buildCorrectionRequest,
+  canFixDay,
+  CORRECTION_TYPE_LABELS,
+  dayTimes,
+  type CorrectionRequestBody,
+  type FixableDay,
+} from '../../features/attendance/utils/dayCorrection';
 import { useAttendance } from '../../features/dashboard/hooks/useAttendance';
 import { LazyLateClockInModal } from '../../features/dashboard/components/ClockInCard/LazyLateClockInModal';
 import { showToast } from '../../features/ToastFeature/ShowToast';
-import { correctionRequestSchema } from '../../features/attendance/validation/attendanceSchemas';
+import { dayCorrectionSchema } from '../../features/attendance/validation/attendanceSchemas';
 import { LiveTimer } from '../../features/dashboard/components/LiveTimer/LiveTimer';
 import {
   formatAttendanceMode,
@@ -30,7 +39,33 @@ import { ErrorState } from '../../components/common/ErrorState/ErrorState';
 
 import styles from './MyAttendancePage.module.scss';
 
-type CorrectionRequestFormData = z.infer<typeof correctionRequestSchema>;
+type CorrectionRequestFormData = z.infer<typeof dayCorrectionSchema>;
+
+/** History row with the fields newer servers add for "Fix this day". */
+type HistoryRow = AttendanceHistoryItem & FixableDay;
+
+/** Correction row with the fields day fixes add (absent days may have no record). */
+type CorrectionRow = Omit<AttendanceCorrectionItem, 'requested_check_out_at'> & {
+  correction_type?: keyof typeof CORRECTION_TYPE_LABELS;
+  attendance_date?: string | null;
+  attendance_record_id?: string | null;
+  requested_check_in_at?: string | null;
+  requested_check_out_at?: string | null;
+};
+
+const EMPTY_FORM: CorrectionRequestFormData = { checkIn: '', checkOut: '', correctionReason: '' };
+
+const describeCorrection = (c: CorrectionRow): string => {
+  if (c.reviewer_notes) return `Reviewer: ${c.reviewer_notes}`;
+  const fmt = (iso?: string | null) =>
+    iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null;
+  const parts = [
+    c.correction_type ? CORRECTION_TYPE_LABELS[c.correction_type] : null,
+    fmt(c.requested_check_in_at) ? `in ${fmt(c.requested_check_in_at)}` : null,
+    fmt(c.requested_check_out_at) ? `out ${fmt(c.requested_check_out_at)}` : null,
+  ].filter(Boolean);
+  return parts.join(' · ');
+};
 
 type AttendanceTab = 'history' | 'team';
 
@@ -59,14 +94,6 @@ function getErrMsg(err: unknown, fallback: string): string {
   return (err as { message?: string })?.message || fallback;
 }
 
-function toDatetimeLocal(iso?: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 const MyAttendancePage: React.FC = () => {
   const queryClient = useQueryClient();
   const now = new Date();
@@ -77,15 +104,15 @@ const MyAttendancePage: React.FC = () => {
   const [page, setPage] = useState<number>(1);
 
   // Correction modal state
-  const [correctionTarget, setCorrectionTarget] = useState<AttendanceHistoryItem | null>(null);
+  const [correctionTarget, setCorrectionTarget] = useState<HistoryRow | null>(null);
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors: correctionErrors },
   } = useForm<CorrectionRequestFormData>({
-    resolver: zodResolver(correctionRequestSchema),
-    defaultValues: { requestedCheckOut: '', correctionReason: '' },
+    resolver: zodResolver(dayCorrectionSchema),
+    defaultValues: EMPTY_FORM,
   });
 
   const {
@@ -141,11 +168,14 @@ const MyAttendancePage: React.FC = () => {
   });
 
   const submitCorrectionMutation = useMutation({
-    mutationFn: submitCorrectionRequest,
+    mutationFn: (body: CorrectionRequestBody) =>
+      body.kind === 'auto-checkout'
+        ? submitCorrectionRequest(body.payload)
+        : submitDayCorrection(body.payload),
     onSuccess: () => {
       showToast('Sent for approval', 'success');
       setCorrectionTarget(null);
-      reset({ requestedCheckOut: '', correctionReason: '' });
+      reset(EMPTY_FORM);
       queryClient.invalidateQueries({ queryKey: ['attendance', 'me', 'corrections'] });
       queryClient.invalidateQueries({ queryKey: ['attendance', 'me', 'history'] });
     },
@@ -154,42 +184,62 @@ const MyAttendancePage: React.FC = () => {
     },
   });
 
-  const openCorrectionModal = (item: AttendanceHistoryItem) => {
+  const openCorrectionModal = (item: HistoryRow) => {
+    const { prefillIn, prefillOut } = dayTimes(item);
     setCorrectionTarget(item);
-    reset({
-      requestedCheckOut: toDatetimeLocal(item.auto_checkout_at),
-      correctionReason: '',
-    });
+    reset({ checkIn: prefillIn, checkOut: prefillOut, correctionReason: '' });
   };
 
   const handleCorrectionSubmit = handleSubmit(
     (data) => {
-      if (!correctionTarget?.auto_checkout_session_id) return;
-      submitCorrectionMutation.mutate({
-        attendance_session_id: correctionTarget.auto_checkout_session_id,
-        requested_check_out_at: new Date(data.requestedCheckOut).toISOString(),
-        employee_reason: data.correctionReason,
+      if (!correctionTarget) return;
+      const body = buildCorrectionRequest(correctionTarget, {
+        checkIn: data.checkIn,
+        checkOut: data.checkOut,
+        reason: data.correctionReason,
       });
+      if (!body) {
+        showToast('Change the check-in or check-out time first', 'error');
+        return;
+      }
+      submitCorrectionMutation.mutate(body);
     },
     (errs: FieldErrors<CorrectionRequestFormData>) => {
       const msg =
-        errs.requestedCheckOut?.message ||
+        errs.checkIn?.message ||
+        errs.checkOut?.message ||
         errs.correctionReason?.message ||
         'Please check correction details';
       showToast(msg, 'error');
     },
   );
 
+  const targetTimes = correctionTarget ? dayTimes(correctionTarget) : null;
+  const correctionIntro = (() => {
+    if (!correctionTarget || !targetTimes) return null;
+    if (correctionTarget.auto_checkout_session_id)
+      return 'You were checked out automatically. Set when you actually came in and left.';
+    if (!targetTimes.originalIn && !targetTimes.originalOut)
+      return 'No check-in was recorded. Enter the times you worked.';
+    if (!targetTimes.originalOut) return 'No check-out was recorded. Enter when you left.';
+    return 'Correct the times that are wrong.';
+  })();
+
   const totalPages = Math.max(1, Math.ceil((historyData?.pagination?.total ?? 0) / 15));
 
-  // Latest correction per attendance day, shown as a chip on that row
-  const correctionByRecord = new Map<string, AttendanceCorrectionItem>();
-  for (const req of correctionsData?.data ?? []) {
-    const existing = correctionByRecord.get(req.attendance_record_id);
-    if (!existing || existing.created_at < req.created_at) {
-      correctionByRecord.set(req.attendance_record_id, req);
-    }
+  // Latest correction per attendance day, shown as a chip on that row. Day fixes
+  // for absent days may have no record yet, so also index by date.
+  const correctionByDay = new Map<string, CorrectionRow>();
+  const remember = (key: string, req: CorrectionRow) => {
+    const existing = correctionByDay.get(key);
+    if (!existing || existing.created_at < req.created_at) correctionByDay.set(key, req);
+  };
+  for (const req of (correctionsData?.data ?? []) as CorrectionRow[]) {
+    if (req.attendance_record_id) remember(`record:${req.attendance_record_id}`, req);
+    if (req.attendance_date) remember(`date:${String(req.attendance_date).slice(0, 10)}`, req);
   }
+  const correctionFor = (row: HistoryRow) =>
+    correctionByDay.get(`record:${row.attendance_id}`) ?? correctionByDay.get(`date:${row.date}`);
 
   const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1;
   const stepMonth = (delta: number) => {
@@ -387,10 +437,9 @@ const MyAttendancePage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {historyData?.items.map((row) => {
-                      const correction = correctionByRecord.get(row.attendance_id);
-                      const canFix =
-                        !!row.auto_checkout_session_id && correction?.approval_status !== 'PENDING';
+                    {(historyData?.items as HistoryRow[] | undefined)?.map((row) => {
+                      const correction = correctionFor(row);
+                      const canFix = canFixDay(row) && correction?.approval_status !== 'PENDING';
                       return (
                         <tr key={row.attendance_id}>
                           <td>{row.date}</td>
@@ -408,13 +457,7 @@ const MyAttendancePage: React.FC = () => {
                                   className={`${styles.correctionChip} ${
                                     styles[`correction${correction.approval_status}`] ?? ''
                                   }`}
-                                  title={
-                                    correction.reviewer_notes
-                                      ? `Reviewer: ${correction.reviewer_notes}`
-                                      : `Requested check-out ${new Date(
-                                          correction.requested_check_out_at,
-                                        ).toLocaleString()}`
-                                  }
+                                  title={describeCorrection(correction)}
                                 >
                                   {CORRECTION_LABELS[correction.approval_status]}
                                 </span>
@@ -526,27 +569,31 @@ const MyAttendancePage: React.FC = () => {
       >
         <form className={styles.modalForm} onSubmit={handleCorrectionSubmit}>
           <p className={styles.metaText}>
-            You were checked out automatically on <strong>{correctionTarget?.date}</strong>. Set
-            when you actually left and add a reason.
+            <strong>{correctionTarget?.date}</strong> — {correctionIntro} Your manager approves the
+            change.
           </p>
-          <div className={styles.field}>
-            <label htmlFor="requested-checkout">Actual check-out time</label>
-            <input
-              id="requested-checkout"
-              type="datetime-local"
-              {...register('requestedCheckOut')}
-              required
-            />
-            {correctionErrors.requestedCheckOut?.message && (
-              <span className={styles.errorText}>{correctionErrors.requestedCheckOut.message}</span>
-            )}
+          <div className={styles.timeRow}>
+            <div className={styles.field}>
+              <label htmlFor="requested-checkin">Check-in</label>
+              <input id="requested-checkin" type="time" {...register('checkIn')} required />
+              {correctionErrors.checkIn?.message && (
+                <span className={styles.errorText}>{correctionErrors.checkIn.message}</span>
+              )}
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="requested-checkout">Check-out</label>
+              <input id="requested-checkout" type="time" {...register('checkOut')} required />
+              {correctionErrors.checkOut?.message && (
+                <span className={styles.errorText}>{correctionErrors.checkOut.message}</span>
+              )}
+            </div>
           </div>
           <div className={styles.field}>
             <label htmlFor="correction-reason">Reason</label>
             <textarea
               id="correction-reason"
               rows={3}
-              placeholder="Explain why you missed checking out..."
+              placeholder="e.g., The biometric device was down that morning"
               {...register('correctionReason')}
               required
             />

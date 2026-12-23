@@ -65,6 +65,17 @@ export const offerFormSchema = z.object({
 
 export type OfferFormValues = z.input<typeof offerFormSchema>;
 
+/** Blank → null (no default); otherwise 0–3650 whole days. */
+const optionalDays = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined || Number.isNaN(v) ? null : Number(v)),
+  z
+    .number()
+    .int('Must be a whole number of days')
+    .min(0, 'Can’t be negative')
+    .max(3650, 'Too many days')
+    .nullable(),
+);
+
 export const offerSettingsSchema = z.object({
   offer_prefix: z
     .string()
@@ -80,6 +91,20 @@ export const offerSettingsSchema = z.object({
       .max(365, 'Offer expiry cannot exceed 365 days'),
   ),
   default_template_id: z.string().optional(),
+  default_probation_days: optionalDays,
+  default_notice_period_days: optionalDays,
+  approval_chain: z
+    .array(
+      z.object({
+        role_id: z.string().optional(),
+        role_name: z.string().trim().min(1, 'Choose a role for every approver'),
+        requires_at_ctc_above: z.preprocess(
+          (v) => (v === '' || v === null || v === undefined || Number.isNaN(v) ? undefined : v),
+          z.coerce.number().min(0, 'Amount can’t be negative').optional(),
+        ),
+      }),
+    )
+    .optional(),
   allow_download: z.boolean(),
   enable_request_changes: z.boolean(),
   enable_digital_signature: z.boolean(),

@@ -177,7 +177,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
                       <ExternalLink size={14} />
                     </a>
                   )}
-                  {canUpload && onDelete && (
+                  {onDelete && (
                     <button
                       type="button"
                       className={`${styles.iconButton} ${styles.iconButtonDanger}`}

@@ -55,6 +55,12 @@ export const useAddWorkComment = (taskId: string) => {
   });
 };
 
+/** Timesheet screens cache under these keys (src/features/project hooks) */
+const invalidateTimesheets = (queryClient: QueryClient) => {
+  void queryClient.invalidateQueries({ queryKey: ['timesheet-calendar'] });
+  void queryClient.invalidateQueries({ queryKey: ['timesheet-dashboard'] });
+};
+
 export const useLogWorkTime = (taskId: string, projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -65,7 +71,12 @@ export const useLogWorkTime = (taskId: string, projectId: string) => {
       void queryClient.invalidateQueries({ queryKey: workKeys.task(taskId) });
       patchLoggedMinutes(queryClient, projectId, taskId, result.total_logged_minutes);
       markTaskSummariesStale(queryClient, projectId);
-      showToast('Time logged', 'success');
+      if (result.timesheet_entry_id) {
+        invalidateTimesheets(queryClient);
+        showToast('Time logged and added to your timesheet as a draft', 'success');
+      } else {
+        showToast('Time logged', 'success');
+      }
     },
     onError: (error) => toastWorkError(error, 'Could not log time.'),
   });
@@ -188,6 +199,7 @@ export const useDeleteWorkTimeLog = (taskId: string, projectId: string) => {
       void queryClient.invalidateQueries({ queryKey: workKeys.task(taskId) });
       patchLoggedMinutes(queryClient, projectId, taskId, result.total_logged_minutes);
       markTaskSummariesStale(queryClient, projectId);
+      if (result.timesheet_entry_removed) invalidateTimesheets(queryClient);
     },
     onError: (error) => toastWorkError(error, 'Could not remove the time entry.'),
   });

@@ -107,6 +107,11 @@ export interface CreateAnnouncementPayload {
   send_push: boolean;
   send_email: boolean;
   attachments?: AnnouncementAttachment[];
+  /**
+   * true: save without publishing (drafts never notify anyone).
+   * false on an update: take a draft out of draft (publish now or schedule).
+   */
+  save_as_draft?: boolean;
 }
 
 export type UpdateAnnouncementPayload = Partial<CreateAnnouncementPayload>;

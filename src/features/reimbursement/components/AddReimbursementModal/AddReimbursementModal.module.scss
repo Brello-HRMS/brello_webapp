@@ -160,3 +160,38 @@
     transform: rotate(360deg);
   }
 }
+
+.categoryChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
+.categoryChip {
+  padding: var(--spacing-1) var(--spacing-3);
+  min-height: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-white);
+  color: var(--color-text-primary-500);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-gray-400);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.categoryChipActive {
+  border-color: var(--color-primary-purple);
+  background: var(--color-primary-purple-hover);
+  color: var(--color-primary-purple);
+  font-weight: var(--font-weight-medium);
+}

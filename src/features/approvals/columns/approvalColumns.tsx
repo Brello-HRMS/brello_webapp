@@ -1,15 +1,15 @@
 import { Paperclip } from 'lucide-react';
 
 import {
-  formatClock,
   formatDay,
   formatDayRange,
   formatDays,
   formatMoney,
   formatTimeOfDay,
+  CORRECTION_TYPE_LABELS,
 } from './format';
 import styles from './approvalColumns.module.scss';
-import { Clip, Person } from './cells';
+import { Clip, Person, RequestedTimes } from './cells';
 
 import type { ColumnDef } from '@tanstack/react-table';
 import type { LeaveRequestItem } from '../../../types/leaveRequest';
@@ -58,17 +58,19 @@ export const correctionColumns: ColumnDef<AdminCorrectionRequest, unknown>[] = [
   {
     id: 'date',
     header: 'Day',
-    cell: ({ row }) => formatDay(row.original.attendance_date ?? row.original.auto_checkout_at),
-  },
-  {
-    id: 'checkout',
-    header: 'Check-out',
     cell: ({ row }) => (
       <div className={styles.person}>
-        <span className={styles.changed}>{formatClock(row.original.requested_check_out_at)}</span>
-        <span className={styles.secondary}>Auto: {formatClock(row.original.auto_checkout_at)}</span>
+        <span>{formatDay(row.original.attendance_date ?? row.original.auto_checkout_at)}</span>
+        <span className={styles.chip}>
+          {CORRECTION_TYPE_LABELS[row.original.correction_type ?? 'AUTO_CHECKOUT']}
+        </span>
       </div>
     ),
+  },
+  {
+    id: 'requested',
+    header: 'Requested times',
+    cell: ({ row }) => <RequestedTimes request={row.original} />,
   },
   {
     id: 'reason',
@@ -147,9 +149,13 @@ export const timesheetColumns: ColumnDef<AdminTimesheetEntry, unknown>[] = [
     cell: ({ row }) => (
       <div className={styles.person}>
         <span className={styles.mono}>{row.original.worked_hours}</span>
-        <span className={styles.secondary}>
-          {formatTimeOfDay(row.original.start_time)} – {formatTimeOfDay(row.original.end_time)}
-        </span>
+        {row.original.start_time && row.original.end_time ? (
+          <span className={styles.secondary}>
+            {formatTimeOfDay(row.original.start_time)} – {formatTimeOfDay(row.original.end_time)}
+          </span>
+        ) : (
+          <span className={styles.secondary}>Hours only</span>
+        )}
       </div>
     ),
   },

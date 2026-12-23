@@ -378,8 +378,8 @@ describe('Letter Management Feature API, Components & Pages', () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue('HR')).toBeInTheDocument();
       // Date format is a dropdown of supported formats, with a live example.
-      expect(screen.getAllByText('DD MMM YYYY').length).toBeGreaterThan(0);
-      expect(screen.getByText(/^Example: \d{2} \w{3} \d{4}$/)).toBeInTheDocument();
+      expect(screen.getAllByText(/\(DD MMM YYYY\)/).length).toBeGreaterThan(0);
+      expect(screen.getByText(/^\d{2} \w{3} \d{4}$/)).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByPlaceholderText('e.g., HR'), { target: { value: 'PEOPLE' } });

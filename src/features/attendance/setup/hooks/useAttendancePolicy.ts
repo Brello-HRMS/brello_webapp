@@ -13,6 +13,7 @@ import {
   assignRuleToEmployees,
 } from '../../../../api/attendance';
 import { showToast } from '../../../ToastFeature/ShowToast';
+import { unassignRuleFromDepartments, unassignRuleFromEmployees } from '../../api/attendanceApi';
 
 import type {
   ICreateShiftForm,
@@ -32,6 +33,9 @@ export interface AttendancePolicyInput {
   rule: Omit<ICreateRuleForm, 'shift_id' | 'weekly_off_id'>;
   departmentIds: string[];
   employeeIds: string[];
+  /** Already-assigned departments / employees to take off this policy (edit only). */
+  removeDepartmentIds?: string[];
+  removeEmployeeIds?: string[];
 }
 
 const extractId = (res: unknown): string | undefined => {
@@ -96,6 +100,12 @@ export const useAttendancePolicy = () => {
         shift_id: rule.shift_id,
         weekly_off_id: rule.weekly_off_id,
       });
+      if (input.removeDepartmentIds?.length) {
+        await unassignRuleFromDepartments(rule.id, input.removeDepartmentIds);
+      }
+      if (input.removeEmployeeIds?.length) {
+        await unassignRuleFromEmployees(rule.id, input.removeEmployeeIds);
+      }
       await assign(rule.id, input.departmentIds, input.employeeIds);
       return rule.id;
     },

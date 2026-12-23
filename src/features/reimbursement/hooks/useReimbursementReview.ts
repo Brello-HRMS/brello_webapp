@@ -26,6 +26,23 @@ export const useReimbursementReview = () => {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<Action | null>(null);
 
+  const undoDecision = useCallback(
+    async (items: Reimbursement[]) => {
+      const results = await Promise.allSettled(
+        items.map((r) => api.revertReimbursementDecision(r.id)),
+      );
+      await queryClient.invalidateQueries({ queryKey: ['reimbursements'] });
+      const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (failed.length === 0) {
+        showToast(`${describe(items)} moved back to pending`, 'success');
+      } else {
+        const reason = (failed[0].reason as { message?: string } | undefined)?.message;
+        showToast(reason || "Couldn't undo — the claim may have changed", 'error');
+      }
+    },
+    [queryClient],
+  );
+
   const run = useCallback(
     async (action: Action, items: Reimbursement[], reason?: string) => {
       if (items.length === 0) return { succeeded: 0, failed: 0 };
@@ -45,19 +62,26 @@ export const useReimbursementReview = () => {
 
       const failed = results.filter((r) => r.status === 'rejected').length;
       const succeeded = results.length - failed;
+      const decided = items.filter((_, i) => results[i].status === 'fulfilled');
+      // Approve / reject already happened on the server; Undo puts them back to
+      // Pending (allowed for 2 minutes, before payout).
+      const undo =
+        action !== 'markPaid' && decided.length > 0
+          ? { label: 'Undo', onClick: () => void undoDecision(decided) }
+          : undefined;
       if (failed === 0) {
-        showToast(`${describe(items)} ${PAST[action]}`, 'success');
+        showToast(`${describe(items)} ${PAST[action]}`, 'success', undo);
       } else if (succeeded === 0) {
         showToast(
           `Couldn't update ${describe(items)}. It may have changed — refresh and try again.`,
           'error',
         );
       } else {
-        showToast(`${succeeded} ${PAST[action]}, ${failed} couldn't be updated`, 'warning');
+        showToast(`${succeeded} ${PAST[action]}, ${failed} couldn't be updated`, 'warning', undo);
       }
       return { succeeded, failed };
     },
-    [queryClient],
+    [queryClient, undoDecision],
   );
 
   const approve = useCallback((items: Reimbursement[]) => run('approve', items), [run]);

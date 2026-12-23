@@ -102,6 +102,8 @@ export interface Offer {
   custom_letter_html: string | null;
   requires_approval: boolean;
   current_approval_step: number | null;
+  /** GET /offers/:id only: sending goes to approvers first (org approval chain applies). */
+  approval_required?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -152,6 +154,15 @@ export interface OfferApprovalStep {
   actioned_at: string | null;
 }
 
+/** One approver in the org's offer approval chain, in order. */
+export interface ApprovalChainItem {
+  role_name: string;
+  /** Preferred over role_name when set. */
+  role_id?: string;
+  /** Only needed when the offer's annual CTC is above this. */
+  requires_at_ctc_above?: number;
+}
+
 export interface OfferSettings {
   id: string;
   organization_id: string;
@@ -164,7 +175,10 @@ export interface OfferSettings {
   enable_request_changes: boolean;
   enable_digital_signature: boolean;
   auto_welcome_email: boolean;
-  approval_chain: Array<{ role_name: string; requires_at_ctc_above?: number }>;
+  approval_chain: ApprovalChainItem[];
+  /** Pre-filled in new offers. Null = no default. */
+  default_probation_days?: number | null;
+  default_notice_period_days?: number | null;
   last_sequence: number;
   sequence_year: number;
   required_onboarding_documents?: Array<{
@@ -181,6 +195,20 @@ export interface OfferAnalytics {
   negotiation_rate: number;
   avg_acceptance_days: number | null;
   weekly_counts: { week: string; count: number }[];
+  /** Newer servers: funnel for offers SENT within `range`. */
+  range?: { from: string | null; to: string | null };
+  funnel?: OfferFunnel;
+  avg_days_to_accept?: number | null;
+}
+
+export type OfferFunnelStage = 'sent' | 'viewed' | 'accepted' | 'joined' | 'awaiting';
+
+export type OfferFunnel = Record<OfferFunnelStage, number>;
+
+export interface OfferAnalyticsQuery {
+  /** ISO date (YYYY-MM-DD); filters on sent date. */
+  from?: string;
+  to?: string;
 }
 
 // ── Portal types ──────────────────────────────────────────────────────────────
@@ -202,6 +230,8 @@ export interface OfferPortalData {
   candidate: OfferCandidate;
   policies: OfferPortalPolicy[];
   settings: OfferSettings;
+  /** Newer servers: org branding for the portal header. */
+  organization?: { name: string | null; logo_url: string | null };
 }
 
 // ── Params ────────────────────────────────────────────────────────────────────
@@ -275,8 +305,20 @@ export type UpdateOfferParams = Partial<CreateOfferParams>;
 export interface OfferFilters {
   offer_status?: OfferStatus;
   candidate_id?: string;
+  /** Funnel drill-down (sent offers only). */
+  stage?: OfferFunnelStage;
+  sent_from?: string;
+  sent_to?: string;
   page?: number;
   limit?: number;
+}
+
+/** Body for the letter-preview endpoints. */
+export interface PreviewOfferLetterParams {
+  candidate_id?: string;
+  template_id?: string;
+  details?: OfferDetailsParams;
+  compensation?: OfferCompensationParams;
 }
 
 export interface SendOfferParams {
@@ -301,7 +343,9 @@ export interface UpdateOfferSettingsParams {
   enable_request_changes?: boolean;
   enable_digital_signature?: boolean;
   auto_welcome_email?: boolean;
-  approval_chain?: Array<{ role_name: string; requires_at_ctc_above?: number }>;
+  approval_chain?: ApprovalChainItem[];
+  default_probation_days?: number | null;
+  default_notice_period_days?: number | null;
   required_onboarding_documents?: Array<{
     name: string;
     is_required: boolean;

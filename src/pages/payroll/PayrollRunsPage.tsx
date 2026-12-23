@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, Loader2, Play, Trash2, Users } from 'lucide-react';
@@ -28,20 +28,22 @@ import styles from './PayrollRunsPage.module.scss';
 
 import type {
   FinancialMonth,
+  PayrollPayoutStatus,
   PayrollRunStatus,
 } from '../../features/payroll/types/payrollConfigTypes';
 
-/** Filters use the shared vocabulary; "Published" and "Paid" are both locked runs on the server. */
+/** Filters use the shared vocabulary; "Published" and "Paid" are locked runs split by payout on the server. */
 const STATUS_FILTERS: {
   label: string;
   value?: PayrollDisplayStatus;
   apiStatus?: PayrollRunStatus;
+  payoutStatus?: PayrollPayoutStatus;
 }[] = [
   { label: 'All' },
   { label: 'Draft', value: 'draft', apiStatus: 'draft' },
   { label: 'Calculated', value: 'calculated', apiStatus: 'completed' },
-  { label: 'Published', value: 'published', apiStatus: 'locked' },
-  { label: 'Paid', value: 'paid', apiStatus: 'locked' },
+  { label: 'Published', value: 'published', payoutStatus: 'pending' },
+  { label: 'Paid', value: 'paid', payoutStatus: 'paid' },
 ];
 
 const PayrollRunsPage: React.FC = () => {
@@ -53,21 +55,17 @@ const PayrollRunsPage: React.FC = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
-  const apiStatus = STATUS_FILTERS.find((f) => f.value === statusFilter)?.apiStatus;
-  const runsQuery = usePayrollRuns({ status: apiStatus, year: yearFilter });
+  const activeFilter = STATUS_FILTERS.find((f) => f.value === statusFilter);
+  const runsQuery = usePayrollRuns({
+    status: activeFilter?.apiStatus,
+    payout_status: activeFilter?.payoutStatus,
+    year: yearFilter,
+  });
   const { data: allRuns = [] } = usePayrollRuns();
   const createRun = useCreatePayrollRun();
   const deleteRun = useDeletePayrollRun();
 
-  const runs = useMemo(
-    () =>
-      (runsQuery.data ?? []).filter(
-        (run) =>
-          (statusFilter !== 'published' && statusFilter !== 'paid') ||
-          getRunDisplayStatus(run) === statusFilter,
-      ),
-    [runsQuery.data, statusFilter],
-  );
+  const runs = runsQuery.data ?? [];
 
   // One primary action: continue the open run, or start the next month.
   const latestRun = getLatestRun(allRuns);

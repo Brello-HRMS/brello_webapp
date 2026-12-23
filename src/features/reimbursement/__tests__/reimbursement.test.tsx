@@ -13,6 +13,7 @@ import EmployeeReimbursementPage from '../../../pages/reimbursement/EmployeeReim
 import ReimbursementPage from '../../../pages/reimbursement/ReimbursementPage';
 import { ModuleCode, ActionCode } from '../../../enum/modules';
 import { getLocalTodayIso } from '../../../utils/validation';
+import { showToast } from '../../ToastFeature/ShowToast';
 
 import type { ReactNode } from 'react';
 import type { Reimbursement } from '../types/reimbursementTypes';
@@ -30,6 +31,10 @@ vi.mock('../../../lib/axios', () => ({
 vi.mock('../../../api/documents', () => ({
   uploadDocumentUrl: vi.fn(),
   uploadDocumentData: vi.fn(),
+}));
+
+vi.mock('../../ToastFeature/ShowToast', () => ({
+  showToast: vi.fn(),
 }));
 
 vi.mock('react-toastify', () => ({
@@ -304,6 +309,49 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
     });
   });
 
+  it('picking a category suggests a title (without overwriting a typed one) and sends the category', async () => {
+    vi.mocked(documentsApi.uploadDocumentUrl).mockResolvedValue({
+      success: true,
+      data: { documentId: 'doc-cat-1', uploadUrl: 'https://upload.local' },
+      timestamp: '2026-03-10',
+    } as never);
+    vi.mocked(documentsApi.uploadDocumentData).mockResolvedValue({} as never);
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse(sampleReimbursement));
+
+    const Wrapper = makeWrapper();
+    render(
+      <Wrapper>
+        <AddReimbursementModal isOpen onClose={vi.fn()} />
+      </Wrapper>,
+    );
+
+    const title = screen.getByPlaceholderText('e.g. Client dinner');
+    fireEvent.click(screen.getByRole('radio', { name: 'Travel' }));
+    expect(title).toHaveValue('Travel expense');
+    // Switching category replaces a suggested title…
+    fireEvent.click(screen.getByRole('radio', { name: 'Food' }));
+    expect(title).toHaveValue('Meal expense');
+    // …but never one the employee typed
+    fireEvent.change(title, { target: { value: 'Team lunch' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Accommodation' }));
+    expect(title).toHaveValue('Team lunch');
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. 2500'), { target: { value: '1200' } });
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['r'], 'hotel.pdf', { type: 'application/pdf' })] },
+    });
+    await screen.findByText('hotel.pdf');
+    fireEvent.click(screen.getByRole('button', { name: /Submit claim/i }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/reimbursements'),
+        expect.objectContaining({ title: 'Team lunch', category: 'ACCOMMODATION' }),
+      ),
+    );
+  });
+
   it('defaults the admin list to Pending, approves inline and opens the review drawer on row click', async () => {
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
       if (url.includes('/permissions')) {
@@ -344,16 +392,22 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
       params: expect.objectContaining({ status: ReimbursementStatus.PENDING }),
     });
 
-    // Search narrows the loaded rows
-    fireEvent.change(screen.getByPlaceholderText('Filter this page by name, ID or title'), {
+    // Search is sent to the server (all pages), debounced
+    fireEvent.change(screen.getByPlaceholderText('Search by name, employee ID or title'), {
       target: { value: 'Priya' },
     });
     await waitFor(() => {
-      expect(screen.queryByText('Rohan Mehta')).not.toBeInTheDocument();
+      expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('/admin/reimbursements'), {
+        params: expect.objectContaining({
+          status: ReimbursementStatus.PENDING,
+          search: 'Priya',
+          page: 1,
+        }),
+      });
     });
 
     // Inline approve on the row — no drawer needed
-    fireEvent.click(screen.getByRole('button', { name: /^Approve$/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^Approve$/i })[0]);
     await waitFor(() => {
       expect(apiClient.patch).toHaveBeenCalledWith(
         expect.stringContaining('/admin/reimbursements/reimb-1/status'),
@@ -361,6 +415,24 @@ describe('Reimbursement Feature API, Validation & Pages', () => {
       );
     });
     expect(screen.queryByText('Review reimbursement')).not.toBeInTheDocument();
+
+    // The approval happened immediately; Undo reverts it on the server
+    await waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith(
+        '"Client Lunch" approved',
+        'success',
+        expect.objectContaining({ label: 'Undo' }),
+      ),
+    );
+    vi.mocked(apiClient.post).mockResolvedValueOnce(okResponse(sampleReimbursement));
+    vi.mocked(showToast)
+      .mock.calls.find((c) => c[0] === '"Client Lunch" approved')?.[2]
+      ?.onClick();
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('/admin/reimbursements/reimb-1/revert'),
+      ),
+    );
 
     // Row click opens the review drawer with Approve / Reject
     fireEvent.click(screen.getByText('Client Lunch'));

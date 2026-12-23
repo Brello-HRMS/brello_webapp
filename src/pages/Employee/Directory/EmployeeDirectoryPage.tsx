@@ -20,6 +20,7 @@ import { EmployeeCard } from '../../../features/employee/components/EmployeeCard
 import { QuickAddEmployee } from '../../../features/employee/components/QuickAddEmployee/QuickAddEmployee';
 import { deleteEmployee, getAllEmployees } from '../../../features/employee/api/employee';
 import { useEmployees } from '../../../features/employee/hooks/useEmployees';
+import { WorkLocation } from '../../../features/employee/types/employeeType';
 import { apiErrorMessage } from '../../../features/employee/utils/apiErrorMessage';
 import { useDepartments } from '../../../features/department/hooks/useDepartments';
 import { useDesignations } from '../../../features/designation/hooks/useDesignations';
@@ -51,6 +52,16 @@ const STATUS_OPTIONS = [
 
 const ALL = '';
 
+const LOCATION_OPTIONS = [
+  { label: 'All locations', value: ALL },
+  { label: 'On-site', value: WorkLocation.ONSITE },
+  { label: 'Remote', value: WorkLocation.REMOTE },
+  { label: 'Hybrid', value: WorkLocation.HYBRID },
+];
+
+const locationLabel = (v?: string | null) =>
+  (v && LOCATION_OPTIONS.find((o) => o.value === v)?.label) || '';
+
 const toExportRow = (emp: Employee) => ({
   'First name': emp.firstName,
   'Last name': emp.lastName,
@@ -58,6 +69,7 @@ const toExportRow = (emp: Employee) => ({
   Status: emp.employeeStatus || emp.status,
   Department: emp.department || '',
   Designation: emp.designation || '',
+  Location: locationLabel(emp.workLocation),
 });
 
 const EmployeeDirectoryPage = () => {
@@ -68,6 +80,7 @@ const EmployeeDirectoryPage = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [departmentId, setDepartmentId] = useState(ALL);
   const [designationId, setDesignationId] = useState(ALL);
+  const [workLocation, setWorkLocation] = useState(ALL);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
@@ -100,8 +113,16 @@ const EmployeeDirectoryPage = () => {
       search: debouncedSearchQuery.trim() || undefined,
       departmentId: departmentId || undefined,
       designationId: designationId || undefined,
+      workLocation: workLocation || undefined,
     };
-  }, [selectedSort, selectedStatus, debouncedSearchQuery, departmentId, designationId]);
+  }, [
+    selectedSort,
+    selectedStatus,
+    debouncedSearchQuery,
+    departmentId,
+    designationId,
+    workLocation,
+  ]);
 
   const {
     data: response,
@@ -136,13 +157,18 @@ const EmployeeDirectoryPage = () => {
   ];
 
   const hasFilters =
-    !!debouncedSearchQuery.trim() || selectedStatus !== 'ALL' || !!departmentId || !!designationId;
+    !!debouncedSearchQuery.trim() ||
+    selectedStatus !== 'ALL' ||
+    !!departmentId ||
+    !!designationId ||
+    !!workLocation;
   const resetPage = () => setPagination((p) => ({ ...p, pageIndex: 0 }));
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedStatus('ALL');
     setDepartmentId(ALL);
     setDesignationId(ALL);
+    setWorkLocation(ALL);
     resetPage();
   };
 
@@ -401,6 +427,18 @@ const EmployeeDirectoryPage = () => {
             }}
             placeholder="All designations"
             labelPrefix="Designation:"
+          />
+        </div>
+        <div className={styles.filter}>
+          <Select
+            options={LOCATION_OPTIONS}
+            value={workLocation}
+            onChange={(v) => {
+              setWorkLocation(String(v));
+              resetPage();
+            }}
+            placeholder="All locations"
+            labelPrefix="Location:"
           />
         </div>
         {hasFilters && (

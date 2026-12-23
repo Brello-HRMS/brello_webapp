@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 
 import * as api from '../api/announcementApi';
+import { AnnouncementPublishType } from '../types/announcementTypes';
 
 import type { ApiError } from '../../../types/common';
 import type {
@@ -36,14 +37,22 @@ export const useAnnouncementDetail = (id?: string) => {
   });
 };
 
+/** What happened, in words: draft saved, scheduled or published. */
+const savedMessage = (data: UpdateAnnouncementPayload) =>
+  data.save_as_draft
+    ? 'Draft saved'
+    : data.publish_type === AnnouncementPublishType.SCHEDULED
+      ? 'Announcement scheduled'
+      : 'Announcement published';
+
 export const useCreateAnnouncement = () => {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: (data: CreateAnnouncementPayload) => api.createAnnouncement(data),
-    onSuccess: () => {
+    onSuccess: (_res, data) => {
       queryClient.invalidateQueries({ queryKey: ['announcements', 'admin'] });
-      toast.success('Announcement created successfully');
+      toast.success(savedMessage(data));
     },
     onError: (error: ApiError) => {
       toast.error(error?.data?.message || 'Failed to create announcement');
@@ -59,9 +68,9 @@ export const useUpdateAnnouncement = () => {
   const mutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateAnnouncementPayload }) =>
       api.updateAnnouncement(id, data),
-    onSuccess: () => {
+    onSuccess: (_res, { data }) => {
       queryClient.invalidateQueries({ queryKey: ['announcements', 'admin'] });
-      toast.success('Announcement updated successfully');
+      toast.success(data.save_as_draft === undefined ? 'Announcement saved' : savedMessage(data));
     },
     onError: (error: ApiError) => {
       toast.error(error?.data?.message || 'Failed to update announcement');

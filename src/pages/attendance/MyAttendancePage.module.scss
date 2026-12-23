@@ -308,6 +308,15 @@
   gap: var(--spacing-4);
 }
 
+.timeRow {
+  display: flex;
+  gap: var(--spacing-3);
+
+  > * {
+    flex: 1;
+  }
+}
+
 .field {
   display: flex;
   flex-direction: column;

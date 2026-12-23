@@ -12,9 +12,11 @@ import {
   useLetterTemplate,
 } from '../../features/letter-management/hooks/useLetterTemplates';
 import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
+import { templateBlocks } from '../../features/letter-management/utils/letterBlocks';
 
 import styles from './TemplateEditorPage.module.scss';
 
+import type { LetterBlock } from '../../features/letter-management/types/letterTypes';
 import type { LetterTemplateFormInput } from '../../features/letter-management/validation/letterSchemas';
 import type { LetterTemplate } from '../../features/letter-management/types/letterTypes';
 
@@ -119,8 +121,10 @@ const TemplateEditorPage = () => {
         <div className={styles.previewColumn}>
           <TemplateLivePreview
             heading={previewValues?.heading || template?.heading || undefined}
-            paragraphs={previewValues?.paragraphs || template?.paragraphs || []}
-            bulletList={previewValues?.bullet_list || template?.bullet_list || []}
+            blocks={
+              (previewValues?.blocks as LetterBlock[] | undefined) ??
+              (template ? templateBlocks(template) : [])
+            }
             includeSalaryTable={
               previewValues?.include_salary_table ?? template?.include_salary_table
             }

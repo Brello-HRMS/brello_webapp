@@ -22,6 +22,7 @@ import type {
   WorkTaskLink,
   WorkTaskPriority,
   WorkTaskType,
+  WorkClientProject,
   WorkTimeLog,
   WorkWorkflowStatus,
 } from '../types/workTypes';
@@ -57,6 +58,8 @@ export interface UpdateWorkProjectPayload {
   health_status?: WorkHealthStatus;
   owner_id?: string;
   sprints_enabled?: boolean;
+  /** Client project whose timesheet receives logged time; null unlinks */
+  client_project_id?: string | null;
 }
 
 export const updateWorkProject = async (
@@ -199,6 +202,20 @@ export const updateWorkTask = async (
 export const deleteWorkTask = async (taskId: string): Promise<{ deleted: boolean }> =>
   unwrap(await apiClient.delete(`${BASE}/tasks/${taskId}`));
 
+export interface WorkRestoreResult {
+  restored: boolean;
+  task: WorkTask;
+  /** Sub-items that were deleted together with the task */
+  sub_items: WorkTask[];
+}
+
+/** Undo for a delete (same permission as deleting) */
+export const restoreWorkTask = async (
+  projectId: string,
+  taskId: string,
+): Promise<WorkRestoreResult> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/tasks/${taskId}/restore`));
+
 export interface WorkBulkUpdateResult {
   updated: WorkTask[];
   failed: Array<{ id: string; message: string }>;
@@ -247,14 +264,25 @@ export const listWorkTimeLogs = async (taskId: string): Promise<WorkTimeLog[]> =
 
 export const deleteWorkTimeLog = async (
   logId: string,
-): Promise<{ deleted: boolean; total_logged_minutes: number }> =>
-  unwrap(await apiClient.delete(`${BASE}/time-logs/${logId}`));
+): Promise<{
+  deleted: boolean;
+  total_logged_minutes: number;
+  /** True when the draft timesheet entry this log created was removed too */
+  timesheet_entry_removed?: boolean;
+}> => unwrap(await apiClient.delete(`${BASE}/time-logs/${logId}`));
 
 export const logWorkTime = async (
   taskId: string,
   payload: { minutes: number; is_billable?: boolean; note?: string },
-): Promise<{ total_logged_minutes: number }> =>
-  unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/time-logs`, payload));
+): Promise<{
+  total_logged_minutes: number;
+  /** Draft timesheet entry created because the project is linked to a client project */
+  timesheet_entry_id?: string | null;
+}> => unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/time-logs`, payload));
+
+/** Client projects a WORK project can feed its logged time into */
+export const listWorkClientProjects = async (): Promise<WorkClientProject[]> =>
+  unwrap(await apiClient.get(`${BASE}/client-projects`));
 
 // ─── Sprints ─────────────────────────────────────────────────────────────────
 

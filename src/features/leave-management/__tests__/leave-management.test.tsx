@@ -487,8 +487,22 @@ describe('Leave Management Feature API, Components & Pages', () => {
 
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
     await waitFor(() =>
-      expect(showToast).toHaveBeenCalledWith('Leave approved for Maya Patel', 'success'),
+      expect(showToast).toHaveBeenCalledWith(
+        'Leave approved for Maya Patel',
+        'success',
+        expect.objectContaining({ label: 'Undo' }),
+      ),
     );
+
+    // Undo calls the server's revert endpoint (the approval itself was not delayed)
+    const undo = vi
+      .mocked(showToast)
+      .mock.calls.find((c) => c[0] === 'Leave approved for Maya Patel')?.[2];
+    undo?.onClick();
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith('/leave-requests/req-1/revert'),
+    );
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Moved back to pending', 'success'));
   });
 
   it('bulk approves selected requests and shows one summary toast', async () => {
@@ -512,7 +526,11 @@ describe('Leave Management Feature API, Components & Pages', () => {
       expect(apiClient.post).toHaveBeenCalledWith('/leave-requests/req-1/approve', {
         comment: undefined,
       });
-      expect(showToast).toHaveBeenCalledWith('1 request approved', 'success');
+      expect(showToast).toHaveBeenCalledWith(
+        '1 request approved',
+        'success',
+        expect.objectContaining({ label: 'Undo' }),
+      );
     });
     // Ticking the checkbox must not open the request
     expect(screen.queryByText('Request details')).not.toBeInTheDocument();

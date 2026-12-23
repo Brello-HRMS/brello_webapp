@@ -40,7 +40,7 @@ export function ApprovalQueue<T extends { id: string }>({
   describe,
   onOpen,
 }: ApprovalQueueProps<T>) {
-  const { approve, reject, isApproving, isRejecting, reasonRule } = useApprovalActions(tab);
+  const { approve, reject, undo, isApproving, isRejecting, reasonRule } = useApprovalActions(tab);
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   const [rejectTarget, setRejectTarget] = useState<T | null>(null);
@@ -61,12 +61,34 @@ export function ApprovalQueue<T extends { id: string }>({
       return next;
     });
 
+  /** Toast action that puts just-decided rows back to pending (when the queue supports it). */
+  const undoAction = (ids: string[]) =>
+    undo && ids.length > 0
+      ? {
+          label: 'Undo',
+          onClick: () => {
+            void undo(ids).then(({ succeeded, failed }) => {
+              if (failed.length === 0) {
+                showToast(
+                  succeeded.length === 1
+                    ? 'Moved back to pending'
+                    : `${succeeded.length} ${noun.many} moved back to pending`,
+                  'success',
+                );
+              } else {
+                showToast(failed[0].message || "Couldn't undo", 'error');
+              }
+            });
+          },
+        }
+      : undefined;
+
   const runApprove = async (ids: string[]) => {
     markBusy(ids, true);
     try {
       const result = await approve(ids);
       const { message, severity } = summarizeBulkApprove(result, noun);
-      showToast(message, severity);
+      showToast(message, severity, undoAction(result.succeeded));
       setRowSelection((prev) => {
         const next = { ...prev };
         result.succeeded.forEach((id) => delete next[id]);
@@ -98,7 +120,7 @@ export function ApprovalQueue<T extends { id: string }>({
     const { id } = rejectTarget;
     try {
       await reject({ id, reason });
-      showToast(`${capitalize(noun.one)} rejected`, 'success');
+      showToast(`${capitalize(noun.one)} rejected`, 'success', undoAction([id]));
       setRejectTarget(null);
       setRowSelection((prev) => {
         const next = { ...prev };

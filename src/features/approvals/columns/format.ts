@@ -1,3 +1,5 @@
+import type { CorrectionType } from '../types';
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 const toDate = (value: string): Date => {
@@ -52,4 +54,12 @@ export const formatMoney = (amount: number | null | undefined, currency = 'INR')
   } catch {
     return `${currency} ${amount}`;
   }
+};
+
+export const CORRECTION_TYPE_LABELS: Record<CorrectionType, string> = {
+  AUTO_CHECKOUT: 'Auto check-out',
+  MISSED_CHECK_IN: 'Missed check-in',
+  MISSED_CHECK_OUT: 'Missed check-out',
+  WRONG_TIME: 'Wrong time',
+  ABSENT: 'Marked absent',
 };

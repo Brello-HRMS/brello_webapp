@@ -326,7 +326,10 @@ const OfferPortalPage = () => {
     );
   }
 
-  const { offer, version, candidate, policies, settings } = response.data as OfferPortalData;
+  const { offer, version, candidate, policies, settings, organization } =
+    response.data as OfferPortalData;
+  const orgName = organization?.name?.trim() || null;
+  const orgLogoUrl = resolveAssetUrl(organization?.logo_url);
   const candidateName = `${candidate.first_name} ${candidate.last_name}`;
   const allowDownload = settings?.allow_download !== false;
   const enableRequestChanges = settings?.enable_request_changes !== false;
@@ -380,9 +383,20 @@ const OfferPortalPage = () => {
     >
       <div className={styles.documentContainer}>
         <header className={styles.letterhead}>
-          <div>
-            <div className={styles.brand}>Your offer</div>
-            {offer.position && <div className={styles.letterheadSub}>{offer.position}</div>}
+          <div className={styles.letterheadMain}>
+            {orgLogoUrl ? (
+              <img src={orgLogoUrl} alt={orgName ?? 'Company logo'} className={styles.orgLogo} />
+            ) : orgName ? (
+              <span className={styles.brandMark} aria-hidden>
+                {orgName.charAt(0).toUpperCase()}
+              </span>
+            ) : null}
+            <div>
+              <div className={styles.brand}>
+                {orgName ? `Your offer from ${orgName}` : 'Your offer'}
+              </div>
+              {offer.position && <div className={styles.letterheadSub}>{offer.position}</div>}
+            </div>
           </div>
           {offer.offer_number && (
             <span className={styles.offerNumberChip}>{offer.offer_number}</span>
@@ -749,7 +763,10 @@ const OfferPortalPage = () => {
         </main>
       </div>
       <footer className={styles.pageFooter}>
-        This link is unique to you — please don’t share it.
+        <p>This link is unique to you — please don’t share it.</p>
+        <p className={styles.poweredBy}>
+          Powered by <strong>Brello</strong>
+        </p>
       </footer>
     </div>
   );

@@ -94,8 +94,11 @@ export interface TimesheetEntryFormResult {
   id?: string;
   projectId: string;
   date: string;
-  startTime: string;
-  endTime: string;
+  /** Set with endTime for a timed entry; both missing for an hours-only entry */
+  startTime?: string;
+  endTime?: string;
+  /** Duration in hours for an hours-only entry, e.g. 2.5 */
+  hours?: number;
   description: string;
   notes?: string;
   /** Send for approval straight after saving. */
@@ -109,7 +112,7 @@ interface TimesheetEntryModalProps {
   onDelete?: (id: string) => void;
   entry?: TimesheetEntryData | null;
   projects: ProjectData[];
-  /** Existing entries, used to place hours-only entries after the day's last entry. */
+  /** Existing entries, used to suggest a start time when switching to start/end times. */
   entries?: TimesheetEntryData[];
   preselectedSlot?: { date: string; startTime: string; endTime: string } | null;
   isSaving?: boolean;
@@ -165,13 +168,15 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     if (entry) {
+      // Timed entries open with their times; hours-only entries with hours
+      const hasTimes = Boolean(entry.startTime && entry.endTime);
       reset({
         project: entry.projectId,
         date: entry.date,
-        useTimes: false,
-        hours: formatHours(toMinutes(entry.endTime) - toMinutes(entry.startTime)),
-        startTime: entry.startTime,
-        endTime: entry.endTime,
+        useTimes: hasTimes,
+        hours: formatHours(Math.round(entry.hours * 60)),
+        startTime: entry.startTime || DEFAULT_START,
+        endTime: entry.endTime || '17:00',
         description: entry.description,
         notes: entry.notes || '',
         submitNow: entry.status === 'REJECTED',
@@ -210,10 +215,10 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
 
   const isEntryLocked = isLockedTimesheetStatus(entry?.status);
 
-  /** Where an hours-only entry starts: its old start, or after the day's last entry. */
+  /** Suggested start when switching to times: the old start, or after the day's last timed entry. */
   const autoStart = useMemo(() => {
-    if (entry && entry.date === date) return entry.startTime;
-    const sameDay = entries.filter((e) => e.date === date && e.id !== entry?.id);
+    if (entry?.startTime && entry.date === date) return entry.startTime;
+    const sameDay = entries.filter((e) => e.date === date && e.id !== entry?.id && e.endTime);
     if (sameDay.length === 0) return DEFAULT_START;
     const lastEnd = Math.max(...sameDay.map((e) => toMinutes(e.endTime)));
     return toHHMM(Math.max(lastEnd, toMinutes(DEFAULT_START)));
@@ -227,24 +232,17 @@ export const TimesheetEntryModal: React.FC<TimesheetEntryModalProps> = ({
   const onSubmit = handleSubmit((data) => {
     if (isEntryLocked || isSaving) return;
 
-    let start = data.startTime;
-    let end = data.endTime;
-    if (!data.useTimes) {
-      const minutes = parseHoursInput(data.hours) ?? 0;
-      const startMin = toMinutes(autoStart);
-      // Keep the entry inside the day; shift it earlier when needed.
-      const safeStart = Math.min(startMin, MINUTES_PER_DAY - 1 - minutes);
-      start = toHHMM(Math.max(0, safeStart));
-      end = toHHMM(Math.min(MINUTES_PER_DAY - 1, Math.max(0, safeStart) + minutes));
-    }
+    // Hours go to the server as they are; no made-up start and end times
+    const span = data.useTimes
+      ? { startTime: data.startTime, endTime: data.endTime }
+      : { hours: (parseHoursInput(data.hours) ?? 0) / 60 };
 
     localStorage.setItem(LAST_TIMESHEET_PROJECT_KEY, data.project);
     onSave({
       id: entry?.id,
       projectId: data.project,
       date: data.date,
-      startTime: start,
-      endTime: end,
+      ...span,
       description: data.description,
       notes: data.notes ?? '',
       submitNow: data.submitNow,

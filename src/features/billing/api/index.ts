@@ -15,6 +15,8 @@ import type {
   InvoiceStatus,
   ChangePlanRequest,
   ChangePlanResponse,
+  BillingPreviewResponse,
+  RenewResponse,
   CancelSubscriptionResponse,
   SendInvoiceRequest,
   SendInvoiceResponse,
@@ -35,6 +37,21 @@ export const getOrgPlans = (cycle: string = 'Monthly'): Promise<OrgPlansResponse
 export const changePlan = (data: ChangePlanRequest): Promise<ChangePlanResponse> =>
   apiClient.post(`${BASE}/subscriptions/change-plan`, data);
 
+/** Exact amounts for a proposed change. Creates nothing. */
+export const previewChangePlan = (data: ChangePlanRequest): Promise<BillingPreviewResponse> =>
+  apiClient.post(`${BASE}/subscriptions/change-plan/preview`, data);
+
+/** Exact amounts for renewing the current (or scheduled) plan. Creates nothing. */
+export const previewRenewal = (): Promise<BillingPreviewResponse> =>
+  apiClient.get(`${BASE}/subscriptions/renew/preview`);
+
+/**
+ * Issues the invoice for the next period (or returns the unpaid one). Paying
+ * it extends the subscription.
+ */
+export const renewSubscription = (): Promise<RenewResponse> =>
+  apiClient.post(`${BASE}/subscriptions/renew`);
+
 export const cancelPendingChange = (): Promise<CancelSubscriptionResponse> =>
   apiClient.post(`${BASE}/subscriptions/cancel-pending-change`);
 
@@ -53,11 +70,27 @@ export const getCurrentInvoice = async (): Promise<SingleInvoiceResponse | null>
 export const getInvoice = (id: string): Promise<SingleInvoiceResponse> =>
   apiClient.get(`${BASE}/invoices/${id}`);
 
-export const listInvoices = (params: {
+export const listInvoices = ({
+  invoice_status,
+  ...params
+}: {
   page?: number;
   limit?: number;
-  invoice_status?: InvoiceStatus;
-}): Promise<InvoiceListResponse> => apiClient.get(`${BASE}/invoices`, { params });
+  /** One status or several; several are sent comma-separated. */
+  invoice_status?: InvoiceStatus | InvoiceStatus[];
+}): Promise<InvoiceListResponse> =>
+  apiClient.get(`${BASE}/invoices`, {
+    params: {
+      ...params,
+      ...(invoice_status && (!Array.isArray(invoice_status) || invoice_status.length > 0)
+        ? {
+            invoice_status: Array.isArray(invoice_status)
+              ? invoice_status.join(',')
+              : invoice_status,
+          }
+        : {}),
+    },
+  });
 
 export const getInvoicePdfUrl = (id: string): Promise<PdfUrlResponse> =>
   apiClient.get(`${BASE}/invoices/${id}/pdf`);

@@ -6,6 +6,7 @@ import {
   cloneWorkTask,
   createWorkTask,
   deleteWorkTask,
+  restoreWorkTask,
   updateWorkTask,
   type CreateWorkTaskPayload,
   type UpdateWorkTaskPayload,
@@ -16,6 +17,7 @@ import { showToast } from '../../ToastFeature/ShowToast';
 
 import { markTaskSummariesStale, mergeTasksIntoBoard, removeTasksFromBoard } from './workCacheSync';
 
+import type { QueryClient } from '@tanstack/react-query';
 import type { WorkBoardResponse, WorkTaskDetailResponse } from '../types/workTypes';
 
 export const useCreateWorkTask = (projectId: string) => {
@@ -119,14 +121,52 @@ export const useUpdateWorkTask = (projectId: string) => {
   });
 };
 
-export const useDeleteWorkTask = (projectId: string) => {
+/**
+ * Restores a deleted task (and sub-items deleted with it) and puts them back
+ * on the cached board. A plain function, so an Undo toast still works after
+ * the component that deleted the task has unmounted.
+ */
+export async function restoreTaskAndSync(
+  queryClient: QueryClient,
+  projectId: string,
+  taskId: string,
+) {
+  try {
+    const result = await restoreWorkTask(projectId, taskId);
+    mergeTasksIntoBoard(queryClient, projectId, [result.task, ...result.sub_items]);
+    // Previews and comment counts come with the board
+    void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
+    markTaskSummariesStale(queryClient, projectId, { countsChanged: true });
+    showToast(`${result.task.task_key} restored`, 'success');
+  } catch (error) {
+    toastWorkError(error, 'Could not restore the task.');
+  }
+}
+
+/**
+ * Deletes right away. With `undoable`, the success toast carries an Undo
+ * button that restores the task, instead of asking for confirmation first.
+ */
+export const useDeleteWorkTask = (
+  projectId: string,
+  { undoable = false }: { undoable?: boolean } = {},
+) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (taskId: string) => deleteWorkTask(taskId),
     onSuccess: (_result, taskId) => {
       removeTasksFromBoard(queryClient, projectId, [taskId]);
       markTaskSummariesStale(queryClient, projectId, { countsChanged: true });
-      showToast('Task deleted', 'success');
+      showToast(
+        'Task deleted',
+        'success',
+        undoable
+          ? {
+              label: 'Undo',
+              onClick: () => void restoreTaskAndSync(queryClient, projectId, taskId),
+            }
+          : undefined,
+      );
     },
     onError: (error) => toastWorkError(error, 'Could not delete the task.'),
   });

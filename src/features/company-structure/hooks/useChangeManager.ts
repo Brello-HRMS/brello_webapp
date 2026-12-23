@@ -9,7 +9,8 @@ import type { ApiError } from '../../../types/common';
 export const useChangeManager = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ employeeId, managerId }: { employeeId: string; managerId: string }) =>
+    // managerId null removes the reporting manager
+    mutationFn: ({ employeeId, managerId }: { employeeId: string; managerId: string | null }) =>
       updateEmploymentDetails(employeeId, { reportsTo: managerId }),
     onSuccess: (_data, { employeeId }) => {
       void queryClient.invalidateQueries({ queryKey: ['hierarchy'] });

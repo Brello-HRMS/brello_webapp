@@ -16,6 +16,8 @@ import { getLeaveRequests } from '../../../api/leaveRequests';
 import { useEmployeeLeaveBalance } from '../../../hooks/useLeaveBalances';
 import { LeaveRequestStatus } from '../../../types/leaveRequest';
 import { formatDays } from '../utils/formatDays';
+import { useUndoLeaveDecision } from '../hooks/useUndoLeaveDecision';
+import { showToast } from '../../ToastFeature/ShowToast';
 
 const rejectFormSchema = z.object({
   comment: z
@@ -72,6 +74,7 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
   });
   const { mutate: approveRequest, isPending: isApproving } = useApproveLeaveRequest();
   const { mutate: rejectRequest, isPending: isRejecting } = useRejectLeaveRequest();
+  const { undoAction } = useUndoLeaveDecision();
 
   if (!isOpen) return null;
 
@@ -94,7 +97,12 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
     const trimmed = getValues('comment').trim();
     approveRequest(
       { id: requestId, comment: trimmed || undefined },
-      { onSuccess: () => onClose() },
+      {
+        onSuccess: () => {
+          showToast('Leave approved', 'success', undoAction([requestId]));
+          onClose();
+        },
+      },
     );
   };
 
@@ -102,7 +110,12 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
     if (!requestId) return;
     rejectRequest(
       { id: requestId, rejection_reason: data.comment },
-      { onSuccess: () => onClose() },
+      {
+        onSuccess: () => {
+          showToast('Leave rejected', 'success', undoAction([requestId]));
+          onClose();
+        },
+      },
     );
   });
 

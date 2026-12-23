@@ -5,7 +5,7 @@ import { useVerifyOtp } from '../../api/useVerifyOtp';
 import { AuthFormWrapper } from '../AuthFormWrapper/AuthFormWrapper';
 import { Button } from '../../../../components/ui/Button/Button';
 import elementsStyles from '../AuthFormWrapper/AuthFormElements.module.scss';
-import { useLoginWithOTP, useVerifyLoginOtp } from '../../api/useLogin';
+import { useVerifyLoginOtp } from '../../api/useLogin';
 import { useResendOtp } from '../../api/useResendOtp';
 import { showToast } from '../../../ToastFeature/ShowToast';
 import { persistAuthResponse } from '../../../../utils/cookieUtils';
@@ -19,8 +19,6 @@ export const OtpForm: React.FC = () => {
   const location = useLocation();
   const email = location.state?.email as string | undefined;
   const resource = location.state?.resource as string | undefined;
-  /** Set when sign-up verification just finished and a login code was sent automatically. */
-  const justVerified = Boolean(location.state?.verified);
   const isLogin = resource === 'login';
 
   const { mutate: verifyOtp, isPending, error: apiError } = useVerifyOtp();
@@ -32,10 +30,6 @@ export const OtpForm: React.FC = () => {
   } = useVerifyLoginOtp();
 
   const { mutate: resendOtp, isPending: isResending, error: resendError } = useResendOtp();
-
-  // After sign-up verification we send the login code ourselves so people don't have
-  // to type their email a second time.
-  const { mutate: sendLoginCode, isPending: isSendingLoginCode } = useLoginWithOTP();
 
   const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -131,28 +125,24 @@ export const OtpForm: React.FC = () => {
         },
       );
     } else {
+      // Verifying the sign-up code also logs them in: straight on to workspace setup.
       verifyOtp(
-        { email, otp: otpCode },
+        { email, otp: otpCode, device_fingerprint: 'admin_panel' },
         {
-          onSuccess: () => {
-            sendLoginCode(
-              { email },
-              {
-                onSuccess: () => {
-                  setOtp(Array(6).fill(''));
-                  setTimeLeft(29);
-                  inputRefs.current[0]?.focus();
-                  navigate('/auth/otp', {
-                    replace: true,
-                    state: { email, resource: 'login', verified: true },
-                  });
-                },
-                onError: () => {
-                  showToast('Email verified. Log in to continue.', 'success');
-                  navigate('/auth/login', { state: { email } });
-                },
-              },
-            );
+          onSuccess: (data: LoginResponse) => {
+            if (!data?.data?.access_token) {
+              // No session came back: fall back to a normal login
+              showToast('Email verified. Log in to continue.', 'success');
+              navigate('/auth/login', { state: { email } });
+              return;
+            }
+            persistAuthResponse(data);
+            const { user, setup_required } = data.data;
+            if (setup_required) {
+              navigate('/auth/lead', { replace: true, state: { userId: user.id } });
+            } else {
+              navigate('/dashboard', { replace: true });
+            }
           },
         },
       );
@@ -179,12 +169,8 @@ export const OtpForm: React.FC = () => {
   return (
     <div>
       <AuthFormWrapper
-        title={justVerified ? 'Email verified' : isLogin ? 'Check your email' : 'Verify your email'}
-        subtitle={
-          justVerified
-            ? `One last step: enter the login code we just sent to ${email || 'your email'}.`
-            : `Enter the 6-digit code we sent to ${email || 'your email'}.`
-        }
+        title={isLogin ? 'Check your email' : 'Verify your email'}
+        subtitle={`Enter the 6-digit code we sent to ${email || 'your email'}.`}
         onSubmit={handleSubmit}
       >
         <div className={styles.otpSection}>
@@ -231,11 +217,9 @@ export const OtpForm: React.FC = () => {
           <Button
             type="submit"
             variant="primary"
-            disabled={
-              otp.join('').length !== 6 || isPending || isLoginPending || isSendingLoginCode
-            }
+            disabled={otp.join('').length !== 6 || isPending || isLoginPending}
           >
-            {isPending || isLoginPending || isSendingLoginCode ? 'Verifying…' : 'Continue'}
+            {isPending || isLoginPending ? 'Verifying…' : 'Continue'}
           </Button>
         </div>
 

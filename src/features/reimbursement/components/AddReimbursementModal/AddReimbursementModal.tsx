@@ -16,10 +16,17 @@ import {
   type AddReimbursementFormData,
 } from '../../validation/reimbursementSchema';
 import { useCreateReimbursement, useUpdateReimbursement } from '../../hooks/useReimbursement';
+import {
+  REIMBURSEMENT_CATEGORY_LABELS,
+  REIMBURSEMENT_CATEGORY_TITLES,
+  ReimbursementCategory,
+  type Reimbursement,
+} from '../../types/reimbursementTypes';
 
 import styles from './AddReimbursementModal.module.scss';
 
-import type { Reimbursement } from '../../types/reimbursementTypes';
+const CATEGORIES = Object.values(ReimbursementCategory);
+const SUGGESTED_TITLES = new Set(Object.values(REIMBURSEMENT_CATEGORY_TITLES).filter(Boolean));
 
 interface UploadedFile {
   documentId: string;
@@ -61,11 +68,15 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
     handleSubmit,
     control,
     reset,
+    getValues,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<AddReimbursementFormData>({
     resolver: zodResolver(addReimbursementSchema),
     defaultValues: {
       title: '',
+      category: '',
       expense_description: '',
       expense_date: getLocalTodayIso(),
       amount: '',
@@ -77,6 +88,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
       if (editingReimbursement) {
         reset({
           title: editingReimbursement.title,
+          category: editingReimbursement.category ?? '',
           expense_description: editingReimbursement.expense_description ?? '',
           expense_date: editingReimbursement.expense_date?.split('T')[0] ?? '',
           amount: String(editingReimbursement.amount),
@@ -91,6 +103,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
       } else {
         reset({
           title: '',
+          category: '',
           expense_description: '',
           expense_date: getLocalTodayIso(),
           amount: '',
@@ -155,6 +168,18 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
     setUploadedFiles((prev) => prev.filter((f) => f.documentId !== documentId));
   };
 
+  const selectedCategory = watch('category') ?? '';
+
+  /** Picking a category fills in a title, unless the employee already typed their own. */
+  const pickCategory = (category: ReimbursementCategory | '') => {
+    setValue('category', category, { shouldDirty: true });
+    const title = getValues('title').trim();
+    if (!title || SUGGESTED_TITLES.has(title)) {
+      const suggested = category ? REIMBURSEMENT_CATEGORY_TITLES[category] : '';
+      setValue('title', suggested, { shouldDirty: true, shouldValidate: !!suggested });
+    }
+  };
+
   const onSubmit: SubmitHandler<AddReimbursementFormData> = async (data) => {
     if (uploadedFiles.length === 0) {
       setAttachmentError('Add at least one receipt.');
@@ -173,6 +198,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
           data: {
             title: data.title,
             expense_description: data.expense_description,
+            category: (data.category as ReimbursementCategory) || null,
             expense_date: data.expense_date,
             amount: Number(data.amount),
             add_document_ids: addIds,
@@ -184,6 +210,7 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
         await createReimbursement({
           title: data.title,
           expense_description: data.expense_description,
+          ...(data.category ? { category: data.category as ReimbursementCategory } : {}),
           expense_date: data.expense_date,
           amount: Number(data.amount),
           document_ids: uploadedFiles.map((f) => f.documentId),
@@ -219,6 +246,33 @@ export const AddReimbursementModal: React.FC<AddReimbursementModalProps> = ({
       }
     >
       <div className={styles.form}>
+        <div>
+          <span className={styles.attachmentsLabel} id="claim-category-label">
+            Category (optional)
+          </span>
+          <div
+            className={styles.categoryChips}
+            role="radiogroup"
+            aria-labelledby="claim-category-label"
+          >
+            {CATEGORIES.map((c) => {
+              const selected = selectedCategory === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className={`${styles.categoryChip} ${selected ? styles.categoryChipActive : ''}`}
+                  onClick={() => pickCategory(selected ? '' : c)}
+                >
+                  {REIMBURSEMENT_CATEGORY_LABELS[c]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <Input
           label="Title"
           required

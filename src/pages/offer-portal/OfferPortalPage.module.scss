@@ -921,3 +921,33 @@
     display: none;
   }
 }
+
+// ── Organisation branding ────────────────────────────────────────────────────
+
+.letterheadMain {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.orgLogo {
+  flex-shrink: 0;
+  max-width: 7.5rem;
+  max-height: 2.75rem;
+  object-fit: contain;
+}
+
+.pageFooter p {
+  margin: 0;
+}
+
+.poweredBy {
+  margin-top: var(--spacing-1) !important;
+  color: var(--color-gray-400);
+
+  strong {
+    color: var(--color-gray-600);
+    font-weight: 600;
+  }
+}

@@ -19,6 +19,8 @@ export interface Employee {
   designation?: string | null;
   designationId?: string | null;
   reportsToId?: string | null;
+  /** Work location (ONSITE / REMOTE / HYBRID), as returned by GET /employees */
+  workLocation?: WorkLocation | string | null;
 
   // Fallback fields per user request, API currently doesn't provide them
   type?: string;
@@ -49,6 +51,7 @@ export interface GetEmployeesParams {
   search?: string;
   departmentId?: string;
   designationId?: string;
+  workLocation?: WorkLocation | string;
 }
 
 export interface CreateEmployeeDto {
@@ -70,8 +73,12 @@ export interface CreateEmployeeDto {
 export interface EmploymentDetailsDto {
   departmentId?: string;
   designationId?: string;
-  reportsTo?: string;
-  /** Kept equal to joiningDate: the UI shows one "Date of joining" field */
+  /** null removes the reporting manager; omit to leave it unchanged */
+  reportsTo?: string | null;
+  /**
+   * Stored separately on the profile. The UI shows one "Date of joining"
+   * field, so this is kept equal to joiningDate.
+   */
   employmentDate?: string;
   joiningDate?: string;
   employmentType?: string;
@@ -292,11 +299,13 @@ export interface MapUsersPayload {
   userId: string;
   departmentId?: string;
   designationId?: string;
+  /** Replace a department/designation they already have (a move) */
+  overwrite?: boolean;
 }
 
 export interface MapMultipleUsersPayload {
   userIds: string[];
-  /** Users who already belong to another department/designation: removed from it first */
+  /** Users who already belong to another department/designation: moved here */
   moveUserIds?: string[];
   departmentId?: string;
   designationId?: string;

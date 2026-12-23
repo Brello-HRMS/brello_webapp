@@ -5,9 +5,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { apiClient } from '../../../lib/axios';
 import * as payrollApi from '../api/payrollApi';
+import { inferSalaryTemplateId } from '../hooks/useSalaryEditor';
 import PayrollRunsPage from '../../../pages/payroll/PayrollRunsPage';
 import PayrollRunDetailPage from '../../../pages/payroll/PayrollRunDetailPage';
 import MyPayslipsPage from '../../../pages/employee-payslips/MyPayslipsPage';
+
+import type { EmployeeSalaryStructure, SalaryTemplate } from '../types/payrollConfigTypes';
 
 vi.mock('../../../lib/axios', () => ({
   apiClient: {
@@ -122,6 +125,14 @@ describe('Payroll Frontend API & Pages', () => {
     // Shared status vocabulary: a locked, disbursed run is "Paid".
     const row = screen.getByRole('row', { name: /Open June 2026 payroll/i });
     expect(row.textContent).toContain('Paid');
+
+    // "Paid" and "Published" are filtered on the server by payout status.
+    fireEvent.click(screen.getByRole('button', { name: /^Paid$/ }));
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('/payroll/runs'), {
+        params: { status: undefined, payout_status: 'paid', year: new Date().getFullYear() },
+      });
+    });
 
     // One click starts the month after the latest run.
     fireEvent.click(screen.getByRole('button', { name: /Run payroll for July 2026/i }));
@@ -272,7 +283,7 @@ describe('Payroll Frontend API & Pages', () => {
     });
   });
 
-  it('calculates a draft run by preparing the roster and then processing it', async () => {
+  it('calculates a draft run with the one-step calculate endpoint', async () => {
     const run = {
       id: 'run-2',
       month: 'jul',
@@ -310,25 +321,17 @@ describe('Payroll Frontend API & Pages', () => {
       }
       return okResponse([]);
     });
-    vi.mocked(apiClient.post).mockImplementation(async (url: string) => {
-      if (url.endsWith('/prepare')) {
-        return okResponse({
-          run_id: 'run-2',
-          total_employees: 3,
-          pending: 3,
-          errors: 0,
-          warnings: [],
-        });
-      }
-      return okResponse({
+    vi.mocked(apiClient.post).mockResolvedValue(
+      okResponse({
         run_id: 'run-2',
         queued: false,
         total: 3,
         processed: 3,
         errors: 0,
         totals: {},
-      });
-    });
+        prepared: { run_id: 'run-2', total_employees: 3, pending: 3, errors: 0, warnings: [] },
+      }),
+    );
 
     const Wrapper = makeWrapper('/payroll/runs/run-2');
     render(
@@ -342,11 +345,10 @@ describe('Payroll Frontend API & Pages', () => {
     expect(await screen.findByText('No employees yet')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Calculate payroll$/i }));
     await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledTimes(2);
+      expect(apiClient.post).toHaveBeenCalledTimes(1);
     });
-    const urls = vi.mocked(apiClient.post).mock.calls.map((c) => String(c[0]));
-    expect(urls[0]).toContain('/runs/run-2/prepare');
-    expect(urls[1]).toContain('/runs/run-2/process');
+    // One server call prepares the draft and processes it.
+    expect(String(vi.mocked(apiClient.post).mock.calls[0][0])).toContain('/runs/run-2/calculate');
   });
 
   it('renders MyPayslipsPage and downloads the payslip PDF as a named file', async () => {
@@ -443,5 +445,29 @@ describe('Payroll Frontend API & Pages', () => {
     });
     fetchSpy.mockRestore();
     clickSpy.mockRestore();
+  });
+  it('pre-fills the salary editor with the template the salary was built from', () => {
+    const tpl = (id: string, names: string[]) =>
+      ({
+        id,
+        name: id,
+        is_active: true,
+        components: names.map((name) => ({ component: { name } })),
+      }) as unknown as SalaryTemplate;
+    const templates = [tpl('tpl-a', ['Basic Salary']), tpl('tpl-b', ['Basic Salary'])];
+    const structure = (template_id: string | null) =>
+      ({
+        employee: { name: 'Asha' },
+        ctc: 600000,
+        template_id,
+        components: [{ component_name: 'Basic Salary' }],
+      }) as unknown as EmployeeSalaryStructure;
+
+    // The server's template wins even when another template has the same components.
+    expect(inferSalaryTemplateId(structure('tpl-b'), templates)).toBe('tpl-b');
+    // A template that no longer exists is not guessed at.
+    expect(inferSalaryTemplateId(structure('tpl-gone'), templates)).toBe('');
+    // Legacy salaries without a recorded template fall back to matching components.
+    expect(inferSalaryTemplateId(structure(null), [templates[0]])).toBe('tpl-a');
   });
 });

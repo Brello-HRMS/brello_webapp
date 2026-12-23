@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { mapUsers, unmapUsers } from '../api/employee';
+import { mapUsers } from '../api/employee';
 import { showToast } from '../../ToastFeature/ShowToast';
 
 import type { ApiError } from '../../../types/common';
@@ -15,23 +15,15 @@ export const useMapEmployee = (
   return useMutation({
     mutationFn: async (payload: MapMultipleUsersPayload) => {
       try {
-        // The API only fills an empty department/designation, so a move is remove-then-add
+        // People who already belong elsewhere are moved in one call (overwrite)
         const moving = new Set(payload.moveUserIds ?? []);
-        await Promise.all(
-          [...moving].map((userId) =>
-            unmapUsers({
-              userId,
-              unmapDepartment: !!payload.departmentId,
-              unmapDesignation: !!payload.designationId,
-            }),
-          ),
-        );
         await Promise.all(
           payload.userIds.map((userId) =>
             mapUsers({
               userId,
               departmentId: payload.departmentId,
               designationId: payload.designationId,
+              overwrite: moving.has(userId) || undefined,
             }),
           ),
         );

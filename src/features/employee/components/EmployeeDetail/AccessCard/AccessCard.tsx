@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Package, ShieldCheck } from 'lucide-react';
+import { Package, ShieldCheck, X } from 'lucide-react';
 
-import { Button, Select } from '../../../../../components/common';
+import { Button, Select, WarningModal } from '../../../../../components/common';
 import { Input } from '../../../../../components/ui/Input/Input';
 import { useRoles } from '../../../../../hooks/useRoles';
 import { useEmployeeMutations } from '../../../hooks/useEmployeeMutations';
@@ -13,17 +13,20 @@ import type { EmployeeDetail } from '../../../types/employeeType';
 interface AccessCardProps {
   employee: EmployeeDetail;
   canEdit: boolean;
+  /** Show "remove" on assets (admins with delete access) */
+  canDelete?: boolean;
 }
 
 /**
  * Roles (what they can do in Brello) and assets (equipment they hold).
  * New employees get the standard Employee role automatically.
  */
-export const AccessCard: React.FC<AccessCardProps> = ({ employee, canEdit }) => {
+export const AccessCard: React.FC<AccessCardProps> = ({ employee, canEdit, canDelete = false }) => {
   const [mode, setMode] = useState<'role' | 'asset' | null>(null);
   const [roleId, setRoleId] = useState('');
   const [asset, setAsset] = useState('');
-  const { updateAccess } = useEmployeeMutations(employee.id);
+  const [assetToRemove, setAssetToRemove] = useState<{ id: string; name: string } | null>(null);
+  const { updateAccess, deleteAsset } = useEmployeeMutations(employee.id);
   const { data: rolesRes } = useRoles();
 
   const roles = employee.roles ?? [];
@@ -117,6 +120,16 @@ export const AccessCard: React.FC<AccessCardProps> = ({ employee, canEdit }) => 
               assets.map((a) => (
                 <span key={a.id} className={sectionStyles.chip}>
                   <Package size={13} aria-hidden /> {a.name}
+                  {canDelete && (
+                    <button
+                      type="button"
+                      className={sectionStyles.chipRemove}
+                      onClick={() => setAssetToRemove({ id: a.id, name: a.name })}
+                      aria-label={`Remove ${a.name}`}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
                 </span>
               ))
             )}
@@ -156,6 +169,23 @@ export const AccessCard: React.FC<AccessCardProps> = ({ employee, canEdit }) => 
           )}
         </div>
       </div>
+
+      <WarningModal
+        isOpen={!!assetToRemove}
+        onClose={() => setAssetToRemove(null)}
+        title="Remove this asset?"
+        description={
+          assetToRemove
+            ? `${assetToRemove.name} will no longer be listed as assigned to ${employee.firstName}.`
+            : ''
+        }
+        actionLabel="Remove"
+        isActionLoading={deleteAsset.isPending}
+        onAction={() => {
+          if (!assetToRemove) return;
+          deleteAsset.mutate(assetToRemove.id, { onSuccess: () => setAssetToRemove(null) });
+        }}
+      />
     </SectionCard>
   );
 };

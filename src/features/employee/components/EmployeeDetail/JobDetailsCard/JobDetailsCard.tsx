@@ -124,9 +124,10 @@ export const JobDetailsCard: React.FC<JobDetailsCardProps> = ({
       {
         departmentId: v.departmentId,
         designationId: v.designationId,
-        reportsTo: v.reportsTo || undefined,
+        // Picking "No manager" removes the current one
+        reportsTo: v.reportsTo || null,
         joiningDate: v.joiningDate,
-        // The UI keeps one date; the API stores two
+        // The UI keeps one date; the profile stores both
         employmentDate: v.joiningDate,
         employmentType: v.employmentType || undefined,
         workLocation: v.workLocation || undefined,
@@ -265,11 +266,6 @@ export const JobDetailsCard: React.FC<JobDetailsCardProps> = ({
             <textarea id="job-notes" className={sectionStyles.textarea} {...register('notes')} />
             {errors.notes && <p className={sectionStyles.fieldError}>{errors.notes.message}</p>}
           </div>
-          {defaults.reportsTo && !watch('reportsTo') && (
-            <p className={sectionStyles.note}>
-              Removing a manager isn't supported yet, so the current manager will stay.
-            </p>
-          )}
           <FormActions onCancel={() => setIsEditing(false)} isSaving={updateJob.isPending} />
         </form>
       ) : (

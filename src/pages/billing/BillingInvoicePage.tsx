@@ -65,10 +65,8 @@ const getDueLabel = (
   };
 };
 
-const isPayableStatus = (status: InvoiceStatus) =>
-  status === InvoiceStatus.PENDING ||
-  status === InvoiceStatus.FAILED ||
-  status === InvoiceStatus.OVERDUE;
+const PAYABLE_STATUSES = [InvoiceStatus.PENDING, InvoiceStatus.FAILED, InvoiceStatus.OVERDUE];
+const isPayableStatus = (status: InvoiceStatus) => PAYABLE_STATUSES.includes(status);
 
 const STATUS_LABELS: Record<InvoiceStatus, string> = {
   [InvoiceStatus.PENDING]: 'Pending',
@@ -93,8 +91,11 @@ const FILTERS: { value: InvoiceFilter; label: string }[] = [
   { value: 'paid', label: 'Paid' },
 ];
 const PAGE_LIMIT = 10;
-/** The API filters by one status only, so "Due" loads recent invoices and filters here. */
-const DUE_FETCH_LIMIT = 100;
+const FILTER_STATUSES: Record<InvoiceFilter, InvoiceStatus[] | undefined> = {
+  all: undefined,
+  due: PAYABLE_STATUSES,
+  paid: [InvoiceStatus.PAID],
+};
 const inFlightVerifyCallbacks = new Map<string, Promise<VerifyPaymentResponse>>();
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -141,24 +142,12 @@ const BillingInvoicePage: React.FC = () => {
     isLoading: isListLoading,
     isError: isListError,
     refetch: refetchList,
-  } = useInvoiceList(
-    filter === 'due'
-      ? { page: 1, limit: DUE_FETCH_LIMIT }
-      : {
-          page,
-          limit: PAGE_LIMIT,
-          invoice_status: filter === 'paid' ? InvoiceStatus.PAID : undefined,
-        },
-  );
+  } = useInvoiceList({ page, limit: PAGE_LIMIT, invoice_status: FILTER_STATUSES[filter] });
 
   const currentOpenInvoice = currentInvoiceRes?.data ?? null;
-  const fetchedInvoices = listRes?.data?.data ?? [];
-  const invoices =
-    filter === 'due'
-      ? fetchedInvoices.filter((inv) => isPayableStatus(inv.invoice_status))
-      : fetchedInvoices;
-  const total = filter === 'due' ? invoices.length : (listRes?.data?.total ?? 0);
-  const totalPages = filter === 'due' ? 1 : Math.ceil(total / PAGE_LIMIT);
+  const invoices = listRes?.data?.data ?? [];
+  const total = listRes?.data?.total ?? 0;
+  const totalPages = Math.ceil(total / PAGE_LIMIT);
 
   const { data: specificInvoiceRes } = useInvoice(urlInvoiceId);
 

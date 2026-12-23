@@ -3,7 +3,7 @@ import { Check, X, Wallet, Paperclip } from 'lucide-react';
 import { Checkbox } from '../../../components/common/Checkbox/Checkbox';
 import { getInitials } from '../../../utils/stringUtils';
 import { formatINR } from '../../../utils/numberUtils';
-import { ReimbursementStatus } from '../types/reimbursementTypes';
+import { REIMBURSEMENT_CATEGORY_LABELS, ReimbursementStatus } from '../types/reimbursementTypes';
 import { isAwaitingDecision, isAwaitingPayment } from '../utils/statusFilters';
 
 import styles from './adminReimbursementColumns.module.scss';
@@ -100,7 +100,17 @@ export const adminReimbursementColumns = ({
     id: 'title',
     header: 'Title',
     size: 200,
-    cell: (info) => info.row.original.title,
+    cell: (info) => {
+      const { title, category } = info.row.original;
+      return (
+        <span className={styles.titleCell}>
+          <span>{title}</span>
+          {category && (
+            <span className={styles.categoryText}>{REIMBURSEMENT_CATEGORY_LABELS[category]}</span>
+          )}
+        </span>
+      );
+    },
   },
   {
     id: 'expense_date',

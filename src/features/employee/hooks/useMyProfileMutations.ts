@@ -5,10 +5,12 @@ import {
   addMyEmergencyContact,
   addMyExperience,
   deleteMyDocument,
+  deleteMyEmergencyContact,
   deleteMyEducation,
   deleteMyExperience,
   linkMyDocuments,
   updateMyEducation,
+  updateMyEmergencyContact,
   updateMyExperience,
   updateMyPersonalDetails,
   uploadEmployeeFile,
@@ -55,6 +57,26 @@ export const useMyProfileMutations = () => {
           addMyEmergencyContact(data),
         'Emergency contact added',
         "Couldn't add the contact",
+      ),
+    ),
+    updateEmergencyContact: useMutation(
+      make(
+        ({
+          itemId,
+          data,
+        }: {
+          itemId: string;
+          data: { name: string; relation: string; phone: string; email?: string };
+        }) => updateMyEmergencyContact(itemId, data),
+        'Emergency contact saved',
+        "Couldn't save the contact",
+      ),
+    ),
+    deleteEmergencyContact: useMutation(
+      make(
+        (itemId: string) => deleteMyEmergencyContact(itemId),
+        'Emergency contact removed',
+        "Couldn't remove the contact",
       ),
     ),
     addEducation: useMutation(

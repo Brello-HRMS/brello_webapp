@@ -24,6 +24,8 @@ import type {
   PrepareRunSummary,
   RunValidationResult,
   ProcessRunResult,
+  CalculateRunResult,
+  PayrollPayoutStatus,
   DisburseRunPayload,
   DisburseRunResult,
   PayrollAdjustment,
@@ -232,6 +234,8 @@ export const applyComponentPropagation = async (
 export const getPayrollRuns = async (params?: {
   status?: PayrollRunStatus;
   year?: number;
+  /** Published (pending) or paid runs; implies status=locked on the server. */
+  payout_status?: PayrollPayoutStatus;
 }): Promise<PayrollRun[]> => {
   const response = await apiClient.get<unknown, ApiResponse<PayrollRun[]>>(`${BASE_URL}/runs`, {
     params,
@@ -299,6 +303,14 @@ export const getPayrollRunItem = async (runId: string, itemId: string): Promise<
 export const processPayrollRun = async (runId: string): Promise<ProcessRunResult> => {
   const response = await apiClient.post<unknown, ApiResponse<ProcessRunResult>>(
     `${BASE_URL}/runs/${runId}/process`,
+  );
+  return response.data;
+};
+
+/** Prepares a draft run (roster, attendance, salaries) and processes it in one call. */
+export const calculatePayrollRun = async (runId: string): Promise<CalculateRunResult> => {
+  const response = await apiClient.post<unknown, ApiResponse<CalculateRunResult>>(
+    `${BASE_URL}/runs/${runId}/calculate`,
   );
   return response.data;
 };

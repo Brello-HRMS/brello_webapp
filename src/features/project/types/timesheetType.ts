@@ -26,8 +26,9 @@ export interface TimesheetCalendarEntry {
   id: string;
   project_id: string;
   project_name: string;
-  start_time: string;
-  end_time: string;
+  /** Null for an hours-only entry */
+  start_time: string | null;
+  end_time: string | null;
   worked_minutes: number;
   worked_hours: string;
   task_description: string;
@@ -52,11 +53,14 @@ export interface TimesheetCalendarResponse {
   timestamp: string;
 }
 
+/** Send start_time + end_time, or hours on its own for an hours-only entry. */
 export interface CreateTimesheetParams {
   project_id: string;
   entry_date: string;
-  start_time: string;
-  end_time: string;
+  start_time?: string;
+  end_time?: string;
+  /** Duration in hours, e.g. 2.5 */
+  hours?: number;
   task_description: string;
   note?: string;
 }
@@ -66,6 +70,8 @@ export interface UpdateTimesheetParams {
   entry_date?: string;
   start_time?: string;
   end_time?: string;
+  /** Sent without times, makes the entry hours-only */
+  hours?: number;
   task_description?: string;
   note?: string | null;
 }
@@ -88,8 +94,9 @@ export interface AdminTimesheetEntry {
   project_id: string;
   project_name: string;
   entry_date: string;
-  start_time: string;
-  end_time: string;
+  /** Null for an hours-only entry */
+  start_time: string | null;
+  end_time: string | null;
   worked_minutes: number;
   worked_hours: string;
   task_description: string;
@@ -114,4 +121,16 @@ export interface AdminTimesheetListResponse {
     pagination: { page: number; limit: number; total: number };
   };
   timestamp: string;
+}
+
+export interface TimesheetBulkReviewResult {
+  action: 'approve' | 'reject';
+  succeeded: number;
+  failed: number;
+  results: Array<{
+    id: string;
+    success: boolean;
+    submission_status?: string;
+    error?: string;
+  }>;
 }

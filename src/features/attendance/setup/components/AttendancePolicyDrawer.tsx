@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -178,6 +179,10 @@ export const AttendancePolicyDrawer: React.FC<AttendancePolicyDrawerProps> = ({
     defaultValues: initialValues,
   });
 
+  // Already-assigned departments / employees the user chose to take off this policy
+  const [removedDeptIds, setRemovedDeptIds] = useState<string[]>([]);
+  const [removedEmpIds, setRemovedEmpIds] = useState<string[]>([]);
+
   // Times the form was last loaded with; derived hours only follow changes made after that
   const lastTimes = useRef('');
   useEffect(() => {
@@ -233,10 +238,29 @@ export const AttendancePolicyDrawer: React.FC<AttendancePolicyDrawerProps> = ({
   const empOptions = employees
     .filter((e) => !assignedEmpIds.includes(e.id))
     .map((e) => ({ label: e.name, value: e.id }));
-  const assignedNames = [
-    ...departments.filter((d) => assignedDeptIds.includes(d.id)).map((d) => d.name),
-    ...employees.filter((e) => assignedEmpIds.includes(e.id)).map((e) => e.name),
+  const assigned = [
+    ...departments
+      .filter((d) => assignedDeptIds.includes(d.id))
+      .map((d) => ({ id: d.id, name: d.name, kind: 'department' as const })),
+    ...employees
+      .filter((e) => assignedEmpIds.includes(e.id))
+      .map((e) => ({ id: e.id, name: e.name, kind: 'employee' as const })),
   ];
+  const removedCount = removedDeptIds.length + removedEmpIds.length;
+  const keptAssigned = assigned.filter((a) =>
+    a.kind === 'department' ? !removedDeptIds.includes(a.id) : !removedEmpIds.includes(a.id),
+  );
+  // Pending removals are discarded whenever the drawer closes
+  const handleClose = () => {
+    setRemovedDeptIds([]);
+    setRemovedEmpIds([]);
+    onClose();
+  };
+
+  const removeAssigned = (item: (typeof assigned)[number]) => {
+    if (item.kind === 'department') setRemovedDeptIds((ids) => [...ids, item.id]);
+    else setRemovedEmpIds((ids) => [...ids, item.id]);
+  };
 
   const onSubmit = handleSubmit(async (data) => {
     const input = {
@@ -266,6 +290,8 @@ export const AttendancePolicyDrawer: React.FC<AttendancePolicyDrawerProps> = ({
       },
       departmentIds: data.department_ids,
       employeeIds: data.employee_ids,
+      removeDepartmentIds: removedDeptIds,
+      removeEmployeeIds: removedEmpIds,
     };
     try {
       if (rule) {
@@ -273,7 +299,7 @@ export const AttendancePolicyDrawer: React.FC<AttendancePolicyDrawerProps> = ({
       } else {
         await createPolicy(input);
       }
-      onClose();
+      handleClose();
     } catch {
       // toast shown by the hook
     }
@@ -290,7 +316,7 @@ export const AttendancePolicyDrawer: React.FC<AttendancePolicyDrawerProps> = ({
 
   const actions = (
     <>
-      <Button variant="secondary" onClick={onClose} style={{ flex: 1 }} disabled={isSaving}>
+      <Button variant="secondary" onClick={handleClose} style={{ flex: 1 }} disabled={isSaving}>
         Cancel
       </Button>
       <Button variant="primary" onClick={onSubmit} style={{ flex: 1 }} disabled={isSaving}>
@@ -302,7 +328,7 @@ export const AttendancePolicyDrawer: React.FC<AttendancePolicyDrawerProps> = ({
   return (
     <Dialog
       open={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title={isEditing ? 'Edit attendance policy' : 'New attendance policy'}
       description={
         isEditing
@@ -425,15 +451,56 @@ export const AttendancePolicyDrawer: React.FC<AttendancePolicyDrawerProps> = ({
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>Applies to</h3>
-          {assignedNames.length > 0 && (
-            <p className={styles.hint}>Already applies to: {assignedNames.join(', ')}</p>
+          {rule?.is_default && (
+            <p className={styles.hint}>
+              Default policy — it also covers everyone who isn&apos;t on another policy, including
+              new joiners.
+            </p>
+          )}
+          {keptAssigned.length > 0 && (
+            <ul className={styles.assignedList} aria-label="Currently applies to">
+              {keptAssigned.map((item) => (
+                <li key={`${item.kind}-${item.id}`} className={styles.assignedChip}>
+                  <span>
+                    {item.name}
+                    {item.kind === 'department' && (
+                      <span className={styles.assignedKind}> · department</span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.assignedRemove}
+                    aria-label={`Remove ${item.name} from this policy`}
+                    onClick={() => removeAssigned(item)}
+                  >
+                    <X size={14} aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {removedCount > 0 && (
+            <p className={styles.hint}>
+              {removedCount} will be removed when you save
+              {rule?.is_default ? '' : ' — they move to the default policy'}.{' '}
+              <button
+                type="button"
+                className={styles.linkButton}
+                onClick={() => {
+                  setRemovedDeptIds([]);
+                  setRemovedEmpIds([]);
+                }}
+              >
+                Keep them
+              </button>
+            </p>
           )}
           <Controller
             name="department_ids"
             control={control}
             render={({ field }) => (
               <MultiSelect
-                label={assignedNames.length > 0 ? 'Add departments' : 'Departments'}
+                label={assigned.length > 0 ? 'Add departments' : 'Departments'}
                 options={deptOptions}
                 value={field.value}
                 onChange={(v) => field.onChange(v.map(String))}
@@ -447,7 +514,7 @@ export const AttendancePolicyDrawer: React.FC<AttendancePolicyDrawerProps> = ({
             control={control}
             render={({ field }) => (
               <MultiSelect
-                label={assignedNames.length > 0 ? 'Add employees' : 'Employees'}
+                label={assigned.length > 0 ? 'Add employees' : 'Employees'}
                 options={empOptions}
                 value={field.value}
                 onChange={(v) => field.onChange(v.map(String))}

@@ -42,7 +42,7 @@ const EmployeeProfilePage = () => {
 
   const { data: response, isLoading: isEmpLoading, isError, refetch } = useEmployeeDetail(id);
   const { data: offboardingStatus, isLoading: isOffStatusLoading } = useOffboardingStatus(id);
-  const { hasEditAccess: canEdit } = useModuleAccess([
+  const { hasEditAccess: canEdit, hasDeleteAccess: canDelete } = useModuleAccess([
     ModuleCode.EMP_PROFILE_ADMIN,
     ModuleCode.EMP_DIRECTORY,
   ]);
@@ -170,12 +170,15 @@ const EmployeeProfilePage = () => {
                     documents={employee.documents ?? []}
                     canUpload={canEdit}
                     onUpload={uploadDocument}
+                    onDelete={
+                      canDelete ? (docId) => mutations.deleteDocument.mutateAsync(docId) : undefined
+                    }
                   />
                 </div>
                 <div className={styles.detailsRight}>
                   <PersonalInfoCard employee={employee} canEdit={canEdit} />
                   <PayrollSummaryCard employee={employee} canEdit={canEdit} />
-                  <AccessCard employee={employee} canEdit={canEdit} />
+                  <AccessCard employee={employee} canEdit={canEdit} canDelete={canDelete} />
                   <EntityActivity entityType="employee" entityId={employee.id} />
                 </div>
               </div>

@@ -24,6 +24,7 @@ import type { LoginResponse } from '../../api/authType';
 
 type LeadFormData = {
   logo?: FileList;
+  /** Optional: can be set later on the organisation profile */
   industry: string;
   companyName: string;
   workspaceURL: string;
@@ -149,7 +150,7 @@ export const LeadForm: React.FC = () => {
     setupCompany({
       name: data.companyName.trim(),
       subdomain: data.workspaceURL.trim(),
-      business_type_id: data.industry,
+      business_type_id: data.industry || undefined,
       user_id: userId,
     });
   };
@@ -252,11 +253,9 @@ export const LeadForm: React.FC = () => {
         <Controller
           name="industry"
           control={control}
-          rules={{ required: 'Choose your industry' }}
           render={({ field }) => (
             <Select
-              label="Industry"
-              required
+              label="Industry (optional)"
               placeholder={isIndustryTypesLoading ? 'Loading industries...' : 'Select an industry'}
               options={industryTypes.map((industry) => ({
                 value: industry.id,

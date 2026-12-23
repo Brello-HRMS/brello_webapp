@@ -70,6 +70,20 @@ export const addMyEmergencyContact = async (data: {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/employees/me/emergency-contact`, data);
 };
 
+export const updateMyEmergencyContact = async (
+  contactId: string,
+  data: { name?: string; email?: string; phone?: string; relation?: string },
+) => {
+  return apiClient.patch(
+    `${envVars.BRELLO_BASE_API}/employees/me/emergency-contact/${contactId}`,
+    data,
+  );
+};
+
+export const deleteMyEmergencyContact = async (contactId: string) => {
+  return apiClient.delete(`${envVars.BRELLO_BASE_API}/employees/me/emergency-contact/${contactId}`);
+};
+
 export const linkMyDocuments = async (data: { documents: any[] }) => {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/employees/me/documents`, data);
 };
@@ -132,6 +146,16 @@ export const finalizeOnboarding = async (id: string) => {
 
 export const linkDocuments = async (id: string, data: { documents: any[] }) => {
   return apiClient.post(`${envVars.BRELLO_BASE_API}/employees/${id}/documents`, data);
+};
+
+/** Admin: remove a document from an employee's profile. */
+export const deleteEmployeeDocument = async (id: string, docId: string) => {
+  return apiClient.delete(`${envVars.BRELLO_BASE_API}/employees/${id}/documents/${docId}`);
+};
+
+/** Admin: take an asset off an employee's profile. */
+export const deleteEmployeeAsset = async (id: string, assetId: string) => {
+  return apiClient.delete(`${envVars.BRELLO_BASE_API}/employees/${id}/assets/${assetId}`);
 };
 
 export const updatePersonalDetails = async (id: string, data: any) => {

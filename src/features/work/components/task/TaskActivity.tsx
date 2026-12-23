@@ -132,6 +132,10 @@ export const TaskActivity = ({
         return 'created this item';
       case 'COMMENTED':
         return 'commented';
+      case 'DELETED':
+        return 'deleted this item';
+      case 'RESTORED':
+        return 'restored this item';
       case 'AUTOMATION_STATUS_CHANGED':
         return (
           <>

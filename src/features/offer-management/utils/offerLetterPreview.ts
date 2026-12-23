@@ -1,13 +1,20 @@
+import {
+  groupBlocks,
+  modelBlocks,
+  templateBlocks,
+} from '../../letter-management/utils/letterBlocks';
+
 import type { LetterTemplate, RenderModel } from '../../letter-management/types/letterTypes';
 import type { SalaryComponent } from '../types/offerTypes';
 
 /**
- * Client-side render of an offer letter, used on the wizard's "Review & send"
- * screen. There is no server endpoint that renders a template with a specific
- * offer's values (POST /letter-management/templates/:id/preview only uses
- * sample data), so this mirrors OfferPdfService.buildRenderModel() in
- * brello_server: the same variables, the same `{{key}}` syntax, and the same
- * salary-table / signatory rules. Keep the two in sync.
+ * The offer letter shown on the wizard's "Review & send" screen comes from the
+ * server (POST /offer-management/offers/preview-letter), which renders it with
+ * the same model as the sent PDF. This file only holds:
+ *  - a best-effort client render, used when that request fails, and
+ *  - renderModelToHtml(), the starting point for "Edit text for this offer".
+ * The fallback fills what the browser knows; anything else (department and
+ * organisation names, signatory, …) stays as `{{key}}` and is flagged.
  */
 
 export interface OfferLetterInput {
@@ -15,45 +22,56 @@ export interface OfferLetterInput {
   position?: string | null;
   ctcAnnual?: number | null;
   joiningDate?: string | null;
-  departmentId?: string | null;
   salaryComponents?: SalaryComponent[];
 }
 
-/** Variables the server fills in for offer letters. Anything else is left blank. */
-export const OFFER_LETTER_VARIABLES = [
-  'candidate_name',
-  'position',
-  'ctc',
-  'joining_date',
-  'department',
-] as const;
-
 const TOKEN = /\{\{(\w+)\}\}/g;
 
-export const buildOfferLetterValues = (input: OfferLetterInput): Record<string, string> => ({
-  candidate_name: input.candidateName,
-  position: input.position ?? '',
-  ctc: input.ctcAnnual != null ? String(input.ctcAnnual) : '',
-  joining_date: input.joiningDate ? new Date(input.joiningDate).toLocaleDateString() : '',
-  department: input.departmentId ?? '',
-});
+const formatINR = (amount: number) =>
+  `₹${Math.round(amount).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
-/** Placeholders used by the template that offers don't fill (they'd print as blank). */
-export const findUnfilledPlaceholders = (template: LetterTemplate): string[] => {
-  const used = new Set<string>();
-  [template.heading ?? '', ...template.paragraphs, ...template.bullet_list].forEach((text) => {
-    for (const match of text.matchAll(TOKEN)) used.add(match[1]);
-  });
-  return [...used].filter((key) => !(OFFER_LETTER_VARIABLES as readonly string[]).includes(key));
+const formatDate = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  const date = y && m && d ? new Date(y, m - 1, d) : new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-/**
- * Substitutes known variables. Unknown ones are kept as `{{key}}` so the
- * review screen can flag them — the sent PDF prints them as blank.
- */
-const substitute = (text: string, values: Record<string, string>) =>
-  text.replace(TOKEN, (match, key: string) => (key in values ? values[key] : match));
+/** Values the browser can fill on its own (registry keys + the old offer aliases). */
+export const buildOfferLetterValues = (input: OfferLetterInput): Record<string, string> => {
+  const values: Record<string, string> = {};
+  const set = (keys: string[], value: string | null | undefined) => {
+    if (value) keys.forEach((k) => (values[k] = value));
+  };
+  set(['employee_name', 'candidate_name'], input.candidateName);
+  set(['designation', 'position'], input.position);
+  set(['ctc'], input.ctcAnnual != null ? formatINR(input.ctcAnnual) : null);
+  set(['doj', 'joining_date'], input.joiningDate ? formatDate(input.joiningDate) : null);
+  set(
+    ['today_date'],
+    new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+  );
+  return values;
+};
 
+/** Placeholders the template uses that the client fallback can't fill. */
+export const findUnfilledPlaceholders = (
+  template: LetterTemplate,
+  values: Record<string, string>,
+): string[] => {
+  const used = new Set<string>();
+  [template.heading ?? '', ...templateBlocks(template).map((b) => b.text)].forEach((text) => {
+    for (const match of text.matchAll(TOKEN)) used.add(match[1]);
+  });
+  return [...used].filter((key) => !values[key]);
+};
+
+/** Known variables are substituted; unknown ones stay as `{{key}}` so the review screen can flag them. */
+const substitute = (text: string, values: Record<string, string>) =>
+  text.replace(TOKEN, (match, key: string) => values[key] ?? match);
+
+/** Client-side fallback render, used only when the server preview fails. */
 export const renderOfferLetter = (
   template: LetterTemplate,
   input: OfferLetterInput,
@@ -61,10 +79,15 @@ export const renderOfferLetter = (
 ): RenderModel => {
   const values = buildOfferLetterValues(input);
   const components = input.salaryComponents ?? [];
+  const blocks = templateBlocks(template).map((b) => ({
+    type: b.type,
+    text: substitute(b.text, values),
+  }));
   return {
     heading: template.heading ? substitute(template.heading, values) : '',
-    paragraphs: template.paragraphs.map((p) => substitute(p, values)),
-    bulletList: template.bullet_list.map((b) => substitute(b, values)),
+    blocks,
+    paragraphs: blocks.filter((b) => b.type === 'paragraph').map((b) => b.text),
+    bulletList: blocks.filter((b) => b.type === 'bullet').map((b) => b.text),
     salaryTable:
       template.include_salary_table && components.length > 0
         ? {
@@ -79,14 +102,17 @@ export const renderOfferLetter = (
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Starting point for "Edit text for this offer". */
+/** Starting point for "Edit text for this offer". Keeps the block order. */
 export const renderModelToHtml = (model: RenderModel): string => {
   const parts: string[] = [];
   if (model.heading) parts.push(`<h2>${escapeHtml(model.heading)}</h2>`);
-  model.paragraphs.filter((p) => p.trim()).forEach((p) => parts.push(`<p>${escapeHtml(p)}</p>`));
-  if (model.bulletList.length > 0) {
-    parts.push(`<ul>${model.bulletList.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`);
-  }
+  groupBlocks(modelBlocks(model)).forEach((group) => {
+    if (group.kind === 'paragraph') {
+      if (group.text.trim()) parts.push(`<p>${escapeHtml(group.text)}</p>`);
+    } else {
+      parts.push(`<ul>${group.items.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`);
+    }
+  });
   if (model.salaryTable) {
     parts.push('<p><strong>Salary breakdown (annual)</strong></p>');
     parts.push(
@@ -108,6 +134,3 @@ export const renderModelToHtml = (model: RenderModel): string => {
   }
   return parts.join('');
 };
-
-/** Offer templates are letter templates in a category whose name mentions "offer". */
-export const isOfferCategoryName = (name: string | undefined) => /offer/i.test(name ?? '');

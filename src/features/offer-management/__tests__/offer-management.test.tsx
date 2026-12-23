@@ -485,9 +485,26 @@ describe('Offer Management Feature API, Components & Pages', () => {
         synced_at: daysAgo(2),
       }),
     ];
-    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+    const joinedOffers = offers.filter((o) => o.offer_status === 'SYNCED');
+    vi.mocked(apiClient.get).mockImplementation(async (url: string, config?: unknown) => {
+      // Counts come from the server for offers sent in the period…
+      if (url.includes('/offer-management/analytics')) {
+        return okResponse({
+          total: offers.length,
+          by_status: {},
+          acceptance_rate: 50,
+          negotiation_rate: 0,
+          avg_acceptance_days: 3,
+          weekly_counts: [],
+          funnel: { sent: 4, viewed: 3, accepted: 2, joined: 1, awaiting: 2 },
+          avg_days_to_accept: 3,
+        });
+      }
+      // …and clicking a stage lists that stage's offers.
       if (url.includes('/offer-management/offers')) {
-        return okResponse({ data: offers, meta: { total: offers.length } });
+        const params = (config as { params?: { stage?: string } } | undefined)?.params;
+        const data = params?.stage === 'joined' ? joinedOffers : offers;
+        return okResponse({ data, meta: { total: data.length } });
       }
       return okResponse([]);
     });
@@ -511,10 +528,19 @@ describe('Offer Management Feature API, Components & Pages', () => {
     expect(joinedRow).toHaveTextContent('25%');
     expect(screen.getByRole('button', { name: /Viewed/ })).toHaveTextContent('75%');
 
+    expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith(
+      expect.stringContaining('/offer-management/analytics'),
+      expect.objectContaining({ params: expect.objectContaining({ from: expect.any(String) }) }),
+    );
+
     fireEvent.click(joinedRow);
     await waitFor(() => {
       expect(screen.getByText('Joined (1)')).toBeInTheDocument();
     });
+    expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith(
+      expect.stringContaining('/offer-management/offers'),
+      expect.objectContaining({ params: expect.objectContaining({ stage: 'joined' }) }),
+    );
   });
 
   it('filters OfferApprovalsPage cards by search input and respects OfferPortalPage settings', async () => {

@@ -1,17 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import moment from 'moment';
-import { useQueryClient } from '@tanstack/react-query';
 
 import { Select } from '../../../../components/ui/Select/Select';
 import { Input } from '../../../../components/ui/Input/Input';
 import { Button } from '../../../../components/common/Button/Button';
 import { WarningModal } from '../../../../components/common/WarningModal/WarningModal';
 import { Loader } from '../../../../components/common/Loader/Loader';
-import { showToast } from '../../../../features/ToastFeature/ShowToast';
-import { approveTimesheetEntry } from '../../../../features/project/api/timesheet';
 import {
   useAdminTimesheetEntries,
   useApproveTimesheet,
+  useBulkApproveTimesheets,
+  useBulkRejectTimesheets,
   useRejectTimesheet,
 } from '../../../../features/project/hooks/useAdminTimesheets';
 import {
@@ -46,10 +45,9 @@ export const TeamApprovals: React.FC<TeamApprovalsProps> = ({
 }) => {
   const [statusFilter, setStatusFilter] = useState('PENDING');
   const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [rejectEntryId, setRejectEntryId] = useState<string | null>(null);
+  /** Entries the reject dialog is open for: one row, or the selection. */
+  const [rejectIds, setRejectIds] = useState<string[] | null>(null);
   const [rejectReason, setRejectReason] = useState('');
-  const [isBulkApproving, setIsBulkApproving] = useState(false);
-  const queryClient = useQueryClient();
 
   const baseParams = {
     project_id: projectId || undefined,
@@ -72,6 +70,8 @@ export const TeamApprovals: React.FC<TeamApprovalsProps> = ({
   );
   const { mutate: approveEntry, isPending: isApproving } = useApproveTimesheet();
   const { mutate: rejectEntry, isPending: isRejecting } = useRejectTimesheet();
+  const { mutate: bulkApprove, isPending: isBulkApproving } = useBulkApproveTimesheets();
+  const { mutate: bulkReject, isPending: isBulkRejecting } = useBulkRejectTimesheets();
 
   const items = useMemo(() => {
     const all: AdminTimesheetEntry[] = [
@@ -94,27 +94,35 @@ export const TeamApprovals: React.FC<TeamApprovalsProps> = ({
   const reviewable = items.filter((i) => isPendingTimesheetStatus(i.submission_status));
   const selectedIds = reviewable.filter((i) => selected[i.id]).map((i) => i.id);
   const allSelected = reviewable.length > 0 && selectedIds.length === reviewable.length;
-  const busy = isApproving || isRejecting || isBulkApproving;
+  const busy = isApproving || isRejecting || isBulkApproving || isBulkRejecting;
 
-  const approveSelected = async () => {
+  /** One request for the whole selection; the server reports each entry. */
+  const approveSelected = () => {
     if (selectedIds.length === 0) return;
-    setIsBulkApproving(true);
-    const results = await Promise.allSettled(selectedIds.map((id) => approveTimesheetEntry(id)));
-    setIsBulkApproving(false);
-    const ok = results.filter((r) => r.status === 'fulfilled').length;
-    const failed = results.length - ok;
-    setSelected({});
-    void queryClient.invalidateQueries({ queryKey: ['timesheet-admin'] });
-    void queryClient.invalidateQueries({ queryKey: ['timesheet-calendar'] });
-    void queryClient.invalidateQueries({ queryKey: ['timesheet-dashboard'] });
-    if (failed === 0) {
-      showToast(`Approved ${ok} ${ok === 1 ? 'entry' : 'entries'}`, 'success');
-    } else {
-      showToast(
-        `Approved ${ok} of ${results.length}. ${failed} could not be approved — try them again.`,
-        ok > 0 ? 'warning' : 'error',
-      );
+    bulkApprove(selectedIds, { onSettled: () => setSelected({}) });
+  };
+
+  const closeReject = () => {
+    setRejectIds(null);
+    setRejectReason('');
+  };
+
+  const confirmReject = () => {
+    if (!rejectIds?.length) return;
+    const reason = rejectReason.trim() || undefined;
+    if (rejectIds.length === 1) {
+      rejectEntry({ id: rejectIds[0], reason }, { onSuccess: closeReject });
+      return;
     }
+    bulkReject(
+      { ids: rejectIds, reason },
+      {
+        onSettled: () => {
+          closeReject();
+          setSelected({});
+        },
+      },
+    );
   };
 
   const isLoading = primary.isLoading || (isPendingFilter && secondary.isLoading);
@@ -125,15 +133,28 @@ export const TeamApprovals: React.FC<TeamApprovalsProps> = ({
         <h3 className={styles.approvalsTitle}>Team timesheets</h3>
         <div className={styles.approvalsToolbar}>
           {selectedIds.length > 0 && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={approveSelected}
-              isLoading={isBulkApproving}
-              disabled={busy}
-            >
-              Approve selected ({selectedIds.length})
-            </Button>
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={approveSelected}
+                isLoading={isBulkApproving}
+                disabled={busy}
+              >
+                Approve selected ({selectedIds.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  setRejectIds(selectedIds);
+                  setRejectReason('');
+                }}
+              >
+                Reject selected
+              </Button>
+            </>
           )}
           <div className={styles.approvalsFilter}>
             <Select
@@ -235,7 +256,7 @@ export const TeamApprovals: React.FC<TeamApprovalsProps> = ({
                             size="sm"
                             disabled={busy}
                             onClick={() => {
-                              setRejectEntryId(item.id);
+                              setRejectIds([item.id]);
                               setRejectReason('');
                             }}
                           >
@@ -255,12 +276,13 @@ export const TeamApprovals: React.FC<TeamApprovalsProps> = ({
       )}
 
       <WarningModal
-        isOpen={!!rejectEntryId}
-        onClose={() => {
-          setRejectEntryId(null);
-          setRejectReason('');
-        }}
-        title="Reject timesheet entry?"
+        isOpen={!!rejectIds}
+        onClose={closeReject}
+        title={
+          rejectIds && rejectIds.length > 1
+            ? `Reject ${rejectIds.length} timesheet entries?`
+            : 'Reject timesheet entry?'
+        }
         description={
           <div>
             <p style={{ marginBottom: '0.75rem' }}>
@@ -275,19 +297,8 @@ export const TeamApprovals: React.FC<TeamApprovalsProps> = ({
         }
         actionLabel="Reject"
         actionVariant="danger"
-        isActionLoading={isRejecting}
-        onAction={() => {
-          if (!rejectEntryId) return;
-          rejectEntry(
-            { id: rejectEntryId, reason: rejectReason.trim() || undefined },
-            {
-              onSuccess: () => {
-                setRejectEntryId(null);
-                setRejectReason('');
-              },
-            },
-          );
-        }}
+        isActionLoading={isRejecting || isBulkRejecting}
+        onAction={confirmReject}
       />
     </div>
   );

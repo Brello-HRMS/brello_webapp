@@ -6,7 +6,11 @@ import { Copy } from 'lucide-react';
 import { z } from 'zod';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
-import { useDeleteWorkProject, useUpdateWorkProject } from '../../hooks/useWorkProjects';
+import {
+  useDeleteWorkProject,
+  useUpdateWorkProject,
+  useWorkClientProjects,
+} from '../../hooks/useWorkProjects';
 import { useWorkPermissions } from '../../hooks/useWorkPermissions';
 import { MemberAvatar } from '../shared/WorkBadges';
 import { HEALTH_META, WORK_COLOR_SWATCHES } from '../../utils/workMeta';
@@ -239,6 +243,58 @@ const SprintsToggle = ({ project, canEdit }: { project: WorkProject; canEdit: bo
   );
 };
 
+// ─── Timesheet link ──────────────────────────────────────────────────────────
+
+/**
+ * Links the board to a client project. Time logged on a task then also lands
+ * on the person's timesheet as a draft entry ("KEY-12 Title") for that project.
+ */
+const TimesheetLink = ({ project, canEdit }: { project: WorkProject; canEdit: boolean }) => {
+  const updateProject = useUpdateWorkProject(project.id);
+  const { data: clientProjects = [], isLoading, isError } = useWorkClientProjects();
+  const linkedId = project.client_project_id ?? '';
+  const linked = clientProjects.find((p) => p.id === linkedId);
+  const label = (p: { name: string; client_name: string | null }) =>
+    p.client_name ? `${p.client_name} · ${p.name}` : p.name;
+
+  return (
+    <div className={styles.card}>
+      <h3 className={styles.cardTitle}>Timesheet</h3>
+      <p className={styles.sectionHint}>
+        Pick a client project and time logged on tasks here is added to the person&apos;s timesheet
+        as a draft for that project, ready to submit. Removing a time entry removes its draft too.
+      </p>
+      {canEdit ? (
+        <label className={styles.formField}>
+          <span className={styles.formLabel}>Client project</span>
+          <select
+            className={styles.formInput}
+            value={linkedId}
+            disabled={isLoading || updateProject.isPending}
+            onChange={(e) => updateProject.mutate({ client_project_id: e.target.value || null })}
+          >
+            <option value="">Not linked — time stays in WORK</option>
+            {linkedId && !linked && !isLoading && (
+              <option value={linkedId}>Linked project (no longer available)</option>
+            )}
+            {clientProjects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {label(p)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <p>{linked ? label(linked) : <span className={styles.muted}>Not linked</span>}</p>
+      )}
+      {isError && <p className={styles.formError}>Client projects could not be loaded.</p>}
+      <p className={styles.smallNote}>
+        Only people on the client project&apos;s team get timesheet entries.
+      </p>
+    </div>
+  );
+};
+
 // ─── Section ─────────────────────────────────────────────────────────────────
 
 export const GeneralSection = ({ projectId }: { projectId: string }) => {
@@ -307,6 +363,8 @@ export const GeneralSection = ({ projectId }: { projectId: string }) => {
       )}
 
       <SprintsToggle project={project} canEdit={canEdit} />
+
+      <TimesheetLink project={project} canEdit={canEdit} />
 
       <div className={styles.card}>
         <h3 className={styles.cardTitle}>Email intake</h3>

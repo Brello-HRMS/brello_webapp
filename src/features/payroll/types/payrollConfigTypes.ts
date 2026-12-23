@@ -134,8 +134,9 @@ export interface EmployeeSalaryStructure {
   ctc: number;
   version?: number | null;
   effective_from?: string;
-  /** Template the salary was assigned from, when the server returns it. */
+  /** Template the salary was assigned from; null for older or ad-hoc salaries. */
   template_id?: string | null;
+  template_name?: string | null;
   components: EmployeeSalaryComponent[];
 }
 
@@ -330,6 +331,14 @@ export interface ProcessRunResult {
     total_employer_contribution: number;
   };
 }
+
+/** Result of the one-step calculate: the process result plus the roster summary when the run was a draft. */
+export interface CalculateRunResult extends ProcessRunResult {
+  prepared: PrepareRunSummary | null;
+}
+
+/** Payout state of published runs: `pending` = published, not yet paid. */
+export type PayrollPayoutStatus = 'pending' | 'paid';
 
 export interface DisburseRunPayload {
   reference?: string;

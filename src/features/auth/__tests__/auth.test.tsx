@@ -633,7 +633,64 @@ describe('Auth Feature API & Components', () => {
     expect(screen.getByRole('button', { name: 'Change it' })).toBeInTheDocument();
   });
 
-  it('after sign-up verification, sends the login code straight away instead of asking for the email again', async () => {
+  it('signs people in when they verify the sign-up code: no second login code', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue(
+      okResponse({
+        success: true,
+        data: {
+          access_token: 'acc',
+          user: {
+            id: 'u-new',
+            email: 'ada@acme.io',
+            first_name: 'Ada',
+            last_name: '',
+            enterprise_id: null,
+            organization_id: null,
+          },
+          expires_in: 900,
+          defaultAppId: '',
+          availableApps: [],
+          setup_required: true,
+        },
+      }),
+    );
+
+    const { container } = render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/auth/otp', state: { email: 'ada@acme.io', resource: 'register' } },
+          ]}
+        >
+          <Routes>
+            <Route path="/auth/otp" element={<OtpForm />} />
+            <Route path="/auth/lead" element={<LocationInspector testId="lead-state" />} />
+            <Route path="/auth/login" element={<div>Login Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const inputs = container.querySelectorAll('input');
+    '123456'.split('').forEach((digit, idx) => {
+      fireEvent.change(inputs[idx], { target: { value: digit } });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lead-state')).toHaveTextContent('u-new');
+    });
+    expect(apiClient.post).toHaveBeenCalledWith(
+      expect.stringContaining('/leads/verify-otp'),
+      expect.objectContaining({ email: 'ada@acme.io', otp: '123456' }),
+    );
+    expect(apiClient.post).not.toHaveBeenCalledWith(
+      expect.stringContaining('/auth/login/send-otp'),
+      expect.anything(),
+    );
+    expect(getCookie('auth_response')).toBeTruthy();
+  });
+
+  it('falls back to the login page if verification returns no session', async () => {
     vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true }));
 
     const { container } = render(
@@ -657,19 +714,83 @@ describe('Auth Feature API & Components', () => {
     });
 
     await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/leads/verify-otp'), {
-        email: 'ada@acme.io',
-        otp: '123456',
+      expect(screen.getByText('Login Page')).toBeInTheDocument();
+    });
+  });
+
+  it('lets people sign up without a last name or phone', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      okResponse({ data: { id: 'plan-1', name: 'Free', enterprise_id: null } }),
+    );
+    vi.mocked(apiClient.post).mockResolvedValue(okResponse({ success: true }));
+
+    const { container } = render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter initialEntries={['/auth/register?plan_id=plan-1']}>
+          <Routes>
+            <Route path="/auth/register" element={<RegisterForm />} />
+            <Route path="/auth/otp" element={<div>OTP Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(container.querySelector('input[name="firstName"]')!, {
+      target: { value: 'Ada' },
+    });
+    fireEvent.change(container.querySelector('input[name="email"]')!, {
+      target: { value: 'ada@acme.io' },
+    });
+    fireEvent.click(container.querySelector('input[name="agreeToTerms"]')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('OTP Page')).toBeInTheDocument();
+    });
+    const body = vi
+      .mocked(apiClient.post)
+      .mock.calls.find(([url]) => String(url).includes('/leads/register'))?.[1] as Record<
+      string,
+      unknown
+    >;
+    expect(body.first_name).toBe('Ada');
+    expect(body.last_name).toBeUndefined();
+    expect(body.phone).toBeUndefined();
+  });
+  it('creates the workspace without an industry', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      okResponse({ success: true, data: [{ id: 'ind-1', name: 'Technology' }] }),
+    );
+    vi.mocked(apiClient.post).mockResolvedValue(
+      okResponse({
+        success: true,
+        data: { access_token: 'tok-org', refresh_token: 'ref-org', setup_required: false },
+      }),
+    );
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter initialEntries={[{ pathname: '/auth/lead', state: { userId: 'u-42' } }]}>
+          <Routes>
+            <Route path="/auth/lead" element={<LeadForm />} />
+            <Route path="/auth/welcome" element={<div>Welcome</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('Company name'), {
+      target: { value: 'Acme Corp' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Create workspace/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/organizations/setup'), {
+        name: 'Acme Corp',
+        subdomain: 'acme-corp',
+        business_type_id: undefined,
+        user_id: 'u-42',
       });
     });
-    await waitFor(() => {
-      expect(apiClient.post).toHaveBeenCalledWith(expect.stringContaining('/auth/login/send-otp'), {
-        email: 'ada@acme.io',
-      });
-    });
-    await waitFor(() => {
-      expect(screen.getByText('Email verified')).toBeInTheDocument();
-    });
-    expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
   });
 });

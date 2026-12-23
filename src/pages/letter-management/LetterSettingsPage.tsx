@@ -20,25 +20,24 @@ import {
   type LetterSettingsFormInput,
   type LetterSettingsFormOutput,
 } from '../../features/letter-management/validation/letterSchemas';
+import {
+  formatLetterDate,
+  isLetterDateFormat,
+} from '../../features/letter-management/utils/formatLetterDate';
+import {
+  LETTER_DATE_FORMATS,
+  type Signatory,
+} from '../../features/letter-management/types/letterTypes';
 
 import styles from './LetterSettingsPage.module.scss';
 
 import type { SelectOption } from '../../components/common/Select/Select';
-import type { Signatory } from '../../features/letter-management/types/letterTypes';
 
-/**
- * Letter generation only understands this one pattern today (see
- * formatDate() in brello_server letter-management/shared/utils/formatters.ts),
- * so it is the only choice offered.
- */
-const DATE_FORMAT_OPTIONS: SelectOption[] = [{ label: 'DD MMM YYYY', value: 'DD MMM YYYY' }];
-
-const formatExample = (pattern: string) => {
-  if (pattern !== 'DD MMM YYYY') return pattern;
-  const now = new Date();
-  const month = now.toLocaleString('en-GB', { month: 'short' });
-  return `${String(now.getDate()).padStart(2, '0')} ${month} ${now.getFullYear()}`;
-};
+/** The patterns letter generation supports (server: SUPPORTED_DATE_FORMATS). */
+const DATE_FORMAT_OPTIONS: SelectOption[] = LETTER_DATE_FORMATS.map((pattern) => ({
+  label: `${formatLetterDate(new Date(), pattern)}  (${pattern})`,
+  value: pattern,
+}));
 
 interface LetterSettingsPageProps {
   setHeaderActions: (actions: React.ReactNode) => void;
@@ -70,7 +69,7 @@ const LetterSettingsPage: React.FC<LetterSettingsPageProps> = ({ setHeaderAction
     () => ({
       letter_prefix: '',
       default_signatory_id: '',
-      date_format: '',
+      date_format: 'DD MMM YYYY',
     }),
     [],
   );
@@ -91,7 +90,9 @@ const LetterSettingsPage: React.FC<LetterSettingsPageProps> = ({ setHeaderAction
       reset({
         letter_prefix: settings.letter_prefix || '',
         default_signatory_id: currentDefaultId,
-        date_format: settings.date_format || DATE_FORMAT_OPTIONS[0].value.toString(),
+        date_format: isLetterDateFormat(settings.date_format)
+          ? settings.date_format
+          : 'DD MMM YYYY',
       });
     }
   }, [settings, currentDefaultId, reset]);
@@ -156,7 +157,11 @@ const LetterSettingsPage: React.FC<LetterSettingsPageProps> = ({ setHeaderAction
                     error={errors.date_format?.message}
                     disabled={isDisabled}
                   />
-                  <p className={styles.hint}>Example: {formatExample(field.value || '')}</p>
+                  <p className={styles.hint}>
+                    Today prints as{' '}
+                    <strong>{formatLetterDate(new Date(), field.value || 'DD MMM YYYY')}</strong>.
+                    Used in issued letters and offer letters.
+                  </p>
                 </div>
               )}
             />

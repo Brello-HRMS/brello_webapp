@@ -339,6 +339,27 @@ describe('Billing API & Components', () => {
         applied: 'immediate',
       },
     });
+    const previewSpy = vi.spyOn(billingApi, 'previewChangePlan').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: {
+        kind: 'change',
+        applied: 'immediate',
+        plan: { id: 'plan-prem', name: 'Premium' },
+        billing_cycle: BillingCycle.MONTHLY,
+        period_start: '2026-12-23T00:00:00Z',
+        period_end: '2027-01-23T00:00:00Z',
+        employee_count: 5,
+        price_per_employee: 200,
+        subtotal: 1000,
+        gst_rate: 18,
+        gst_amount: 180,
+        total: 1180,
+        proration_amount: 0,
+        amount_due_now: 1180,
+        existing_invoice_id: null,
+      },
+    });
     const initiateSpy = vi.spyOn(billingApi, 'initiatePayment').mockResolvedValue({
       success: true,
       timestamp: '',
@@ -380,7 +401,13 @@ describe('Billing API & Components', () => {
     const sheet = await screen.findByTestId('plan-change-sheet');
     expect(changePlanSpy).not.toHaveBeenCalled();
     expect(within(sheet).getByText('Upgrade to Premium')).toBeInTheDocument();
-    expect(within(sheet).getByText('5 active employees')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(sheet).getByText('5 active employees')).toBeInTheDocument();
+    });
+    expect(previewSpy).toHaveBeenCalledWith({
+      plan_id: 'plan-prem',
+      billing_cycle: BillingCycle.MONTHLY,
+    });
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Pay ₹1,180' }));
     await waitFor(() => {
@@ -587,17 +614,19 @@ describe('Billing API & Components', () => {
     });
   });
 
-  it('BillingInvoicePage "Due" filter loads recent invoices and shows only unpaid ones', async () => {
+  it('BillingInvoicePage "Due" filter asks the server for every unpaid status', async () => {
     vi.spyOn(billingApi, 'getCurrentInvoice').mockResolvedValue({
       success: true,
       timestamp: '',
       data: pendingInvoice,
     });
-    const listSpy = vi.spyOn(billingApi, 'listInvoices').mockResolvedValue({
+    const listSpy = vi.spyOn(billingApi, 'listInvoices').mockImplementation(async (params) => ({
       success: true,
       timestamp: '',
-      data: { data: [pendingInvoice, paidInvoice], total: 2, page: 1, limit: 10 },
-    });
+      data: params.invoice_status
+        ? { data: [pendingInvoice], total: 1, page: 1, limit: 10 }
+        : { data: [pendingInvoice, paidInvoice], total: 2, page: 1, limit: 10 },
+    }));
 
     render(<BillingInvoicePage />, { wrapper: makeWrapper('/billing/invoice') });
     await waitFor(() => {
@@ -608,9 +637,109 @@ describe('Billing API & Components', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Due' }));
     await waitFor(() => {
-      expect(listSpy).toHaveBeenLastCalledWith({ page: 1, limit: 100 });
+      expect(listSpy).toHaveBeenLastCalledWith({
+        page: 1,
+        limit: 10,
+        invoice_status: [InvoiceStatus.PENDING, InvoiceStatus.FAILED, InvoiceStatus.OVERDUE],
+      });
       expect(screen.queryByTestId('invoice-row-BRL-202610-0001')).toBeNull();
       expect(screen.getByTestId('invoice-row-BRL-202611-0002')).toBeInTheDocument();
     });
+  });
+
+  it('listInvoices sends several statuses as one comma-separated param', async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ success: true, data: { data: [] } });
+    await billingApi.listInvoices({
+      page: 2,
+      invoice_status: [InvoiceStatus.PENDING, InvoiceStatus.OVERDUE],
+    });
+    expect(apiClient.get).toHaveBeenLastCalledWith(expect.stringMatching(/\/billing\/invoices$/), {
+      params: { page: 2, invoice_status: 'Pending,Overdue' },
+    });
+  });
+
+  it('Renew opens a sheet with the exact server amounts and pays the renewal invoice', async () => {
+    vi.spyOn(billingApi, 'getSubscription').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: makeOverview(),
+    });
+    vi.spyOn(billingApi, 'getOrgPlans').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: { cycle: BillingCycle.MONTHLY, plans: [stdPlan, premPlan] },
+    });
+    const previewSpy = vi.spyOn(billingApi, 'previewRenewal').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: {
+        kind: 'renewal',
+        applied: 'immediate',
+        plan: { id: 'plan-std', name: 'Standard' },
+        billing_cycle: BillingCycle.MONTHLY,
+        period_start: '2026-12-25T00:00:00Z',
+        period_end: '2027-01-25T00:00:00Z',
+        employee_count: 6,
+        price_per_employee: 100,
+        subtotal: 600,
+        gst_rate: 18,
+        gst_amount: 108,
+        total: 708,
+        proration_amount: 0,
+        amount_due_now: 708,
+        existing_invoice_id: null,
+      },
+    });
+    const changePlanSpy = vi.spyOn(billingApi, 'changePlan');
+    const renewSpy = vi.spyOn(billingApi, 'renewSubscription').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: {
+        subscription: {} as SubscriptionData,
+        invoice: { ...pendingInvoice, id: 'inv-renew', total: 708 },
+        reused: false,
+        period_start: '2026-12-25T00:00:00Z',
+        period_end: '2027-01-25T00:00:00Z',
+      },
+    });
+    const initiateSpy = vi.spyOn(billingApi, 'initiatePayment').mockResolvedValue({
+      success: true,
+      timestamp: '',
+      data: {
+        payment_id: 'pay-1',
+        razorpay_order_id: 'order_r',
+        razorpay_key_id: 'rzp_test',
+        amount: 70800,
+        currency: 'INR',
+        invoice_number: pendingInvoice.invoice_number,
+      },
+    });
+    vi.spyOn(razorpayHelper, 'openRazorpayCheckout').mockResolvedValue(undefined);
+
+    render(<BillingPlanPage />, { wrapper: makeWrapper() });
+    await waitFor(() => {
+      expect(screen.getByTestId('expiry-warning-banner')).toBeInTheDocument();
+    });
+    fireEvent.click(
+      within(screen.getByTestId('expiry-warning-banner')).getByRole('button', {
+        name: 'Renew now',
+      }),
+    );
+
+    const sheet = await screen.findByTestId('plan-change-sheet');
+    expect(within(sheet).getByText('Renew Standard')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(sheet).getByText('6 active employees')).toBeInTheDocument();
+    });
+    expect(previewSpy).toHaveBeenCalled();
+    expect(within(sheet).queryByText(/Estimated/i)).toBeNull();
+    expect(renewSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Pay ₹708' }));
+    await waitFor(() => {
+      expect(renewSpy).toHaveBeenCalled();
+      expect(initiateSpy).toHaveBeenCalledWith('inv-renew');
+    });
+    expect(changePlanSpy).not.toHaveBeenCalled();
   });
 });

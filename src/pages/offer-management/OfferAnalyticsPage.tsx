@@ -4,20 +4,24 @@ import { useNavigate } from 'react-router-dom';
 import { DataTable, ErrorState, NoDataFound, PageHeader, Select } from '../../components/common';
 import { Loader } from '../../components/common/Loader/Loader';
 import { OfferStatusBadge } from '../../features/offer-management/components/OfferStatusBadge/OfferStatusBadge';
-import { useOffers } from '../../features/offer-management/hooks/useOffers';
+import { useOfferAnalytics, useOffers } from '../../features/offer-management/hooks/useOffers';
 
 import styles from './OfferAnalyticsPage.module.scss';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { Offer, OfferStatus } from '../../features/offer-management/types/offerTypes';
+import type {
+  Offer,
+  OfferFunnel,
+  OfferFunnelStage,
+} from '../../features/offer-management/types/offerTypes';
 
 /**
- * Offer analytics, computed from the offers themselves so it can be filtered
- * by date. GET /offer-management/analytics only returns all-time totals, so it
- * can't answer "how did we do this quarter".
+ * Offer analytics. Counts come from GET /offer-management/analytics?from=…,
+ * which counts every offer SENT in the period on the server; clicking a stage
+ * lists those offers via GET /offers?stage=…&sent_from=….
  */
 
-const OFFER_FETCH_LIMIT = 200;
+const STAGE_LIST_LIMIT = 50;
 
 type RangeKey = '30' | '90' | '365' | 'all';
 const RANGE_OPTIONS: { label: string; value: RangeKey }[] = [
@@ -27,26 +31,7 @@ const RANGE_OPTIONS: { label: string; value: RangeKey }[] = [
   { label: 'All time', value: 'all' },
 ];
 
-type StageKey = 'sent' | 'viewed' | 'accepted' | 'joined' | 'awaiting';
-
-const NOT_SENT: OfferStatus[] = ['DRAFT', 'PENDING_APPROVAL', 'APPROVED'];
-const SEEN: OfferStatus[] = ['VIEWED', 'NEGOTIATING', 'ACCEPTED', 'REJECTED', 'SYNCED'];
-const ACCEPTED: OfferStatus[] = ['ACCEPTED', 'SYNCED'];
-const AWAITING: OfferStatus[] = ['SENT', 'VIEWED', 'NEGOTIATING'];
-
-const sentDate = (o: Offer) => (o.sent_at ? new Date(o.sent_at) : new Date(o.created_at));
-
-const isViewed = (o: Offer) => !!o.viewed_at || SEEN.includes(o.offer_status);
-const isAccepted = (o: Offer) => !!o.accepted_at || ACCEPTED.includes(o.offer_status);
-const isJoined = (o: Offer) => !!o.synced_at || o.offer_status === 'SYNCED';
-
-const STAGE_FILTERS: Record<StageKey, (o: Offer) => boolean> = {
-  sent: () => true,
-  viewed: isViewed,
-  accepted: isAccepted,
-  joined: isJoined,
-  awaiting: (o) => AWAITING.includes(o.offer_status),
-};
+type StageKey = OfferFunnelStage;
 
 const STAGE_LABELS: Record<StageKey, string> = {
   sent: 'Sent',
@@ -58,7 +43,17 @@ const STAGE_LABELS: Record<StageKey, string> = {
 
 const FUNNEL: StageKey[] = ['sent', 'viewed', 'accepted', 'joined'];
 
+const EMPTY_FUNNEL: OfferFunnel = { sent: 0, viewed: 0, accepted: 0, joined: 0, awaiting: 0 };
+
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+/** Local calendar date N days ago as YYYY-MM-DD. */
+const daysAgo = (days: number, now: number) => {
+  const d = new Date(now - days * 24 * 60 * 60 * 1000);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+};
 
 const columns: ColumnDef<Offer>[] = [
   {
@@ -78,7 +73,8 @@ const columns: ColumnDef<Offer>[] = [
   {
     id: 'sent',
     header: 'Sent',
-    cell: ({ row }) => sentDate(row.original).toLocaleDateString(),
+    cell: ({ row }) =>
+      row.original.sent_at ? new Date(row.original.sent_at).toLocaleDateString() : '—',
   },
 ];
 
@@ -87,44 +83,28 @@ const OfferAnalyticsPage = () => {
   const [range, setRange] = useState<RangeKey>('90');
   const [selectedStage, setSelectedStage] = useState<StageKey | null>(null);
 
-  const { data: response, isLoading, isError, refetch } = useOffers({ limit: OFFER_FETCH_LIMIT });
-  const allOffers = useMemo(() => response?.data?.data ?? [], [response]);
-  const totalOffers = response?.data?.meta?.total ?? allOffers.length;
-
   // Fixed for the life of the page so the period doesn't drift between renders.
   const [now] = useState(() => Date.now());
+  const from = range === 'all' ? undefined : daysAgo(Number(range), now);
 
-  const sentOffers = useMemo(() => {
-    const since = range === 'all' ? null : now - Number(range) * 24 * 60 * 60 * 1000;
-    return allOffers.filter(
-      (o) => !NOT_SENT.includes(o.offer_status) && (!since || sentDate(o).getTime() >= since),
-    );
-  }, [allOffers, range, now]);
+  const {
+    data: analyticsRes,
+    isLoading,
+    isError,
+    refetch,
+  } = useOfferAnalytics(from ? { from } : undefined);
+  const analytics = analyticsRes?.data;
+  const counts = analytics?.funnel ?? EMPTY_FUNNEL;
+  const avgDaysToAccept = analytics?.avg_days_to_accept ?? null;
 
-  const counts = useMemo(() => {
-    const result = {} as Record<StageKey, number>;
-    (Object.keys(STAGE_FILTERS) as StageKey[]).forEach((key) => {
-      result[key] = sentOffers.filter(STAGE_FILTERS[key]).length;
-    });
-    return result;
-  }, [sentOffers]);
-
-  const avgDaysToAccept = useMemo(() => {
-    const durations = sentOffers
-      .filter((o) => o.accepted_at && o.sent_at)
-      .map(
-        (o) =>
-          (new Date(o.accepted_at!).getTime() - new Date(o.sent_at!).getTime()) /
-          (24 * 60 * 60 * 1000),
-      );
-    if (durations.length === 0) return null;
-    return Math.round((durations.reduce((a, b) => a + b, 0) / durations.length) * 10) / 10;
-  }, [sentOffers]);
-
-  const selectedOffers = useMemo(
-    () => (selectedStage ? sentOffers.filter(STAGE_FILTERS[selectedStage]) : []),
-    [sentOffers, selectedStage],
+  const { data: stageRes, isFetching: isLoadingStage } = useOffers(
+    selectedStage
+      ? { stage: selectedStage, sent_from: from, limit: STAGE_LIST_LIMIT, page: 1 }
+      : undefined,
+    { enabled: !!selectedStage },
   );
+  const selectedOffers = useMemo(() => stageRes?.data?.data ?? [], [stageRes]);
+  const selectedTotal = stageRes?.data?.meta?.total ?? selectedOffers.length;
 
   const toggleStage = (stage: StageKey) =>
     setSelectedStage((current) => (current === stage ? null : stage));
@@ -172,11 +152,7 @@ const OfferAnalyticsPage = () => {
     <div className={styles.page}>
       {header}
 
-      {totalOffers > allOffers.length && (
-        <p className={styles.note}>Based on the {allOffers.length} most recently updated offers.</p>
-      )}
-
-      {sentOffers.length === 0 ? (
+      {counts.sent === 0 ? (
         <NoDataFound
           title="No offers sent in this period"
           description="Send an offer, or pick a longer period."
@@ -245,11 +221,17 @@ const OfferAnalyticsPage = () => {
           {selectedStage && (
             <section className={styles.chartCard} aria-labelledby="stage-list-title">
               <h3 id="stage-list-title" className={styles.cardTitle}>
-                {STAGE_LABELS[selectedStage]} ({selectedOffers.length})
+                {STAGE_LABELS[selectedStage]} ({counts[selectedStage]})
               </h3>
+              {selectedTotal > selectedOffers.length && (
+                <p className={styles.cardHint}>
+                  Showing the {selectedOffers.length} most recently updated.
+                </p>
+              )}
               <DataTable
                 columns={columns}
                 data={selectedOffers}
+                isLoading={isLoadingStage}
                 emptyMessage="No offers at this stage."
                 onRowClick={(offer: Offer) =>
                   navigate(`/offer-management/offers/${offer.id}`, {

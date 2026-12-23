@@ -208,8 +208,18 @@ describe('ApprovalsPage', () => {
       }),
     );
     await waitFor(() =>
-      expect(showToast).toHaveBeenCalledWith('Leave request approved', 'success'),
+      expect(showToast).toHaveBeenCalledWith(
+        'Leave request approved',
+        'success',
+        expect.objectContaining({ label: 'Undo' }),
+      ),
     );
+
+    // Undo reverts on the server right away
+    vi.mocked(showToast)
+      .mock.calls.find((c) => c[0] === 'Leave request approved')?.[2]
+      ?.onClick();
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith('/leave-requests/lr-1/revert'));
   });
 
   it('approves selected rows in bulk and summarises failures', async () => {
@@ -234,6 +244,7 @@ describe('ApprovalsPage', () => {
       expect(showToast).toHaveBeenCalledWith(
         '1 approved, 1 failed: Insufficient balance',
         'warning',
+        expect.objectContaining({ label: 'Undo' }),
       ),
     );
   });
@@ -269,6 +280,9 @@ describe('ApprovalsPage', () => {
 
     expect(await screen.findByText('Ravi Kumar')).toBeInTheDocument();
     expect(screen.getByText('Forgot to check out at 7pm')).toBeInTheDocument();
+    // Request type and the requested vs. recorded time
+    expect(screen.getByText('Auto check-out')).toBeInTheDocument();
+    expect(screen.getByText(/\(auto /)).toBeInTheDocument();
   });
 
   it('shows an error state with retry when a queue fails to load', async () => {

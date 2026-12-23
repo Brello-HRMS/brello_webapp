@@ -4,6 +4,7 @@ import {
   createWorkProject,
   deleteWorkProject,
   getMyFocus,
+  listWorkClientProjects,
   listWorkProjects,
   updateWorkProject,
   type CreateWorkProjectPayload,
@@ -18,6 +19,15 @@ export const useWorkProjects = () =>
     queryKey: workKeys.projects(),
     queryFn: listWorkProjects,
     staleTime: 60 * 1000,
+  });
+
+/** Client projects for the "Log time to timesheet" link in project settings */
+export const useWorkClientProjects = (enabled = true) =>
+  useQuery({
+    queryKey: workKeys.clientProjects(),
+    queryFn: listWorkClientProjects,
+    staleTime: 5 * 60 * 1000,
+    enabled,
   });
 
 export const useMyFocus = () =>

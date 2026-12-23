@@ -46,8 +46,18 @@ export interface WorkProject {
   inbound_email_token: string | null;
   /** Sprints mode (backlog, sprints, story points); missing (older server) means on */
   sprints_enabled?: boolean;
+  /** Client project whose timesheet receives time logged here; null/missing = not linked */
+  client_project_id?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** A client project (Projects module) a WORK project can be linked to */
+export interface WorkClientProject {
+  id: string;
+  name: string;
+  project_status: string;
+  client_name: string | null;
 }
 
 export interface WorkWorkflowStatus {
@@ -183,6 +193,8 @@ export interface WorkTimeLog {
   is_billable: boolean;
   note: string | null;
   logged_date: string;
+  /** Timesheet entry this log created, when the project is linked */
+  timesheet_entry_id?: string | null;
   created_at: string;
 }
 

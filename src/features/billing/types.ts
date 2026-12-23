@@ -177,6 +177,46 @@ export type ChangePlanResponse = {
   timestamp: string;
 };
 
+/** Exact amounts for a plan change or renewal, as the invoice would carry them. */
+export type BillingPreview = {
+  kind: 'change' | 'renewal';
+  applied: 'immediate' | 'next_cycle';
+  plan: { id: string; name: string };
+  billing_cycle: BillingCycle;
+  period_start: string;
+  period_end: string;
+  employee_count: number;
+  price_per_employee: number;
+  subtotal: number;
+  gst_rate: number;
+  gst_amount: number;
+  total: number;
+  /** Brello does not prorate; always 0. */
+  proration_amount: number;
+  amount_due_now: number;
+  existing_invoice_id: string | null;
+};
+
+export type BillingPreviewResponse = {
+  success: boolean;
+  data: BillingPreview;
+  timestamp: string;
+};
+
+export type RenewResult = {
+  subscription: SubscriptionData;
+  invoice: Invoice;
+  reused: boolean;
+  period_start: string;
+  period_end: string;
+};
+
+export type RenewResponse = {
+  success: boolean;
+  data: RenewResult;
+  timestamp: string;
+};
+
 export type CancelSubscriptionResponse = {
   success: boolean;
   data: SubscriptionData;

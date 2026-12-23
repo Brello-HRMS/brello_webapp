@@ -3,7 +3,11 @@ import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-quer
 import { approveLeaveRequest, rejectLeaveRequest } from '../../../api/leaveRequests';
 import { approveOfferStep, rejectOfferStep } from '../../offer-management/api/offer.api';
 import { approveTimesheetEntry, rejectTimesheetEntry } from '../../project/api/timesheet';
-import { updateReimbursementStatus } from '../../reimbursement/api/reimbursementApi';
+import {
+  revertReimbursementDecision,
+  updateReimbursementStatus,
+} from '../../reimbursement/api/reimbursementApi';
+import { revertLeaveDecision } from '../../leave-management/api/leaveDecisionApi';
 import { ReimbursementStatus } from '../../reimbursement/types/reimbursementTypes';
 import { approveCorrectionRequest, rejectCorrectionRequest } from '../api/correctionsApi';
 
@@ -21,6 +25,8 @@ interface ActionConfig {
   reason: ReasonRule;
   /** Source-module query keys to refresh (their pages + dashboard counts). */
   invalidate: QueryKey[];
+  /** Puts a just-decided item back to pending (server-side undo window). */
+  revert?: (id: string) => Promise<unknown>;
 }
 
 const DASHBOARD_KEY: QueryKey = ['dashboard'];
@@ -32,6 +38,7 @@ export const APPROVAL_ACTIONS: Record<ApprovalTabKey, ActionConfig> = {
     // Server: RejectRequestDto @Length(5, 500)
     reason: { required: true, minLength: 5, maxLength: 500 },
     invalidate: [['leaveRequests'], ['leaveRequest'], ['leaveBalances'], DASHBOARD_KEY],
+    revert: (id) => revertLeaveDecision(id),
   },
   corrections: {
     approve: (id) => approveCorrectionRequest(id),
@@ -49,6 +56,7 @@ export const APPROVAL_ACTIONS: Record<ApprovalTabKey, ActionConfig> = {
       }),
     reason: { required: true, minLength: 1, maxLength: 500 },
     invalidate: [['reimbursements'], DASHBOARD_KEY],
+    revert: (id) => revertReimbursementDecision(id),
   },
   timesheets: {
     approve: (id) => approveTimesheetEntry(id),
@@ -117,9 +125,18 @@ export const useApprovalActions = (tab: ApprovalTabKey) => {
     onSettled: refresh,
   });
 
+  const revert = config.revert;
+  const undoMutation = useMutation({
+    mutationFn: (ids: string[]) =>
+      revert ? runForEach(ids, revert) : Promise.resolve<BulkResult>({ succeeded: [], failed: [] }),
+    onSettled: refresh,
+  });
+
   return {
     approve: approveMutation.mutateAsync,
     reject: rejectMutation.mutateAsync,
+    /** Undo is only offered for queues whose API supports it. */
+    undo: revert ? undoMutation.mutateAsync : undefined,
     isApproving: approveMutation.isPending,
     isRejecting: rejectMutation.isPending,
     reasonRule: config.reason,

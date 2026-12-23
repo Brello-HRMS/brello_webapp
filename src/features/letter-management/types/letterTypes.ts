@@ -33,6 +33,16 @@ export interface Signatory {
   updated_at: string;
 }
 
+/** Date patterns letters can print with (server: SUPPORTED_DATE_FORMATS). */
+export const LETTER_DATE_FORMATS = [
+  'DD MMM YYYY',
+  'DD/MM/YYYY',
+  'MMMM D, YYYY',
+  'YYYY-MM-DD',
+] as const;
+
+export type LetterDateFormat = (typeof LETTER_DATE_FORMATS)[number];
+
 export interface LetterSettings {
   organization_id: string;
   letter_prefix: string;
@@ -48,13 +58,51 @@ export interface UpdateLetterSettingsParams {
   date_format?: string;
 }
 
+export type LetterBlockType = 'paragraph' | 'bullet';
+
+/** One entry of a template body, in print order. */
+export interface LetterBlock {
+  type: LetterBlockType;
+  text: string;
+}
+
+/** What a template is for. The offer wizard lists only OFFER templates. */
+export type LetterTemplateType =
+  | 'OFFER'
+  | 'CONFIRMATION'
+  | 'PROMOTION'
+  | 'SALARY_REVISION'
+  | 'TRANSFER'
+  | 'PROBATION'
+  | 'EXPERIENCE'
+  | 'RELIEVING'
+  | 'EMPLOYMENT_PROOF'
+  | 'OTHER';
+
+export const LETTER_TEMPLATE_TYPE_LABELS: Record<LetterTemplateType, string> = {
+  OFFER: 'Offer letter',
+  CONFIRMATION: 'Confirmation',
+  PROMOTION: 'Promotion',
+  SALARY_REVISION: 'Salary revision',
+  TRANSFER: 'Transfer',
+  PROBATION: 'Probation',
+  EXPERIENCE: 'Experience',
+  RELIEVING: 'Relieving',
+  EMPLOYMENT_PROOF: 'Proof of employment',
+  OTHER: 'Other',
+};
+
 export interface LetterTemplate {
   id: string;
   organization_id: string;
   category_id: string;
   name: string;
   description: string | null;
+  /** Older servers may not send it; treat missing as OTHER. */
+  template_type?: LetterTemplateType;
   heading: string | null;
+  /** Ordered body. Older servers may not send it — fall back to paragraphs then bullet_list. */
+  blocks?: LetterBlock[] | null;
   paragraphs: string[];
   bullet_list: string[];
   include_salary_table: boolean;
@@ -70,7 +118,10 @@ export interface CreateLetterTemplateParams {
   category_id: string;
   name: string;
   description?: string;
+  template_type?: LetterTemplateType;
   heading?: string;
+  /** Preferred: the ordered body. The server derives paragraphs/bullet_list from it. */
+  blocks?: LetterBlock[];
   paragraphs?: string[];
   bullet_list?: string[];
   include_salary_table?: boolean;
@@ -91,6 +142,8 @@ export interface SignatoryModel {
 
 export interface RenderModel {
   heading: string;
+  /** Ordered body; when absent, render paragraphs then bulletList. */
+  blocks?: LetterBlock[];
   paragraphs: string[];
   bulletList: string[];
   salaryTable: SalaryTableModel | null;

@@ -4,6 +4,35 @@ export enum ReimbursementStatus {
   REJECTED = 'Rejected',
 }
 
+/** Optional expense category on a claim (server enum). */
+export enum ReimbursementCategory {
+  TRAVEL = 'TRAVEL',
+  FOOD = 'FOOD',
+  ACCOMMODATION = 'ACCOMMODATION',
+  OFFICE_SUPPLIES = 'OFFICE_SUPPLIES',
+  INTERNET_PHONE = 'INTERNET_PHONE',
+  OTHER = 'OTHER',
+}
+
+export const REIMBURSEMENT_CATEGORY_LABELS: Record<ReimbursementCategory, string> = {
+  [ReimbursementCategory.TRAVEL]: 'Travel',
+  [ReimbursementCategory.FOOD]: 'Food',
+  [ReimbursementCategory.ACCOMMODATION]: 'Accommodation',
+  [ReimbursementCategory.OFFICE_SUPPLIES]: 'Office supplies',
+  [ReimbursementCategory.INTERNET_PHONE]: 'Internet & phone',
+  [ReimbursementCategory.OTHER]: 'Other',
+};
+
+/** Title suggested when a category is picked and the title is still empty. */
+export const REIMBURSEMENT_CATEGORY_TITLES: Record<ReimbursementCategory, string> = {
+  [ReimbursementCategory.TRAVEL]: 'Travel expense',
+  [ReimbursementCategory.FOOD]: 'Meal expense',
+  [ReimbursementCategory.ACCOMMODATION]: 'Hotel stay',
+  [ReimbursementCategory.OFFICE_SUPPLIES]: 'Office supplies',
+  [ReimbursementCategory.INTERNET_PHONE]: 'Internet & phone bill',
+  [ReimbursementCategory.OTHER]: '',
+};
+
 export interface ReimbursementAttachment {
   id: string;
   reimbursement_id: string;
@@ -25,6 +54,7 @@ export interface Reimbursement {
   employee?: ReimbursementEmployee;
   title: string;
   expense_description: string | null;
+  category?: ReimbursementCategory | null;
   expense_date: string;
   amount: number;
   currency: string;
@@ -32,6 +62,9 @@ export interface Reimbursement {
   rejection_reason: string | null;
   approved_by: string | null;
   approved_at: string | null;
+  /** Who approved/rejected and when (newer servers). */
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
   is_paid: boolean;
   paid_at: string | null;
   version: number;
@@ -56,6 +89,7 @@ export interface PaginatedReimbursements {
 export interface CreateReimbursementPayload {
   title: string;
   expense_description?: string;
+  category?: ReimbursementCategory;
   expense_date: string;
   amount: number;
   document_ids: string[];
@@ -64,6 +98,7 @@ export interface CreateReimbursementPayload {
 export interface UpdateReimbursementPayload {
   title?: string;
   expense_description?: string;
+  category?: ReimbursementCategory | null;
   expense_date?: string;
   amount?: number;
   add_document_ids?: string[];
@@ -78,6 +113,7 @@ export interface AdminUpdateStatusPayload {
 
 export interface EmployeeReimbursementQuery {
   status?: ReimbursementStatusString;
+  category?: ReimbursementCategory;
   is_paid?: boolean;
   from_date?: string;
   to_date?: string;
@@ -88,10 +124,13 @@ export interface EmployeeReimbursementQuery {
 
 export interface AdminReimbursementQuery extends EmployeeReimbursementQuery {
   employee_id?: string;
+  /** Claim title, employee name or employee code — searched across all pages. */
+  search?: string;
 }
 
 export interface AddReimbursementFormData {
   title: string;
+  category?: string;
   expense_description: string;
   expense_date: string;
   amount: string;

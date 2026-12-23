@@ -13,10 +13,20 @@ import type {
   ExtendExpiryParams,
   OfferFilters,
   OfferAnalytics,
+  OfferAnalyticsQuery,
   OfferSettings,
+  PreviewOfferLetterParams,
   UpdateOfferSettingsParams,
   OfferApprovalStep,
 } from '../types/offerTypes';
+import type { RenderModel } from '../../letter-management/types/letterTypes';
+
+/** The letter as the PDF would print it, plus placeholders that came out blank. */
+export interface OfferLetterPreviewResponse extends Omit<RenderModel, 'heading'> {
+  heading: string | null;
+  values: Record<string, string>;
+  missing: string[];
+}
 
 const BASE = `${envVars.BRELLO_BASE_API}/offer-management/offers`;
 const SETTINGS_BASE = `${envVars.BRELLO_BASE_API}/offer-management/settings`;
@@ -57,6 +67,19 @@ export const linkEmployeeToOffer = (
 ): Promise<ApiResponse<{ userId: string }>> =>
   apiClient.post(`${BASE}/${id}/link-employee`, { employee_id: employeeId });
 
+/** Unsaved wizard draft → rendered letter (same model as the sent PDF). */
+export const previewDraftOfferLetter = (
+  params: PreviewOfferLetterParams,
+): Promise<ApiResponse<OfferLetterPreviewResponse>> =>
+  apiClient.post(`${BASE}/preview-letter`, params);
+
+/** Saved offer (optionally with unsaved overrides) → rendered letter. */
+export const previewOfferLetter = (
+  id: string,
+  params: PreviewOfferLetterParams = {},
+): Promise<ApiResponse<OfferLetterPreviewResponse>> =>
+  apiClient.post(`${BASE}/${id}/preview-letter`, params);
+
 export const getOfferTimeline = (id: string): Promise<ApiResponse<OfferTimeline[]>> =>
   apiClient.get(`${BASE}/${id}/timeline`);
 
@@ -92,5 +115,6 @@ export const updateOfferSettings = (
 
 // ── Analytics ─────────────────────────────────────────────────────────────────
 
-export const getOfferAnalytics = (): Promise<ApiResponse<OfferAnalytics>> =>
-  apiClient.get(ANALYTICS_BASE);
+export const getOfferAnalytics = (
+  query?: OfferAnalyticsQuery,
+): Promise<ApiResponse<OfferAnalytics>> => apiClient.get(ANALYTICS_BASE, { params: query });

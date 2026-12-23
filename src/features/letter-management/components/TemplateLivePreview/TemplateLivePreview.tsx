@@ -1,11 +1,15 @@
 import React, { useMemo } from 'react';
 
+import { LetterBlocks } from '../LetterBlocks/LetterBlocks';
+
 import styles from './TemplateLivePreview.module.scss';
+
+import type { LetterBlock } from '../../types/letterTypes';
 
 interface TemplateLivePreviewProps {
   heading?: string;
-  paragraphs: string[];
-  bulletList: string[];
+  /** The body in print order. */
+  blocks: LetterBlock[];
   includeSalaryTable?: boolean;
 }
 
@@ -19,7 +23,11 @@ const SAMPLE_VALUES: Record<string, string> = {
   designation: 'Software Engineer',
   department: 'Engineering',
   organization_name: 'Acme Pvt Ltd',
-  today_date: new Date().toDateString(),
+  today_date: new Date().toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }),
   doj: '01 Jan 2026',
   ctc: '7,20,000',
   signatory_name: 'Sarah Thomas',
@@ -37,45 +45,33 @@ const SAMPLE_SALARY_TOTAL = '4,80,000';
 
 export const TemplateLivePreview: React.FC<TemplateLivePreviewProps> = ({
   heading,
-  paragraphs,
-  bulletList,
+  blocks,
   includeSalaryTable,
 }) => {
   const renderedHeading = useMemo(() => (heading ? substitute(heading) : ''), [heading]);
-  const renderedParagraphs = useMemo(() => paragraphs.map(substitute), [paragraphs]);
-  const renderedBulletList = useMemo(() => bulletList.map(substitute), [bulletList]);
+  const renderedBlocks = useMemo(
+    () => blocks.map((b) => ({ type: b.type, text: substitute(b.text) })),
+    [blocks],
+  );
 
-  const isEmpty =
-    !renderedHeading &&
-    renderedParagraphs.every((p) => !p.trim()) &&
-    renderedBulletList.length === 0;
+  const isEmpty = !renderedHeading && renderedBlocks.every((b) => !b.text.trim());
 
   return (
     <div className={styles.container}>
       <div className={styles.documentPanel}>
         {isEmpty ? (
           <div className={styles.emptyState}>
-            Start filling in the heading, paragraphs or bullet list to see a live preview here.
+            Start writing the heading or a paragraph to see a live preview here.
           </div>
         ) : (
           <>
             {renderedHeading && <h2 className={styles.heading}>{renderedHeading}</h2>}
 
-            {renderedParagraphs.map((paragraph, index) =>
-              paragraph.trim() ? (
-                <p key={index} className={styles.paragraph}>
-                  {paragraph}
-                </p>
-              ) : null,
-            )}
-
-            {renderedBulletList.length > 0 && (
-              <ul className={styles.bulletList}>
-                {renderedBulletList.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
-            )}
+            <LetterBlocks
+              blocks={renderedBlocks.filter((b) => b.type === 'paragraph' || b.text.trim())}
+              paragraphClassName={styles.paragraph}
+              listClassName={styles.bulletList}
+            />
 
             {includeSalaryTable && (
               <table className={styles.salaryTable}>

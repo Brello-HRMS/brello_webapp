@@ -20,10 +20,21 @@ import {
 import { formatINR } from '../../utils/numberUtils';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { ModuleCode } from '../../enum/modules';
+import {
+  REIMBURSEMENT_CATEGORY_LABELS,
+  ReimbursementCategory,
+  type Reimbursement,
+} from '../../features/reimbursement/types/reimbursementTypes';
 
 import styles from './ReimbursementPage.module.scss';
 
-import type { Reimbursement } from '../../features/reimbursement/types/reimbursementTypes';
+const CATEGORY_FILTERS = [
+  { label: 'All categories', value: '' },
+  ...Object.values(ReimbursementCategory).map((c) => ({
+    label: REIMBURSEMENT_CATEGORY_LABELS[c],
+    value: c,
+  })),
+];
 
 const EMPTY_TEXT: Record<ReimbursementFilterKey, string> = {
   pending: 'No claims waiting for approval. You’re all caught up.',
@@ -39,36 +50,43 @@ const ReimbursementPage: React.FC = () => {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const [filter, setFilter] = useState<ReimbursementFilterKey>('pending');
   const [searchQuery, setSearchQuery] = useState('');
+  const [category, setCategory] = useState<ReimbursementCategory | ''>('');
   const [selectedReimbursement, setSelectedReimbursement] = useState<Reimbursement | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [rejectTargets, setRejectTargets] = useState<Reimbursement[]>([]);
   const [bulkConfirm, setBulkConfirm] = useState<BulkConfirm>(null);
   const debouncedSearch = useDebounce(searchQuery, 300);
 
+  const search = debouncedSearch.trim();
   const queryParams = useMemo(
     () => ({
       page: pagination.pageIndex + 1,
       limit: pagination.pageSize,
       ...filterToQuery(filter),
+      ...(search ? { search } : {}),
+      ...(category ? { category } : {}),
     }),
-    [pagination, filter],
+    [pagination, filter, search, category],
   );
 
   const { items, isLoading, error, refetch, pagination: meta } = useAllReimbursements(queryParams);
   const { hasEditAccess } = useModuleAccess(ModuleCode.REIMBURSEMENT);
   const { approve, reject, markPaid, pendingAction, isWorking } = useReimbursementReview();
 
-  // The list API has no text search, so this narrows the rows already loaded
-  const filteredItems = useMemo(() => {
-    if (!debouncedSearch) return items;
-    const lower = debouncedSearch.toLowerCase();
-    return items.filter(
-      (r) =>
-        r.employee?.name?.toLowerCase().includes(lower) ||
-        r.employee?.employee_code?.toLowerCase().includes(lower) ||
-        r.title.toLowerCase().includes(lower),
-    );
-  }, [items, debouncedSearch]);
+  // Search and category are applied by the server across all pages
+  const filteredItems = items;
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+    setSelectedIds(new Set());
+  };
+
+  const handleCategoryChange = (value: string) => {
+    setCategory(value as ReimbursementCategory | '');
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+    setSelectedIds(new Set());
+  };
 
   const selectedItems = useMemo(
     () => filteredItems.filter((r) => selectedIds.has(r.id)),
@@ -147,23 +165,35 @@ const ReimbursementPage: React.FC = () => {
   const pageCount = meta ? Math.ceil(meta.total / meta.limit) : 0;
   const bulkTotal = bulkConfirm ? bulkConfirm.items.reduce((sum, r) => sum + r.amount, 0) : 0;
 
-  const emptyMessage = debouncedSearch ? (
-    <div className={styles.empty}>
-      <p>No claims on this page match “{debouncedSearch}”.</p>
-      <Button variant="secondary" size="sm" onClick={() => setSearchQuery('')}>
-        Clear search
-      </Button>
-    </div>
-  ) : (
-    <div className={styles.empty}>
-      <p>{EMPTY_TEXT[filter]}</p>
-      {filter !== 'all' && (
-        <Button variant="secondary" size="sm" onClick={() => handleFilterChange('all')}>
-          Show all claims
+  const emptyMessage =
+    search || category ? (
+      <div className={styles.empty}>
+        <p>
+          No claims match
+          {search ? ` “${search}”` : ''}
+          {category ? ` in ${REIMBURSEMENT_CATEGORY_LABELS[category]}` : ''}.
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            handleSearchChange('');
+            handleCategoryChange('');
+          }}
+        >
+          Clear search
         </Button>
-      )}
-    </div>
-  );
+      </div>
+    ) : (
+      <div className={styles.empty}>
+        <p>{EMPTY_TEXT[filter]}</p>
+        {filter !== 'all' && (
+          <Button variant="secondary" size="sm" onClick={() => handleFilterChange('all')}>
+            Show all claims
+          </Button>
+        )}
+      </div>
+    );
 
   return (
     <div className={styles.page}>
@@ -175,10 +205,14 @@ const ReimbursementPage: React.FC = () => {
       <div className={styles.toolbar}>
         <StatusFilterChips value={filter} onChange={handleFilterChange} />
         <ListControls
-          searchPlaceholder="Filter this page by name, ID or title"
+          searchPlaceholder="Search by name, employee ID or title"
           searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          showFilters={false}
+          onSearchChange={handleSearchChange}
+          filterTitle="Category"
+          filterOptions={CATEGORY_FILTERS}
+          selectedFilter={category}
+          onFilterChange={handleCategoryChange}
+          filterCount={category ? 1 : 0}
           showSort={false}
           showViewSwitcher={false}
         />

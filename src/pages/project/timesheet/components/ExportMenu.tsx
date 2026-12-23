@@ -34,8 +34,9 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
     const formattedData = dataToExport.map((e) => ({
       Project: e.projectName,
       Date: e.date,
-      'Start Time': e.startTime,
-      'End Time': e.endTime,
+      // Hours-only entries have no times; their hours are still in Total Hours
+      'Start Time': e.startTime || '',
+      'End Time': e.endTime || '',
       'Total Hours': e.hours,
       'Task Description': e.description,
       Status: e.status,

@@ -16,15 +16,18 @@ import type {
 const todayIso = () => new Date().toISOString().split('T')[0];
 
 /**
- * Template the current salary most likely came from: the one the server names,
- * else the template whose components match the salary's, else the only template.
+ * Template to pre-fill when editing: the one the salary was built from (the
+ * server records it). Older salaries assigned before that was recorded have no
+ * template id; for those fall back to the template with the same components,
+ * else the only active template.
  */
 export const inferSalaryTemplateId = (
   structure: EmployeeSalaryStructure | null | undefined,
   templates: SalaryTemplate[],
 ): string => {
-  if (structure?.template_id && templates.some((t) => t.id === structure.template_id)) {
-    return structure.template_id;
+  if (structure?.template_id) {
+    // A deleted template can't be re-applied; let the user pick another.
+    return templates.some((t) => t.id === structure.template_id) ? structure.template_id : '';
   }
   const names = new Set((structure?.components ?? []).map((c) => c.component_name));
   if (names.size > 0) {

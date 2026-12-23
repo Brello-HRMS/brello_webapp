@@ -7,8 +7,9 @@ import { Button } from '../../../../components/common';
 import { Loader } from '../../../../components/common/Loader/Loader';
 import { useLetterTemplate } from '../../../letter-management/hooks/useLetterTemplates';
 import { useSignatories } from '../../../letter-management/hooks/useSignatories';
-import { useOfferSettings } from '../../hooks/useOffers';
+import { useOfferLetterPreview, useOfferSettings } from '../../hooks/useOffers';
 import {
+  buildOfferLetterValues,
   findUnfilledPlaceholders,
   renderModelToHtml,
   renderOfferLetter,
@@ -41,15 +42,34 @@ export const OfferReviewStep = ({ wizardState, candidate, onEditDetails, onHtmlC
   const { details, compensation, template_id: templateId, custom_letter_html } = wizardState;
   const [isEditingText, setIsEditingText] = useState(false);
 
-  const { data: templateRes, isLoading: isLoadingTemplate } = useLetterTemplate(templateId ?? '');
+  const candidateName = candidate ? `${candidate.first_name} ${candidate.last_name}` : '';
+
+  // The server renders the letter with the same model as the sent PDF.
+  const {
+    data: previewRes,
+    isLoading: isLoadingPreview,
+    isError: previewFailed,
+  } = useOfferLetterPreview(
+    {
+      candidate_id: wizardState.candidate_id,
+      template_id: templateId,
+      details,
+      compensation,
+    },
+    { enabled: !!templateId && !!wizardState.candidate_id },
+  );
+  const serverPreview = previewRes?.data;
+
+  // Fallback only: if the preview request fails, render in the browser.
+  const { data: templateRes, isLoading: isLoadingTemplate } = useLetterTemplate(
+    previewFailed ? (templateId ?? '') : '',
+  );
   const template = templateRes?.data;
   const { data: settingsRes } = useOfferSettings();
   const { data: signatoriesRes } = useSignatories();
 
-  const candidateName = candidate ? `${candidate.first_name} ${candidate.last_name}` : '';
-
-  const model = useMemo(() => {
-    if (!template) return null;
+  const fallbackModel = useMemo(() => {
+    if (!previewFailed || !template) return null;
     const signatoryId = template.signatory_id ?? settingsRes?.data?.default_signatory_id;
     const signatory = (signatoriesRes?.data ?? []).find((s) => s.id === signatoryId);
     return renderOfferLetter(
@@ -59,14 +79,30 @@ export const OfferReviewStep = ({ wizardState, candidate, onEditDetails, onHtmlC
         position: details.position,
         ctcAnnual: compensation.ctc_annual,
         joiningDate: details.joining_date,
-        departmentId: details.department_id,
         salaryComponents: compensation.salary_components,
       },
       signatory ? { name: signatory.name, designation: signatory.designation } : null,
     );
-  }, [template, settingsRes, signatoriesRes, candidateName, details, compensation]);
+  }, [previewFailed, template, settingsRes, signatoriesRes, candidateName, details, compensation]);
 
-  const unfilled = useMemo(() => (template ? findUnfilledPlaceholders(template) : []), [template]);
+  const model = serverPreview
+    ? { ...serverPreview, heading: serverPreview.heading ?? '' }
+    : fallbackModel;
+
+  const unfilled = useMemo(() => {
+    if (serverPreview) return serverPreview.missing ?? [];
+    if (!template) return [];
+    return findUnfilledPlaceholders(
+      template,
+      buildOfferLetterValues({
+        candidateName,
+        position: details.position,
+        ctcAnnual: compensation.ctc_annual,
+        joiningDate: details.joining_date,
+      }),
+    );
+  }, [serverPreview, template, candidateName, details, compensation]);
+  const isLoadingLetter = isLoadingPreview || (previewFailed && isLoadingTemplate);
   const hasCustomText = !!custom_letter_html;
 
   const startEditing = () => {
@@ -183,13 +219,14 @@ export const OfferReviewStep = ({ wizardState, candidate, onEditDetails, onHtmlC
           <div className={styles.warning} role="status">
             <AlertTriangle size={16} />
             <span>
-              This template uses {unfilled.map((k) => `{{${k}}}`).join(', ')}, which offers don’t
-              fill — they’ll print blank. Edit the text for this offer or update the template.
+              {unfilled.map((k) => `{{${k}}}`).join(', ')} {unfilled.length === 1 ? 'has' : 'have'}{' '}
+              no value for this offer and will print blank. Fill in the offer details, edit the text
+              for this offer, or update the template.
             </span>
           </div>
         )}
 
-        {isLoadingTemplate && templateId ? (
+        {isLoadingLetter && templateId ? (
           <div className={styles.centered}>
             <Loader size="sm" />
           </div>

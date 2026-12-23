@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, List, Pilcrow, Trash2 } from 'lucide-react';
 
 import { Button, Checkbox, Select } from '../../../../components/common';
 import { Input } from '../../../../components/ui/Input/Input';
@@ -16,11 +16,22 @@ import {
   usePublishLetterTemplate,
   useUpdateLetterTemplate,
 } from '../../hooks/useLetterTemplates';
+import { templateBlocks } from '../../utils/letterBlocks';
+import {
+  LETTER_TEMPLATE_TYPE_LABELS,
+  type LetterBlock,
+  type LetterBlockType,
+  type LetterTemplate,
+  type LetterTemplateType,
+} from '../../types/letterTypes';
 
 import styles from './TemplateForm.module.scss';
 
 import type { LetterTemplateFormInput } from '../../validation/letterSchemas';
-import type { LetterTemplate } from '../../types/letterTypes';
+
+const TEMPLATE_TYPE_OPTIONS = (
+  Object.entries(LETTER_TEMPLATE_TYPE_LABELS) as [LetterTemplateType, string][]
+).map(([value, label]) => ({ value, label }));
 
 export interface TemplateFormProps {
   template?: LetterTemplate;
@@ -34,9 +45,9 @@ export interface TemplateFormProps {
 const buildDefaultValues = (template?: LetterTemplate): LetterTemplateFormInput => ({
   category_id: template?.category_id || '',
   name: template?.name || '',
+  template_type: template?.template_type || '',
   heading: template?.heading || '',
-  paragraphs: template?.paragraphs?.length ? [...template.paragraphs] : [],
-  bullet_list: template?.bullet_list?.length ? [...template.bullet_list] : [],
+  blocks: template ? templateBlocks(template).map((b) => ({ ...b })) : [],
   include_salary_table: template?.include_salary_table || false,
   signatory_id: template?.signatory_id || '',
 });
@@ -91,8 +102,7 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template?.id]);
 
-  const paragraphs = useWatch({ control, name: 'paragraphs' }) || [];
-  const bulletList = useWatch({ control, name: 'bullet_list' }) || [];
+  const blocks = (useWatch({ control, name: 'blocks' }) || []) as LetterBlock[];
   const watchedValues = useWatch({ control });
 
   useEffect(() => {
@@ -100,47 +110,39 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(watchedValues)]);
 
+  const setBlocks = (next: LetterBlock[]) =>
+    setValue('blocks', next, { shouldDirty: true, shouldValidate: !!errors.blocks });
+
   const handleHeadingInsert = (key: string) => {
     const current = getValues('heading') || '';
     setValue('heading', `${current}{{${key}}}`, { shouldDirty: true });
   };
 
-  const handleParagraphInsert = (index: number, key: string) => {
-    const next = [...paragraphs];
-    next[index] = `${next[index] || ''}{{${key}}}`;
-    setValue('paragraphs', next, { shouldDirty: true });
-  };
-
-  const handleBulletInsert = (index: number, key: string) => {
-    const next = [...bulletList];
-    next[index] = `${next[index] || ''}{{${key}}}`;
-    setValue('bullet_list', next, { shouldDirty: true });
-  };
-
-  const addParagraph = () => setValue('paragraphs', [...paragraphs, ''], { shouldDirty: true });
-  const removeParagraph = (index: number) =>
-    setValue(
-      'paragraphs',
-      paragraphs.filter((_, i) => i !== index),
-      { shouldDirty: true },
+  const handleBlockInsert = (index: number, key: string) =>
+    setBlocks(
+      blocks.map((b, i) => (i === index ? { ...b, text: `${b.text || ''}{{${key}}}` } : b)),
     );
 
-  /** Moves an item up (-1) or down (+1) within its list. */
-  const moveItem = (field: 'paragraphs' | 'bullet_list', index: number, direction: -1 | 1) => {
-    const list = field === 'paragraphs' ? [...paragraphs] : [...bulletList];
+  const addBlock = (type: LetterBlockType) => setBlocks([...blocks, { type, text: '' }]);
+
+  const removeBlock = (index: number) => setBlocks(blocks.filter((_, i) => i !== index));
+
+  /** Switches one block between paragraph and bullet, keeping its text and position. */
+  const toggleBlockType = (index: number) =>
+    setBlocks(
+      blocks.map((b, i) =>
+        i === index ? { ...b, type: b.type === 'paragraph' ? 'bullet' : 'paragraph' } : b,
+      ),
+    );
+
+  /** Moves a block up (-1) or down (+1). */
+  const moveBlock = (index: number, direction: -1 | 1) => {
     const target = index + direction;
-    if (target < 0 || target >= list.length) return;
-    [list[index], list[target]] = [list[target], list[index]];
-    setValue(field, list, { shouldDirty: true });
+    if (target < 0 || target >= blocks.length) return;
+    const next = [...blocks];
+    [next[index], next[target]] = [next[target], next[index]];
+    setBlocks(next);
   };
-
-  const addBullet = () => setValue('bullet_list', [...bulletList, ''], { shouldDirty: true });
-  const removeBullet = (index: number) =>
-    setValue(
-      'bullet_list',
-      bulletList.filter((_, i) => i !== index),
-      { shouldDirty: true },
-    );
 
   // Note: RHF's handleSubmit types the callback argument as the form's input
   // type (LetterTemplateFormInput), not the zod resolver's output type — the
@@ -150,9 +152,12 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
     const payload = {
       category_id: data.category_id,
       name: data.name,
+      template_type: data.template_type || undefined,
       heading: data.heading || undefined,
-      paragraphs: (data.paragraphs || []).filter((p) => p.trim() !== ''),
-      bullet_list: (data.bullet_list || []).filter((b) => b.trim() !== ''),
+      // The server stores this order and derives paragraphs/bullet_list from it.
+      blocks: (data.blocks || [])
+        .filter((b) => b.text.trim() !== '')
+        .map((b) => ({ type: b.type, text: b.text })),
       include_salary_table: data.include_salary_table,
       signatory_id: data.signatory_id || undefined,
     };
@@ -208,6 +213,25 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
       </div>
 
       <div className={styles.formGroup}>
+        <Controller
+          name="template_type"
+          control={control}
+          render={({ field }) => (
+            <Select
+              label="Used for"
+              placeholder="Work it out from the category"
+              options={TEMPLATE_TYPE_OPTIONS}
+              value={field.value ?? ''}
+              onChange={(val) => field.onChange(String(val))}
+            />
+          )}
+        />
+        <p className={styles.mutedText}>
+          “Offer letter” templates are the ones offered when you create an offer.
+        </p>
+      </div>
+
+      <div className={styles.formGroup}>
         <Input
           label="Template name"
           required
@@ -231,88 +255,75 @@ export const TemplateForm: React.FC<TemplateFormProps> = ({
 
       <div className={styles.formGroup}>
         <div className={styles.labelRow}>
-          <label className={styles.label}>Paragraphs</label>
-          <Button type="button" variant="secondary" size="sm" onClick={addParagraph}>
-            <Plus size={14} />
+          <label className={styles.label}>Letter body</label>
+        </div>
+        {blocks.length === 0 && (
+          <p className={styles.mutedText}>
+            Add paragraphs and bullet points in the order they should appear.
+          </p>
+        )}
+        {blocks.map((block, index) => {
+          const kind = block.type === 'bullet' ? 'bullet' : 'paragraph';
+          return (
+            <div
+              key={index}
+              className={`${styles.repeatableRow} ${kind === 'bullet' ? styles.bulletRow : ''}`}
+            >
+              <div className={styles.repeatableRowHeader}>
+                <button
+                  type="button"
+                  className={styles.blockTypeToggle}
+                  onClick={() => toggleBlockType(index)}
+                  title={kind === 'bullet' ? 'Make this a paragraph' : 'Make this a bullet point'}
+                  aria-label={`Block ${index + 1}: ${kind}. Switch to ${
+                    kind === 'bullet' ? 'paragraph' : 'bullet point'
+                  }`}
+                >
+                  {kind === 'bullet' ? <List size={13} /> : <Pilcrow size={13} />}
+                  {kind === 'bullet' ? 'Bullet point' : 'Paragraph'}
+                </button>
+                <div className={styles.rowActions}>
+                  <InsertVariableDropdown onInsert={(key) => handleBlockInsert(index, key)} />
+                  <ReorderButtons
+                    index={index}
+                    count={blocks.length}
+                    label={kind}
+                    onMove={(direction) => moveBlock(index, direction)}
+                  />
+                  <button
+                    type="button"
+                    className={styles.removeButton}
+                    onClick={() => removeBlock(index)}
+                    title={`Remove ${kind}`}
+                    aria-label={`Remove block ${index + 1}`}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+              <TextArea
+                value={block.text}
+                aria-label={`Block ${index + 1} text`}
+                onChange={(e) =>
+                  setBlocks(
+                    blocks.map((b, i) => (i === index ? { ...b, text: e.target.value } : b)),
+                  )
+                }
+              />
+            </div>
+          );
+        })}
+        <div className={styles.addBlockRow}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => addBlock('paragraph')}>
+            <Pilcrow size={14} />
             Add paragraph
           </Button>
-        </div>
-        {paragraphs.length === 0 && <p className={styles.mutedText}>No paragraphs added yet.</p>}
-        {paragraphs.map((paragraph, index) => (
-          <div key={index} className={styles.repeatableRow}>
-            <div className={styles.repeatableRowHeader}>
-              <span className={styles.rowIndex}>Paragraph {index + 1}</span>
-              <div className={styles.rowActions}>
-                <InsertVariableDropdown onInsert={(key) => handleParagraphInsert(index, key)} />
-                <ReorderButtons
-                  index={index}
-                  count={paragraphs.length}
-                  label="paragraph"
-                  onMove={(direction) => moveItem('paragraphs', index, direction)}
-                />
-                <button
-                  type="button"
-                  className={styles.removeButton}
-                  onClick={() => removeParagraph(index)}
-                  title="Remove paragraph"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </div>
-            <TextArea
-              value={paragraph}
-              onChange={(e) => {
-                const next = [...paragraphs];
-                next[index] = e.target.value;
-                setValue('paragraphs', next, { shouldDirty: true });
-              }}
-            />
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.formGroup}>
-        <div className={styles.labelRow}>
-          <label className={styles.label}>Bullet points</label>
-          <Button type="button" variant="secondary" size="sm" onClick={addBullet}>
-            <Plus size={14} />
-            Add bullet
+          <Button type="button" variant="secondary" size="sm" onClick={() => addBlock('bullet')}>
+            <List size={14} />
+            Add bullet point
           </Button>
         </div>
-        {bulletList.length === 0 && <p className={styles.mutedText}>No bullet points added yet.</p>}
-        {bulletList.map((bullet, index) => (
-          <div key={index} className={styles.repeatableRow}>
-            <div className={styles.repeatableRowHeader}>
-              <span className={styles.rowIndex}>Bullet {index + 1}</span>
-              <div className={styles.rowActions}>
-                <InsertVariableDropdown onInsert={(key) => handleBulletInsert(index, key)} />
-                <ReorderButtons
-                  index={index}
-                  count={bulletList.length}
-                  label="bullet"
-                  onMove={(direction) => moveItem('bullet_list', index, direction)}
-                />
-                <button
-                  type="button"
-                  className={styles.removeButton}
-                  onClick={() => removeBullet(index)}
-                  title="Remove bullet"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </div>
-            <TextArea
-              value={bullet}
-              onChange={(e) => {
-                const next = [...bulletList];
-                next[index] = e.target.value;
-                setValue('bullet_list', next, { shouldDirty: true });
-              }}
-            />
-          </div>
-        ))}
+        {errors.blocks?.message && <p className={styles.errorText}>{errors.blocks.message}</p>}
       </div>
 
       <div className={styles.formGroup}>

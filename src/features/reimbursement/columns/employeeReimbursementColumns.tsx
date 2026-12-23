@@ -2,7 +2,7 @@ import { Pencil, Trash2, Paperclip } from 'lucide-react';
 
 import { formatINR } from '../../../utils/numberUtils';
 import { resolveAssetUrl } from '../../../utils/assetUrl';
-import { ReimbursementStatus } from '../types/reimbursementTypes';
+import { REIMBURSEMENT_CATEGORY_LABELS, ReimbursementStatus } from '../types/reimbursementTypes';
 
 import styles from './employeeReimbursementColumns.module.scss';
 
@@ -43,8 +43,17 @@ export const employeeReimbursementColumns = ({
     cell: (info) => (
       <div className={styles.stackTight}>
         <span className={styles.titleCell}>{info.row.original.title}</span>
-        {info.row.original.expense_description && (
-          <span className={styles.subText}>{info.row.original.expense_description}</span>
+        {(info.row.original.category || info.row.original.expense_description) && (
+          <span className={styles.subText}>
+            {[
+              info.row.original.category
+                ? REIMBURSEMENT_CATEGORY_LABELS[info.row.original.category]
+                : null,
+              info.row.original.expense_description,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
         )}
       </div>
     ),

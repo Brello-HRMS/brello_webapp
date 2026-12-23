@@ -4,6 +4,8 @@ import { getLocalTodayIso } from '../../../utils/validation';
 
 export const addReimbursementSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(255),
+  /** '' = no category */
+  category: z.string().optional(),
   expense_description: z.string().trim().optional(),
   expense_date: z
     .string()

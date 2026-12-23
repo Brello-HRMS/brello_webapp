@@ -11,6 +11,15 @@ import type { ProjectData, TimesheetEntryData } from './ProjectHoursTable';
 
 const localizer = momentLocalizer(moment);
 
+/** "09:00 AM - 11:30 AM", or '' for an hours-only entry. */
+const formatTimeRange = (entry: TimesheetEntryData) =>
+  entry.startTime && entry.endTime
+    ? `${moment(entry.startTime, 'HH:mm').format('hh:mm A')} - ${moment(
+        entry.endTime,
+        'HH:mm',
+      ).format('hh:mm A')}`
+    : '';
+
 interface TimesheetCalendarProps {
   entries: TimesheetEntryData[];
   projects: ProjectData[];
@@ -58,10 +67,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ entry, projects, onSelect }) 
     return entry.projectName.substring(0, 3).toUpperCase();
   })();
 
-  const formattedTime = `${moment(entry.startTime, 'HH:mm').format('hh:mm A')} - ${moment(
-    entry.endTime,
-    'HH:mm',
-  ).format('hh:mm A')}`;
+  const formattedTime = formatTimeRange(entry);
 
   const handleMouseEnter = () => {
     if (cardRef.current) {
@@ -111,10 +117,12 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ entry, projects, onSelect }) 
               <span className={styles.popoverLabel}>Hours:</span>
               <span className={styles.popoverValue}>{entry.hours}h</span>
             </div>
-            <div className={styles.popoverField}>
-              <span className={styles.popoverLabel}>Time:</span>
-              <span className={styles.popoverValue}>{formattedTime}</span>
-            </div>
+            {formattedTime && (
+              <div className={styles.popoverField}>
+                <span className={styles.popoverLabel}>Time:</span>
+                <span className={styles.popoverValue}>{formattedTime}</span>
+              </div>
+            )}
             <div className={styles.popoverField}>
               <span className={styles.popoverLabel}>Task:</span>
               <span className={styles.popoverValue}>{entry.description}</span>
@@ -211,9 +219,7 @@ const MoreIndicator: React.FC<MoreIndicatorProps> = ({ entries, projects, onSele
               {entries.map((entry) => {
                 const project = projects.find((p) => p.id === entry.projectId);
                 const color = project?.color || '#8300ff';
-                const formattedTime = `${moment(entry.startTime, 'HH:mm').format(
-                  'hh:mm A',
-                )} - ${moment(entry.endTime, 'HH:mm').format('hh:mm A')}`;
+                const formattedTime = formatTimeRange(entry);
 
                 return (
                   <div
@@ -229,7 +235,7 @@ const MoreIndicator: React.FC<MoreIndicatorProps> = ({ entries, projects, onSele
                     <div className={styles.morePopoverItemHeader}>
                       <strong style={{ color }}>{entry.projectName}</strong>
                       <span>
-                        {entry.hours}h ({formattedTime})
+                        {entry.hours}h{formattedTime ? ` (${formattedTime})` : ''}
                       </span>
                     </div>
                     <div className={styles.morePopoverItemDesc}>{entry.description}</div>
@@ -257,6 +263,18 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
   // Map timesheet entries into react-big-calendar events
   const events = React.useMemo<CalendarEvent[]>(() => {
     return entries.map((entry) => {
+      if (!entry.startTime || !entry.endTime) {
+        // Hours-only entries sit in the all-day row of the week/day views
+        const day = moment(entry.date).startOf('day').toDate();
+        return {
+          id: entry.id,
+          title: `${entry.projectName}: ${entry.hours}h`,
+          start: day,
+          end: day,
+          allDay: true,
+          resource: entry,
+        };
+      }
       const [startH, startM] = entry.startTime.split(':').map(Number);
       const [endH, endM] = entry.endTime.split(':').map(Number);
 
@@ -379,7 +397,9 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
             <strong className={styles.eventTitleText}>{entry.projectName}</strong>
           </div>
           <div className={styles.eventTimeText}>
-            {entry.startTime} - {entry.endTime} ({entry.hours} hrs)
+            {entry.startTime && entry.endTime
+              ? `${entry.startTime} - ${entry.endTime} (${entry.hours} hrs)`
+              : `${entry.hours} hrs`}
           </div>
           {view !== 'month' && <div className={styles.eventDescText}>{entry.description}</div>}
         </div>

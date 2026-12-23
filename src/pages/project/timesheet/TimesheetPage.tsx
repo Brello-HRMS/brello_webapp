@@ -144,8 +144,9 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
         projectId: entry.project_id,
         projectName: entry.project_name,
         date: moment(day.date).format('YYYY-MM-DD'),
-        startTime: entry.start_time,
-        endTime: entry.end_time,
+        // '' marks an hours-only entry
+        startTime: entry.start_time ?? '',
+        endTime: entry.end_time ?? '',
         hours: parseHHMMToHours(entry.worked_hours),
         description: entry.task_description,
         notes: entry.note || '',
@@ -234,11 +235,15 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
   };
 
   const handleSaveEntry = async (formData: TimesheetEntryFormResult) => {
+    // Either start/end times or just hours; the server stores hours as a duration
+    const span =
+      formData.startTime && formData.endTime
+        ? { start_time: formData.startTime, end_time: formData.endTime }
+        : { hours: formData.hours };
     const payload = {
       project_id: formData.projectId,
       entry_date: formData.date,
-      start_time: formData.startTime,
-      end_time: formData.endTime,
+      ...span,
       task_description: formData.description,
       note: formData.notes ?? '',
     };

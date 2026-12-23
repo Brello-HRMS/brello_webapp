@@ -18,18 +18,32 @@ export const isApprovalTab = (value: string | null): value is ApprovalTabKey =>
 
 export type CorrectionStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED';
 
+export type CorrectionType =
+  | 'AUTO_CHECKOUT'
+  | 'MISSED_CHECK_IN'
+  | 'MISSED_CHECK_OUT'
+  | 'WRONG_TIME'
+  | 'ABSENT';
+
 /** Row returned by GET /attendance/admin/correction-requests */
 export interface AdminCorrectionRequest {
   id: string;
-  attendance_record_id: string;
-  attendance_session_id: string;
+  attendance_record_id: string | null;
+  attendance_session_id: string | null;
   employee_id: string;
   employee_name?: string;
   employee_code?: string | null;
   attendance_date?: string | null;
-  requested_check_out_at: string;
-  auto_checkout_at: string;
+  /** AUTO_CHECKOUT for auto-checkout disputes; otherwise a "fix this day" request. */
+  correction_type?: CorrectionType;
+  requested_check_in_at?: string | null;
+  requested_check_out_at: string | null;
+  auto_checkout_at: string | null;
   auto_worked_minutes: number;
+  /** What the day showed when the request was raised (day fixes). */
+  original_check_in_at?: string | null;
+  original_check_out_at?: string | null;
+  original_status?: string | null;
   employee_reason: string;
   approval_status: CorrectionStatus;
   reviewer_notes?: string | null;

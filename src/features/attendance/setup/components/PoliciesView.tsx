@@ -65,7 +65,19 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onCreate, onEdit }) 
       {
         accessorKey: 'name',
         header: 'Policy',
-        cell: (info) => <span className={styles.name}>{info.row.original.name}</span>,
+        cell: (info) => (
+          <span className={styles.name}>
+            {info.row.original.name}
+            {info.row.original.is_default && (
+              <span
+                className={styles.defaultTag}
+                title="Covers everyone who isn't on another policy, including new joiners"
+              >
+                Default
+              </span>
+            )}
+          </span>
+        ),
       },
       {
         id: 'hours',
@@ -146,7 +158,13 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onCreate, onEdit }) 
         isOpen={!!ruleToDelete}
         onClose={() => setRuleToDelete(null)}
         title="Delete attendance policy?"
-        description={`Employees on "${ruleToDelete?.name ?? ''}" will no longer have working hours or days off set until you add them to another policy.`}
+        description={
+          ruleToDelete?.is_default
+            ? `"${ruleToDelete.name}" is the default policy. Anyone not on another policy will have no working hours or days off until you add them to one.`
+            : rules.some((r) => r.is_default && r.id !== ruleToDelete?.id)
+              ? `Employees on "${ruleToDelete?.name ?? ''}" will move to the default policy.`
+              : `Employees on "${ruleToDelete?.name ?? ''}" will no longer have working hours or days off set until you add them to another policy.`
+        }
         actionLabel="Delete"
         isActionLoading={isDeleting}
         onAction={async () => {

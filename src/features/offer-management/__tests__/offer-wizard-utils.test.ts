@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import { clearOfferDraft, loadOfferDraft, saveOfferDraft } from '../utils/offerDraftStorage';
 import {
+  buildOfferLetterValues,
   findUnfilledPlaceholders,
   renderModelToHtml,
   renderOfferLetter,
@@ -92,12 +93,22 @@ describe('offer letter preview', () => {
     expect(model.heading).toBe('Offer for Asha Verma');
     expect(model.paragraphs[0]).toContain('You join as Designer on ');
     expect(model.paragraphs[1]).toBe('Your manager is {{manager}}.');
-    expect(model.bulletList[0]).toBe('CTC: 1200000');
+    expect(model.bulletList[0]).toBe('CTC: ₹12,00,000');
     expect(model.salaryTable).toEqual({
       components: [{ component_name: 'Basic', amount: 600000 }],
       total: 1200000,
     });
-    expect(findUnfilledPlaceholders(template)).toEqual(['manager']);
+    expect(
+      findUnfilledPlaceholders(
+        template,
+        buildOfferLetterValues({
+          candidateName: 'Asha Verma',
+          position: 'Designer',
+          ctcAnnual: 1200000,
+          joiningDate: '2027-01-04',
+        }),
+      ),
+    ).toEqual(['manager']);
   });
 
   it('turns the rendered letter into escaped HTML for "Edit text for this offer"', () => {
@@ -109,5 +120,26 @@ describe('offer letter preview', () => {
       signatory: null,
     });
     expect(html).toBe('<h2>Offer &lt;b&gt;</h2><p>Hello &amp; welcome</p>');
+  });
+
+  it('keeps mixed block order in the fallback render and the edit HTML', () => {
+    const model = renderOfferLetter(
+      {
+        ...template,
+        heading: null,
+        blocks: [
+          { type: 'paragraph', text: 'Hi {{employee_name}}' },
+          { type: 'bullet', text: 'One' },
+          { type: 'bullet', text: 'Two' },
+          { type: 'paragraph', text: 'Bye' },
+        ],
+        include_salary_table: false,
+      },
+      { candidateName: 'Asha' },
+      null,
+    );
+    expect(renderModelToHtml(model)).toBe(
+      '<p>Hi Asha</p><ul><li>One</li><li>Two</li></ul><p>Bye</p>',
+    );
   });
 });

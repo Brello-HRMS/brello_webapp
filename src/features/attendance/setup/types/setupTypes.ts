@@ -60,6 +60,8 @@ export interface IRule {
   shift?: { id: string; name: string };
   weekly_off?: { id: string; name: string };
   assigned_to?: string;
+  /** The org default: applies to everyone with no other policy (incl. new joiners). */
+  is_default?: boolean;
 }
 
 export interface IGeoFence {

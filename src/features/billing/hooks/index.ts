@@ -5,6 +5,9 @@ import {
   getSubscription,
   getOrgPlans,
   changePlan,
+  previewChangePlan,
+  previewRenewal,
+  renewSubscription,
   cancelPendingChange,
   getCurrentInvoice,
   getInvoice,
@@ -21,6 +24,7 @@ import {
 
 import type { ApiError } from '../../../types/common';
 import type {
+  BillingCycle,
   ChangePlanRequest,
   InvoiceStatus,
   SendInvoiceRequest,
@@ -66,6 +70,40 @@ export const useChangePlan = () => {
   });
 };
 
+/** Exact amounts for a change or renewal, fetched while the confirm sheet is open. */
+export const useBillingPreview = (
+  target:
+    | { kind: 'renewal' }
+    | { kind: 'change'; plan_id: string; billing_cycle: BillingCycle }
+    | null,
+) =>
+  useQuery({
+    queryKey: ['billing', 'preview', target],
+    queryFn: () =>
+      target?.kind === 'change'
+        ? previewChangePlan({ plan_id: target.plan_id, billing_cycle: target.billing_cycle })
+        : previewRenewal(),
+    enabled: !!target,
+    retry: false,
+    staleTime: 0,
+  });
+
+export const useRenewSubscription = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: renewSubscription,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: SUBSCRIPTION_KEY });
+      qc.invalidateQueries({ queryKey: PLANS_KEY });
+      qc.invalidateQueries({ queryKey: CURRENT_INVOICE_KEY });
+      qc.invalidateQueries({ queryKey: INVOICE_LIST_KEY });
+    },
+    onError: (error: ApiError) => {
+      showToast(error?.data?.message || 'Failed to renew. Please try again.', 'error');
+    },
+  });
+};
+
 export const useCancelPendingChange = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -100,7 +138,7 @@ export const useInvoice = (id: string) =>
 export const useInvoiceList = (params: {
   page?: number;
   limit?: number;
-  invoice_status?: InvoiceStatus;
+  invoice_status?: InvoiceStatus | InvoiceStatus[];
 }) =>
   useQuery({
     queryKey: [...INVOICE_LIST_KEY, params],

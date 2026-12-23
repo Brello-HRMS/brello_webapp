@@ -178,6 +178,9 @@ const OfferDetailPage = () => {
       ? `${window.location.origin}/offer/portal/${currentVersion.access_token}`
       : null;
   const isResend = !!offer.offer_number && offer.offer_status !== 'DRAFT';
+  // The org's approval chain covers this offer: "Send" goes to the approvers first.
+  const needsApproval = !!offer.approval_required;
+  const sendLabel = needsApproval ? 'Send for approval' : isResend ? 'Resend offer' : 'Send offer';
 
   const copyCandidateLink = async () => {
     if (!candidateLink) return;
@@ -220,7 +223,7 @@ const OfferDetailPage = () => {
       case 'send':
         return (
           <Button variant="primary" onClick={() => setIsConfirmingSend(true)} disabled={isSending}>
-            <Send size={15} /> {isResend ? 'Resend offer' : 'Send offer'}
+            <Send size={15} /> {sendLabel}
           </Button>
         );
       case 'edit':
@@ -254,7 +257,7 @@ const OfferDetailPage = () => {
       canSend && hasCreateAccess && primaryKey !== 'send'
         ? {
             icon: <Send size={14} />,
-            title: isResend ? 'Resend offer' : 'Send offer',
+            title: sendLabel,
             action: () => setIsConfirmingSend(true),
           }
         : null,
@@ -689,13 +692,25 @@ const OfferDetailPage = () => {
       <WarningModal
         isOpen={isConfirmingSend}
         onClose={() => setIsConfirmingSend(false)}
-        title={isResend ? 'Resend this offer?' : 'Send this offer?'}
-        description={`${candidateName}${candidate?.email ? ` (${candidate.email})` : ''} will get an email with a link to ${
-          isResend ? 'the latest version of ' : ''
-        }the offer${offer.position ? ` for ${offer.position}` : ''}${
-          offer.ctc_annual ? ` at ₹${Number(offer.ctc_annual).toLocaleString('en-IN')} a year` : ''
-        }.`}
-        actionLabel={isSending ? 'Sending…' : isResend ? 'Resend offer' : 'Send offer'}
+        title={
+          needsApproval
+            ? 'Send this offer for approval?'
+            : isResend
+              ? 'Resend this offer?'
+              : 'Send this offer?'
+        }
+        description={
+          needsApproval
+            ? `Your organisation needs this offer approved first. It goes to the approvers in order; once everyone approves, you can send it to ${candidateName}.`
+            : `${candidateName}${candidate?.email ? ` (${candidate.email})` : ''} will get an email with a link to ${
+                isResend ? 'the latest version of ' : ''
+              }the offer${offer.position ? ` for ${offer.position}` : ''}${
+                offer.ctc_annual
+                  ? ` at ₹${Number(offer.ctc_annual).toLocaleString('en-IN')} a year`
+                  : ''
+              }.`
+        }
+        actionLabel={isSending ? 'Sending…' : sendLabel}
         actionVariant="primary"
         onAction={confirmSend}
         isActionLoading={isSending}

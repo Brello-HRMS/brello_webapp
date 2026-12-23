@@ -4,6 +4,8 @@ import {
   addEducation,
   addExperience,
   deleteEducationItem,
+  deleteEmployeeAsset,
+  deleteEmployeeDocument,
   deleteExperienceItem,
   finalizeOnboarding,
   linkDocuments,
@@ -133,6 +135,20 @@ export const useEmployeeMutations = (employeeId: string) => {
           linkDocuments(employeeId, { documents }),
         'Document added',
         "Couldn't add the document",
+      ),
+    ),
+    deleteDocument: useMutation(
+      make(
+        (docId: string) => deleteEmployeeDocument(employeeId, docId),
+        'Document removed',
+        "Couldn't remove the document",
+      ),
+    ),
+    deleteAsset: useMutation(
+      make(
+        (assetId: string) => deleteEmployeeAsset(employeeId, assetId),
+        'Asset removed',
+        "Couldn't remove the asset",
       ),
     ),
     sendInvite: useMutation(

@@ -29,6 +29,8 @@ import type { PlanAction } from '../../features/billing/utils/planAction';
 import type { PlanData, VerifyPaymentData } from '../../features/billing/types';
 
 type PlanTarget = { plan: PlanData; action: PlanAction; cycle: BillingCycle };
+/** Renewal needs no plan: the server renews the current (or scheduled) plan. */
+type PayTarget = PlanTarget | { plan: PlanData | null; action: 'renew'; cycle: BillingCycle };
 
 const fmtDate = (date: string, month: 'short' | 'long' = 'short') =>
   new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month, year: 'numeric' });
@@ -38,7 +40,7 @@ const PAGE_SUBTITLE = 'Your plan, seats and what you pay.';
 
 const BillingPlanPage: React.FC = () => {
   const [selectedCycle, setSelectedCycle] = useState<BillingCycle | null>(null);
-  const [payTarget, setPayTarget] = useState<PlanTarget | null>(null);
+  const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
   const [scheduleTarget, setScheduleTarget] = useState<PlanTarget | null>(null);
   const [successData, setSuccessData] = useState<VerifyPaymentData | null>(null);
   const [now] = useState(Date.now);
@@ -125,22 +127,23 @@ const BillingPlanPage: React.FC = () => {
       handlePayPendingInvoice();
       return;
     }
-    const planId = subscription?.pending_plan_id ?? subscription?.plan?.id;
-    const renewCycle =
-      (subscription?.pending_billing_cycle as BillingCycle | null) ??
-      subscription?.billing_cycle ??
-      cycle;
-    const plan = plans.find((p) => p.id === planId);
-    if (!plan) {
-      showToast('Pick a plan below to renew.', 'info');
-      return;
-    }
-    setPayTarget({ plan, action: 'renew', cycle: renewCycle });
+    // The confirm sheet asks the server what is renewed and for how much;
+    // the plan here only names it while that loads.
+    const renewPlanId = subscription?.pending_plan_id ?? subscription?.plan?.id;
+    setPayTarget({
+      plan: plans.find((p) => p.id === renewPlanId) ?? null,
+      action: 'renew',
+      cycle,
+    });
   };
 
   const handleChangePlan = (planId: string, action: PlanAction) => {
     const plan = plans.find((p) => p.id === planId);
     if (!plan) return;
+    if (action === 'renew') {
+      setPayTarget({ plan, action: 'renew', cycle });
+      return;
+    }
     if (isScheduledAction(action)) {
       setScheduleTarget({ plan, action, cycle });
     } else {
@@ -334,7 +337,6 @@ const BillingPlanPage: React.FC = () => {
         plan={payTarget?.plan ?? null}
         action={payTarget?.action ?? null}
         cycle={payTarget?.cycle ?? cycle}
-        activeEmployees={activeEmployees}
         onClose={() => setPayTarget(null)}
         onPaid={handlePaid}
       />

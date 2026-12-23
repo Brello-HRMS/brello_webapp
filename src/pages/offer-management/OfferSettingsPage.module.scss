@@ -333,3 +333,33 @@
 .tabContent + .tabContent {
   border-top: 1px solid var(--color-gray-200);
 }
+
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-primary-50, var(--color-gray-100));
+  color: var(--color-primary-600, var(--color-gray-700));
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.iconBtn {
+  composes: removeBtn;
+
+  &:hover {
+    background: var(--color-gray-100);
+    color: var(--color-gray-700);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    background: transparent;
+  }
+}

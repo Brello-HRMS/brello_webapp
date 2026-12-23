@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Users } from 'lucide-react';
+import { ChevronDown, Users } from 'lucide-react';
 import { useForm, Controller, type SubmitHandler, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -9,6 +9,7 @@ import { Button } from '../../../../components/common/Button/Button';
 import { Select, type SelectOption } from '../../../../components/common/Select/Select';
 import { MultiSelect } from '../../../../components/common/MultiSelect/MultiSelect';
 import { WarningModal } from '../../../../components/common/WarningModal/WarningModal';
+import { Popover } from '../../../../components/common/Popover/Popover';
 import { getDashboardStats } from '../../../../api/employees';
 import { MarkdownEditor } from '../../../../components/common/MarkdownEditor/MarkdownEditor';
 import { Input } from '../../../../components/ui/Input/Input';
@@ -28,6 +29,7 @@ import {
   AnnouncementAudienceType,
   AnnouncementPriority,
   AnnouncementPublishType,
+  AnnouncementStatus,
 } from '../../types/announcementTypes';
 
 import styles from './CreateAnnouncementModal.module.scss';
@@ -90,6 +92,9 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
   const resolvedAnnouncement = detailAnnouncement ?? editingAnnouncement;
   const isSaving = isCreating || isUpdating;
   const isEditing = !!editingAnnouncement;
+  // A draft keeps the "Save draft / Publish" choice while it's edited
+  const isDraft = !isEditing || editingAnnouncement?.status === AnnouncementStatus.DRAFT;
+  const [isPublishMenuOpen, setPublishMenuOpen] = useState(false);
 
   const {
     register,
@@ -97,6 +102,8 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
     control,
     reset,
     setValue,
+    getValues,
+    setError,
     formState: { errors },
   } = useForm<AnnouncementSchemaType>({
     resolver: zodResolver(announcementSchema),
@@ -232,25 +239,69 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
       send_email: data.send_email,
     };
 
-    if (isEditing && editingAnnouncement) {
+    if (isEditing && editingAnnouncement && !isDraft) {
       await updateAnnouncement({ id: editingAnnouncement.id, data: payload });
       reset(DEFAULT_VALUES);
       onClose();
       return;
     }
-    // Publishing reaches people, so confirm with a summary first.
-    setPendingPayload(payload);
+    // Publishing reaches people, so confirm with a summary first. For a draft
+    // being edited, save_as_draft: false takes it out of draft.
+    setPendingPayload(isEditing ? { ...payload, save_as_draft: false } : payload);
   };
 
-  const confirmCreate = async () => {
+  const confirmPublish = async () => {
     if (!pendingPayload) return;
     try {
-      await createAnnouncement(pendingPayload);
+      if (isEditing && editingAnnouncement) {
+        await updateAnnouncement({ id: editingAnnouncement.id, data: pendingPayload });
+      } else {
+        await createAnnouncement(pendingPayload);
+      }
       setPendingPayload(null);
       reset(DEFAULT_VALUES);
       onClose();
     } catch {
       // The hook shows the error toast; keep the confirm open to retry.
+    }
+  };
+
+  /** Saves what's there so far without publishing. Only a title is needed. */
+  const saveDraft = async () => {
+    const data = getValues();
+    if (!data.title.trim()) {
+      setError('title', { message: 'Add a title to save a draft' });
+      return;
+    }
+    const payload: CreateAnnouncementPayload = {
+      title: data.title.trim(),
+      description_html: data.description_html,
+      priority: data.priority,
+      publish_type: data.publish_type,
+      scheduled_at:
+        data.publish_type === AnnouncementPublishType.SCHEDULED && data.scheduled_at
+          ? data.scheduled_at
+          : undefined,
+      audience: {
+        type: data.audience_type,
+        department_ids: data.department_ids,
+        location_ids: data.location_ids,
+        employee_ids: data.employee_ids,
+      },
+      send_push: data.send_push,
+      send_email: data.send_email,
+      save_as_draft: true,
+    };
+    try {
+      if (isEditing && editingAnnouncement) {
+        await updateAnnouncement({ id: editingAnnouncement.id, data: payload });
+      } else {
+        await createAnnouncement(payload);
+      }
+      reset(DEFAULT_VALUES);
+      onClose();
+    } catch {
+      // The hook shows the error toast; keep the form open.
     }
   };
 
@@ -289,34 +340,58 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
             <Button variant="secondary" onClick={handleClose} disabled={isSaving}>
               Cancel
             </Button>
-            {isEditing ? (
+            {!isDraft ? (
               <Button variant="primary" onClick={handleSubmit(onSubmit)} disabled={isSaving}>
                 {isSaving ? 'Saving...' : 'Save changes'}
               </Button>
-            ) : isScheduling ? (
-              <Button
-                variant="primary"
-                onClick={() => submitAs(AnnouncementPublishType.SCHEDULED)}
-                disabled={isSaving}
-              >
-                Schedule
-              </Button>
             ) : (
               <>
-                <Button
-                  variant="secondary"
-                  onClick={() => setValue('publish_type', AnnouncementPublishType.SCHEDULED)}
-                  disabled={isSaving}
-                >
-                  Schedule…
+                <Button variant="secondary" onClick={() => void saveDraft()} disabled={isSaving}>
+                  Save draft
                 </Button>
-                <Button
-                  variant="primary"
-                  onClick={() => submitAs(AnnouncementPublishType.INSTANT)}
-                  disabled={isSaving}
-                >
-                  Publish now
-                </Button>
+                {isScheduling ? (
+                  <Button
+                    variant="primary"
+                    onClick={() => submitAs(AnnouncementPublishType.SCHEDULED)}
+                    disabled={isSaving}
+                  >
+                    Schedule
+                  </Button>
+                ) : (
+                  <div className={styles.splitButton}>
+                    <Button
+                      variant="primary"
+                      className={styles.splitMain}
+                      onClick={() => submitAs(AnnouncementPublishType.INSTANT)}
+                      disabled={isSaving}
+                    >
+                      Publish now
+                    </Button>
+                    <Popover
+                      isOpen={isPublishMenuOpen}
+                      setIsOpen={setPublishMenuOpen}
+                      dropdownClassName={styles.splitMenu}
+                      trigger={
+                        <Button
+                          variant="primary"
+                          className={styles.splitToggle}
+                          disabled={isSaving}
+                          aria-label="More publish options"
+                          aria-haspopup="menu"
+                          aria-expanded={isPublishMenuOpen}
+                        >
+                          <ChevronDown size={16} />
+                        </Button>
+                      }
+                      items={[
+                        {
+                          title: 'Schedule…',
+                          action: () => setValue('publish_type', AnnouncementPublishType.SCHEDULED),
+                        },
+                      ]}
+                    />
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -380,7 +455,7 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
                 error={errors.scheduled_at?.message}
                 {...register('scheduled_at')}
               />
-              {!isEditing && (
+              {isDraft && (
                 <button
                   type="button"
                   className={styles.linkButton}
@@ -500,14 +575,14 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
         }
         description={`"${pendingPayload?.title ?? ''}" — ${audienceSummary}.`}
         actionLabel={
-          isCreating
+          isSaving
             ? 'Saving...'
             : pendingPayload?.publish_type === AnnouncementPublishType.SCHEDULED
               ? 'Schedule'
               : 'Publish now'
         }
-        isActionLoading={isCreating}
-        onAction={confirmCreate}
+        isActionLoading={isSaving}
+        onAction={confirmPublish}
       />
     </>
   );
