@@ -13,6 +13,7 @@ import {
   usePublishLetterTemplate,
 } from '../../features/letter-management/hooks/useLetterTemplates';
 import { showToast } from '../../features/ToastFeature/ShowToast';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import styles from './TemplateEditorPage.module.scss';
 
@@ -31,6 +32,7 @@ const TemplateEditorPage = () => {
 
   const { data: templateResponse, isLoading } = useLetterTemplate(id || '');
   const template = templateResponse?.data;
+  useBreadcrumbLabel(id, template?.name);
 
   const { mutate: publishTemplate, isPending: isPublishing } = usePublishLetterTemplate();
   const { mutate: duplicateTemplate, isPending: isDuplicating } = useDuplicateLetterTemplate();

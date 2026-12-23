@@ -20,6 +20,7 @@ import { ModuleCode, ActionCode } from '../../enum/modules';
 import { AddProjectModal } from '../../features/project/components/AddProjectModal';
 import { useDeleteProject } from '../../features/project/hooks/useDeleteProject';
 import { resolveAssetUrl } from '../../utils/assetUrl';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import styles from './ClientDetailPage.module.scss';
 
@@ -59,6 +60,7 @@ const ClientDetailPage = () => {
   }, [selectedStatus, pagination, debouncedSearchQuery]);
 
   const { data: client, isLoading: isClientLoading } = useClient(id || '');
+  useBreadcrumbLabel(id, client?.name);
   const { data: projectsResponse } = useProjects(id || '', queryParams);
 
   const projects = useMemo(() => projectsResponse?.data?.data || [], [projectsResponse]);

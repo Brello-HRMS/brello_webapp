@@ -73,13 +73,28 @@ export const BoardColumn = ({
           <h3 className={styles.columnTitle}>{status.name}</h3>
           <span
             className={cx(styles.columnCount, overLimit && styles.columnCountOver)}
-            title={status.wip_limit !== null ? `WIP limit ${status.wip_limit}` : undefined}
+            title={
+              status.wip_limit !== null
+                ? `${statusTotal} of ${status.wip_limit} (WIP limit)`
+                : `${statusTotal} ${statusTotal === 1 ? 'item' : 'items'}`
+            }
           >
             {statusTotal}
-            {status.wip_limit !== null && ` / ${status.wip_limit}`}
+            {status.wip_limit !== null && `/${status.wip_limit}`}
           </span>
           {overLimit && <span className={styles.wipWarning}>Over WIP limit</span>}
           {atLimit && !overLimit && <span className={styles.wipNote}>At limit</span>}
+          {canCreate && (
+            <button
+              type="button"
+              className={styles.columnAction}
+              onClick={() => setIsAdding(true)}
+              aria-label={`Add a task to ${status.name}`}
+              title="Add task"
+            >
+              <Plus size={16} aria-hidden />
+            </button>
+          )}
         </header>
       )}
 

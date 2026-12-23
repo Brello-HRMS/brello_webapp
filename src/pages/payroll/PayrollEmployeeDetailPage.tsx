@@ -12,6 +12,7 @@ import { useSalaryTemplates } from '../../features/payroll/hooks/usePayrollConfi
 import { assignSalarySchema } from '../../features/payroll/validation/payrollSchema';
 import { getInitials } from '../../utils/stringUtils';
 import { formatINR } from '../../utils/numberUtils';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import { ComponentGrid } from './components/ComponentGrid';
 import { EmployeeProfileCard } from './components/EmployeeProfileCard';
@@ -28,6 +29,7 @@ const PayrollEmployeeDetailPage: React.FC = () => {
 
   // Queries & Mutations
   const { salaryStructure, isLoading, refetch } = useEmployeeSalaryStructure(employeeId ?? null);
+  useBreadcrumbLabel(employeeId, salaryStructure?.employee?.name);
   const { templates, isLoading: isTemplatesLoading } = useSalaryTemplates();
   const { assignSalary, isAssigning } = useAssignSalary();
   const { runDryRun } = useDryRun();

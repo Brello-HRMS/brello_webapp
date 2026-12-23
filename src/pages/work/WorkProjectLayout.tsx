@@ -3,10 +3,10 @@ import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from '
 import {
   BarChart3,
   CalendarRange,
-  ChevronRight,
+  ChevronLeft,
   FileText,
-  Inbox,
   Kanban,
+  LayoutDashboard,
   ListTodo,
   Plus,
   Rows3,
@@ -39,17 +39,23 @@ import {
 import { HEALTH_META } from '../../features/work/utils/workMeta';
 import { cx } from '../../features/work/utils/cx';
 import styles from '../../features/work/components/layout/WorkLayout.module.scss';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 const VIEW_TABS: Array<{ id: WorkViewId; label: string; icon: typeof Kanban }> = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'board', label: 'Board', icon: Kanban },
   { id: 'list', label: 'List', icon: Rows3 },
   { id: 'backlog', label: 'Backlog', icon: ListTodo },
   { id: 'timeline', label: 'Timeline', icon: CalendarRange },
-  { id: 'triage', label: 'Intake', icon: Inbox },
   { id: 'docs', label: 'Docs', icon: FileText },
   { id: 'insights', label: 'Insights', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+/** Views reached from the sidebar (Inbox) or the header gear, not a tab */
+const OFF_TAB_TITLES: Partial<Record<WorkViewId, string>> = {
+  triage: 'Inbox',
+  settings: 'Project settings',
+};
 
 /** Max avatars in the header's "people on this project" stack */
 const HEADER_AVATARS = 5;
@@ -61,6 +67,7 @@ export const WorkProjectLayout = () => {
   const { board, topLevelTasks, memberById, isLoading, isError, refetch, error } =
     useWorkBoard(projectId);
   const { canCreate } = useWorkPermissions();
+  useBreadcrumbLabel(projectId, board?.project.name);
 
   const [createState, setCreateState] = useState<{ open: boolean; defaults?: CreateTaskDefaults }>({
     open: false,
@@ -70,7 +77,6 @@ export const WorkProjectLayout = () => {
   const showFilters = FILTERABLE_VIEWS.includes(activeView);
   const filters = useMemo(() => filtersFromParams(searchParams), [searchParams]);
   const openTaskId = searchParams.get('task');
-  const triageCount = topLevelTasks.filter((t) => t.is_triage).length;
 
   const contributors = useMemo(() => {
     const ids = new Set<string>();
@@ -164,36 +170,32 @@ export const WorkProjectLayout = () => {
 
   const { project } = board;
   const health = HEALTH_META[project.health_status] ?? HEALTH_META.ON_TRACK;
+  const itemCount = topLevelTasks.filter((t) => !t.is_triage).length;
+  const offTabTitle = OFF_TAB_TITLES[activeView];
 
   return (
     <div className={styles.page}>
       <header className={styles.projectHeader}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link to="/work">Projects</Link>
-          <ChevronRight size={14} aria-hidden />
-          <span>{project.name}</span>
-        </nav>
-
         <div className={styles.projectTitleRow}>
           <div className={styles.projectIdentity}>
-            <span className={styles.projectTile} style={{ backgroundColor: project.color }}>
-              {project.key_prefix.slice(0, 2)}
-            </span>
-            <div>
-              <div className={styles.projectNameRow}>
-                <h1 className={styles.projectName}>{project.name}</h1>
-                <span
-                  className={styles.healthPill}
-                  style={{ color: health.color, backgroundColor: health.bg }}
-                >
-                  {health.label}
-                </span>
-              </div>
-              <p className={styles.projectMeta}>
-                {project.key_prefix} · {topLevelTasks.filter((t) => !t.is_triage).length} work items
-                {project.description ? ` · ${project.description}` : ''}
-              </p>
+            <div className={styles.projectNameRow}>
+              <span
+                className={styles.projectSwatch}
+                style={{ backgroundColor: project.color }}
+                aria-hidden
+              />
+              <h1 className={styles.projectName}>{project.name}</h1>
+              <span
+                className={styles.healthPill}
+                style={{ color: health.color, backgroundColor: health.bg }}
+              >
+                {health.label}
+              </span>
             </div>
+            <p className={styles.projectDescription}>
+              {project.description ||
+                `${project.key_prefix} · ${itemCount} work ${itemCount === 1 ? 'item' : 'items'}`}
+            </p>
           </div>
 
           <div className={styles.projectActions}>
@@ -207,6 +209,16 @@ export const WorkProjectLayout = () => {
                 )}
               </div>
             )}
+            <NavLink
+              to={`/work/${projectId}/settings`}
+              className={({ isActive }) =>
+                cx(styles.iconButton, isActive && styles.iconButtonActive)
+              }
+              aria-label="Project settings"
+              title="Project settings"
+            >
+              <Settings size={18} aria-hidden />
+            </NavLink>
             {canCreate && (
               <Button onClick={() => openCreate()} title="Create task (C)">
                 <Plus size={16} aria-hidden />
@@ -216,24 +228,32 @@ export const WorkProjectLayout = () => {
           </div>
         </div>
 
-        <nav className={styles.tabs} aria-label="Project views">
-          {VIEW_TABS.map(({ id, label, icon: Icon }) => (
-            <NavLink
-              key={id}
-              to={{
-                pathname: `/work/${projectId}/${id}`,
-                search: showFilters && FILTERABLE_VIEWS.includes(id) ? searchParams.toString() : '',
-              }}
-              className={({ isActive }) => cx(styles.tab, isActive && styles.tabActive)}
-            >
-              <Icon size={15} aria-hidden />
-              {label}
-              {id === 'triage' && triageCount > 0 && (
-                <span className={styles.tabCount}>{triageCount}</span>
-              )}
-            </NavLink>
-          ))}
-        </nav>
+        {offTabTitle ? (
+          <div className={styles.offTabBar}>
+            <Link to={`/work/${projectId}/board`} className={styles.backLink}>
+              <ChevronLeft size={16} aria-hidden />
+              Back to board
+            </Link>
+            <h2 className={styles.offTabTitle}>{offTabTitle}</h2>
+          </div>
+        ) : (
+          <nav className={styles.tabs} aria-label="Project views">
+            {VIEW_TABS.map(({ id, label, icon: Icon }) => (
+              <NavLink
+                key={id}
+                to={{
+                  pathname: `/work/${projectId}/${id}`,
+                  search:
+                    showFilters && FILTERABLE_VIEWS.includes(id) ? searchParams.toString() : '',
+                }}
+                className={({ isActive }) => cx(styles.tab, isActive && styles.tabActive)}
+              >
+                <Icon size={16} aria-hidden />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </header>
 
       {showFilters && (

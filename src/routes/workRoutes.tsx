@@ -9,6 +9,8 @@ import type { RouteObject } from 'react-router-dom';
 
 const WorkHomePage = lazy(() => import('../pages/work/WorkHomePage'));
 const WorkProjectLayout = lazy(() => import('../pages/work/WorkProjectLayout'));
+const OverviewView = lazy(() => import('../features/work/components/overview/OverviewView'));
+const MyTasksPage = lazy(() => import('../pages/work/MyTasksPage'));
 const BoardView = lazy(() => import('../features/work/components/board/BoardView'));
 const ListView = lazy(() => import('../features/work/components/list/ListView'));
 const BacklogView = lazy(() => import('../features/work/components/backlog/BacklogView'));
@@ -30,11 +32,13 @@ const view = (element: ReactNode, variant: 'list' | 'board' = 'list') => (
 /** WORK app (project management). Mounted once under MainLayout. */
 export const workRoutes: RouteObject[] = [
   { path: 'work', element: guard(<WorkHomePage />) },
+  { path: 'work/my-tasks', element: guard(<MyTasksPage />) },
   {
     path: 'work/:projectId',
     element: guard(<WorkProjectLayout />),
     children: [
       { index: true, element: <Navigate to="board" replace /> },
+      { path: 'overview', element: view(<OverviewView />) },
       { path: 'board', element: view(<BoardView />, 'board') },
       { path: 'list', element: view(<ListView />) },
       { path: 'backlog', element: view(<BacklogView />) },

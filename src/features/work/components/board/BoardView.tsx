@@ -22,6 +22,7 @@ import { MemberAvatar, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 import { ResolutionModal } from '../shared/ResolutionModal';
 import { useWorkBlockers } from '../../hooks/useWorkBlockers';
+import { useWorkLinks } from '../../hooks/useWorkTaskDetail';
 import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
 import { BoardCard, BoardCardContent } from './BoardCard';
@@ -74,6 +75,15 @@ export const BoardView = () => {
     statusById,
   );
   const blockersByTask = useWorkBlockers(projectId);
+  const { data: links } = useWorkLinks(projectId);
+  const linkCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    links?.forEach((link) => {
+      counts.set(link.source_task_id, (counts.get(link.source_task_id) ?? 0) + 1);
+      counts.set(link.target_task_id, (counts.get(link.target_task_id) ?? 0) + 1);
+    });
+    return counts;
+  }, [links]);
 
   const [groupBy, setGroupBy] = useState<BoardGroupBy>(
     () => (localStorage.getItem(GROUP_STORAGE_KEY) as BoardGroupBy) || 'none',
@@ -296,6 +306,8 @@ export const BoardView = () => {
                             key={task.id}
                             task={task}
                             containerId={id}
+                            status={status}
+                            linkCount={linkCounts.get(task.id) ?? 0}
                             assignee={
                               task.assignee_id ? memberById.get(task.assignee_id) : undefined
                             }
@@ -321,6 +333,8 @@ export const BoardView = () => {
             <article className={cx(styles.card, styles.cardOverlay)}>
               <BoardCardContent
                 task={activeTask}
+                status={statusById.get(activeTask.status_id)}
+                linkCount={linkCounts.get(activeTask.id) ?? 0}
                 assignee={
                   activeTask.assignee_id ? memberById.get(activeTask.assignee_id) : undefined
                 }

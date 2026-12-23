@@ -25,6 +25,7 @@ import {
   InitiateOffboardingModal,
   OffboardingCaptureFlow,
 } from '../../../features/employee/components/EmployeeDetail/OffboardingModals';
+import { useBreadcrumbLabel } from '../../../hooks/useBreadcrumbLabel';
 
 import styles from './EmployeeProfilePage.module.scss';
 
@@ -40,6 +41,10 @@ const EmployeeProfilePage = () => {
   const [effectiveImmediately, setEffectiveImmediately] = useState(false);
 
   const employee = response?.data;
+  useBreadcrumbLabel(
+    id,
+    employee ? `${employee.firstName ?? ''} ${employee.lastName ?? ''}` : null,
+  );
   const isLoading = isEmpLoading || isOffStatusLoading;
 
   const isExited = offboardingStatus

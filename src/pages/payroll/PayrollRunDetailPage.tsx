@@ -43,6 +43,7 @@ import {
 } from '../../features/payroll/hooks/usePayrollRuns';
 import { resolveAssetUrl } from '../../utils/assetUrl';
 import { formatINR } from '../../utils/numberUtils';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import styles from './PayrollRunDetailPage.module.scss';
 
@@ -125,6 +126,7 @@ const PayrollRunDetailPage: React.FC = () => {
   const periodLabel = run
     ? `${MONTH_NAMES[run.month] ?? run.month.toUpperCase()} ${run.year}`
     : 'Payroll Run';
+  useBreadcrumbLabel(runId, run ? periodLabel : null);
 
   const canLock = useMemo(() => {
     if (!run || run.run_status !== 'completed') return false;

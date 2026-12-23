@@ -35,6 +35,7 @@ import { useOfferCandidate } from '../../features/offer-management/hooks/useOffe
 import { ModuleCode, ActionCode } from '../../enum/modules';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { extendExpirySchema } from '../../features/offer-management/validation/offerSchemas';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import styles from './OfferDetailPage.module.scss';
 
@@ -57,6 +58,10 @@ const OfferDetailPage = () => {
 
   const { data: candidateResponse } = useOfferCandidate(offer?.candidate_id ?? '');
   const candidate = candidateResponse?.data;
+  useBreadcrumbLabel(
+    id,
+    candidate ? `Offer · ${candidate.first_name} ${candidate.last_name}` : null,
+  );
 
   const { data: timelineResponse } = useOfferTimeline(id!);
   const timeline = timelineResponse?.data ?? [];
@@ -93,7 +98,6 @@ const OfferDetailPage = () => {
     defaultValues: { reason: '' },
   });
 
-  // eslint-disable-next-line react-hooks/incompatible-library
   const withdrawReason = watchWithdraw('reason');
 
   if (isLoading) return <div className={styles.loading}>Loading offer...</div>;

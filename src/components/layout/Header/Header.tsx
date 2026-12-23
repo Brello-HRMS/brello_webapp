@@ -22,6 +22,7 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useLogout } from '../../../features/auth/api/useLogout';
 import { getAuthUser, isAdminApp, isWorkApp } from '../../../utils/authUtils';
 import { useEmployeeDetail } from '../../../features/employee/hooks/useEmployeeDetail';
+import { useBreadcrumbStore } from '../../../store/breadcrumb.store';
 
 import { AppSwitcher } from './AppSwitcher';
 import styles from './Header.module.scss';
@@ -59,6 +60,9 @@ const EMPLOYEE_MODULE_ROOTS: Record<string, string> = {
   support: '/support/feedback',
   'company-structure': '/team',
 };
+
+/** URL segments that are record IDs (UUIDs or long numbers), not page names */
+const ID_SEGMENT = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{3,})$/i;
 
 const isValidPath = (pathToCheck: string) => {
   if (pathToCheck === '' || pathToCheck === '/' || pathToCheck === '/dashboard') return true;
@@ -111,14 +115,17 @@ export const Header: React.FC<HeaderProps> = () => {
   const avatarUrl = employeeDetails?.avatar || profileAvatar;
   const moduleRoots = isAdminApp() ? ADMIN_MODULE_ROOTS : EMPLOYEE_MODULE_ROOTS;
 
+  // Detail pages register a readable name for the ID in their URL.
+  const idLabels = useBreadcrumbStore((s) => s.labels);
+
   const { breadcrumbs, backPath, hasBack } = useMemo(() => {
     const segments = location.pathname.split('/').filter(Boolean);
 
     const formatSegment = (segment: string) => {
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (uuidRegex.test(segment)) {
-        return `${segment.substring(0, 8)}...${segment.substring(segment.length - 4)}`;
-      }
+      const label = idLabels[segment];
+      if (label) return label;
+      // An ID the page hasn't named (yet): never show the raw value
+      if (ID_SEGMENT.test(segment)) return 'Details';
       return segment
         .split('-')
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -156,7 +163,7 @@ export const Header: React.FC<HeaderProps> = () => {
       backPath,
       hasBack,
     };
-  }, [location.pathname, moduleRoots]);
+  }, [location.pathname, moduleRoots, idLabels]);
 
   // Prefer real browser history so Back returns the user to wherever they
   // actually came from (e.g. dashboard, global search, a deep link). Only when

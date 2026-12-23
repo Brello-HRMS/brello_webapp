@@ -16,6 +16,7 @@ import {
 } from '../../features/offer-management/hooks/useOffers';
 import { useOfferCandidate } from '../../features/offer-management/hooks/useOfferCandidates';
 import { showToast } from '../../features/ToastFeature/ShowToast';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import type {
   OfferWizardState,
@@ -89,6 +90,11 @@ const OfferCreatePage = () => {
   const editOffer = editOfferResponse?.data;
 
   const { data: candidateResponse } = useOfferCandidate(state.candidate_id);
+  const editCandidate = editOfferId ? candidateResponse?.data : undefined;
+  useBreadcrumbLabel(
+    editOfferId,
+    editCandidate ? `Offer · ${editCandidate.first_name} ${editCandidate.last_name}` : null,
+  );
   const candidate = candidateResponse?.data ?? null;
 
   const { mutate: createOffer, isPending: isCreating } = useCreateOffer();

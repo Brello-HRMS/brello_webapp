@@ -1,10 +1,10 @@
-import { useState, useMemo } from 'react';
+import { lazy, Suspense, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Command, PanelLeftClose, PanelRightClose } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 
 import { useSearchStore } from '../search/store/search.store';
-import { isAdminApp } from '../../utils/authUtils';
+import { isAdminApp, isWorkApp } from '../../utils/authUtils';
 import { useOrgSetupStatus } from '../dashboard/hooks/useOrgSetupStatus';
 import { isPathLocked } from '../../components/common/SetupGuard/SetupGuard';
 import { Logo } from '../../components/common/Logo/Logo';
@@ -16,6 +16,11 @@ import { useSidebarMenu } from './hooks/useSidebarMenu';
 import { getIconComponent } from './utils/iconMapper';
 
 import type { MenuItem } from './sidebarConfig';
+
+// Only the WORK app uses it; keep it out of every other app's first load.
+const WorkSidebarNav = lazy(() =>
+  import('../work/components/layout/WorkSidebarNav').then((m) => ({ default: m.WorkSidebarNav })),
+);
 
 export interface SidebarProps {
   isCollapsed: boolean;
@@ -163,7 +168,11 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
       )}
 
       <nav className={styles.nav}>
-        {showLoading ? (
+        {isWorkApp() ? (
+          <Suspense fallback={null}>
+            <WorkSidebarNav isCollapsed={isCollapsed} />
+          </Suspense>
+        ) : showLoading ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
             <Loader size="xs" />
           </div>

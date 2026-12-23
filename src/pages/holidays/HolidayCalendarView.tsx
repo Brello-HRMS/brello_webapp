@@ -23,6 +23,7 @@ import {
 } from '../../features/holidays/hooks/useHolidays';
 import { AddHolidayDialog } from '../../features/holidays/components/AddHolidayDialog';
 import { DataTable } from '../../components/common/DataTable/DataTable';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import styles from './HolidayCalendarView.module.scss';
 
@@ -124,6 +125,7 @@ const HolidayCalendarView: React.FC = () => {
 
   const { data: calendarsResponse } = useCalendars();
   const calendar = calendarsResponse?.data.find((c: CalendarType) => c.id === id);
+  useBreadcrumbLabel(id, calendar?.name);
   const deleteCalendarMutation = useDeleteCalendar();
   const deleteHolidayMutation = useDeleteHoliday(id || '');
 

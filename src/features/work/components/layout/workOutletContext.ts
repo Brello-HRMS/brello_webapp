@@ -4,6 +4,7 @@ import type { CreateWorkTaskPayload } from '../../api/workApi';
 import type { WorkTaskFilters } from '../../utils/taskFilters';
 
 export type WorkViewId =
+  | 'overview'
   | 'board'
   | 'list'
   | 'backlog'

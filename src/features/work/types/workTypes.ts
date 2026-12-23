@@ -94,6 +94,10 @@ export interface WorkTask {
   title: string;
   /** Left out of board responses (except triage items); the task detail has it */
   description?: string | null;
+  /** Board responses only: the description's first words as plain text */
+  description_preview?: string;
+  /** Board responses only: number of comments */
+  comment_count?: number;
   priority: WorkTaskPriority;
   assignee_id: string | null;
   reporter_id: string;

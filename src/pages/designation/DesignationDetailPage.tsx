@@ -18,6 +18,7 @@ import { useUnmapEmployee } from '../../features/employee/hooks/useUnmapEmployee
 import { AddEmployeeModal } from '../../features/employee/components/AddEmployeeModal/AddEmployeeModal';
 import { useDebounce } from '../../hooks/useDebounce';
 import { SortOrder, Status } from '../../types/common';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 import styles from './DesignationDetailPage.module.scss';
 
@@ -40,6 +41,7 @@ const DesignationDetailPage = () => {
 
   const { data: response, isLoading: isDesignationLoading } = useDesignations({ limit: 100 });
   const designation = response?.data?.find((desig) => desig.id === id);
+  useBreadcrumbLabel(id, designation?.title);
 
   const { mutate: unmapUsers, isPending: isUnmapping } = useUnmapEmployee();
 
