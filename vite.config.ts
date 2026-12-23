@@ -35,12 +35,16 @@ export default defineConfig({
           if (id.includes('react-quill') || id.includes('/quill/') || id.includes('parchment')) {
             return 'vendor-quill';
           }
-          if (
-            id.includes('react-big-calendar') ||
-            id.includes('/moment/') ||
-            id.includes('leaflet')
-          ) {
-            return 'vendor-calendar-maps';
+          // Kept apart so a page that only formats dates doesn't download the
+          // calendar and the maps library with it
+          if (id.includes('/moment/')) {
+            return 'vendor-moment';
+          }
+          if (id.includes('react-big-calendar')) {
+            return 'vendor-calendar';
+          }
+          if (id.includes('leaflet')) {
+            return 'vendor-leaflet';
           }
           if (id.includes('/exceljs/')) {
             return 'vendor-excel';

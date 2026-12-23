@@ -20,6 +20,7 @@ export * from './Select/Select';
 export * from './MultiSelect/MultiSelect';
 export * from './Modal/Modal';
 export * from './TimePicker/TimePicker';
-export * from './LocationPickerMap/LocationPickerMap';
+// LocationPickerMap is imported from its own file: it pulls in leaflet,
+// which must not load with every page that uses this barrel.
 export * from './DocumentRender/DocumentRender';
 export * from './IconPicker/IconPicker';

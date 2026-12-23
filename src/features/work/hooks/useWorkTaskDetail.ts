@@ -19,7 +19,21 @@ import { workKeys } from '../api/workQueryKeys';
 import { toastWorkError } from '../utils/workErrors';
 import { showToast } from '../../ToastFeature/ShowToast';
 
-import type { WorkLinkType } from '../types/workTypes';
+import { markTaskSummariesStale } from './workCacheSync';
+
+import type { QueryClient } from '@tanstack/react-query';
+import type { WorkBoardResponse, WorkLinkType } from '../types/workTypes';
+
+/** Sets one task's logged total on the cached board instead of refetching it */
+const patchLoggedMinutes = (qc: QueryClient, projectId: string, taskId: string, minutes: number) =>
+  qc.setQueryData<WorkBoardResponse>(workKeys.board(projectId), (board) =>
+    board
+      ? {
+          ...board,
+          tasks: board.tasks.map((t) => (t.id === taskId ? { ...t, logged_minutes: minutes } : t)),
+        }
+      : board,
+  );
 
 export const useWorkTaskDetail = (taskId: string | null) =>
   useQuery({
@@ -46,11 +60,11 @@ export const useLogWorkTime = (taskId: string, projectId: string) => {
   return useMutation({
     mutationFn: (payload: { minutes: number; is_billable?: boolean; note?: string }) =>
       logWorkTime(taskId, payload),
-    onSuccess: () => {
+    onSuccess: (result) => {
       // task() is a prefix of timeLogs(), so this refreshes the entry list too
       void queryClient.invalidateQueries({ queryKey: workKeys.task(taskId) });
-      void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
-      void queryClient.invalidateQueries({ queryKey: workKeys.insights(projectId) });
+      patchLoggedMinutes(queryClient, projectId, taskId, result.total_logged_minutes);
+      markTaskSummariesStale(queryClient, projectId);
       showToast('Time logged', 'success');
     },
     onError: (error) => toastWorkError(error, 'Could not log time.'),
@@ -170,10 +184,10 @@ export const useDeleteWorkTimeLog = (taskId: string, projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (logId: string) => deleteWorkTimeLog(logId),
-    onSuccess: () => {
+    onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: workKeys.task(taskId) });
-      void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
-      void queryClient.invalidateQueries({ queryKey: workKeys.insights(projectId) });
+      patchLoggedMinutes(queryClient, projectId, taskId, result.total_logged_minutes);
+      markTaskSummariesStale(queryClient, projectId);
     },
     onError: (error) => toastWorkError(error, 'Could not remove the time entry.'),
   });

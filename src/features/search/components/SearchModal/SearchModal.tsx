@@ -20,7 +20,8 @@ import styles from './SearchModal.module.scss';
 import type { SearchResultItem, RecentSearchItem } from '../../types/search.types';
 
 export const SearchModal: React.FC = () => {
-  const { isOpen, closeModal } = useSearchStore();
+  const isOpen = useSearchStore((s) => s.isOpen);
+  const closeModal = useSearchStore((s) => s.closeModal);
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
 

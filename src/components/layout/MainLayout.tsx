@@ -21,7 +21,8 @@ export const MainLayout = () => {
   const navigate = useNavigate();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [readOnlyBlocked, setReadOnlyBlocked] = useState(false);
-  const { toggleModal } = useSearchStore();
+  // Selector: the layout doesn't re-render when search opens or closes
+  const toggleModal = useSearchStore((s) => s.toggleModal);
   const { hasViewAccess: canViewBilling } = useModuleAccess(ModuleCode.BILLING_PLAN);
   const canCheckBilling = isAdminApp() && canViewBilling;
   const { data: subRes } = useSubscription({ enabled: canCheckBilling });

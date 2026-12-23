@@ -73,6 +73,21 @@ export const buildBoardLookups = (board: WorkBoardResponse | undefined): WorkBoa
   };
 };
 
+/**
+ * Several components on a project page read the same board; build its lookup
+ * maps once per board response instead of once per component.
+ */
+const lookupCache = new WeakMap<WorkBoardResponse, WorkBoardLookups>();
+const cachedBoardLookups = (board: WorkBoardResponse | undefined): WorkBoardLookups => {
+  if (!board) return EMPTY_LOOKUPS;
+  let lookups = lookupCache.get(board);
+  if (!lookups) {
+    lookups = buildBoardLookups(board);
+    lookupCache.set(board, lookups);
+  }
+  return lookups;
+};
+
 export const useWorkBoard = (projectId: string | undefined) => {
   const query = useQuery({
     queryKey: workKeys.board(projectId ?? ''),
@@ -81,7 +96,7 @@ export const useWorkBoard = (projectId: string | undefined) => {
     staleTime: 30 * 1000,
   });
 
-  const lookups = useMemo(() => buildBoardLookups(query.data), [query.data]);
+  const lookups = useMemo(() => cachedBoardLookups(query.data), [query.data]);
 
   return { ...query, board: query.data, ...lookups };
 };

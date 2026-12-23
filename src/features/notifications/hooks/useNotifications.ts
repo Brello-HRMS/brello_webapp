@@ -12,10 +12,12 @@ import {
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
 export const UNREAD_COUNT_KEY = [...NOTIFICATIONS_KEY, 'unread-count'] as const;
 
-export const useNotifications = () => {
+/** Full list, only fetched while the panel is open (the badge uses the count) */
+export const useNotifications = ({ enabled = true }: { enabled?: boolean } = {}) => {
   return useQuery({
     queryKey: NOTIFICATIONS_KEY,
     queryFn: getAllNotifications,
+    enabled,
   });
 };
 
@@ -35,6 +37,17 @@ export const useMarkAsRead = () => {
     mutationFn: (id: string) => markAsRead(id),
     onSuccess: () => {
       // Invalidating NOTIFICATIONS_KEY cascades to UNREAD_COUNT_KEY too
+      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+    },
+  });
+};
+
+/** Marks several notifications read in parallel, then refreshes once */
+export const useMarkManyAsRead = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => markAsRead(id))),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
     },
   });

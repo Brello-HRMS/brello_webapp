@@ -3,7 +3,12 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { Dialog } from '../../../../components/common/Dialog/Dialog';
-import { useMarkAllAsRead, useMarkAsRead, useNotifications } from '../../hooks/useNotifications';
+import {
+  useMarkAllAsRead,
+  useMarkAsRead,
+  useMarkManyAsRead,
+  useNotifications,
+} from '../../hooks/useNotifications';
 import {
   type Notification as AppNotification,
   type NotificationCounts,
@@ -95,8 +100,9 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
     navigate(ctaUrl);
   };
 
-  const { data: notifications = [], isLoading } = useNotifications();
+  const { data: notifications = [], isLoading } = useNotifications({ enabled: isOpen });
   const { mutate: markRead } = useMarkAsRead();
+  const { mutate: markManyRead } = useMarkManyAsRead();
   const { mutate: markAllRead } = useMarkAllAsRead();
 
   const counts: NotificationCounts = useMemo(() => {
@@ -123,7 +129,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
         .find((g) => g.label === label)
         ?.items.filter((n) => !n.isRead)
         .map((n) => n.id) ?? [];
-    ids.forEach((id) => markRead(id));
+    if (ids.length > 0) markManyRead(ids);
   };
 
   const hasUnreadInGroup = (label: string) =>

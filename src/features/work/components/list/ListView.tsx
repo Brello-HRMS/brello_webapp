@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Plus, Rows3 } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkSprints } from '../../hooks/useWorkProjectResources';
-import { useDeleteWorkTask } from '../../hooks/useWorkTaskMutations';
+import { useBulkDeleteWorkTasks, useBulkUpdateWorkTasks } from '../../hooks/useWorkTaskMutations';
 import { useWorkPermissions } from '../../hooks/useWorkPermissions';
 import { useTaskStatusChange } from '../../hooks/useTaskStatusChange';
 import {
@@ -39,6 +39,14 @@ const SORT_OPTIONS: Array<{ id: TaskSortKey; label: string }> = [
 const GROUP_KEY = 'work.list.groupBy';
 const SORT_KEY = 'work.list.sort';
 
+/** Most tasks the server accepts in one bulk request */
+const BULK_LIMIT = 200;
+
+const chunk = <T,>(items: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+    items.slice(i * size, i * size + size),
+  );
+
 export const ListView = () => {
   const { projectId, filters, openTask, openCreate } = useWorkProjectContext();
   const {
@@ -58,7 +66,8 @@ export const ListView = () => {
   const { data: sprints = [] } = useWorkSprints(projectId);
   const { canCreate, canEdit, canDelete } = useWorkPermissions();
   const { changeStatus, updateTask, resolutionPrompt } = useTaskStatusChange(projectId, statusById);
-  const deleteTask = useDeleteWorkTask(projectId);
+  const bulkUpdate = useBulkUpdateWorkTasks(projectId);
+  const bulkDelete = useBulkDeleteWorkTasks(projectId);
 
   const [groupBy, setGroupBy] = useState<ListGroupBy>(
     () => (localStorage.getItem(GROUP_KEY) as ListGroupBy) || 'status',
@@ -118,7 +127,10 @@ export const ListView = () => {
     });
   }
 
-  /** Applies a payload to each selected task, one request at a time */
+  /**
+   * Applies a payload to each selected task. Tasks that need the same change
+   * go in one request, so a typical bulk action is a single call.
+   */
   async function runBulk(
     buildPayload: (taskId: string) => UpdateWorkTaskPayload | null,
     successLabel: string,
@@ -126,17 +138,27 @@ export const ListView = () => {
     setIsBulkWorking(true);
     let done = 0;
     let skipped = 0;
+    const groups = new Map<string, { payload: UpdateWorkTaskPayload; taskIds: string[] }>();
     for (const taskId of selected) {
       const payload = buildPayload(taskId);
       if (!payload) {
         skipped += 1;
         continue;
       }
-      try {
-        await updateTask.mutateAsync({ taskId, payload });
-        done += 1;
-      } catch {
-        skipped += 1;
+      const key = JSON.stringify(payload);
+      const group = groups.get(key) ?? { payload, taskIds: [] };
+      group.taskIds.push(taskId);
+      groups.set(key, group);
+    }
+    for (const { payload, taskIds: groupIds } of groups.values()) {
+      for (const taskIds of chunk(groupIds, BULK_LIMIT)) {
+        try {
+          const result = await bulkUpdate.mutateAsync({ taskIds, payload });
+          done += result.updated.length;
+          skipped += result.failed.length;
+        } catch {
+          skipped += taskIds.length;
+        }
       }
     }
     setIsBulkWorking(false);
@@ -163,8 +185,16 @@ export const ListView = () => {
 
   async function handleBulkDelete() {
     setIsBulkWorking(true);
-    for (const taskId of selected) {
-      await deleteTask.mutateAsync(taskId).catch(() => undefined);
+    let deleted = 0;
+    try {
+      for (const taskIds of chunk([...selected], BULK_LIMIT)) {
+        deleted += (await bulkDelete.mutateAsync(taskIds)).deleted;
+      }
+    } catch {
+      // The hook already reported the error
+    }
+    if (deleted > 0) {
+      showToast(`Deleted ${deleted} ${deleted === 1 ? 'task' : 'tasks'}`, 'success');
     }
     setIsBulkWorking(false);
     setSelected(new Set());

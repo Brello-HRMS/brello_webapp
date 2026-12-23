@@ -2,13 +2,8 @@ import React, { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import {
-  Dialog,
-  Button,
-  Select,
-  ToggleButton,
-  LocationPickerMap,
-} from '../../../../components/common';
+import { Dialog, Button, Select, ToggleButton } from '../../../../components/common';
+import { LocationPickerMap } from '../../../../components/common/LocationPickerMap/LocationPickerMap';
 import { Input } from '../../../../components/ui/Input/Input';
 import { useRules } from '../hooks/useRules';
 import { useShifts } from '../hooks/useShifts';

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { clockIn, clockOut, getTodayAttendance, preCheckCheckIn } from '../../../api/attendance';
 import { todayLocalDate } from '../../../utils/timeUtils';
+import { IDLE_TIMER, type AttendanceTimer } from '../components/LiveTimer/timer';
 
 import type { TodayAttendance, PreCheckResponse } from '../../../api/attendance';
 
@@ -37,12 +38,11 @@ export const useAttendance = () => {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [timer, setTimer] = useState<AttendanceTimer>(IDLE_TIMER);
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>('requesting');
   const [isPreCheckModalOpen, setIsPreCheckModalOpen] = useState(false);
   const [preCheckData, setPreCheckData] = useState<PreCheckResponse | null>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const inFlightRef = useRef(false);
 
   const requestLocation = useCallback(() => {
@@ -72,26 +72,15 @@ export const useAttendance = () => {
     requestLocation();
   }, [requestLocation]);
 
-  useEffect(() => {
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, []);
-
   const applyAttendanceData = useCallback((data: TodayAttendance) => {
     setToday(data);
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
     const seconds =
       typeof data.worked_seconds === 'number'
         ? data.worked_seconds
         : parseDurationToSeconds(data.worked_duration_live || '00:00:00');
-    setElapsedSeconds(seconds);
-    if (data.live_session) {
-      intervalRef.current = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
-    }
+    // The ticking happens inside <LiveTimer>, so only that element re-renders
+    // each second instead of every component using this hook.
+    setTimer({ baseSeconds: seconds, since: Date.now(), running: !!data.live_session });
   }, []);
 
   const fetchToday = useCallback(async () => {
@@ -111,10 +100,12 @@ export const useAttendance = () => {
 
     const handleSync = (e: Event) => {
       const customEvent = e as CustomEvent<TodayAttendance>;
+      // The stream usually carries today's state; refetch only when it does not.
       if (customEvent.detail) {
         applyAttendanceData(customEvent.detail);
+      } else {
+        fetchToday();
       }
-      fetchToday();
     };
     window.addEventListener('attendance-updated', handleSync);
     return () => {
@@ -193,10 +184,7 @@ export const useAttendance = () => {
         latitude: coords?.latitude,
         longitude: coords?.longitude,
       });
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
+      setTimer((t) => ({ ...t, running: false }));
       await fetchToday();
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
       queryClient.invalidateQueries({ queryKey: ['admin-daily-preview', todayLocalDate()] });
@@ -208,10 +196,6 @@ export const useAttendance = () => {
     }
   }, [fetchToday, coords, queryClient]);
 
-  const h = Math.floor(elapsedSeconds / 3600);
-  const m = Math.floor((elapsedSeconds % 3600) / 60);
-  const s = elapsedSeconds % 60;
-
   const shiftDisplay = today?.shift
     ? `${formatShiftTime(today.shift.start_time)} – ${formatShiftTime(today.shift.end_time)}`
     : null;
@@ -221,8 +205,8 @@ export const useAttendance = () => {
     isDayCompleted,
     requiresGps,
     retryLocation: requestLocation,
-    formattedTime: `${pad(h)}:${pad(m)}:${pad(s)}`,
-    totalTime: `${pad(h)}:${pad(m)}`,
+    /** Pass to <LiveTimer> to show the worked time. */
+    timer,
     loading,
     actionLoading,
     error,

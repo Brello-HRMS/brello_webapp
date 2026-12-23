@@ -81,7 +81,8 @@ export interface WorkTask {
   status_id: string;
   task_type: WorkTaskType;
   title: string;
-  description: string | null;
+  /** Left out of board responses (except triage items); the task detail has it */
+  description?: string | null;
   priority: WorkTaskPriority;
   assignee_id: string | null;
   reporter_id: string;

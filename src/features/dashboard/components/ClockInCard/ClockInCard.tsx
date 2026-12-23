@@ -6,8 +6,9 @@ import { useAttendance } from '../../hooks/useAttendance';
 import { useOrgSetupStatus } from '../../hooks/useOrgSetupStatus';
 import { AppId } from '../../../../enum/app';
 import { getCurrentAppId } from '../../../../utils/authUtils';
+import { LiveTimer } from '../LiveTimer/LiveTimer';
 
-import { LateClockInModal } from './LateClockInModal';
+import { LazyLateClockInModal } from './LazyLateClockInModal';
 import styles from './ClockInCard.module.scss';
 
 const LOCATION_MESSAGES = {
@@ -22,8 +23,7 @@ export const ClockInCard: React.FC = () => {
     isDayCompleted,
     requiresGps,
     retryLocation,
-    formattedTime,
-    totalTime,
+    timer,
     loading,
     actionLoading,
     error,
@@ -69,7 +69,7 @@ export const ClockInCard: React.FC = () => {
         )}
       </div>
 
-      <div className={styles.timer}>{loading ? '--:--:--' : formattedTime}</div>
+      <div className={styles.timer}>{loading ? '--:--:--' : <LiveTimer timer={timer} />}</div>
 
       <div className={styles.shiftInfo}>
         <span className={styles.shiftDay}>{getDayName()}</span>
@@ -139,13 +139,14 @@ export const ClockInCard: React.FC = () => {
           </>
         ) : (
           <>
-            Clock In Today: <span>{loading ? '--:--' : totalTime}</span>
+            Clock In Today:{' '}
+            <span>{loading ? '--:--' : <LiveTimer timer={timer} withSeconds={false} />}</span>
           </>
         )}
       </div>
 
       {preCheckData && (
-        <LateClockInModal
+        <LazyLateClockInModal
           key={`${preCheckData.current_time}-${isPreCheckModalOpen}`}
           isOpen={isPreCheckModalOpen}
           onClose={() => setIsPreCheckModalOpen(false)}

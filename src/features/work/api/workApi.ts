@@ -186,6 +186,32 @@ export const updateWorkTask = async (
 export const deleteWorkTask = async (taskId: string): Promise<{ deleted: boolean }> =>
   unwrap(await apiClient.delete(`${BASE}/tasks/${taskId}`));
 
+export interface WorkBulkUpdateResult {
+  updated: WorkTask[];
+  failed: Array<{ id: string; message: string }>;
+}
+
+/** One change applied to many tasks of a project, in a single request */
+export const bulkUpdateWorkTasks = async (
+  projectId: string,
+  taskIds: string[],
+  patch: UpdateWorkTaskPayload,
+): Promise<WorkBulkUpdateResult> =>
+  unwrap(
+    await apiClient.post(`${BASE}/projects/${projectId}/tasks/bulk-update`, {
+      task_ids: taskIds,
+      patch,
+    }),
+  );
+
+export const bulkDeleteWorkTasks = async (
+  projectId: string,
+  taskIds: string[],
+): Promise<{ deleted: number }> =>
+  unwrap(
+    await apiClient.post(`${BASE}/projects/${projectId}/tasks/bulk-delete`, { task_ids: taskIds }),
+  );
+
 export const cloneWorkTask = async (taskId: string): Promise<WorkTask> =>
   unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/clone`, {}));
 

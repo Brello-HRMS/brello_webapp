@@ -279,132 +279,152 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
     });
   }, [entries]);
 
-  // Custom Toolbar Component
-  const CustomToolbar = (toolbarProps: {
-    date: Date;
-    view: View;
-    onNavigate: (action: NavigateAction) => void;
-    onView: (view: View) => void;
-  }) => {
-    const {
-      date,
-      view: activeView,
-      onNavigate: navigateCalendar,
-      onView: changeView,
-    } = toolbarProps;
+  // Entries grouped by day once, instead of filtering every month cell.
+  const entriesByDate = useMemo(() => {
+    const map = new Map<string, typeof entries>();
+    for (const e of entries) {
+      const list = map.get(e.date);
+      if (list) list.push(e);
+      else map.set(e.date, [e]);
+    }
+    return map;
+  }, [entries]);
 
-    const handlePrev = () => navigateCalendar('PREV');
-    const handleNext = () => navigateCalendar('NEXT');
-    const handleToday = () => navigateCalendar('TODAY');
+  // Calendar sub-components are memoized so react-big-calendar does not
+  // unmount and remount every cell, event and the toolbar on each render.
+  const calendarComponents = useMemo(() => {
+    // Custom Toolbar Component
+    const CustomToolbar = (toolbarProps: {
+      date: Date;
+      view: View;
+      onNavigate: (action: NavigateAction) => void;
+      onView: (view: View) => void;
+    }) => {
+      const {
+        date,
+        view: activeView,
+        onNavigate: navigateCalendar,
+        onView: changeView,
+      } = toolbarProps;
 
-    const getLabel = () => {
-      const mDate = moment(date);
-      if (activeView === 'month') {
-        return mDate.format('MMMM YYYY');
-      } else if (activeView === 'week') {
-        const start = mDate.clone().startOf('isoWeek').format('MMM DD');
-        const end = mDate.clone().endOf('isoWeek').format('MMM DD, YYYY');
-        return `${start} - ${end}`;
-      } else {
-        return mDate.format('dddd, MMM DD, YYYY');
-      }
-    };
+      const handlePrev = () => navigateCalendar('PREV');
+      const handleNext = () => navigateCalendar('NEXT');
+      const handleToday = () => navigateCalendar('TODAY');
 
-    return (
-      <div className={styles.customToolbar}>
-        <div className={styles.toolbarLeft}>
-          <span className={styles.toolbarLabel}>{getLabel()}</span>
-        </div>
-        <div className={styles.toolbarCenter}>
-          <button
-            type="button"
-            className={styles.navBtn}
-            onClick={handlePrev}
-            aria-label="Previous"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button type="button" className={styles.todayBtn} onClick={handleToday}>
-            Today
-          </button>
-          <button type="button" className={styles.navBtn} onClick={handleNext} aria-label="Next">
-            <ChevronRight size={16} />
-          </button>
-        </div>
-        <div className={styles.toolbarRight}>
-          <div className={styles.viewToggleGroup}>
-            {(['month', 'week', 'day'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                className={`${styles.viewToggleBtn} ${activeView === v ? styles.active : ''}`}
-                onClick={() => {
-                  changeView(v);
-                  onViewChange(v);
-                }}
-              >
-                {v.charAt(0).toUpperCase() + v.slice(1)}
-              </button>
-            ))}
+      const getLabel = () => {
+        const mDate = moment(date);
+        if (activeView === 'month') {
+          return mDate.format('MMMM YYYY');
+        } else if (activeView === 'week') {
+          const start = mDate.clone().startOf('isoWeek').format('MMM DD');
+          const end = mDate.clone().endOf('isoWeek').format('MMM DD, YYYY');
+          return `${start} - ${end}`;
+        } else {
+          return mDate.format('dddd, MMM DD, YYYY');
+        }
+      };
+
+      return (
+        <div className={styles.customToolbar}>
+          <div className={styles.toolbarLeft}>
+            <span className={styles.toolbarLabel}>{getLabel()}</span>
+          </div>
+          <div className={styles.toolbarCenter}>
+            <button
+              type="button"
+              className={styles.navBtn}
+              onClick={handlePrev}
+              aria-label="Previous"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button type="button" className={styles.todayBtn} onClick={handleToday}>
+              Today
+            </button>
+            <button type="button" className={styles.navBtn} onClick={handleNext} aria-label="Next">
+              <ChevronRight size={16} />
+            </button>
+          </div>
+          <div className={styles.toolbarRight}>
+            <div className={styles.viewToggleGroup}>
+              {(['month', 'week', 'day'] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`${styles.viewToggleBtn} ${activeView === v ? styles.active : ''}`}
+                  onClick={() => {
+                    changeView(v);
+                    onViewChange(v);
+                  }}
+                >
+                  {v.charAt(0).toUpperCase() + v.slice(1)}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-    );
-  };
+      );
+    };
 
-  // Custom Event component to render nice details
-  const CustomEventComponent = ({ event }: { event: CalendarEvent }) => {
-    const entry = event.resource;
-    const project = projects.find((p) => p.id === entry.projectId);
-    const color = project?.color || '#8300ff';
+    // Custom Event component to render nice details
+    const CustomEventComponent = ({ event }: { event: CalendarEvent }) => {
+      const entry = event.resource;
+      const project = projects.find((p) => p.id === entry.projectId);
+      const color = project?.color || '#8300ff';
 
-    return (
-      <div className={styles.eventContentWrapper}>
-        <div className={styles.eventHeader}>
-          <span className={styles.eventColorDot} style={{ backgroundColor: color }} />
-          <strong className={styles.eventTitleText}>{entry.projectName}</strong>
+      return (
+        <div className={styles.eventContentWrapper}>
+          <div className={styles.eventHeader}>
+            <span className={styles.eventColorDot} style={{ backgroundColor: color }} />
+            <strong className={styles.eventTitleText}>{entry.projectName}</strong>
+          </div>
+          <div className={styles.eventTimeText}>
+            {entry.startTime} - {entry.endTime} ({entry.hours} hrs)
+          </div>
+          {view !== 'month' && <div className={styles.eventDescText}>{entry.description}</div>}
         </div>
-        <div className={styles.eventTimeText}>
-          {entry.startTime} - {entry.endTime} ({entry.hours} hrs)
-        </div>
-        {view !== 'month' && <div className={styles.eventDescText}>{entry.description}</div>}
-      </div>
-    );
-  };
+      );
+    };
 
-  // Custom Date cell header for Month View
-  const CustomDateHeader = ({ label, date: cellDate }: { label: string; date: Date }) => {
-    const isToday = moment(cellDate).isSame(moment(), 'day');
-    const dayEntries = useMemo(() => {
-      const dateStr = moment(cellDate).format('YYYY-MM-DD');
-      return entries.filter((e) => e.date === dateStr);
-    }, [cellDate]);
+    // Custom Date cell header for Month View
+    const CustomDateHeader = ({ label, date: cellDate }: { label: string; date: Date }) => {
+      const isToday = moment(cellDate).isSame(moment(), 'day');
+      const dayEntries = entriesByDate.get(moment(cellDate).format('YYYY-MM-DD')) ?? [];
 
-    return (
-      <div className={styles.dateHeaderContainer}>
-        <div className={styles.projectCardsRow}>
-          {dayEntries.slice(0, 3).map((entry) => (
-            <ProjectCard
-              key={entry.id}
-              entry={entry}
-              projects={projects}
-              onSelect={onSelectEvent}
-            />
-          ))}
-          {dayEntries.length > 3 && (
-            <MoreIndicator
-              entries={dayEntries.slice(3)}
-              projects={projects}
-              onSelect={onSelectEvent}
-            />
-          )}
+      return (
+        <div className={styles.dateHeaderContainer}>
+          <div className={styles.projectCardsRow}>
+            {dayEntries.slice(0, 3).map((entry) => (
+              <ProjectCard
+                key={entry.id}
+                entry={entry}
+                projects={projects}
+                onSelect={onSelectEvent}
+              />
+            ))}
+            {dayEntries.length > 3 && (
+              <MoreIndicator
+                entries={dayEntries.slice(3)}
+                projects={projects}
+                onSelect={onSelectEvent}
+              />
+            )}
+          </div>
+          <div className={`${styles.calendarDateHeader} ${isToday ? styles.isToday : ''}`}>
+            {label}
+          </div>
         </div>
-        <div className={`${styles.calendarDateHeader} ${isToday ? styles.isToday : ''}`}>
-          {label}
-        </div>
-      </div>
-    );
-  };
+      );
+    };
+
+    return {
+      toolbar: CustomToolbar,
+      event: CustomEventComponent,
+      month: {
+        dateHeader: CustomDateHeader,
+      },
+    };
+  }, [entriesByDate, projects, view, onSelectEvent, onViewChange]);
 
   // Dynamic Event Styles
   const eventPropGetter = (event: CalendarEvent) => {
@@ -446,13 +466,7 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
         onSelectSlot={(slotInfo) => onSelectSlot({ start: slotInfo.start, end: slotInfo.end })}
         selectable={true}
         eventPropGetter={eventPropGetter}
-        components={{
-          toolbar: CustomToolbar,
-          event: CustomEventComponent,
-          month: {
-            dateHeader: CustomDateHeader,
-          },
-        }}
+        components={calendarComponents}
         style={{ height: 'calc(100vh - 17.5rem)', minHeight: '34.375rem' }}
       />
     </div>

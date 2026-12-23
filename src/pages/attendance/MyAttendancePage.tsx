@@ -17,13 +17,14 @@ import {
   type AttendanceHistoryItem,
 } from '../../api/attendance';
 import { useAttendance } from '../../features/dashboard/hooks/useAttendance';
-import { LateClockInModal } from '../../features/dashboard/components/ClockInCard/LateClockInModal';
+import { LazyLateClockInModal } from '../../features/dashboard/components/ClockInCard/LazyLateClockInModal';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { correctionRequestSchema } from '../../features/attendance/validation/attendanceSchemas';
-
-type CorrectionRequestFormData = z.infer<typeof correctionRequestSchema>;
+import { LiveTimer } from '../../features/dashboard/components/LiveTimer/LiveTimer';
 
 import styles from './MyAttendancePage.module.scss';
+
+type CorrectionRequestFormData = z.infer<typeof correctionRequestSchema>;
 
 type AttendanceTab = 'history' | 'corrections' | 'team';
 
@@ -80,7 +81,7 @@ const MyAttendancePage: React.FC = () => {
     isDayCompleted,
     requiresGps,
     retryLocation,
-    formattedTime,
+    timer,
     actionLoading,
     error: clockError,
     locationStatus,
@@ -187,7 +188,7 @@ const MyAttendancePage: React.FC = () => {
             </div>
             <div className={styles.timerValue} style={{ marginTop: 8 }}>
               <Clock size={22} style={{ marginRight: 8, verticalAlign: 'middle' }} />
-              {formattedTime}
+              <LiveTimer timer={timer} />
             </div>
             {checkInTime && (
               <p className={styles.metaText} style={{ margin: '0.375rem 0 0' }}>
@@ -492,7 +493,7 @@ const MyAttendancePage: React.FC = () => {
       )}
 
       {preCheckData && (
-        <LateClockInModal
+        <LazyLateClockInModal
           isOpen={isPreCheckModalOpen}
           onClose={() => setIsPreCheckModalOpen(false)}
           onSubmit={confirmCheckIn}

@@ -38,16 +38,20 @@ export function useNotificationStream(): void {
         if (raw.type === 'ATTENDANCE_UPDATED' || raw.event === 'ATTENDANCE_UPDATED') {
           window.dispatchEvent(new CustomEvent('attendance-updated', { detail: raw.today }));
           queryClient.invalidateQueries({ queryKey: ['attendance'] });
-          queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+          // Only dashboard widgets that depend on attendance; holidays,
+          // birthdays, payroll and announcements are unaffected.
+          queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] });
+          queryClient.invalidateQueries({ queryKey: ['dashboard', 'pending-corrections'] });
           return;
         }
 
         const notification = mapNotification(raw as RawNotification);
 
-        queryClient.setQueryData<Notification[]>(NOTIFICATIONS_KEY, (prev = []) => [
-          notification,
-          ...prev,
-        ]);
+        // Only prepend to a list that was loaded; otherwise the panel fetches
+        // the full list when it opens (a one-item cache would hide the rest)
+        queryClient.setQueryData<Notification[]>(NOTIFICATIONS_KEY, (prev) =>
+          prev ? [notification, ...prev] : prev,
+        );
 
         queryClient.setQueryData<number>(UNREAD_COUNT_KEY, (prev = 0) => prev + 1);
       } catch {

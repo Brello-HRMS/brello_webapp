@@ -8,13 +8,19 @@ import { Input } from '../../ui/Input/Input';
 
 import styles from './LocationPickerMap.module.scss';
 
-// Fix default marker icons broken by bundlers
-delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+// Fix default marker icons broken by bundlers. Done on first render rather
+// than at import, so importing this file has no side effects.
+let iconsFixed = false;
+const fixDefaultIcons = () => {
+  if (iconsFixed) return;
+  iconsFixed = true;
+  delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
+  L.Icon.Default.mergeOptions({
+    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+    shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  });
+};
 
 export interface GeoLocation {
   office_name?: string;
@@ -65,6 +71,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   onChange,
   showRadius = true,
 }) => {
+  fixDefaultIcons();
   const [officeName, setOfficeName] = useState(value?.office_name ?? '');
   const [lat, setLat] = useState(value?.latitude ?? 0);
   const [lng, setLng] = useState(value?.longitude ?? 0);

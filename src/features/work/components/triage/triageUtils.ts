@@ -1,14 +1,14 @@
 import type { WorkTask, WorkWorkflowStatus } from '../../types/workTypes';
 
 /** Email-intake tickets start their description with "From: <sender>" */
-export const parseIntakeSender = (description: string | null): string | null => {
+export const parseIntakeSender = (description: string | null | undefined): string | null => {
   if (!description) return null;
   const firstLine = description.split('\n')[0]?.trim() ?? '';
   return firstLine.startsWith('From:') ? firstLine.slice(5).trim() || null : null;
 };
 
 /** Description without the leading "From:" line that email intake adds */
-export const stripIntakeSender = (description: string | null): string => {
+export const stripIntakeSender = (description: string | null | undefined): string => {
   if (!description) return '';
   if (!parseIntakeSender(description)) return description;
   return description.split('\n').slice(1).join('\n').trim();

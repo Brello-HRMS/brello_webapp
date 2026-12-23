@@ -66,7 +66,11 @@ const AddManualEntryModal: React.FC<AddManualEntryModalProps> = ({ isOpen, onClo
   const checkOut = watch('check_out');
   const attendanceMode = watch('attendance_mode');
 
-  const { data: employeesResponse, isLoading: isEmployeesLoading } = useEmployees({ limit: 1000 });
+  // Only while open: the modal stays mounted on the daily preview page
+  const { data: employeesResponse, isLoading: isEmployeesLoading } = useEmployees(
+    { limit: 1000 },
+    { enabled: isOpen },
+  );
   const employeeOptions =
     employeesResponse?.data?.data?.map((emp) => ({
       value: emp.id,

@@ -30,6 +30,89 @@ import type { Holiday, Calendar as CalendarType } from '../../features/holidays/
 
 const localizer = momentLocalizer(moment);
 
+const CustomToolbar = (toolbar: { date: Date; onNavigate: (action: NavigateAction) => void }) => {
+  const goToBack = () => {
+    toolbar.onNavigate('PREV');
+  };
+  const goToNext = () => {
+    toolbar.onNavigate('NEXT');
+  };
+  const goToCurrent = () => {
+    toolbar.onNavigate('TODAY');
+  };
+
+  const label = () => {
+    const date = moment(toolbar.date);
+    return (
+      <div className={styles.toolbarTitleGroup}>
+        <div className={styles.todayBadge}>
+          <div className={styles.todayMonth}>{moment().format('MMM').toUpperCase()}</div>
+          <div className={styles.todayDay}>{moment().format('DD')}</div>
+        </div>
+        <div className={styles.toolbarLabel}>
+          <span className={styles.monthName}>
+            {date.format('MMMM')} - {date.format('YYYY')}
+          </span>
+          <span className={styles.dateRange}>
+            {date.startOf('month').format('MMM DD, YYYY')} -{' '}
+            {date.endOf('month').format('MMM DD, YYYY')}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className={styles.customToolbar}>
+      {label()}
+      <div className={styles.toolbarActions}>
+        <button className={styles.navBtn} onClick={goToBack}>
+          <ChevronLeft size={20} />
+        </button>
+        <div className={styles.currentMonthBtn} onClick={goToCurrent}>
+          <CalendarIcon size={18} />
+          <span>{moment(toolbar.date).format('MMMM')}</span>
+        </div>
+        <button className={styles.navBtn} onClick={goToNext}>
+          <ChevronRight size={20} />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const CustomDateHeader = ({ label, date }: { label: string; date: Date }) => {
+  const isToday = moment(date).isSame(moment(), 'day');
+  return <div className={`${styles.dateHeader} ${isToday ? styles.isToday : ''}`}>{label}</div>;
+};
+
+const HolidayEvent = ({ event }: { event: { title: string } }) => {
+  const holidayIcons: Record<string, string> = {
+    'Republic Day': '🏛️',
+    'Independence Day': '🇮🇳',
+    'New Year': '🎉',
+    Christmas: '🎄',
+    Diwali: '🪔',
+    Eid: '🌙',
+  };
+  const icon = holidayIcons[event.title] || '';
+
+  return (
+    <div className={styles.eventContent}>
+      <span>{event.title}</span>
+      {icon && <span>{icon}</span>}
+    </div>
+  );
+};
+
+const CALENDAR_COMPONENTS = {
+  toolbar: CustomToolbar,
+  event: HolidayEvent,
+  month: {
+    dateHeader: CustomDateHeader,
+  },
+};
+
 const HolidayCalendarView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -112,81 +195,6 @@ const HolidayCalendarView: React.FC = () => {
     },
   ];
 
-  const CustomToolbar = (toolbar: { date: Date; onNavigate: (action: NavigateAction) => void }) => {
-    const goToBack = () => {
-      toolbar.onNavigate('PREV');
-    };
-    const goToNext = () => {
-      toolbar.onNavigate('NEXT');
-    };
-    const goToCurrent = () => {
-      toolbar.onNavigate('TODAY');
-    };
-
-    const label = () => {
-      const date = moment(toolbar.date);
-      return (
-        <div className={styles.toolbarTitleGroup}>
-          <div className={styles.todayBadge}>
-            <div className={styles.todayMonth}>{moment().format('MMM').toUpperCase()}</div>
-            <div className={styles.todayDay}>{moment().format('DD')}</div>
-          </div>
-          <div className={styles.toolbarLabel}>
-            <span className={styles.monthName}>
-              {date.format('MMMM')} - {date.format('YYYY')}
-            </span>
-            <span className={styles.dateRange}>
-              {date.startOf('month').format('MMM DD, YYYY')} -{' '}
-              {date.endOf('month').format('MMM DD, YYYY')}
-            </span>
-          </div>
-        </div>
-      );
-    };
-
-    return (
-      <div className={styles.customToolbar}>
-        {label()}
-        <div className={styles.toolbarActions}>
-          <button className={styles.navBtn} onClick={goToBack}>
-            <ChevronLeft size={20} />
-          </button>
-          <div className={styles.currentMonthBtn} onClick={goToCurrent}>
-            <CalendarIcon size={18} />
-            <span>{moment(toolbar.date).format('MMMM')}</span>
-          </div>
-          <button className={styles.navBtn} onClick={goToNext}>
-            <ChevronRight size={20} />
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  const CustomDateHeader = ({ label, date }: { label: string; date: Date }) => {
-    const isToday = moment(date).isSame(moment(), 'day');
-    return <div className={`${styles.dateHeader} ${isToday ? styles.isToday : ''}`}>{label}</div>;
-  };
-
-  const HolidayEvent = ({ event }: { event: { title: string } }) => {
-    const holidayIcons: Record<string, string> = {
-      'Republic Day': '🏛️',
-      'Independence Day': '🇮🇳',
-      'New Year': '🎉',
-      Christmas: '🎄',
-      Diwali: '🪔',
-      Eid: '🌙',
-    };
-    const icon = holidayIcons[event.title] || '';
-
-    return (
-      <div className={styles.eventContent}>
-        <span>{event.title}</span>
-        {icon && <span>{icon}</span>}
-      </div>
-    );
-  };
-
   return (
     <div className={styles.container}>
       <PageHeader
@@ -236,13 +244,7 @@ const HolidayCalendarView: React.FC = () => {
               endAccessor="end"
               date={currentDate}
               onNavigate={(date) => setCurrentDate(date)}
-              components={{
-                toolbar: CustomToolbar,
-                event: HolidayEvent,
-                month: {
-                  dateHeader: CustomDateHeader,
-                },
-              }}
+              components={CALENDAR_COMPONENTS}
               style={{ height: 'calc(100vh - 17.5rem)' }}
               eventPropGetter={(event: { resource?: Holiday }) => {
                 const color = event.resource?.color || '#6366f1';

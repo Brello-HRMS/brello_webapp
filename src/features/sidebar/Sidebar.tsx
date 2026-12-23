@@ -28,8 +28,10 @@ export const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
   const [isHeaderHovered, setIsHeaderHovered] = useState(false);
   const location = useLocation();
   const { data: menuResponse, isLoading, error } = useSidebarMenu();
-  const { data: setupData } = useOrgSetupStatus();
-  const { openModal } = useSearchStore();
+  // Setup locks only apply in the admin app; don't fetch the status elsewhere
+  const { data: setupData } = useOrgSetupStatus({ enabled: isAdminApp() });
+  // Selector: re-render only if the action changes, not on every open/close
+  const openModal = useSearchStore((s) => s.openModal);
 
   const isAdmin = isAdminApp();
 

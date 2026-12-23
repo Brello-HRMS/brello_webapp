@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
+  bulkDeleteWorkTasks,
+  bulkUpdateWorkTasks,
   cloneWorkTask,
   createWorkTask,
   deleteWorkTask,
@@ -12,25 +14,23 @@ import { workKeys } from '../api/workQueryKeys';
 import { toastWorkError } from '../utils/workErrors';
 import { showToast } from '../../ToastFeature/ShowToast';
 
+import { markTaskSummariesStale, mergeTasksIntoBoard, removeTasksFromBoard } from './workCacheSync';
+
 import type { WorkBoardResponse, WorkTaskDetailResponse } from '../types/workTypes';
 
-/** Invalidate every cache that renders task data for a project. */
-const useInvalidateProjectTasks = () => {
-  const queryClient = useQueryClient();
-  return (projectId: string, taskId?: string) => {
-    void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
-    void queryClient.invalidateQueries({ queryKey: workKeys.insights(projectId) });
-    void queryClient.invalidateQueries({ queryKey: workKeys.myFocus() });
-    void queryClient.invalidateQueries({ queryKey: workKeys.projects() });
-    if (taskId) void queryClient.invalidateQueries({ queryKey: workKeys.task(taskId) });
-  };
-};
-
 export const useCreateWorkTask = (projectId: string) => {
-  const invalidate = useInvalidateProjectTasks();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateWorkTaskPayload) => createWorkTask(projectId, payload),
-    onSuccess: (task) => invalidate(projectId, task.parent_task_id ?? undefined),
+    onSuccess: (task) => {
+      mergeTasksIntoBoard(queryClient, projectId, [task]);
+      markTaskSummariesStale(queryClient, projectId, { countsChanged: true });
+      if (task.parent_task_id) {
+        // A new sub-item shows in its parent, and automations may finish the parent
+        void queryClient.invalidateQueries({ queryKey: workKeys.task(task.parent_task_id) });
+        void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
+      }
+    },
     onError: (error) => toastWorkError(error, 'Could not create the task.'),
   });
 };
@@ -47,7 +47,6 @@ interface UpdateTaskVars {
  */
 export const useUpdateWorkTask = (projectId: string) => {
   const queryClient = useQueryClient();
-  const invalidate = useInvalidateProjectTasks();
 
   return useMutation({
     mutationFn: ({ taskId, payload }: UpdateTaskVars) => updateWorkTask(taskId, payload),
@@ -93,6 +92,16 @@ export const useUpdateWorkTask = (projectId: string) => {
 
       return { previousBoard, previousDetail };
     },
+    onSuccess: (task, { taskId, payload }) => {
+      // The server's copy includes anything automations changed on this task
+      mergeTasksIntoBoard(queryClient, projectId, [task]);
+      void queryClient.invalidateQueries({ queryKey: workKeys.task(taskId) });
+      markTaskSummariesStale(queryClient, projectId);
+      // Finishing a sub-item can make automations finish its parent too
+      if (payload.status_id && task.parent_task_id) {
+        void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
+      }
+    },
     onError: (error, { taskId }, context) => {
       if (context?.previousBoard) {
         queryClient.setQueryData(workKeys.board(projectId), context.previousBoard);
@@ -100,18 +109,20 @@ export const useUpdateWorkTask = (projectId: string) => {
       if (context?.previousDetail) {
         queryClient.setQueryData(workKeys.task(taskId), context.previousDetail);
       }
+      void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
+      void queryClient.invalidateQueries({ queryKey: workKeys.task(taskId) });
       toastWorkError(error, 'Could not update the task.');
     },
-    onSettled: (_data, _error, { taskId }) => invalidate(projectId, taskId),
   });
 };
 
 export const useDeleteWorkTask = (projectId: string) => {
-  const invalidate = useInvalidateProjectTasks();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (taskId: string) => deleteWorkTask(taskId),
-    onSuccess: () => {
-      invalidate(projectId);
+    onSuccess: (_result, taskId) => {
+      removeTasksFromBoard(queryClient, projectId, [taskId]);
+      markTaskSummariesStale(queryClient, projectId, { countsChanged: true });
       showToast('Task deleted', 'success');
     },
     onError: (error) => toastWorkError(error, 'Could not delete the task.'),
@@ -119,13 +130,58 @@ export const useDeleteWorkTask = (projectId: string) => {
 };
 
 export const useCloneWorkTask = (projectId: string) => {
-  const invalidate = useInvalidateProjectTasks();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (taskId: string) => cloneWorkTask(taskId),
     onSuccess: (task) => {
-      invalidate(projectId);
+      mergeTasksIntoBoard(queryClient, projectId, [task]);
+      markTaskSummariesStale(queryClient, projectId, { countsChanged: true });
       showToast(`Cloned as ${task.task_key}`, 'success');
     },
     onError: (error) => toastWorkError(error, 'Could not clone the task.'),
+  });
+};
+
+interface BulkUpdateVars {
+  taskIds: string[];
+  payload: UpdateWorkTaskPayload;
+}
+
+/** One request for many tasks; the board is patched from the response */
+export const useBulkUpdateWorkTasks = (projectId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskIds, payload }: BulkUpdateVars) =>
+      bulkUpdateWorkTasks(projectId, taskIds, payload),
+    onSuccess: (result, { payload }) => {
+      mergeTasksIntoBoard(queryClient, projectId, result.updated);
+      result.updated.forEach((t) =>
+        queryClient.invalidateQueries({ queryKey: workKeys.task(t.id) }),
+      );
+      markTaskSummariesStale(queryClient, projectId);
+      const touchedSubItems = result.updated.some((t) => t.parent_task_id);
+      if (payload.status_id && touchedSubItems) {
+        void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
+      }
+    },
+    onError: (error) => {
+      void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
+      toastWorkError(error, 'Could not update the tasks.');
+    },
+  });
+};
+
+export const useBulkDeleteWorkTasks = (projectId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (taskIds: string[]) => bulkDeleteWorkTasks(projectId, taskIds),
+    onSuccess: (_result, taskIds) => {
+      removeTasksFromBoard(queryClient, projectId, taskIds);
+      markTaskSummariesStale(queryClient, projectId, { countsChanged: true });
+    },
+    onError: (error) => {
+      void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
+      toastWorkError(error, 'Could not delete the tasks.');
+    },
   });
 };

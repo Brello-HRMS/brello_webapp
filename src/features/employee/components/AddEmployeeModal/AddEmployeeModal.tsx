@@ -81,7 +81,11 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
 
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
-  const { data: usersResponse, isLoading: isUsersLoading } = useEmployees({ limit: 1000 });
+  // Only while open: the modal is always mounted on the detail pages
+  const { data: usersResponse, isLoading: isUsersLoading } = useEmployees(
+    { limit: 1000 },
+    { enabled: open },
+  );
   const { mutate: mapUsers, isPending: isMapping } = useMapEmployee();
 
   const handleClose = () => {

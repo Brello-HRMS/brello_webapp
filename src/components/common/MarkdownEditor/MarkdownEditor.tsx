@@ -2,10 +2,14 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 
 import styles from './MarkdownEditor.module.scss';
 
+// The full editor (with CodeMirror) only loads when someone is writing. The
+// light preview (~20 KB) is also split out, so neither sits in the entry chunk
+// that imports this component through the common barrel.
 const LazyMdEditor = lazy(() => import('md-editor-rt').then((mod) => ({ default: mod.MdEditor })));
-const LazyMdPreview = lazy(() =>
-  import('md-editor-rt').then((mod) => ({ default: mod.MdPreview })),
+const LazyMarkdownPreview = lazy(() =>
+  import('./MarkdownPreview').then((mod) => ({ default: mod.MarkdownPreview })),
 );
+const previewFallback = <div style={{ padding: '12px', color: '#6b7280' }}>Loading...</div>;
 
 interface MarkdownEditorProps {
   value: string;
@@ -29,8 +33,8 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
 
   useEffect(() => {
-    void import('md-editor-rt/lib/style.css');
-  }, []);
+    if (!previewOnly) void import('md-editor-rt/lib/style.css');
+  }, [previewOnly]);
 
   const handleUploadImg = async (_files: File[]) => {
     // Placeholder for image upload logic
@@ -39,8 +43,8 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   if (previewOnly) {
     return (
       <div className={`${styles.previewWrapper} ${className}`}>
-        <Suspense fallback={<div style={{ padding: '12px', color: '#6b7280' }}>Loading...</div>}>
-          <LazyMdPreview value={value} />
+        <Suspense fallback={previewFallback}>
+          <LazyMarkdownPreview value={value} />
         </Suspense>
       </div>
     );
@@ -108,10 +112,8 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
           </Suspense>
         ) : (
           <div className={styles.previewContent}>
-            <Suspense
-              fallback={<div style={{ padding: '12px', color: '#6b7280' }}>Loading preview...</div>}
-            >
-              <LazyMdPreview value={value} />
+            <Suspense fallback={previewFallback}>
+              <LazyMarkdownPreview value={value} />
             </Suspense>
           </div>
         )}
