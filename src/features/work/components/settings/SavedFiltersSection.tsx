@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, ExternalLink, Trash2 } from 'lucide-react';
+import { Bookmark, ExternalLink, Lock, Trash2, Users } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
-import { useDeleteWorkFilter, useWorkFilters } from '../../hooks/useWorkProjectResources';
+import {
+  useDeleteWorkFilter,
+  useUpdateWorkFilter,
+  useWorkFilters,
+} from '../../hooks/useWorkProjectResources';
+import { getAuthUser } from '../../../../utils/authUtils';
 import { useWorkPermissions } from '../../hooks/useWorkPermissions';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 import {
@@ -53,6 +58,8 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
   const { data: filters = [], isLoading, isError, refetch } = useWorkFilters(projectId);
   const { canDelete } = useWorkPermissions();
   const deleteFilter = useDeleteWorkFilter(projectId);
+  const updateFilter = useUpdateWorkFilter(projectId);
+  const currentUserId = getAuthUser()?.id;
   const [toDelete, setToDelete] = useState<WorkSavedFilter | null>(null);
 
   return (
@@ -63,7 +70,8 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
             Saved filters
           </h2>
           <p className={styles.sectionHint}>
-            Save a filter from the filter bar on the Board, List, Backlog or Timeline views.
+            Save a filter from the filter bar on the Board, List, Backlog or Timeline views. Private
+            filters are only visible to you; shared filters appear for everyone in the project.
           </p>
         </div>
       </header>
@@ -85,12 +93,27 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
             const description = countActiveFilters(parsed)
               ? describeFilters(parsed, memberById)
               : 'No conditions';
+            const isOwner = filter.owner_id === currentUserId;
+            const ownerName = memberById.get(filter.owner_id)?.name;
             return (
               <li key={filter.id} className={styles.ruleItem}>
                 <Bookmark size={16} className={styles.ruleIcon} aria-hidden />
                 <div className={styles.ruleBody}>
                   <div className={styles.ruleTitleRow}>
                     <span className={styles.strong}>{filter.name}</span>
+                    <span className={styles.filterScope}>
+                      {filter.is_shared ? (
+                        <>
+                          <Users size={12} aria-hidden />
+                          {isOwner ? 'Shared' : `Shared by ${ownerName ?? 'a teammate'}`}
+                        </>
+                      ) : (
+                        <>
+                          <Lock size={12} aria-hidden />
+                          Only you
+                        </>
+                      )}
+                    </span>
                   </div>
                   <p className={styles.ruleSentence}>{description}</p>
                 </div>
@@ -102,7 +125,19 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
                   <ExternalLink size={14} aria-hidden />
                   Open
                 </Link>
-                {canDelete && (
+                {isOwner && (
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    disabled={updateFilter.isPending}
+                    onClick={() =>
+                      updateFilter.mutate({ filterId: filter.id, is_shared: !filter.is_shared })
+                    }
+                  >
+                    {filter.is_shared ? 'Make private' : 'Share'}
+                  </button>
+                )}
+                {canDelete && isOwner && (
                   <button
                     type="button"
                     className={cx(styles.iconButton, styles.iconButtonDanger)}
@@ -121,7 +156,11 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
       <ConfirmDialog
         isOpen={!!toDelete}
         title={`Delete “${toDelete?.name ?? ''}”?`}
-        description="This removes the saved filter for everyone in the project. Tasks aren't affected."
+        description={
+          toDelete?.is_shared
+            ? "This removes the saved filter for everyone in the project. Tasks aren't affected."
+            : "This removes your saved filter. Tasks aren't affected."
+        }
         isLoading={deleteFilter.isPending}
         onClose={() => setToDelete(null)}
         onConfirm={() =>

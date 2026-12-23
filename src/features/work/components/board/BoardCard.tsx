@@ -6,8 +6,11 @@ import { CalendarDays, ListChecks } from 'lucide-react';
 import { formatShortDate, getDueState } from '../../utils/workFormat';
 import { cx } from '../../utils/cx';
 import { formatCustomValue } from '../../utils/customFields';
+import { describeBlockers } from '../../utils/blockers';
 import {
+  BlockedMarker,
   FlagMarker,
+  RepeatMarker,
   LabelChip,
   MemberAvatar,
   PriorityIcon,
@@ -26,6 +29,8 @@ export interface BoardCardProps {
   isDone: boolean;
   subItems: { done: number; total: number } | undefined;
   cardFields: WorkCustomField[];
+  /** Open tasks blocking this one */
+  blockedBy?: WorkTask[];
   draggable: boolean;
   onOpen: (taskId: string) => void;
 }
@@ -38,6 +43,7 @@ export const BoardCardContent = ({
   isDone,
   subItems,
   cardFields,
+  blockedBy,
 }: Omit<BoardCardProps, 'containerId' | 'draggable' | 'onOpen'>) => {
   const dueState = getDueState(task.due_date, isDone);
   const fieldValues = cardFields
@@ -79,6 +85,12 @@ export const BoardCardContent = ({
         <TaskTypeIcon type={task.task_type} />
         <span className={cx(styles.cardKey, isDone && styles.cardKeyDone)}>{task.task_key}</span>
         {task.is_flagged && <FlagMarker />}
+        {(task.recurrence || task.recurrence_source_id) && (
+          <RepeatMarker isCopy={!task.recurrence} />
+        )}
+        {!isDone && blockedBy && blockedBy.length > 0 && (
+          <BlockedMarker blockerKeys={describeBlockers(blockedBy)} />
+        )}
         <span className={styles.cardSpacer} />
         {subItems && subItems.total > 0 && (
           <span

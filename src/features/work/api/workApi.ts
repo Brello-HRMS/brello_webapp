@@ -11,6 +11,7 @@ import type {
   WorkLinkType,
   WorkProject,
   WorkProjectSummary,
+  WorkRecurrenceFrequency,
   WorkSavedFilter,
   WorkSpacePage,
   WorkSprint,
@@ -176,7 +177,17 @@ export type UpdateWorkTaskPayload = Partial<
     | 'labels'
     | 'custom_values'
   >
->;
+> & {
+  /** Set a repeat rule, or null to stop repeating (top-level tasks only) */
+  recurrence?: WorkRecurrenceInput | null;
+};
+
+export interface WorkRecurrenceInput {
+  frequency: WorkRecurrenceFrequency;
+  interval?: number;
+  weekdays?: number[];
+  end_date?: string | null;
+}
 
 export const updateWorkTask = async (
   taskId: string,
@@ -364,9 +375,15 @@ export const listWorkFilters = async (projectId: string): Promise<WorkSavedFilte
 
 export const createWorkFilter = async (
   projectId: string,
-  payload: { name: string; query: string },
+  payload: { name: string; query: string; is_shared?: boolean },
 ): Promise<WorkSavedFilter> =>
   unwrap(await apiClient.post(`${BASE}/projects/${projectId}/filters`, payload));
+
+export const updateWorkFilter = async (
+  filterId: string,
+  payload: { name?: string; is_shared?: boolean },
+): Promise<WorkSavedFilter> =>
+  unwrap(await apiClient.patch(`${BASE}/filters/${filterId}`, payload));
 
 export const deleteWorkFilter = async (filterId: string): Promise<{ deleted: boolean }> =>
   unwrap(await apiClient.delete(`${BASE}/filters/${filterId}`));

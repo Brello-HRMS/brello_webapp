@@ -21,6 +21,8 @@ import { useWorkProjectContext } from '../layout/workOutletContext';
 import { MemberAvatar, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 import { ResolutionModal } from '../shared/ResolutionModal';
+import { useWorkBlockers } from '../../hooks/useWorkBlockers';
+import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
 import { BoardCard, BoardCardContent } from './BoardCard';
 import { BoardColumn } from './BoardColumn';
@@ -67,7 +69,11 @@ export const BoardView = () => {
   } = useWorkBoard(projectId);
   const { canCreate, canEdit } = useWorkPermissions();
   const createTask = useCreateWorkTask(projectId);
-  const { changeStatus, updateTask, resolutionPrompt } = useTaskStatusChange(projectId, statusById);
+  const { changeStatus, updateTask, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
+    projectId,
+    statusById,
+  );
+  const blockersByTask = useWorkBlockers(projectId);
 
   const [groupBy, setGroupBy] = useState<BoardGroupBy>(
     () => (localStorage.getItem(GROUP_STORAGE_KEY) as BoardGroupBy) || 'none',
@@ -297,6 +303,7 @@ export const BoardView = () => {
                             isDone={doneStatusIds.has(task.status_id)}
                             subItems={subItemProgress.get(task.id)}
                             cardFields={cardFields}
+                            blockedBy={blockersByTask.get(task.id)}
                             draggable={canEdit}
                             onOpen={openTask}
                           />
@@ -321,6 +328,7 @@ export const BoardView = () => {
                 isDone={doneStatusIds.has(activeTask.status_id)}
                 subItems={subItemProgress.get(activeTask.id)}
                 cardFields={cardFields}
+                blockedBy={blockersByTask.get(activeTask.id)}
               />
             </article>
           )}
@@ -328,6 +336,7 @@ export const BoardView = () => {
       </DndContext>
 
       <ResolutionModal {...resolutionPrompt} />
+      <BlockedDoneDialog {...blockedPrompt} />
     </div>
   );
 };

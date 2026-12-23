@@ -1053,3 +1053,56 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+// ─── Repeat ─────────────────────────────────────────────────────────────────
+.recurrence {
+  display: grid;
+  gap: 0.375rem;
+  width: 100%;
+}
+
+.recurrenceLine {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.recurrenceInterval {
+  width: 3.75rem;
+  border-color: var(--color-border);
+}
+
+.weekdayPicker {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.weekday {
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-white);
+  font-size: 0.6875rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.weekdayOn {
+  border-color: var(--brand);
+  background: var(--tint);
+  color: var(--brand-deep);
+  font-weight: var(--font-weight-medium);
+}
+
+.recurrenceHint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}

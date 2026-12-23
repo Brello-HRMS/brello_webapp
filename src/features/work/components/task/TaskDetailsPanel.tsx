@@ -17,6 +17,7 @@ import { LabelEditor } from '../shared/LabelEditor';
 import { PickerMenu } from '../shared/PickerMenu';
 import { MemberAvatar, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
 
+import { TaskRecurrence } from './TaskRecurrence';
 import { TaskTimeTracking } from './TaskTimeTracking';
 import styles from './TaskDrawer.module.scss';
 
@@ -260,6 +261,16 @@ export const TaskDetailsPanel = ({
             onChange={(e) => update({ due_date: e.target.value || null })}
           />
         </Row>
+
+        {!task.parent_task_id && (
+          <Row label="Repeat">
+            <TaskRecurrence
+              task={task}
+              canEdit={canEdit}
+              onChange={(recurrence) => update({ recurrence })}
+            />
+          </Row>
+        )}
 
         <Row label="Labels">
           <LabelEditor

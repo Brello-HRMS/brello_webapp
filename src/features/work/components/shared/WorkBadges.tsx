@@ -1,4 +1,4 @@
-import { Flag, Tag } from 'lucide-react';
+import { Ban, Flag, Repeat, Tag } from 'lucide-react';
 
 import { cx } from '../../utils/cx';
 import { avatarColorFor, initialsFor, PRIORITY_META, TASK_TYPE_META } from '../../utils/workMeta';
@@ -133,6 +133,25 @@ export const LabelChip = ({ label, onRemove }: { label: string; onRemove?: () =>
 export const FlagMarker = () => (
   <span className={styles.flag} title="Flagged">
     <Flag size={12} fill="currentColor" aria-hidden />
+  </span>
+);
+
+/** Shown while open tasks still block this one */
+export const BlockedMarker = ({ blockerKeys }: { blockerKeys: string }) => (
+  <span className={styles.blocked} title={`Blocked by ${blockerKeys}`}>
+    <Ban size={11} aria-hidden />
+    Blocked
+  </span>
+);
+
+/** Shown on a task that repeats, or on a copy created from one */
+export const RepeatMarker = ({ isCopy = false }: { isCopy?: boolean }) => (
+  <span
+    className={styles.repeat}
+    title={isCopy ? 'Created from a repeating task' : 'Repeating task'}
+    aria-label={isCopy ? 'Created from a repeating task' : 'Repeating task'}
+  >
+    <Repeat size={12} aria-hidden />
   </span>
 );
 

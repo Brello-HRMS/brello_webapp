@@ -60,6 +60,9 @@ export const useUpdateWorkTask = (projectId: string) => {
 
       const previousBoard = queryClient.getQueryData<WorkBoardResponse>(boardKey);
       const previousDetail = queryClient.getQueryData<WorkTaskDetailResponse>(taskKey);
+      // The repeat rule is computed by the server (anchor, next date); it
+      // arrives with the response instead of being guessed here.
+      const { recurrence: _recurrence, ...optimistic } = payload;
 
       if (previousBoard) {
         queryClient.setQueryData<WorkBoardResponse>(boardKey, {
@@ -68,7 +71,7 @@ export const useUpdateWorkTask = (projectId: string) => {
             t.id === taskId
               ? {
                   ...t,
-                  ...payload,
+                  ...optimistic,
                   custom_values: payload.custom_values
                     ? { ...t.custom_values, ...payload.custom_values }
                     : t.custom_values,
@@ -82,7 +85,7 @@ export const useUpdateWorkTask = (projectId: string) => {
           ...previousDetail,
           task: {
             ...previousDetail.task,
-            ...payload,
+            ...optimistic,
             custom_values: payload.custom_values
               ? { ...previousDetail.task.custom_values, ...payload.custom_values }
               : previousDetail.task.custom_values,

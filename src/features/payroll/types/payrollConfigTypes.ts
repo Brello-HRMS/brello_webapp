@@ -313,6 +313,10 @@ export interface RunValidationResult {
 
 export interface ProcessRunResult {
   run_id: string;
+  /** True when the server is processing the run in the background. */
+  queued?: boolean;
+  /** Number of employees in the run. */
+  total?: number;
   processed: number;
   errors: number;
   totals: {

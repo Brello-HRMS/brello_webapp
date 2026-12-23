@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 
@@ -52,12 +53,36 @@ export const useDeletePayrollRun = () => {
   });
 };
 
+const PROCESSING_POLL_MS = 4000;
+
+/**
+ * Loads one run. While the server is processing it in the background the run
+ * is polled, and the run's items and checks are refreshed once it finishes.
+ */
 export const usePayrollRunDetail = (runId: string | undefined) => {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const query = useQuery({
     queryKey: ['payroll', 'run', runId],
     queryFn: () => payrollApi.getPayrollRun(runId!),
     enabled: !!runId,
+    refetchInterval: (q) =>
+      q.state.data?.run_status === 'processing' ? PROCESSING_POLL_MS : false,
   });
+
+  const status = query.data?.run_status;
+  const previousStatus = useRef(status);
+  useEffect(() => {
+    const wasProcessing = previousStatus.current === 'processing';
+    previousStatus.current = status;
+    if (!wasProcessing || !status || status === 'processing') return;
+    queryClient.invalidateQueries({ queryKey: ['payroll', 'runs'] });
+    queryClient.invalidateQueries({ queryKey: ['payroll', 'run-validation', runId] });
+    queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
+    if (status === 'completed') toast.success('Payroll processing finished');
+    else toast.error('Payroll processing stopped. Check the run and try again.');
+  }, [status, runId, queryClient]);
+
+  return query;
 };
 
 export const usePayrollRunValidation = (runId: string | undefined) => {
@@ -104,6 +129,12 @@ export const useProcessPayrollRun = (runId: string) => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run', runId] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run-validation', runId] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
+      if (res.queued) {
+        toast.info(
+          `Processing ${res.total ?? 'all'} employee(s) in the background. This page updates when it finishes.`,
+        );
+        return;
+      }
       toast.success(
         `Processed ${res.processed} employee(s)${res.errors ? ` (${res.errors} error)` : ''}`,
       );
@@ -138,7 +169,7 @@ export const useLockPayrollRun = (runId: string) => {
       queryClient.invalidateQueries({ queryKey: ['payroll', 'runs'] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run', runId] });
       queryClient.invalidateQueries({ queryKey: ['payroll', 'run-items', runId] });
-      toast.success('Payroll run locked and payslips sent');
+      toast.success('Payroll run locked. Payslips are being sent to employees.');
     },
     onError: (err: unknown) => {
       toast.error(getApiErrorMessage(err, 'Failed to lock payroll run'));

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 
@@ -13,7 +13,7 @@ import {
 } from '../../components/common';
 import { employeeColumns } from '../../features/department/columns/employeeColumns';
 import { useDesignations } from '../../features/designation/hooks/useDesignations';
-import { useEmployees } from '../../features/employee/hooks/useEmployees';
+import { useMemberEmployees } from '../../features/employee/hooks/useMemberEmployees';
 import { useUnmapEmployee } from '../../features/employee/hooks/useUnmapEmployee';
 import { AddEmployeeModal } from '../../features/employee/components/AddEmployeeModal/AddEmployeeModal';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -22,7 +22,6 @@ import { SortOrder, Status } from '../../types/common';
 import styles from './DesignationDetailPage.module.scss';
 
 import type { SortOption } from '../../components/common';
-import type { Employee } from '../../features/employee/types/employeeType';
 
 const SORT_OPTIONS: SortOption[] = [
   { label: 'Alphabetical (A-Z)', value: `title:${SortOrder.ASC}` },
@@ -42,12 +41,6 @@ const DesignationDetailPage = () => {
   const { data: response, isLoading: isDesignationLoading } = useDesignations({ limit: 100 });
   const designation = response?.data?.find((desig) => desig.id === id);
 
-  const {
-    data: usersResponse,
-    isLoading: isEmployeesLoading,
-    isError: isEmployeesError,
-    refetch: refetchEmployees,
-  } = useEmployees({ designationId: id, limit: 1000 });
   const { mutate: unmapUsers, isPending: isUnmapping } = useUnmapEmployee();
 
   useEffect(() => {
@@ -57,50 +50,49 @@ const DesignationDetailPage = () => {
   }, [designation, isDesignationLoading, navigate]);
 
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
+  const [, sortOrder] = selectedSort.split(':');
 
-  const filteredEmployees = useMemo(() => {
-    const allUsers: Employee[] = usersResponse?.data?.data || [];
+  const {
+    employees,
+    total: memberCount,
+    pageCount,
+    isLoading: isEmployeesLoading,
+    isError: isEmployeesError,
+    refetch: refetchEmployees,
+    fetchAll,
+  } = useMemberEmployees({
+    designationId: id,
+    pageIndex: pagination.pageIndex,
+    pageSize: pagination.pageSize,
+    search: debouncedSearchQuery,
+    sortOrder,
+  });
 
-    const query = debouncedSearchQuery.toLowerCase();
-    const filtered = !debouncedSearchQuery
-      ? allUsers
-      : allUsers.filter((emp) => {
-          const fullName = `${emp.firstName || ''} ${emp.lastName || ''}`.toLowerCase();
-          return (
-            fullName.includes(query) ||
-            (emp.email || '').toLowerCase().includes(query) ||
-            (emp.phone || '').includes(query)
-          );
-        });
-
-    const [, order] = selectedSort.split(':');
-    return [...filtered].sort((a, b) => {
-      const nameA = `${a.firstName || ''} ${a.lastName || ''}`.trim().toLowerCase();
-      const nameB = `${b.firstName || ''} ${b.lastName || ''}`.trim().toLowerCase();
-      return order === SortOrder.DESC ? nameB.localeCompare(nameA) : nameA.localeCompare(nameB);
-    });
-  }, [usersResponse, debouncedSearchQuery, selectedSort]);
+  // A new search or sort starts again from the first page
+  const resetToFirstPage = () => setPagination((p) => ({ ...p, pageIndex: 0 }));
 
   return (
     <div className={styles.container}>
       <PageHeader
         title={`${designation?.title} Designation`}
-        titleExtra={<span className={styles.memberCount}>{filteredEmployees.length} Members</span>}
+        titleExtra={<span className={styles.memberCount}>{memberCount} Members</span>}
         subtitle={<span className={styles.codeValue}>Code: {designation?.code}</span>}
         actions={
           <>
             <ExcelExport
-              data={filteredEmployees.map((emp) => ({
-                Name: `${emp.firstName} ${emp.lastName}`.trim(),
-                Email: emp.email || '',
-                Phone: emp.phone || '',
-                Status: emp.status || '',
-              }))}
+              onExportData={async () =>
+                (await fetchAll()).map((emp) => ({
+                  Name: `${emp.firstName} ${emp.lastName}`.trim(),
+                  Email: emp.email || '',
+                  Phone: emp.phone || '',
+                  Status: emp.status || '',
+                }))
+              }
               filename={`${(designation?.title || 'designation').toLowerCase().replace(/\s+/g, '_')}_members.xlsx`}
               sheetName="Members"
               buttonText="Export"
               variant="secondary"
-              disabled={filteredEmployees.length === 0}
+              disabled={memberCount === 0}
             />
             <Button variant="primary" onClick={() => setIsAddEmployeeModalOpen(true)}>
               <Plus size={16} />
@@ -113,12 +105,18 @@ const DesignationDetailPage = () => {
       <ListControls
         searchPlaceholder="Search employee..."
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value);
+          resetToFirstPage();
+        }}
         viewType="table"
         onViewTypeChange={() => {}} // Only table view for now as per design
         sortOptions={SORT_OPTIONS}
         selectedSort={selectedSort}
-        onSortChange={setSelectedSort}
+        onSortChange={(value) => {
+          setSelectedSort(value);
+          resetToFirstPage();
+        }}
         filterOptions={[]}
         selectedFilter=""
         onFilterChange={() => {}}
@@ -139,10 +137,12 @@ const DesignationDetailPage = () => {
       ) : (
         <DataTable
           columns={employeeColumns}
-          data={filteredEmployees}
+          data={employees}
           isLoading={isEmployeesLoading}
           pagination={pagination}
           onPaginationChange={setPagination}
+          manualPagination
+          pageCount={pageCount}
           enableRowSelection
           rowSelection={rowSelection}
           onRowSelectionChange={setRowSelection}

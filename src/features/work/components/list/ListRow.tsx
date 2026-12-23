@@ -5,8 +5,11 @@ import { formatRelative, getDueState } from '../../utils/workFormat';
 import { cx } from '../../utils/cx';
 import { PRIORITY_META, PRIORITY_ORDER } from '../../utils/workMeta';
 import { PickerMenu } from '../shared/PickerMenu';
+import { describeBlockers } from '../../utils/blockers';
 import {
+  BlockedMarker,
   FlagMarker,
+  RepeatMarker,
   LabelChip,
   MemberAvatar,
   PriorityIcon,
@@ -28,6 +31,8 @@ export interface ListRowProps {
   epic: WorkTask | undefined;
   isDone: boolean;
   subItems: { done: number; total: number } | undefined;
+  /** Open tasks blocking this one */
+  blockedBy?: WorkTask[];
   selected: boolean;
   canEdit: boolean;
   onToggleSelect: (taskId: string) => void;
@@ -45,6 +50,7 @@ const ListRowComponent = ({
   epic,
   isDone,
   subItems,
+  blockedBy,
   selected,
   canEdit,
   onToggleSelect,
@@ -74,6 +80,12 @@ const ListRowComponent = ({
         <span className={cx(styles.key, isDone && styles.keyDone)}>{task.task_key}</span>
         <span className={cx(styles.title, isDone && styles.titleDone)}>{task.title}</span>
         {task.is_flagged && <FlagMarker />}
+        {(task.recurrence || task.recurrence_source_id) && (
+          <RepeatMarker isCopy={!task.recurrence} />
+        )}
+        {!isDone && blockedBy && blockedBy.length > 0 && (
+          <BlockedMarker blockerKeys={describeBlockers(blockedBy)} />
+        )}
         {subItems && subItems.total > 0 && (
           <span className={styles.subCount} title="Sub-items done">
             <ListChecks size={12} aria-hidden />

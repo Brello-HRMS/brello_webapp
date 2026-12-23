@@ -266,14 +266,19 @@ const PayrollRunDetailPage: React.FC = () => {
 
             {!isLocked && (
               <Button
-                isLoading={processRun.isPending}
+                isLoading={processRun.isPending || run.run_status === 'processing'}
                 disabled={
-                  validation ? !validation.can_process && run.run_status === 'draft' : false
+                  run.run_status === 'processing' ||
+                  (validation ? !validation.can_process && run.run_status === 'draft' : false)
                 }
                 onClick={() => processRun.mutate()}
               >
                 <Play size={14} />{' '}
-                {run.run_status === 'completed' ? 'Re-Process Run' : 'Process Run'}
+                {run.run_status === 'processing'
+                  ? 'Processing…'
+                  : run.run_status === 'completed'
+                    ? 'Re-Process Run'
+                    : 'Process Run'}
               </Button>
             )}
 

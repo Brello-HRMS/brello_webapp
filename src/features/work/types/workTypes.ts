@@ -71,6 +71,17 @@ export interface WorkCustomField {
   position: number;
 }
 
+export type WorkRecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+
+export interface WorkRecurrence {
+  frequency: WorkRecurrenceFrequency;
+  interval: number;
+  /** WEEKLY only: 0 = Sunday … 6 = Saturday */
+  weekdays?: number[];
+  anchor_date: string;
+  end_date?: string | null;
+}
+
 export interface WorkTask {
   id: string;
   project_id: string;
@@ -96,6 +107,12 @@ export interface WorkTask {
   is_flagged: boolean;
   labels: string[];
   custom_values: Record<string, unknown>;
+  /** Repeat rule; copies are created nightly on each occurrence date. */
+  recurrence?: WorkRecurrence | null;
+  /** Due date of the next copy, or null when the series has ended. */
+  recurrence_next_date?: string | null;
+  /** On a generated copy: the task whose repeat rule created it. */
+  recurrence_source_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -204,6 +221,8 @@ export interface WorkSavedFilter {
   owner_id: string;
   name: string;
   query: string;
+  /** Visible to everyone in the project; otherwise only to its owner */
+  is_shared: boolean;
 }
 
 export interface WorkTaskAttachment {

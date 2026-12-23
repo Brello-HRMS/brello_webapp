@@ -44,6 +44,7 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
   const deleteFilter = useDeleteWorkFilter(projectId);
   const [isSaving, setIsSaving] = useState(false);
   const [filterName, setFilterName] = useState('');
+  const [shareFilter, setShareFilter] = useState(false);
   const currentUserId = getAuthUser()?.id;
 
   // Show people who actually have work in this project first
@@ -76,11 +77,12 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
     const name = filterName.trim();
     if (!name) return;
     createFilter.mutate(
-      { name, query: serialized },
+      { name, query: serialized, is_shared: shareFilter },
       {
         onSuccess: () => {
           setIsSaving(false);
           setFilterName('');
+          setShareFilter(false);
         },
       },
     );
@@ -261,7 +263,10 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
         <PickerMenu
           value={activeSaved?.id ?? null}
           align="right"
-          options={savedFilters.map((f) => ({ value: f.id, label: f.name }))}
+          options={savedFilters.map((f) => ({
+            value: f.id,
+            label: f.is_shared ? `${f.name} (shared)` : f.name,
+          }))}
           emptyText="No saved filters yet"
           onChange={(id) => {
             const saved = savedFilters.find((f) => f.id === id);
@@ -288,6 +293,14 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
                   <button type="submit" disabled={!filterName.trim() || createFilter.isPending}>
                     Save
                   </button>
+                  <label className={styles.shareToggle}>
+                    <input
+                      type="checkbox"
+                      checked={shareFilter}
+                      onChange={(e) => setShareFilter(e.target.checked)}
+                    />
+                    Share with everyone in this project
+                  </label>
                 </form>
               ) : (
                 <button
@@ -300,7 +313,7 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
                   Save current filters…
                 </button>
               )}
-              {activeSaved && (
+              {activeSaved && activeSaved.owner_id === currentUserId && (
                 <button
                   type="button"
                   className={cx(styles.savedAction, styles.savedActionDanger)}

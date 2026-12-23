@@ -4,9 +4,17 @@ import { showToast } from '../../ToastFeature/ShowToast';
 import { isTransitionAllowed } from '../components/board/boardModel';
 
 import { useUpdateWorkTask } from './useWorkTaskMutations';
+import { useWorkBlockers } from './useWorkBlockers';
 
 import type { UpdateWorkTaskPayload } from '../api/workApi';
 import type { WorkTask, WorkWorkflowStatus } from '../types/workTypes';
+
+interface PendingBlocked {
+  task: WorkTask;
+  status: WorkWorkflowStatus;
+  extra: UpdateWorkTaskPayload;
+  blockers: WorkTask[];
+}
 
 interface PendingResolution {
   task: WorkTask;
@@ -24,16 +32,29 @@ export const useTaskStatusChange = (
   statusById: Map<string, WorkWorkflowStatus>,
 ) => {
   const updateTask = useUpdateWorkTask(projectId);
+  const blockersByTask = useWorkBlockers(projectId);
   const [pending, setPending] = useState<PendingResolution | null>(null);
+  const [blocked, setBlocked] = useState<PendingBlocked | null>(null);
 
-  const changeStatus = useCallback(
-    (task: WorkTask, statusId: string, extra: UpdateWorkTaskPayload = {}) => {
+  const applyStatus = useCallback(
+    (task: WorkTask, statusId: string, extra: UpdateWorkTaskPayload, skipBlockedCheck: boolean) => {
       const from = statusById.get(task.status_id);
       const to = statusById.get(statusId);
       if (!to) return;
 
       if (statusId !== task.status_id && !isTransitionAllowed(from, statusId)) {
         showToast(`Workflow does not allow "${from?.name}" → "${to.name}".`, 'warning');
+        return;
+      }
+      // Closing a task that open tasks still block needs a second look
+      const blockers = blockersByTask.get(task.id) ?? [];
+      if (
+        !skipBlockedCheck &&
+        blockers.length > 0 &&
+        to.category === 'DONE' &&
+        from?.category !== 'DONE'
+      ) {
+        setBlocked({ task, status: to, extra, blockers });
         return;
       }
       if (statusId !== task.status_id && to.require_resolution && !task.resolution) {
@@ -51,7 +72,13 @@ export const useTaskStatusChange = (
         },
       });
     },
-    [statusById, updateTask],
+    [statusById, updateTask, blockersByTask],
+  );
+
+  const changeStatus = useCallback(
+    (task: WorkTask, statusId: string, extra: UpdateWorkTaskPayload = {}) =>
+      applyStatus(task, statusId, extra, false),
+    [applyStatus],
   );
 
   const resolve = useCallback(
@@ -75,6 +102,19 @@ export const useTaskStatusChange = (
       statusName: pending?.status.name ?? '',
       onCancel: () => setPending(null),
       onConfirm: resolve,
+    },
+    blockedPrompt: {
+      isOpen: !!blocked,
+      taskKey: blocked?.task.task_key ?? '',
+      statusName: blocked?.status.name ?? '',
+      blockers: blocked?.blockers ?? [],
+      onCancel: () => setBlocked(null),
+      onConfirm: () => {
+        if (!blocked) return;
+        setBlocked(null);
+        // Continue normally (the resolution prompt may still follow)
+        applyStatus(blocked.task, blocked.status.id, blocked.extra, true);
+      },
     },
   };
 };

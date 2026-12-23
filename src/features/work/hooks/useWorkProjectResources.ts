@@ -11,6 +11,7 @@ import {
   deleteWorkAutomation,
   deleteWorkCustomField,
   deleteWorkFilter,
+  updateWorkFilter,
   deleteWorkPage,
   deleteWorkSprint,
   deleteWorkStatus,
@@ -249,12 +250,35 @@ export const useWorkFilters = (projectId: string | undefined) =>
 export const useCreateWorkFilter = (projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { name: string; query: string }) => createWorkFilter(projectId, payload),
+    mutationFn: (payload: { name: string; query: string; is_shared?: boolean }) =>
+      createWorkFilter(projectId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: workKeys.filters(projectId) });
       showToast('Filter saved', 'success');
     },
     onError: (error) => toastWorkError(error, 'Could not save the filter.'),
+  });
+};
+
+export const useUpdateWorkFilter = (projectId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      filterId,
+      ...payload
+    }: {
+      filterId: string;
+      name?: string;
+      is_shared?: boolean;
+    }) => updateWorkFilter(filterId, payload),
+    onSuccess: (filter) => {
+      void queryClient.invalidateQueries({ queryKey: workKeys.filters(projectId) });
+      showToast(
+        filter.is_shared ? 'Filter shared with the project' : 'Filter is now private',
+        'success',
+      );
+    },
+    onError: (error) => toastWorkError(error, 'Could not update the filter.'),
   });
 };
 

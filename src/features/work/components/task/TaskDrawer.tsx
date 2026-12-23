@@ -17,6 +17,7 @@ import { PickerMenu } from '../shared/PickerMenu';
 import { TaskTypeIcon } from '../shared/WorkBadges';
 import { WorkEmptyState, WorkSkeleton } from '../shared/WorkStates';
 import { ResolutionModal } from '../shared/ResolutionModal';
+import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
 import { TaskActivity } from './TaskActivity';
 import { TaskAttachments } from './TaskAttachments';
@@ -42,7 +43,10 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
   const updateTask = useUpdateWorkTask(projectId);
   const cloneTask = useCloneWorkTask(projectId);
   const deleteTask = useDeleteWorkTask(projectId);
-  const { changeStatus, resolutionPrompt } = useTaskStatusChange(projectId, statusById);
+  const { changeStatus, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
+    projectId,
+    statusById,
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Escape closes the drawer (pickers stop propagation while they are open)
@@ -245,6 +249,7 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
         }
       />
       <ResolutionModal {...resolutionPrompt} />
+      <BlockedDoneDialog {...blockedPrompt} />
     </div>,
     document.body,
   );

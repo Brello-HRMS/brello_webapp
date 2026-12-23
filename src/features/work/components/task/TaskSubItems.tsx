@@ -7,6 +7,7 @@ import { useTaskStatusChange } from '../../hooks/useTaskStatusChange';
 import { cx } from '../../utils/cx';
 import { MemberAvatar, ProgressBar, StatusPill } from '../shared/WorkBadges';
 import { ResolutionModal } from '../shared/ResolutionModal';
+import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
 import styles from './TaskDrawer.module.scss';
 
@@ -31,7 +32,10 @@ export const TaskSubItems = ({
 }: TaskSubItemsProps) => {
   const { statuses, statusById, memberById, doneStatusIds } = useWorkBoard(projectId);
   const createTask = useCreateWorkTask(projectId);
-  const { changeStatus, resolutionPrompt } = useTaskStatusChange(projectId, statusById);
+  const { changeStatus, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
+    projectId,
+    statusById,
+  );
   const [draft, setDraft] = useState('');
   const [isAdding, setIsAdding] = useState(false);
 
@@ -136,6 +140,7 @@ export const TaskSubItems = ({
         ))}
 
       <ResolutionModal {...resolutionPrompt} />
+      <BlockedDoneDialog {...blockedPrompt} />
     </section>
   );
 };

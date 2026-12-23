@@ -20,6 +20,8 @@ import { PickerMenu } from '../shared/PickerMenu';
 import { MemberAvatar, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 import { ResolutionModal, RESOLUTIONS } from '../shared/ResolutionModal';
+import { useWorkBlockers } from '../../hooks/useWorkBlockers';
+import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
 import { ListBulkBar } from './ListBulkBar';
 import { ListRow } from './ListRow';
@@ -65,7 +67,11 @@ export const ListView = () => {
   } = useWorkBoard(projectId);
   const { data: sprints = [] } = useWorkSprints(projectId);
   const { canCreate, canEdit, canDelete } = useWorkPermissions();
-  const { changeStatus, updateTask, resolutionPrompt } = useTaskStatusChange(projectId, statusById);
+  const { changeStatus, updateTask, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
+    projectId,
+    statusById,
+  );
+  const blockersByTask = useWorkBlockers(projectId);
   const bulkUpdate = useBulkUpdateWorkTasks(projectId);
   const bulkDelete = useBulkDeleteWorkTasks(projectId);
 
@@ -358,6 +364,7 @@ export const ListView = () => {
                         epic={task.epic_id ? taskById.get(task.epic_id) : undefined}
                         isDone={doneStatusIds.has(task.status_id)}
                         subItems={subItemProgress.get(task.id)}
+                        blockedBy={blockersByTask.get(task.id)}
                         selected={selected.has(task.id)}
                         canEdit={canEdit}
                         onToggleSelect={toggleSelect}
@@ -385,6 +392,7 @@ export const ListView = () => {
       )}
 
       <ResolutionModal {...resolutionPrompt} />
+      <BlockedDoneDialog {...blockedPrompt} />
     </div>
   );
 };
