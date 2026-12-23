@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Bookmark, ChevronDown, Flag, Search, X } from 'lucide-react';
+import { Bookmark, ChevronDown, Flag, ListFilter, Search, UserRound, X } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import {
@@ -32,12 +32,17 @@ interface WorkFilterBarProps {
   projectId: string;
   filters: WorkTaskFilters;
   onChange: (filters: WorkTaskFilters) => void;
+  /** Receives the element at the end of the bar, where a view can portal its own controls */
+  endSlotRef?: (el: HTMLDivElement | null) => void;
 }
 
 /** How many assignee avatars to show inline before collapsing into the picker */
-const INLINE_AVATARS = 6;
+const INLINE_AVATARS = 5;
 
-export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarProps) => {
+const FLAGGED = 'flag:only';
+const HIDE_DONE = 'done:hide';
+
+export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: WorkFilterBarProps) => {
   const { board, topLevelTasks, labels } = useWorkBoard(projectId);
   const { data: savedFilters = [] } = useWorkFilters(projectId);
   const createFilter = useCreateWorkFilter(projectId);
@@ -59,6 +64,50 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
   }, [board?.teamMembers, topLevelTasks]);
 
   const activeCount = countActiveFilters(filters);
+  const extraMembers = Math.max(0, members.length - INLINE_AVATARS);
+  const inlineIds = new Set(members.slice(0, INLINE_AVATARS).map((m) => m.id));
+  /** Selected people who are not visible as an avatar */
+  const hiddenAssignees = filters.assignees.filter((id) => !inlineIds.has(id)).length;
+
+  // Type, priority, label and the two toggles share one menu: values are prefixed by kind
+  const filterOptions = [
+    ...[...CREATABLE_TASK_TYPES, 'SUB_ITEM' as const].map((t) => ({
+      value: `type:${t}`,
+      label: TASK_TYPE_META[t].label,
+      hint: 'Type',
+      icon: <TaskTypeIcon type={t} size={12} />,
+    })),
+    ...PRIORITY_ORDER.map((p) => ({
+      value: `priority:${p}`,
+      label: PRIORITY_META[p].label,
+      hint: 'Priority',
+      icon: <PriorityIcon priority={p} />,
+    })),
+    ...labels.map((l) => ({ value: `label:${l}`, label: l, hint: 'Label' })),
+    { value: FLAGGED, label: 'Flagged only', icon: <Flag size={12} aria-hidden /> },
+    { value: HIDE_DONE, label: 'Hide done' },
+  ];
+  const filterValues = [
+    ...filters.types.map((t) => `type:${t}`),
+    ...filters.priorities.map((p) => `priority:${p}`),
+    ...filters.labels.map((l) => `label:${l}`),
+    ...(filters.flaggedOnly ? [FLAGGED] : []),
+    ...(filters.hideDone ? [HIDE_DONE] : []),
+  ];
+  const menuCount = filterValues.length;
+
+  function handleFilterMenu(values: string[]) {
+    const pick = (kind: string) =>
+      values.filter((v) => v.startsWith(`${kind}:`)).map((v) => v.slice(kind.length + 1));
+    onChange({
+      ...filters,
+      types: pick('type') as WorkTaskFilters['types'],
+      priorities: pick('priority') as WorkTaskFilters['priorities'],
+      labels: pick('label'),
+      flaggedOnly: values.includes(FLAGGED),
+      hideDone: values.includes(HIDE_DONE),
+    });
+  }
   const serialized = serializeFilters(filters);
   const activeSaved = savedFilters.find((f) => f.query === serialized);
 
@@ -123,7 +172,7 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
             aria-pressed={filters.assignees.includes(m.id)}
             title={m.name}
           >
-            <MemberAvatar member={m} size="md" />
+            <MemberAvatar member={m} size="sm" />
           </button>
         ))}
         <PickerMenu
@@ -150,15 +199,12 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
           trigger={() => (
             <span
               className={cx(
-                styles.filterChip,
-                filters.assignees.length > 0 && styles.filterChipActive,
+                styles.peopleTrigger,
+                hiddenAssignees > 0 && styles.peopleTriggerActive,
               )}
+              title="Filter by person"
             >
-              Assignee
-              {filters.assignees.length > 0 && (
-                <span className={styles.count}>{filters.assignees.length}</span>
-              )}
-              <ChevronDown size={14} aria-hidden />
+              {extraMembers > 0 ? `+${extraMembers}` : <UserRound size={14} aria-hidden />}
             </span>
           )}
         />
@@ -166,92 +212,19 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
 
       <PickerMenu
         multiple
-        value={filters.types}
-        options={[...CREATABLE_TASK_TYPES, 'SUB_ITEM' as const].map((t) => ({
-          value: t,
-          label: TASK_TYPE_META[t].label,
-          icon: <TaskTypeIcon type={t} size={12} />,
-        }))}
-        onChange={(v) => onChange({ ...filters, types: v as WorkTaskFilters['types'] })}
+        searchable
+        placeholder="Search filters…"
+        value={filterValues}
+        options={filterOptions}
+        onChange={handleFilterMenu}
         trigger={() => (
-          <span
-            className={cx(styles.filterChip, filters.types.length > 0 && styles.filterChipActive)}
-          >
-            Type
-            {filters.types.length > 0 && (
-              <span className={styles.count}>{filters.types.length}</span>
-            )}
-            <ChevronDown size={14} aria-hidden />
+          <span className={cx(styles.filterChip, menuCount > 0 && styles.filterChipActive)}>
+            <ListFilter size={14} aria-hidden />
+            Filter
+            {menuCount > 0 && <span className={styles.count}>{menuCount}</span>}
           </span>
         )}
       />
-
-      <PickerMenu
-        multiple
-        value={filters.priorities}
-        options={PRIORITY_ORDER.map((p) => ({
-          value: p,
-          label: PRIORITY_META[p].label,
-          icon: <PriorityIcon priority={p} />,
-        }))}
-        onChange={(v) => onChange({ ...filters, priorities: v as WorkTaskFilters['priorities'] })}
-        trigger={() => (
-          <span
-            className={cx(
-              styles.filterChip,
-              filters.priorities.length > 0 && styles.filterChipActive,
-            )}
-          >
-            Priority
-            {filters.priorities.length > 0 && (
-              <span className={styles.count}>{filters.priorities.length}</span>
-            )}
-            <ChevronDown size={14} aria-hidden />
-          </span>
-        )}
-      />
-
-      {labels.length > 0 && (
-        <PickerMenu
-          multiple
-          value={filters.labels}
-          options={labels.map((l) => ({ value: l, label: l }))}
-          onChange={(v) => onChange({ ...filters, labels: v })}
-          trigger={() => (
-            <span
-              className={cx(
-                styles.filterChip,
-                filters.labels.length > 0 && styles.filterChipActive,
-              )}
-            >
-              Label
-              {filters.labels.length > 0 && (
-                <span className={styles.count}>{filters.labels.length}</span>
-              )}
-              <ChevronDown size={14} aria-hidden />
-            </span>
-          )}
-        />
-      )}
-
-      <button
-        type="button"
-        className={cx(styles.filterChip, filters.flaggedOnly && styles.filterChipActive)}
-        onClick={() => onChange({ ...filters, flaggedOnly: !filters.flaggedOnly })}
-        aria-pressed={filters.flaggedOnly}
-      >
-        <Flag size={13} aria-hidden />
-        Flagged
-      </button>
-
-      <button
-        type="button"
-        className={cx(styles.filterChip, filters.hideDone && styles.filterChipActive)}
-        onClick={() => onChange({ ...filters, hideDone: !filters.hideDone })}
-        aria-pressed={filters.hideDone}
-      >
-        Hide done
-      </button>
 
       {activeCount > 0 && (
         <button type="button" className={styles.clearAll} onClick={() => onChange(EMPTY_FILTERS)}>
@@ -260,6 +233,7 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
       )}
 
       <div className={styles.filterBarEnd}>
+        <div ref={endSlotRef} className={styles.viewSlot} />
         <PickerMenu
           value={activeSaved?.id ?? null}
           align="right"
@@ -330,7 +304,7 @@ export const WorkFilterBar = ({ projectId, filters, onChange }: WorkFilterBarPro
           trigger={() => (
             <span className={cx(styles.filterChip, activeSaved && styles.filterChipActive)}>
               <Bookmark size={13} aria-hidden />
-              {activeSaved ? activeSaved.name : 'Saved filters'}
+              {activeSaved ? activeSaved.name : 'Saved'}
               <ChevronDown size={14} aria-hidden />
             </span>
           )}

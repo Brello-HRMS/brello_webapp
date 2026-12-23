@@ -10,7 +10,6 @@ import {
   ListTodo,
   Plus,
   Rows3,
-  Settings,
 } from 'lucide-react';
 
 import { Button } from '../../components/ui/Button/Button';
@@ -19,7 +18,6 @@ import { useWorkPermissions } from '../../features/work/hooks/useWorkPermissions
 import { WorkFilterBar } from '../../features/work/components/layout/WorkFilterBar';
 import { CreateTaskModal } from '../../features/work/components/create/CreateTaskModal';
 import { TaskDrawer } from '../../features/work/components/task/TaskDrawer';
-import { MemberAvatar } from '../../features/work/components/shared/WorkBadges';
 import {
   WorkErrorState,
   WorkSkeleton,
@@ -57,15 +55,11 @@ const OFF_TAB_TITLES: Partial<Record<WorkViewId, string>> = {
   settings: 'Project settings',
 };
 
-/** Max avatars in the header's "people on this project" stack */
-const HEADER_AVATARS = 5;
-
 export const WorkProjectLayout = () => {
   const { projectId = '' } = useParams<{ projectId: string }>();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { board, topLevelTasks, memberById, isLoading, isError, refetch, error } =
-    useWorkBoard(projectId);
+  const { board, topLevelTasks, isLoading, isError, refetch, error } = useWorkBoard(projectId);
   const { canCreate } = useWorkPermissions();
   useBreadcrumbLabel(projectId, board?.project.name);
 
@@ -78,11 +72,8 @@ export const WorkProjectLayout = () => {
   const filters = useMemo(() => filtersFromParams(searchParams), [searchParams]);
   const openTaskId = searchParams.get('task');
 
-  const contributors = useMemo(() => {
-    const ids = new Set<string>();
-    topLevelTasks.forEach((t) => t.assignee_id && ids.add(t.assignee_id));
-    return [...ids].map((id) => memberById.get(id)).filter(Boolean);
-  }, [topLevelTasks, memberById]);
+  /** Where a view can render its own controls at the end of the filter bar */
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
 
   const setFilters = useCallback(
     (next: WorkTaskFilters) => {
@@ -135,8 +126,8 @@ export const WorkProjectLayout = () => {
   }, [canCreate, createState.open, openCreate]);
 
   const outletContext: WorkProjectOutletContext = useMemo(
-    () => ({ projectId, filters, openTask, openCreate }),
-    [projectId, filters, openTask, openCreate],
+    () => ({ projectId, filters, openTask, openCreate, toolbarSlot }),
+    [projectId, filters, openTask, openCreate, toolbarSlot],
   );
 
   if (isLoading) {
@@ -199,26 +190,6 @@ export const WorkProjectLayout = () => {
           </div>
 
           <div className={styles.projectActions}>
-            {contributors.length > 0 && (
-              <div className={styles.avatarStack} aria-label="People with assigned work">
-                {contributors.slice(0, HEADER_AVATARS).map((m) => (
-                  <MemberAvatar key={m!.id} member={m} size="md" />
-                ))}
-                {contributors.length > HEADER_AVATARS && (
-                  <span className={styles.avatarMore}>+{contributors.length - HEADER_AVATARS}</span>
-                )}
-              </div>
-            )}
-            <NavLink
-              to={`/work/${projectId}/settings`}
-              className={({ isActive }) =>
-                cx(styles.iconButton, isActive && styles.iconButtonActive)
-              }
-              aria-label="Project settings"
-              title="Project settings"
-            >
-              <Settings size={18} aria-hidden />
-            </NavLink>
             {canCreate && (
               <Button onClick={() => openCreate()} title="Create task (C)">
                 <Plus size={16} aria-hidden />
@@ -257,7 +228,12 @@ export const WorkProjectLayout = () => {
       </header>
 
       {showFilters && (
-        <WorkFilterBar projectId={projectId} filters={filters} onChange={setFilters} />
+        <WorkFilterBar
+          projectId={projectId}
+          filters={filters}
+          onChange={setFilters}
+          endSlotRef={setToolbarSlot}
+        />
       )}
 
       <div className={styles.viewBody}>

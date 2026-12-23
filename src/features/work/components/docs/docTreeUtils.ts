@@ -5,6 +5,10 @@ export interface DocTreeNode {
   children: DocTreeNode[];
 }
 
+/** Pages order by their saved position, then title (pages from before ordering existed share 0) */
+export const comparePages = (a: WorkSpacePage, b: WorkSpacePage) =>
+  (a.position ?? 0) - (b.position ?? 0) || a.title.localeCompare(b.title);
+
 /** Builds a nested tree from parent_page_id. Orphans (missing parent) become roots. */
 export const buildDocTree = (pages: WorkSpacePage[]): DocTreeNode[] => {
   const byId = new Map<string, DocTreeNode>();
@@ -18,7 +22,7 @@ export const buildDocTree = (pages: WorkSpacePage[]): DocTreeNode[] => {
   });
 
   const sortNodes = (nodes: DocTreeNode[]) => {
-    nodes.sort((a, b) => a.page.title.localeCompare(b.page.title));
+    nodes.sort((a, b) => comparePages(a.page, b.page));
     nodes.forEach((n) => sortNodes(n.children));
   };
   sortNodes(roots);
@@ -53,4 +57,76 @@ export const ancestorIds = (pages: WorkSpacePage[], pageId: string | null): stri
     current = byId.get(current.parent_page_id);
   }
   return ids;
+};
+
+/** Where a dragged page lands relative to the row it is dropped on */
+export type DropZone = 'before' | 'inside' | 'after';
+
+/** Ids of a page and everything nested under it — places it cannot be dropped */
+export const subtreeIds = (pages: WorkSpacePage[], pageId: string): Set<string> => {
+  const ids = new Set([pageId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    pages.forEach((p) => {
+      if (p.parent_page_id && ids.has(p.parent_page_id) && !ids.has(p.id)) {
+        ids.add(p.id);
+        grew = true;
+      }
+    });
+  }
+  return ids;
+};
+
+/** Top quarter drops before the row, bottom quarter after it, the middle inside it */
+export const zoneFromPointer = (pointerY: number, rowTop: number, rowHeight: number): DropZone => {
+  const ratio = (pointerY - rowTop) / Math.max(rowHeight, 1);
+  if (ratio < 0.25) return 'before';
+  if (ratio > 0.75) return 'after';
+  return 'inside';
+};
+
+export interface PageMove {
+  parent_page_id: string | null;
+  position: number;
+}
+
+/**
+ * New parent and position for dropping `draggedId` on `targetId` (or on the
+ * empty space below the tree when targetId is null). Positions are fractional,
+ * so only the moved page changes. Returns null for a drop that is not allowed.
+ */
+export const moveForDrop = (
+  pages: WorkSpacePage[],
+  draggedId: string,
+  targetId: string | null,
+  zone: DropZone,
+): PageMove | null => {
+  const siblingsOf = (parentId: string | null) =>
+    pages
+      .filter((p) => (p.parent_page_id ?? null) === parentId && p.id !== draggedId)
+      .sort(comparePages);
+  const endOf = (parentId: string | null): PageMove => {
+    const list = siblingsOf(parentId);
+    const last = list[list.length - 1];
+    return { parent_page_id: parentId, position: (last?.position ?? 0) + 1 };
+  };
+
+  if (targetId === null) return endOf(null);
+  if (subtreeIds(pages, draggedId).has(targetId)) return null;
+  const target = pages.find((p) => p.id === targetId);
+  if (!target) return null;
+  if (zone === 'inside') return endOf(target.id);
+
+  const parentId = target.parent_page_id ?? null;
+  const list = siblingsOf(parentId);
+  const index = list.findIndex((p) => p.id === target.id);
+  const neighbour = zone === 'before' ? list[index - 1] : list[index + 1];
+  const here = target.position ?? 0;
+  if (!neighbour)
+    return { parent_page_id: parentId, position: here + (zone === 'before' ? -1 : 1) };
+  const there = neighbour.position ?? 0;
+  // Pages that never got distinct positions sit together; step away from the target instead
+  const position = there === here ? here + (zone === 'before' ? -0.5 : 0.5) : (here + there) / 2;
+  return { parent_page_id: parentId, position };
 };

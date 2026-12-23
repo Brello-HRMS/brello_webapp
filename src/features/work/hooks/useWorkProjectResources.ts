@@ -37,7 +37,7 @@ import { workKeys } from '../api/workQueryKeys';
 import { toastWorkError } from '../utils/workErrors';
 import { showToast } from '../../ToastFeature/ShowToast';
 
-import type { WorkAutomationRule } from '../types/workTypes';
+import type { WorkAutomationRule, WorkSpacePage } from '../types/workTypes';
 
 // ─── Sprints ─────────────────────────────────────────────────────────────────
 
@@ -152,10 +152,45 @@ export const useUpdateWorkPage = (projectId: string) => {
       pageId: string;
       payload: { title?: string; content?: string; is_verified?: boolean };
     }) => updateWorkPage(pageId, payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: workKeys.pages(projectId) });
+    // Autosave runs often: patch the cached page instead of refetching every page
+    onSuccess: (saved) => {
+      queryClient.setQueryData<WorkSpacePage[]>(workKeys.pages(projectId), (pages) =>
+        pages?.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)),
+      );
     },
     onError: (error) => toastWorkError(error, 'Could not save the page.'),
+  });
+};
+
+/** Moves a page in the tree right away, and puts it back if the server refuses */
+export const useMoveWorkPage = (projectId: string) => {
+  const queryClient = useQueryClient();
+  const key = workKeys.pages(projectId);
+  return useMutation({
+    mutationFn: ({
+      pageId,
+      move,
+    }: {
+      pageId: string;
+      move: { parent_page_id: string | null; position: number };
+    }) => updateWorkPage(pageId, move),
+    onMutate: async ({ pageId, move }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<WorkSpacePage[]>(key);
+      queryClient.setQueryData<WorkSpacePage[]>(key, (pages) =>
+        pages?.map((p) => (p.id === pageId ? { ...p, ...move } : p)),
+      );
+      return { previous };
+    },
+    onError: (error, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      toastWorkError(error, 'Could not move the page.');
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData<WorkSpacePage[]>(key, (pages) =>
+        pages?.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)),
+      );
+    },
   });
 };
 

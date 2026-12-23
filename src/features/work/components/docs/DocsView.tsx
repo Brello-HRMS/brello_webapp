@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 
@@ -8,6 +8,7 @@ import { useWorkPermissions } from '../../hooks/useWorkPermissions';
 import {
   useCreateWorkPage,
   useDeleteWorkPage,
+  useMoveWorkPage,
   useWorkPages,
 } from '../../hooks/useWorkProjectResources';
 import { WarningModal } from '../../../../components/common/WarningModal/WarningModal';
@@ -16,10 +17,8 @@ import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStat
 
 import { DocPage } from './DocPage';
 import { DocsTree } from './DocsTree';
-import { ancestorIds, buildDocTree } from './docTreeUtils';
+import { ancestorIds, buildDocTree, comparePages } from './docTreeUtils';
 import styles from './Docs.module.scss';
-
-const UNSAVED_PROMPT = 'You have unsaved changes on this page. Leave without saving?';
 
 export const DocsView = () => {
   const { projectId } = useWorkProjectContext();
@@ -27,13 +26,13 @@ export const DocsView = () => {
   const { data: pages = [], isLoading, isError, refetch } = useWorkPages(projectId);
   const createPage = useCreateWorkPage(projectId);
   const deletePage = useDeleteWorkPage(projectId);
+  const movePage = useMoveWorkPage(projectId);
   const { canCreate, canEdit, canDelete } = useWorkPermissions();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
   const [justCreatedId, setJustCreatedId] = useState<string | null>(null);
-  const dirtyRef = useRef(false);
 
   const tree = useMemo(() => buildDocTree(pages), [pages]);
   const requestedId = searchParams.get('page');
@@ -45,14 +44,9 @@ export const DocsView = () => {
     return new Set(pages.map((p) => p.id).filter((id) => forced.has(id) || !collapsedIds.has(id)));
   }, [pages, collapsedIds, selected?.id]);
 
-  const handleDirtyChange = useCallback((dirty: boolean) => {
-    dirtyRef.current = dirty;
-  }, []);
-
   const selectPage = (pageId: string) => {
     if (pageId === selected?.id) return;
-    if (dirtyRef.current && !window.confirm(UNSAVED_PROMPT)) return;
-    dirtyRef.current = false;
+    // The open page saves its own edits when it unmounts
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -64,7 +58,6 @@ export const DocsView = () => {
   };
 
   const handleCreate = (parentId: string | null) => {
-    if (dirtyRef.current && !window.confirm(UNSAVED_PROMPT)) return;
     createPage.mutate(
       { title: 'Untitled page', content: '', parent_page_id: parentId },
       {
@@ -76,7 +69,6 @@ export const DocsView = () => {
               return next;
             });
           }
-          dirtyRef.current = false;
           setJustCreatedId(page.id);
           setSearchParams((prev) => {
             const next = new URLSearchParams(prev);
@@ -88,7 +80,19 @@ export const DocsView = () => {
     );
   };
 
-  const childCount = selected ? pages.filter((p) => p.parent_page_id === selected.id).length : 0;
+  const childPages = useMemo(
+    () =>
+      selected ? pages.filter((p) => p.parent_page_id === selected.id).sort(comparePages) : [],
+    [pages, selected],
+  );
+  const childCount = childPages.length;
+  const ancestors = useMemo(() => {
+    const byId = new Map(pages.map((p) => [p.id, p]));
+    return ancestorIds(pages, selected?.id ?? null)
+      .map((id) => byId.get(id))
+      .filter((p): p is NonNullable<typeof p> => !!p)
+      .reverse();
+  }, [pages, selected?.id]);
 
   const handleDelete = () => {
     if (!selected) return;
@@ -96,7 +100,6 @@ export const DocsView = () => {
     setConfirmingDelete(false);
     deletePage.mutate(id, {
       onSuccess: () => {
-        dirtyRef.current = false;
         // Land on the parent, or let the view fall back to the first page
         setSearchParams(
           (prev) => {
@@ -110,6 +113,14 @@ export const DocsView = () => {
       },
     });
   };
+
+  const expandNode = (pageId: string) =>
+    setCollapsedIds((prev) => {
+      if (!prev.has(pageId)) return prev;
+      const next = new Set(prev);
+      next.delete(pageId);
+      return next;
+    });
 
   const toggleNode = (pageId: string) =>
     setCollapsedIds((prev) => {
@@ -143,6 +154,10 @@ export const DocsView = () => {
     <div className={styles.layout}>
       <DocsTree
         tree={tree}
+        pages={pages}
+        canMove={canEdit}
+        onExpand={expandNode}
+        onMove={(pageId, move) => movePage.mutate({ pageId, move })}
         selectedId={selected?.id ?? null}
         expandedIds={expandedIds}
         canCreate={canCreate}
@@ -157,9 +172,12 @@ export const DocsView = () => {
           projectId={projectId}
           page={selected}
           author={memberById.get(selected.author_id)}
+          ancestors={ancestors}
+          childPages={childPages}
           canEdit={canEdit}
           autoFocusTitle={selected.id === justCreatedId}
-          onDirtyChange={handleDirtyChange}
+          onSelectPage={selectPage}
+          onCreateChild={canCreate ? () => handleCreate(selected.id) : undefined}
           onDelete={canDelete ? () => setConfirmingDelete(true) : undefined}
         />
       ) : (
@@ -171,8 +189,8 @@ export const DocsView = () => {
         title={`Delete “${selected?.title ?? ''}”?`}
         description={
           childCount > 0
-            ? `Its ${childCount} sub-${childCount === 1 ? 'page moves' : 'pages move'} up one level. Unsaved edits on this page are lost.`
-            : 'Unsaved edits on this page are lost.'
+            ? `Its ${childCount} child ${childCount === 1 ? 'page moves' : 'pages move'} up one level.`
+            : 'This cannot be undone.'
         }
         actionLabel="Delete page"
         actionVariant="danger"

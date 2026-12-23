@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FolderKanban, Plus, Search } from 'lucide-react';
+import { ChevronRight, FolderKanban, Plus, Search } from 'lucide-react';
 
 import { Button } from '../../components/ui/Button/Button';
 import { useWorkProjects } from '../../features/work/hooks/useWorkProjects';
@@ -13,7 +13,61 @@ import {
   WorkSkeleton,
 } from '../../features/work/components/shared/WorkStates';
 import { HEALTH_META } from '../../features/work/utils/workMeta';
+import { formatRelative } from '../../features/work/utils/workFormat';
 import styles from '../../features/work/components/home/WorkHome.module.scss';
+
+import type { WorkProjectSummary } from '../../features/work/types/workTypes';
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const ProjectRow = ({ project }: { project: WorkProjectSummary }) => {
+  const health = HEALTH_META[project.health_status] ?? HEALTH_META.ON_TRACK;
+  const done = project.done_count ?? 0;
+  const overdue = project.overdue_count ?? 0;
+  const percent = project.task_count ? Math.round((done / project.task_count) * 100) : 0;
+
+  return (
+    <Link to={`/work/${project.id}/board`} className={styles.projectRow}>
+      <span className={styles.projectTile} style={{ backgroundColor: project.color }}>
+        {project.key_prefix.slice(0, 2)}
+      </span>
+
+      <span className={styles.projectMain}>
+        <span className={styles.projectName}>{project.name}</span>
+        <span className={styles.projectMeta}>
+          {project.description?.trim() || project.key_prefix}
+        </span>
+      </span>
+
+      <span className={styles.projectProgress} title={`${done} of ${project.task_count} done`}>
+        <span className={styles.progressTrack} aria-hidden>
+          <span
+            className={styles.progressFill}
+            style={{ width: `${percent}%`, backgroundColor: project.color }}
+          />
+        </span>
+        <span className={styles.progressText}>
+          {project.task_count ? `${done}/${project.task_count}` : 'No items'}
+        </span>
+      </span>
+
+      <span className={styles.projectStatus}>
+        {overdue > 0 && <span className={styles.overdueChip}>{overdue} overdue</span>}
+        <span
+          className={styles.healthPill}
+          style={{ color: health.color, backgroundColor: health.bg }}
+        >
+          {health.label}
+        </span>
+      </span>
+
+      <span className={styles.projectUpdated}>
+        {project.updated_at ? formatRelative(project.updated_at) : ''}
+      </span>
+      <ChevronRight size={16} className={styles.projectChevron} aria-hidden />
+    </Link>
+  );
+};
 
 export const WorkHomePage = () => {
   const { data: projects = [], isLoading, isError, refetch } = useWorkProjects();
@@ -29,15 +83,37 @@ export const WorkHomePage = () => {
     );
   }, [projects, query]);
 
-  const atRisk = projects.filter((p) => p.health_status !== 'ON_TRACK').length;
   const totalItems = projects.reduce((n, p) => n + p.task_count, 0);
+  const openItems = projects.reduce((n, p) => n + p.task_count - (p.done_count ?? 0), 0);
+  const overdue = projects.reduce((n, p) => n + (p.overdue_count ?? 0), 0);
+  const hasProjects = !isLoading && !isError && projects.length > 0;
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Work</h1>
-          <p className={styles.subtitle}>Plan, track and ship work across your teams.</p>
+          {hasProjects ? (
+            <p className={styles.summary}>
+              {plural(projects.length, 'project', 'projects')}
+              <span aria-hidden>·</span>
+              {plural(openItems, 'open item', 'open items')}
+              {totalItems > openItems && (
+                <>
+                  <span aria-hidden>·</span>
+                  {totalItems - openItems} done
+                </>
+              )}
+              {overdue > 0 && (
+                <>
+                  <span aria-hidden>·</span>
+                  <strong className={styles.overdueText}>{overdue} overdue</strong>
+                </>
+              )}
+            </p>
+          ) : (
+            <p className={styles.subtitle}>Plan, track and ship work across your teams.</p>
+          )}
         </div>
         {canCreate && (
           <Button onClick={() => setIsCreateOpen(true)}>
@@ -47,28 +123,14 @@ export const WorkHomePage = () => {
         )}
       </header>
 
-      {!isLoading && !isError && projects.length > 0 && (
-        <div className={styles.statRow}>
-          <div>
-            <strong>{projects.length}</strong>
-            <span>Projects</span>
-          </div>
-          <div>
-            <strong>{totalItems}</strong>
-            <span>Work items</span>
-          </div>
-          <div>
-            <strong className={atRisk ? styles.riskValue : undefined}>{atRisk}</strong>
-            <span>Need attention</span>
-          </div>
-        </div>
-      )}
-
       <div className={styles.columns}>
         <section className={styles.projectsSection} aria-labelledby="work-projects-heading">
           <div className={styles.sectionHeader}>
-            <h2 id="work-projects-heading">Projects</h2>
-            {projects.length > 6 && (
+            <h2 id="work-projects-heading">
+              Projects
+              {hasProjects && <span className={styles.sectionCount}>{projects.length}</span>}
+            </h2>
+            {projects.length > 5 && (
               <label className={styles.projectSearch}>
                 <Search size={14} aria-hidden />
                 <input
@@ -96,35 +158,18 @@ export const WorkHomePage = () => {
             />
           )}
 
-          <div className={styles.projectGrid}>
-            {visibleProjects.map((project) => {
-              const health = HEALTH_META[project.health_status] ?? HEALTH_META.ON_TRACK;
-              return (
-                <Link
-                  key={project.id}
-                  to={`/work/${project.id}/board`}
-                  className={styles.projectCard}
-                >
-                  <div className={styles.projectCardTop}>
-                    <span className={styles.projectTile} style={{ backgroundColor: project.color }}>
-                      {project.key_prefix.slice(0, 2)}
-                    </span>
-                    <span
-                      className={styles.healthPill}
-                      style={{ color: health.color, backgroundColor: health.bg }}
-                    >
-                      {health.label}
-                    </span>
-                  </div>
-                  <h3 className={styles.projectName}>{project.name}</h3>
-                  <p className={styles.projectMeta}>
-                    {project.key_prefix} · {project.task_count}{' '}
-                    {project.task_count === 1 ? 'item' : 'items'}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
+          {visibleProjects.length > 0 && (
+            <ul className={styles.projectList}>
+              {visibleProjects.map((project) => (
+                <li key={project.id}>
+                  <ProjectRow project={project} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {hasProjects && visibleProjects.length === 0 && (
+            <p className={styles.noMatch}>No project matches “{query}”.</p>
+          )}
         </section>
 
         <section className={styles.myWorkSection} aria-labelledby="work-mine-heading">

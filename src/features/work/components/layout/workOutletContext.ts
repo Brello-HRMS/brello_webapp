@@ -40,6 +40,8 @@ export interface WorkProjectOutletContext {
   openTask: (taskId: string) => void;
   /** Opens the create-task modal with optional pre-filled values */
   openCreate: (defaults?: CreateTaskDefaults) => void;
+  /** Element at the end of the filter bar where a view may portal its own controls */
+  toolbarSlot: HTMLElement | null;
 }
 
 export const useWorkProjectContext = () => useOutletContext<WorkProjectOutletContext>();

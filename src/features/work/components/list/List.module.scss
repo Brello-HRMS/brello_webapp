@@ -18,11 +18,14 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   gap: 0.375rem;
   height: 2rem;
   padding: 0 0.625rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-md);
   background: var(--color-white);
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 
   strong {
     color: var(--color-text-primary);
@@ -30,26 +33,33 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   }
 
   &:hover {
-    border-color: var(--color-border-hover);
+    border-color: var(--color-gray-400);
+    background: var(--color-gray-50);
   }
 }
 
 .toolbarCount {
   margin-left: auto;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
 .primaryLink {
   border: none;
   background: transparent;
-  color: var(--brand);
-  font-size: 0.875rem;
+  color: var(--color-primary-purple);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
+  border-radius: var(--radius-xs);
 
   &:hover {
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -62,13 +72,14 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  background: var(--color-text-primary);
-  color: #fff;
+  border-radius: var(--radius-lg);
+  background: var(--color-gray-900);
+  color: var(--color-white);
+  box-shadow: var(--shadow-lg);
 }
 
 .bulkCount {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   margin-right: 0.5rem;
 }
@@ -80,19 +91,26 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   height: 1.875rem;
   padding: 0 0.625rem;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: #fff;
-  font-size: 0.8125rem;
+  color: var(--color-white);
+  font-size: var(--font-size-sm);
   cursor: pointer;
+
+  transition: background-color var(--duration-fast) ease;
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
   }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .bulkDanger {
-  color: #fecaca;
+  color: var(--color-error-200);
 }
 
 .bulkClose {
@@ -100,19 +118,26 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   display: inline-flex;
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--color-white);
   cursor: pointer;
   opacity: 0.8;
+  border-radius: var(--radius-xs);
 
   &:hover {
     opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: none;
+    opacity: 1;
+    box-shadow: var(--focus-ring);
   }
 }
 
 // ─── Table ───────────────────────────────────────────────────────────────────
 .table {
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-lg);
   background: var(--color-white);
   overflow-x: auto;
 }
@@ -131,10 +156,10 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   z-index: 5;
   height: 2.25rem;
   background: var(--color-gray-50);
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.75rem;
+  border-bottom: 1px solid var(--color-gray-200);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-secondary);
+  color: var(--color-gray-500);
 
   > span {
     padding: 0 0.5rem;
@@ -142,7 +167,7 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 }
 
 .group + .group {
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-gray-200);
 }
 
 .groupHeader {
@@ -155,7 +180,7 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 
 .groupCheck {
   width: 2.25rem;
-  accent-color: var(--brand);
+  accent-color: var(--color-primary-purple);
 }
 
 .groupToggle {
@@ -168,6 +193,16 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   cursor: pointer;
   color: var(--color-text-primary);
   padding: 0 0.25rem;
+  border-radius: var(--radius-xs);
+
+  &:hover .groupTitle {
+    color: var(--color-primary-purple);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .groupDot {
@@ -177,13 +212,13 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 }
 
 .groupTitle {
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
 }
 
 .groupCount,
 .groupPoints {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -195,8 +230,9 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 
 .row {
   min-height: 2.625rem;
-  border-top: 1px solid var(--color-border-light);
+  border-top: 1px solid var(--color-gray-200);
   cursor: pointer;
+  transition: background-color var(--duration-fast) ease;
 
   > span {
     padding: 0 0.5rem;
@@ -209,7 +245,7 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 }
 
 .rowSelected {
-  background: var(--tint) !important;
+  background: var(--color-primary-purple-hover) !important;
 }
 
 .cellCheck {
@@ -217,7 +253,7 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   justify-content: center;
 
   input {
-    accent-color: var(--brand);
+    accent-color: var(--color-primary-purple);
     cursor: pointer;
   }
 }
@@ -231,7 +267,7 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 
 .key {
   font-family: var(--font-family-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   flex-shrink: 0;
 }
@@ -241,7 +277,8 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 }
 
 .title {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -265,9 +302,9 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 .epicTag {
   max-width: 8rem;
   padding: 0.0625rem 0.4375rem;
-  border-radius: 999px;
-  background: #f3e8ff;
-  color: #6b21a8;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
   font-size: 0.6875rem;
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
@@ -287,7 +324,7 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 }
 
 .cellMuted {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
@@ -304,14 +341,20 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   border: none;
   background: transparent;
   padding: 0.375rem 0.5rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm);
   text-align: left;
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-700);
   cursor: pointer;
 
   &:hover {
     background: var(--color-gray-100);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -321,22 +364,23 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   height: 1.875rem;
   padding: 0 0.375rem;
   border: 1px solid transparent;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-xs);
   background: transparent;
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
 
   &:hover:not(:disabled) {
-    border-color: var(--color-border);
+    border-color: var(--color-gray-300);
     background: var(--color-white);
   }
 
   &:focus {
     outline: none;
-    border-color: var(--brand-mid);
+    border-color: var(--color-primary-purple);
     background: var(--color-white);
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -368,15 +412,15 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   height: 2.25rem;
   padding: 0 0 0 2.75rem;
   border: none;
-  border-top: 1px solid var(--color-border-light);
+  border-top: 1px solid var(--color-gray-200);
   background: transparent;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   cursor: pointer;
   min-width: 70rem;
 
   &:hover {
     background: var(--color-gray-50);
-    color: var(--brand);
+    color: var(--color-primary-purple);
   }
 }

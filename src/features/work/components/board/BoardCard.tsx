@@ -1,7 +1,7 @@
-import { memo, type CSSProperties } from 'react';
+import { memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Flag, Link2, ListChecks, MessageSquare } from 'lucide-react';
+import { CalendarDays, Link2, ListChecks, MessageSquare } from 'lucide-react';
 
 import { formatShortDate, getDueState } from '../../utils/workFormat';
 import { cx } from '../../utils/cx';
@@ -14,22 +14,17 @@ import {
   RepeatMarker,
   LabelChip,
   MemberAvatar,
+  PriorityIcon,
   TaskTypeIcon,
 } from '../shared/WorkBadges';
 
 import styles from './Board.module.scss';
 
-import type {
-  WorkCustomField,
-  WorkTask,
-  WorkTeamMember,
-  WorkWorkflowStatus,
-} from '../../types/workTypes';
+import type { WorkCustomField, WorkTask, WorkTeamMember } from '../../types/workTypes';
 
 export interface BoardCardProps {
   task: WorkTask;
   containerId: string;
-  status: WorkWorkflowStatus | undefined;
   assignee: WorkTeamMember | undefined;
   epic: WorkTask | undefined;
   isDone: boolean;
@@ -48,7 +43,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** Visual card, shared by the sortable card and the drag overlay */
 export const BoardCardContent = ({
   task,
-  status,
   assignee,
   epic,
   isDone,
@@ -64,19 +58,15 @@ export const BoardCardContent = ({
     .map((f) => ({ field: f, text: formatCustomValue(f, task.custom_values?.[f.key]) }))
     .filter((v) => v.text);
   const isBlocked = !isDone && !!blockedBy?.length;
+  const hasPoints = task.story_points !== null && task.story_points !== undefined;
 
   return (
     <>
       <div className={styles.cardTop}>
-        {status && (
-          <span
-            className={styles.statusChip}
-            style={{ '--chip-color': status.color } as CSSProperties}
-          >
-            <span className={styles.statusChipDot} />
-            {status.name}
-          </span>
-        )}
+        <span className={cx(styles.cardKey, isDone && styles.cardKeyDone)}>
+          <TaskTypeIcon type={task.task_type} size={12} />
+          {task.task_key}
+        </span>
         <span className={styles.cardMarkers}>
           {task.is_flagged && <FlagMarker />}
           {(task.recurrence || task.recurrence_source_id) && (
@@ -84,9 +74,8 @@ export const BoardCardContent = ({
           )}
           {isBlocked && <BlockedMarker blockerKeys={describeBlockers(blockedBy!)} />}
         </span>
-        <span className={cx(styles.cardKey, isDone && styles.cardKeyDone)}>
-          <TaskTypeIcon type={task.task_type} size={12} />
-          {task.task_key}
+        <span className={styles.cardAssignee} title={assignee ? assignee.name : 'Unassigned'}>
+          <MemberAvatar member={assignee ?? null} size="sm" />
         </span>
       </div>
 
@@ -124,52 +113,42 @@ export const BoardCardContent = ({
         </dl>
       )}
 
-      <div className={styles.cardRow}>
-        <span className={styles.cardRowLabel}>Assignee</span>
-        {assignee ? (
-          <span className={styles.cardAssignee} title={assignee.name}>
-            <MemberAvatar member={assignee} size="sm" />
-          </span>
-        ) : (
-          <span className={styles.cardUnassigned}>Unassigned</span>
-        )}
-      </div>
-
-      <div className={styles.cardRow}>
-        <span
-          className={cx(styles.cardDue, task.due_date && styles[`due_${dueState}`])}
-          title={task.due_date ? `Due ${formatShortDate(task.due_date)}` : 'No due date'}
-        >
-          <Flag size={13} aria-hidden />
-          {task.due_date ? formatShortDate(task.due_date) : 'No date'}
-        </span>
-        <span
-          className={styles.priorityPill}
-          style={{ color: priority.color, backgroundColor: priority.bg }}
-        >
+      <div className={styles.cardMetaRow}>
+        <span className={styles.cardPriority} title={`${priority.label} priority`}>
+          <PriorityIcon priority={task.priority} size={13} />
           {priority.label}
         </span>
-      </div>
-
-      <div className={styles.cardFooter}>
-        <span className={styles.cardMeta} title={plural(comments, 'comment', 'comments')}>
-          <MessageSquare size={13} aria-hidden />
-          {plural(comments, 'Comment', 'Comments')}
-        </span>
-        <span className={styles.cardMeta} title={plural(linkCount, 'link', 'links')}>
-          <Link2 size={13} aria-hidden />
-          {plural(linkCount, 'Link', 'Links')}
-        </span>
+        {task.due_date && (
+          <span
+            className={cx(styles.cardDue, styles[`due_${dueState}`])}
+            title={`Due ${formatShortDate(task.due_date)}`}
+          >
+            <CalendarDays size={12} aria-hidden />
+            {formatShortDate(task.due_date)}
+          </span>
+        )}
+        {comments > 0 && (
+          <span className={styles.cardMeta} title={plural(comments, 'comment', 'comments')}>
+            <MessageSquare size={12} aria-hidden />
+            {comments}
+          </span>
+        )}
+        {linkCount > 0 && (
+          <span className={styles.cardMeta} title={plural(linkCount, 'link', 'links')}>
+            <Link2 size={12} aria-hidden />
+            {linkCount}
+          </span>
+        )}
         {subItems && subItems.total > 0 && (
           <span
             className={cx(styles.cardMeta, subItems.done === subItems.total && styles.cardMetaDone)}
             title={`${subItems.done} of ${subItems.total} sub-items done`}
           >
-            <ListChecks size={13} aria-hidden />
+            <ListChecks size={12} aria-hidden />
             {subItems.done}/{subItems.total}
           </span>
         )}
-        {task.story_points !== null && task.story_points !== undefined && (
+        {hasPoints && (
           <span className={styles.points} title="Story points">
             {task.story_points}
           </span>

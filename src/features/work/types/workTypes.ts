@@ -23,6 +23,12 @@ export interface WorkProjectSummary {
   health_status: WorkHealthStatus;
   inbound_email_token?: string | null;
   task_count: number;
+  description?: string | null;
+  updated_at?: string;
+  /** Top-level items in a DONE-category status */
+  done_count?: number;
+  /** Open items past their due date */
+  overdue_count?: number;
 }
 
 /** Full project entity returned inside the board payload */
@@ -215,6 +221,8 @@ export interface WorkSpacePage {
   content: string;
   author_id: string;
   is_verified: boolean;
+  /** Order among sibling pages; missing until the server migration has run */
+  position?: number;
   created_at: string;
   updated_at: string;
 }

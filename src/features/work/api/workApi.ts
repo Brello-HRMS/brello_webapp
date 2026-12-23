@@ -357,7 +357,13 @@ export const createWorkPage = async (
 
 export const updateWorkPage = async (
   pageId: string,
-  payload: { title?: string; content?: string; is_verified?: boolean },
+  payload: {
+    title?: string;
+    content?: string;
+    is_verified?: boolean;
+    parent_page_id?: string | null;
+    position?: number;
+  },
 ): Promise<WorkSpacePage> => unwrap(await apiClient.patch(`${BASE}/pages/${pageId}`, payload));
 
 export const deleteWorkPage = async (pageId: string): Promise<{ deleted: boolean }> =>

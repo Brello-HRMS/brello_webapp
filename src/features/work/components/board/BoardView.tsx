@@ -9,7 +9,8 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { ChevronDown, ChevronRight, Kanban } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, ChevronRight, Kanban, Rows3 } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useCreateWorkTask } from '../../hooks/useWorkTaskMutations';
@@ -20,6 +21,8 @@ import { cx } from '../../utils/cx';
 import { useWorkProjectContext } from '../layout/workOutletContext';
 import { MemberAvatar, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
+import { PickerMenu } from '../shared/PickerMenu';
+import layoutStyles from '../layout/WorkLayout.module.scss';
 import { ResolutionModal } from '../shared/ResolutionModal';
 import { useWorkBlockers } from '../../hooks/useWorkBlockers';
 import { useWorkLinks } from '../../hooks/useWorkTaskDetail';
@@ -53,7 +56,7 @@ const GROUP_OPTIONS: Array<{ id: BoardGroupBy; label: string }> = [
 const GROUP_STORAGE_KEY = 'work.board.groupBy';
 
 export const BoardView = () => {
-  const { projectId, filters, openTask } = useWorkProjectContext();
+  const { projectId, filters, openTask, toolbarSlot } = useWorkProjectContext();
   const {
     board,
     statuses,
@@ -125,6 +128,8 @@ export const BoardView = () => {
     () => (board?.customFields ?? []).filter((f) => f.show_on_card),
     [board?.customFields],
   );
+
+  const groupLabel = GROUP_OPTIONS.find((o) => o.id === groupBy)?.label ?? '';
 
   function handleGroupBy(next: BoardGroupBy) {
     setGroupBy(next);
@@ -211,26 +216,28 @@ export const BoardView = () => {
 
   return (
     <div className={styles.boardView}>
-      <div className={styles.toolbar}>
-        <span className={styles.toolbarLabel}>Group by</span>
-        <div className={styles.segmented} role="radiogroup" aria-label="Group board by">
-          {GROUP_OPTIONS.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              role="radio"
-              aria-checked={groupBy === o.id}
-              className={cx(styles.segment, groupBy === o.id && styles.segmentActive)}
-              onClick={() => handleGroupBy(o.id)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-        <span className={styles.toolbarCount}>
-          {visibleTasks.length} {visibleTasks.length === 1 ? 'item' : 'items'}
-        </span>
-      </div>
+      {toolbarSlot &&
+        createPortal(
+          <PickerMenu
+            align="right"
+            value={groupBy}
+            options={GROUP_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+            onChange={(v) => handleGroupBy(v as BoardGroupBy)}
+            ariaLabel="Group board by"
+            trigger={() => (
+              <span
+                className={cx(
+                  layoutStyles.filterChip,
+                  groupBy !== 'none' && layoutStyles.filterChipActive,
+                )}
+              >
+                <Rows3 size={14} aria-hidden />
+                {groupBy === 'none' ? 'Group' : `Group: ${groupLabel}`}
+              </span>
+            )}
+          />,
+          toolbarSlot,
+        )}
 
       {nothingYet && (
         <WorkEmptyState
@@ -257,7 +264,7 @@ export const BoardView = () => {
       >
         <div
           className={styles.board}
-          style={{ gridTemplateColumns: `repeat(${statuses.length}, minmax(17rem, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${statuses.length}, minmax(15rem, 1fr))` }}
         >
           {lanes.map((lane, laneIndex) => {
             const laneCount = statuses.reduce(
@@ -306,7 +313,6 @@ export const BoardView = () => {
                             key={task.id}
                             task={task}
                             containerId={id}
-                            status={status}
                             linkCount={linkCounts.get(task.id) ?? 0}
                             assignee={
                               task.assignee_id ? memberById.get(task.assignee_id) : undefined
@@ -333,7 +339,6 @@ export const BoardView = () => {
             <article className={cx(styles.card, styles.cardOverlay)}>
               <BoardCardContent
                 task={activeTask}
-                status={statusById.get(activeTask.status_id)}
                 linkCount={linkCounts.get(activeTask.id) ?? 0}
                 assignee={
                   activeTask.assignee_id ? memberById.get(activeTask.assignee_id) : undefined

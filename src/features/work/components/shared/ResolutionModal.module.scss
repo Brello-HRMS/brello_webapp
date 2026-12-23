@@ -1,6 +1,6 @@
 .modal {
   max-width: 26rem !important;
-  border-radius: 0.5rem !important;
+  border-radius: var(--radius-lg) !important;
 }
 
 .body {
@@ -9,13 +9,13 @@
 
 .title {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
 }
 
 .text {
   margin: 0.375rem 0 1rem;
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   color: var(--color-text-secondary);
 }
 
@@ -27,21 +27,21 @@
 
 .option {
   height: 2.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-sm);
   background: var(--color-white);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   cursor: pointer;
 
   &:hover {
-    border-color: var(--color-border-hover);
+    border-color: var(--color-gray-400);
   }
 }
 
 .optionActive {
-  border-color: var(--brand);
-  background: var(--tint);
-  color: var(--brand-deep);
+  border-color: var(--color-primary-purple);
+  background: var(--color-primary-purple-hover);
+  color: var(--color-primary-purple-dark);
   font-weight: var(--font-weight-medium);
 }
 
@@ -50,7 +50,7 @@
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.875rem 1.5rem;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-gray-200);
 }
 
 .blockerList {
@@ -61,7 +61,7 @@
   gap: 0.25rem;
   max-height: 10rem;
   overflow-y: auto;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-primary-500);
 }
 
