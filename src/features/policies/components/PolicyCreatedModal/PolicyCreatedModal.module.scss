@@ -13,10 +13,10 @@
 }
 
 .iconWrap {
-  width: 4rem;
-  height: 4rem;
+  width: 3rem;
+  height: 3rem;
   border-radius: 50%;
-  background: #ecfdf3;
+  background: var(--color-success-50);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -24,19 +24,19 @@
 }
 
 .checkIcon {
-  color: #12b76a;
+  color: var(--color-success-600);
 }
 
 .title {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--color-gray-900, #101828);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .description {
-  font-size: 0.875rem;
-  color: var(--color-gray-500, #667085);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
   line-height: 1.5;
   margin: 0;
   max-width: 20rem;

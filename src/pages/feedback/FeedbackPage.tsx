@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { DataTable } from '../../components/common/DataTable';
@@ -10,6 +10,7 @@ import { feedbackColumns } from '../../features/feedback/columns/feedbackColumns
 import { SubmitFeedbackModal } from '../../features/feedback/components/SubmitFeedbackModal/SubmitFeedbackModal';
 import { FeedbackDetailDrawer } from '../../features/feedback/components/FeedbackDetailDrawer/FeedbackDetailDrawer';
 import { FeedbackType, FeedbackStatus } from '../../features/feedback/types/feedbackTypes';
+import { Loader } from '../../components/common/Loader/Loader';
 
 import styles from './FeedbackPage.module.scss';
 
@@ -111,10 +112,10 @@ const FeedbackPage: React.FC<FeedbackPageProps> = ({ defaultType }) => {
 
       {isLoading ? (
         <div className={styles.loader}>
-          <Loader2 size={28} style={{ animation: 'spin 1s linear infinite' }} />
+          <Loader size="md" />
         </div>
       ) : error ? (
-        <div style={{ padding: '2rem', textAlign: 'center', color: '#b91c1c' }}>
+        <div className={styles.errorState}>
           Failed to load tickets. Please refresh and try again.
         </div>
       ) : (

@@ -11,6 +11,7 @@ import {
   PermissionGate,
   WarningModal,
 } from '../../components/common';
+import { Loader } from '../../components/common/Loader/Loader';
 import { useClient } from '../../features/client/hooks/useClient';
 import { useProjects } from '../../features/project/hooks/useProjects';
 import { projectColumns } from '../../features/project/columns/projectColumns';
@@ -110,7 +111,11 @@ const ClientDetailPage = () => {
   );
 
   if (isClientLoading) {
-    return <div className={styles.container}>Loading client...</div>;
+    return (
+      <div className={styles.loadingState}>
+        <Loader size="md" />
+      </div>
+    );
   }
 
   if (!client) {
@@ -194,11 +199,11 @@ const ClientDetailPage = () => {
           <div className={styles.statisticsSection}>
             <span className={styles.statsTitle}>Project Statistics</span>
             <div className={styles.statsGrid}>
-              <div className={`${styles.statCard} ${styles.total}`}>
+              <div className={styles.statCard}>
                 <span className={styles.statLabel}>Total</span>
                 <span className={styles.statValue}>{String(projectCount).padStart(2, '0')}</span>
               </div>
-              <div className={`${styles.statCard} ${styles.activeStats}`}>
+              <div className={styles.statCard}>
                 <span className={styles.statLabel}>Active</span>
                 <span className={styles.statValue}>
                   {String(projects.filter((p) => p.project_status === 'ACTIVE').length).padStart(
@@ -207,7 +212,7 @@ const ClientDetailPage = () => {
                   )}
                 </span>
               </div>
-              <div className={`${styles.statCard} ${styles.completedStats}`}>
+              <div className={styles.statCard}>
                 <span className={styles.statLabel}>Completed</span>
                 <span className={styles.statValue}>
                   {String(projects.filter((p) => p.project_status === 'COMPLETED').length).padStart(
@@ -216,7 +221,7 @@ const ClientDetailPage = () => {
                   )}
                 </span>
               </div>
-              <div className={`${styles.statCard} ${styles.onHoldStats}`}>
+              <div className={styles.statCard}>
                 <span className={styles.statLabel}>On Hold</span>
                 <span className={styles.statValue}>
                   {String(projects.filter((p) => p.project_status === 'ON_HOLD').length).padStart(

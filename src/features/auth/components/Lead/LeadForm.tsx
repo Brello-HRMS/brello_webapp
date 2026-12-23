@@ -188,7 +188,7 @@ export const LeadForm: React.FC = () => {
         />
 
         {apiError && (
-          <span className={elementsStyles.error} style={{ display: 'block', marginBottom: '16px' }}>
+          <span className={`${elementsStyles.error} ${elementsStyles.errorBlock}`}>
             {(apiError as Error)?.message || 'Company setup failed.'}
           </span>
         )}

@@ -1,5 +1,6 @@
 import { FileText, Download, MessageSquareWarning } from 'lucide-react';
 
+import { Loader } from '../../../../components/common/Loader/Loader';
 import { useOfferVersions } from '../../hooks/useOffers';
 
 import styles from './OfferVersions.module.scss';
@@ -14,7 +15,12 @@ export const OfferVersions = ({ offerId }: { offerId: string }) => {
   const { data: response, isLoading } = useOfferVersions(offerId);
   const versions = response?.data ?? [];
 
-  if (isLoading) return <div className={styles.loading}>Loading version history...</div>;
+  if (isLoading)
+    return (
+      <div className={styles.loading}>
+        <Loader size="sm" />
+      </div>
+    );
 
   return (
     <div className={styles.container}>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { Button } from '../../../../components/common';
+import { Loader } from '../../../../components/common/Loader/Loader';
 import { useOfferCandidates } from '../../hooks/useOfferCandidates';
 
 import styles from './WizardStep.module.scss';
@@ -25,7 +26,9 @@ export const Step1CandidateSelect = ({ selectedCandidateId, onSelect, onNext }: 
       </p>
 
       {isLoading ? (
-        <div className={styles.loading}>Loading candidates...</div>
+        <div className={styles.loading}>
+          <Loader size="sm" />
+        </div>
       ) : candidates.length === 0 ? (
         <div className={styles.empty}>No candidates available. Add a candidate first.</div>
       ) : (

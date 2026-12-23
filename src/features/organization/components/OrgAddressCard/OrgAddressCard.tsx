@@ -121,7 +121,7 @@ export const OrgAddressCard: React.FC<OrgAddressCardProps> = ({ profile }) => {
         <div className={styles.list}>
           <div className={styles.rowView}>
             <div className={styles.icon}>
-              <MapPin size={18} />
+              <MapPin size={16} />
             </div>
             <div className={styles.content}>
               <span className={styles.label}>Full Address</span>

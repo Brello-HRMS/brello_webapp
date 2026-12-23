@@ -1,37 +1,38 @@
 .titleCell {
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary-500);
-  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
 }
 
 .amountCell {
-  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary-500);
+  color: var(--color-text-primary);
 }
 
 .attachmentCount {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  font-size: 0.75rem;
-  color: var(--color-icon-gray);
+  gap: var(--spacing-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
 }
 
 .statusBadge {
   display: inline-flex;
   align-items: center;
-  gap: 0.3125rem;
-  padding: 0.1875rem 0.625rem;
-  border-radius: 1.25rem;
-  font-size: 0.75rem;
+  gap: var(--spacing-1);
+  padding: 0.125rem var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
 .statusPending {
-  background: var(--color-priority-medium-bg);
-  color: var(--color-priority-medium-text);
+  background: var(--color-warning-50);
+  color: var(--color-warning-700);
 }
 
 .statusApproved {
@@ -56,20 +57,25 @@
   justify-content: center;
   width: 1.875rem;
   height: 1.875rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
   background: var(--color-white);
-  color: var(--color-icon-gray);
+  color: var(--color-gray-500);
   cursor: pointer;
   transition:
-    color 0.2s,
-    border-color 0.2s,
-    background-color 0.2s;
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 
   &:hover {
     color: var(--color-primary-purple);
-    border-color: var(--color-primary-purple);
-    background-color: var(--color-primary-50);
+    border-color: var(--color-gray-400);
+    background-color: var(--color-gray-50);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -78,5 +84,48 @@
     color: var(--color-error-700);
     border-color: var(--color-error-200);
     background-color: var(--color-error-50);
+  }
+}
+
+.statusCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.rejectionReason {
+  font-size: var(--font-size-xs);
+  color: var(--color-error-700);
+}
+
+.paidText {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-success-700);
+}
+
+.unpaidText {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.stackTight {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.subText {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.attachmentLink {
+  font-size: var(--font-size-xs);
+  color: var(--color-primary-600);
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--color-primary-purple);
   }
 }

@@ -65,11 +65,19 @@ export const LeaveBalanceCard: React.FC<LeaveBalanceCardProps> = ({ employeeId }
       <div className={styles.grid}>
         <div
           className={styles.card}
-          style={{ height: '120px', backgroundColor: '#f9fafb', animation: 'pulse 1.5s infinite' }}
+          style={{
+            height: '120px',
+            backgroundColor: 'var(--color-gray-50)',
+            animation: 'pulse 1.5s infinite',
+          }}
         />
         <div
           className={styles.card}
-          style={{ height: '120px', backgroundColor: '#f9fafb', animation: 'pulse 1.5s infinite' }}
+          style={{
+            height: '120px',
+            backgroundColor: 'var(--color-gray-50)',
+            animation: 'pulse 1.5s infinite',
+          }}
         />
       </div>
     );

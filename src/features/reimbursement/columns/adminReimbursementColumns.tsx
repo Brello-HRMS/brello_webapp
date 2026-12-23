@@ -90,11 +90,9 @@ export const adminReimbursementColumns = ({
     cell: (info) => (
       <span className={styles.paidToggle}>
         {info.row.original.is_paid ? (
-          <span style={{ color: 'var(--color-success-700)', fontWeight: 600, fontSize: 13 }}>
-            Yes
-          </span>
+          <span className={styles.paidYes}>Yes</span>
         ) : (
-          <span style={{ color: 'var(--color-icon-gray)', fontSize: 13 }}>No</span>
+          <span className={styles.paidNo}>No</span>
         )}
       </span>
     ),

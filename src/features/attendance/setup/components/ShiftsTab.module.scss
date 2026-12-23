@@ -14,7 +14,7 @@
 
   .footerText {
     margin-right: auto;
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-medium);
     color: var(--color-text-primary-500);
   }
@@ -28,13 +28,23 @@
     border-radius: var(--radius-md);
     background-color: var(--color-white);
     color: var(--color-text-primary-500);
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-medium);
     cursor: pointer;
-    transition: all 0.2s ease-in-out;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
 
     &:hover {
-      background-color: var(--color-surface);
+      background-color: var(--color-gray-50);
+      border-color: var(--color-gray-400);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
     }
   }
 }

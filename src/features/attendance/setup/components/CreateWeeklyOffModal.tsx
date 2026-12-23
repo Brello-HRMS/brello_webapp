@@ -208,13 +208,9 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
       </div>
 
       <div>
-        <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text-primary-500)' }}>
-          Active Working Days*
-        </div>
+        <div className={styles.fieldLabel}>Active Working Days*</div>
         {errors.working_days?.message && (
-          <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '4px' }}>
-            {errors.working_days.message}
-          </p>
+          <p className={styles.errorText}>{errors.working_days.message}</p>
         )}
         <div className={styles.daysContainer}>
           {DAYS.map((day) => (
@@ -260,15 +256,7 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
 
         {saturdayRule === 'CUSTOM' && (
           <div>
-            <div
-              style={{
-                fontSize: '13px',
-                color: 'var(--color-text-secondary)',
-                marginBottom: '8px',
-              }}
-            >
-              Select which Saturdays are off:
-            </div>
+            <div className={styles.subLabel}>Select which Saturdays are off:</div>
             <div className={styles.weeksContainer}>
               {WEEK_LABELS.map((label, i) => {
                 const week = i + 1;
@@ -285,9 +273,7 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
               })}
             </div>
             {errors.saturday_off_weeks?.message && (
-              <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '6px' }}>
-                {errors.saturday_off_weeks.message}
-              </p>
+              <p className={styles.errorText}>{errors.saturday_off_weeks.message}</p>
             )}
           </div>
         )}
@@ -300,20 +286,10 @@ const CreateWeeklyOffModal: React.FC<CreateWeeklyOffModalProps> = ({
             style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}
           >
             <div>
-              <span
-                style={{
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  color: 'var(--color-text-primary-500)',
-                }}
-              >
+              <span className={styles.fieldLabel}>
                 {localStatus === Status.ACTIVE ? 'Active' : 'Inactive'}
               </span>
-              {statusError && (
-                <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '4px' }}>
-                  {statusError}
-                </p>
-              )}
+              {statusError && <p className={styles.errorText}>{statusError}</p>}
             </div>
             <ToggleButton
               checked={localStatus === Status.ACTIVE}

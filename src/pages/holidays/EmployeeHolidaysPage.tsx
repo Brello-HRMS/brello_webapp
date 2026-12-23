@@ -94,12 +94,12 @@ const EmployeeHolidaysPage: React.FC = () => {
 
       {upcomingHolidays.length > 0 && year === currentYear && (
         <div>
-          <h3 style={{ margin: '0 0 0.625rem', fontSize: 15 }}>Upcoming Holidays</h3>
+          <h3 className={styles.sectionTitle}>Upcoming Holidays</h3>
           <div className={styles.upcomingGrid}>
             {upcomingHolidays.slice(0, 4).map((h) => (
               <div key={h.id} className={styles.upcomingCard}>
                 <span className={styles.dateLabel}>
-                  <CalendarDays size={13} style={{ marginRight: 5, verticalAlign: 'middle' }} />
+                  <CalendarDays size={13} className={styles.dateIcon} />
                   {formatDisplayDate(h.date)} ({h.day})
                 </span>
                 <span className={styles.holidayName}>{h.name}</span>

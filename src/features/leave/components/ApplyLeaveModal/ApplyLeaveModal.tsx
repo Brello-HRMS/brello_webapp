@@ -305,7 +305,7 @@ export const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClos
 
         <div className={styles.daysBadge}>Days: {computedDays}</div>
         {validationNotes.length > 0 && (
-          <div style={{ fontSize: '0.8rem', color: '#b45309' }}>{validationNotes.join(' · ')}</div>
+          <div className={styles.validationNotes}>{validationNotes.join(' · ')}</div>
         )}
 
         <div className={styles.checkboxGroup}>

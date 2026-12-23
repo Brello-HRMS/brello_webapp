@@ -11,12 +11,11 @@
   border-radius: 50%;
   background: var(--color-primary-100);
   color: var(--color-primary-700);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   display: flex;
   align-items: center;
   justify-content: center;
-  letter-spacing: 0.5px;
 }
 
 .employeeInfo {
@@ -27,35 +26,36 @@
 
 .employeeName {
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary-500);
-  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
 }
 
 .employeeCode {
-  font-size: 0.75rem;
-  color: var(--color-icon-gray);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
 }
 
 .amountCell {
-  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary-500);
+  color: var(--color-text-primary);
 }
 
 .statusBadge {
   display: inline-flex;
   align-items: center;
-  gap: 0.3125rem;
-  padding: 0.1875rem 0.625rem;
-  border-radius: 1.25rem;
-  font-size: 0.75rem;
+  gap: var(--spacing-1);
+  padding: 0.125rem var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
 .statusPending {
-  background: var(--color-priority-medium-bg);
-  color: var(--color-priority-medium-text);
+  background: var(--color-warning-50);
+  color: var(--color-warning-700);
 }
 
 .statusApproved {
@@ -79,19 +79,35 @@
   justify-content: center;
   width: 2rem;
   height: 2rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
   background: var(--color-white);
-  color: var(--color-icon-gray);
+  color: var(--color-gray-500);
   cursor: pointer;
   transition:
-    color 0.2s,
-    border-color 0.2s,
-    background-color 0.2s;
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 
   &:hover {
     color: var(--color-primary-purple);
-    border-color: var(--color-primary-purple);
-    background-color: var(--color-primary-50);
+    border-color: var(--color-gray-400);
+    background-color: var(--color-gray-50);
   }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.paidYes {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-success-700);
+}
+
+.paidNo {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
 }

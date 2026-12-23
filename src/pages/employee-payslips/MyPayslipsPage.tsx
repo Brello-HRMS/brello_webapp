@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Eye, Loader2, Wallet } from 'lucide-react';
+import { Download, Eye, Wallet } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import { Button } from '../../components/common/Button/Button';
+import { Loader } from '../../components/common/Loader/Loader';
 import { NoDataFound } from '../../components/common/NoDataFound/NoDataFound';
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import * as payrollApi from '../../features/payroll/api/payrollApi';
@@ -77,7 +78,7 @@ const MyPayslipsPage: React.FC = () => {
       />
 
       {salaryStructure && (
-        <div className={styles.summaryGrid} style={{ marginBottom: '1.25rem' }}>
+        <div className={styles.summaryGrid}>
           <div className={styles.card}>
             <div className={styles.cardLabel}>Annual CTC</div>
             <div className={styles.cardValue}>{formatINR(salaryStructure.ctc ?? 0)}</div>
@@ -105,7 +106,7 @@ const MyPayslipsPage: React.FC = () => {
 
       {isLoading ? (
         <div className={styles.loader}>
-          <Loader2 size={28} className={styles.spin} />
+          <Loader size="md" />
         </div>
       ) : isError ? (
         <NoDataFound

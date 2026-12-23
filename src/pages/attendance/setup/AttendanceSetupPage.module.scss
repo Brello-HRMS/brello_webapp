@@ -15,19 +15,28 @@
   border-radius: var(--radius-md);
   background-color: var(--color-white);
   color: var(--color-text-slate-500);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &.active {
-    border-color: var(--color-primary-purple);
-    color: var(--color-text-primary-500);
-    box-shadow: 0 0 0 0.25rem var(--color-primary-50);
+    border-color: var(--color-primary-200);
+    background-color: var(--color-primary-purple-hover);
+    color: var(--color-primary-purple-dark);
   }
 
   &:hover:not(.active) {
-    background-color: var(--color-surface);
-    border-color: var(--color-border-hover);
+    background-color: var(--color-gray-50);
+    border-color: var(--color-gray-400);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }

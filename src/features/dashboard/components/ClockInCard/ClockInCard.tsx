@@ -90,20 +90,7 @@ export const ClockInCard: React.FC = () => {
           )}
           {LOCATION_MESSAGES[locationStatus]}
           {locationBlocked && (
-            <button
-              type="button"
-              onClick={retryLocation}
-              style={{
-                marginLeft: 6,
-                background: 'none',
-                border: 'none',
-                color: 'inherit',
-                textDecoration: 'underline',
-                cursor: 'pointer',
-                padding: 0,
-                fontSize: 'inherit',
-              }}
-            >
+            <button type="button" onClick={retryLocation} className={styles.retryBtn}>
               Retry
             </button>
           )}
@@ -112,7 +99,7 @@ export const ClockInCard: React.FC = () => {
 
       {error && <p className={styles.error}>{error}</p>}
       {isSetupIncomplete && (
-        <p className={styles.error} style={{ fontSize: '13px', marginTop: 4 }}>
+        <p className={`${styles.error} ${styles.setupNotice}`}>
           Please complete organisation setup to clock in.
         </p>
       )}

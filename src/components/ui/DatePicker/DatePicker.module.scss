@@ -30,22 +30,26 @@
   height: 2.5rem;
   padding: 0 var(--spacing-3);
   background: var(--color-white);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-300);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
   font-size: 0.875rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
   outline: none;
   text-align: left;
 
   &:hover {
-    border-color: var(--color-primary-hover);
+    border-color: var(--color-gray-400);
   }
 
   &.active {
     border-color: var(--color-primary-purple);
-    box-shadow: 0 0 0 0.25rem rgba(131, 0, 255, 0.05);
+    box-shadow: var(--focus-ring);
   }
 
   &.hasError {
@@ -165,7 +169,11 @@
   font-size: 0.875rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
   color: var(--color-text-primary);
 
   &.otherMonth {
@@ -203,7 +211,11 @@
   font-size: 0.875rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
   color: var(--color-text-primary);
 
   &:hover {
@@ -224,7 +236,7 @@
 }
 
 .errorMessage {
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-error);
   margin-top: 0.25rem;
 }

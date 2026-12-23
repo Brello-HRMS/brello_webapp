@@ -417,9 +417,7 @@ const PayrollRunDetailPage: React.FC = () => {
                     <td>
                       <strong>{name}</strong>
                       {item.error_message && (
-                        <div style={{ fontSize: 12, color: '#b91c1c', marginTop: 2 }}>
-                          {item.error_message}
-                        </div>
+                        <div className={styles.itemError}>{item.error_message}</div>
                       )}
                     </td>
                     <td>

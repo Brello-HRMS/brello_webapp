@@ -9,13 +9,17 @@
   align-items: center;
   gap: var(--spacing-4);
   padding: var(--spacing-4);
-  border: 1px dashed var(--color-primary-100);
+  border: 1px dashed var(--color-gray-300);
   border-radius: var(--radius-lg);
   background-color: var(--color-white);
   cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 
   &:hover {
     border-color: var(--color-primary-purple);
+    background-color: var(--color-gray-50);
   }
 }
 
@@ -23,7 +27,7 @@
   width: 5rem;
   height: 5rem;
   border-radius: var(--radius-md);
-  background-color: var(--color-gray-50);
+  background-color: var(--color-gray-100);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -56,13 +60,13 @@
 .uploadSubtitle {
   margin: 0;
   font-size: var(--font-size-xs);
-  color: var(--color-primary-purple);
+  color: var(--color-gray-500);
 }
 
 .row {
   display: flex;
   gap: var(--spacing-4);
-  
+
   & > div {
     flex: 1;
   }
@@ -84,6 +88,11 @@
   color: var(--color-text-secondary);
 }
 
+.infoAlertTight {
+  margin-top: calc(var(--spacing-2) * -1);
+  margin-bottom: 0;
+}
+
 .infoIcon {
   color: var(--color-primary-purple);
 }
@@ -94,7 +103,7 @@
   gap: var(--spacing-4);
   margin-top: var(--spacing-8);
   padding-top: var(--spacing-4);
-  border-top: 1px solid var(--color-gray-100);
+  border-top: 1px solid var(--color-gray-200);
 }
 
 .saveDraftButton {

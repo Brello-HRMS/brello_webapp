@@ -17,7 +17,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 0;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-gray-100);
 }
 
 .toggleInfo {
@@ -27,14 +27,14 @@
 }
 
 .toggleLabel {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #1e293b;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-800);
 }
 
 .toggleDescription {
-  font-size: 0.75rem;
-  color: #64748b;
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
 }
 
 .statusBadge {
@@ -44,19 +44,19 @@
 }
 
 .activeText {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #10b981;
-  background-color: #ecfdf5;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-success-700);
+  background-color: var(--color-success-50);
   padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-full);
 }
 
 .inactiveText {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #ef4444;
-  background-color: #fef2f2;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-error-700);
+  background-color: var(--color-error-50);
   padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-full);
 }

@@ -1,19 +1,25 @@
 .container {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-lg);
 
   .messageContainer {
     display: flex;
-    gap: 1rem;
+    gap: var(--spacing-3);
   }
 
   .textContainer {
     display: flex;
     flex-direction: column;
+    gap: 0.125rem;
     h4 {
+      margin: 0;
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-semibold);
       color: var(--color-text-primary);
     }
     p {
-      color: var(--color-text-secondary);
+      margin: 0;
+      font-size: var(--font-size-sm);
+      color: var(--color-gray-600);
     }
   }
 }

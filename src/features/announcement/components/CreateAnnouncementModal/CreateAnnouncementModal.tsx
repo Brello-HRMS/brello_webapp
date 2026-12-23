@@ -304,31 +304,11 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
             <label className={styles.label}>
               Select Departments ({selectedDeptIds.length} selected)
             </label>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '8px',
-                maxHeight: '140px',
-                overflowY: 'auto',
-                padding: '8px',
-                border: '1px solid #e5e7eb',
-                borderRadius: '8px',
-              }}
-            >
+            <div className={styles.checkList}>
               {departments.map((dept) => {
                 const checked = selectedDeptIds.includes(dept.id);
                 return (
-                  <label
-                    key={dept.id}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                    }}
-                  >
+                  <label key={dept.id} className={styles.checkItem}>
                     <input
                       type="checkbox"
                       checked={checked}
@@ -350,31 +330,11 @@ export const CreateAnnouncementModal: React.FC<CreateAnnouncementModalProps> = (
             <label className={styles.label}>
               Select Employees ({selectedEmpIds.length} selected)
             </label>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '8px',
-                maxHeight: '140px',
-                overflowY: 'auto',
-                padding: '8px',
-                border: '1px solid #e5e7eb',
-                borderRadius: '8px',
-              }}
-            >
+            <div className={styles.checkList}>
               {employees.map((emp) => {
                 const checked = selectedEmpIds.includes(emp.id);
                 return (
-                  <label
-                    key={emp.id}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                    }}
-                  >
+                  <label key={emp.id} className={styles.checkItem}>
                     <input
                       type="checkbox"
                       checked={checked}

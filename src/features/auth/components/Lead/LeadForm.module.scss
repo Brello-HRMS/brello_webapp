@@ -1,80 +1,87 @@
 .backButton {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-2);
-    background: none;
-    border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  background: none;
+  border: none;
+  color: var(--color-gray-500);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  margin-bottom: var(--spacing-6);
+  padding: 0;
+  border-radius: var(--radius-sm);
+  transition: color var(--duration-fast) ease;
+
+  .backIcon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover {
     color: var(--color-text-primary);
-    font-size: 0.875rem;
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-    margin-bottom: var(--spacing-6);
-    padding: 0;
+  }
 
-    .backIcon {
-        width: 1rem;
-        height: 1rem;
-    }
-
-    &:hover {
-        text-decoration: underline;
-    }
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .uploadSection {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    margin-bottom: var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: var(--spacing-6);
 }
 
 .uploadLabel {
-    display: block;
-    font-size: 0.875rem;
-    color: var(--color-text-secondary);
-    margin-top: var(--spacing-3);
-    cursor: pointer;
+  display: block;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+  margin-top: var(--spacing-3);
+  cursor: pointer;
 
-    &:hover {
-        color: var(--color-primary-purple);
-    }
+  &:hover {
+    color: var(--color-primary-purple);
+  }
 }
 
 .uploadBox {
-    width: 6rem;
-    height: 6rem;
-    border: 0.0938rem dashed var(--color-border);
-    border-radius: var(--radius-lg, 0.75rem);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    background-color: var(--color-surface);
-    position: relative;
-    overflow: hidden;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+  width: 6rem;
+  height: 6rem;
+  border: 1px dashed var(--color-gray-300);
+  border-radius: var(--radius-lg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  background-color: var(--color-gray-50);
+  position: relative;
+  overflow: hidden;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 
-    &:hover {
-        border-color: var(--color-primary-purple);
-        background-color: var(--color-white);
-    }
+  &:hover {
+    border-color: var(--color-gray-400);
+    background-color: var(--color-gray-100);
+  }
 }
 
 .uploadPreview {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .uploadIconPlaceholder {
-    width: 2.25rem;
-    height: 2.25rem;
-    color: var(--color-primary-purple);
-    fill: var(--color-primary-purple);
-    transform: rotate(-15deg);
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-gray-400);
 }
 
 .hiddenInput {
-    display: none;
+  display: none;
 }

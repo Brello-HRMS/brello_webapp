@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { Button, PermissionGate } from '../../components/common';
+import { Loader } from '../../components/common/Loader/Loader';
 import { OfferStatusBadge } from '../../features/offer-management/components/OfferStatusBadge/OfferStatusBadge';
 import { OfferVersions } from '../../features/offer-management/components/OfferVersions/OfferVersions';
 import { OfferEmployeeSyncWizard } from '../../features/offer-management/components/OfferEmployeeSyncWizard/OfferEmployeeSyncWizard';
@@ -100,7 +101,12 @@ const OfferDetailPage = () => {
 
   const withdrawReason = watchWithdraw('reason');
 
-  if (isLoading) return <div className={styles.loading}>Loading offer...</div>;
+  if (isLoading)
+    return (
+      <div className={styles.loading}>
+        <Loader size="md" />
+      </div>
+    );
   if (!offer) return <div className={styles.loading}>Offer not found.</div>;
 
   // Mirrors the backend's assertSendable() (offer-lifecycle.service.ts) — anything not
@@ -317,7 +323,7 @@ const OfferDetailPage = () => {
                     {negotiatingVersion.negotiation_request.comments}
                   </p>
                 )}
-                <p className={styles.feedback} style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                <p className={`${styles.feedback} ${styles.feedbackMeta}`}>
                   Requested on {new Date(negotiatingVersion.responded_at!).toLocaleString()} for
                   Version {negotiatingVersion.version_number}. Use "Edit Offer" to revise and resend
                   a new version, or check the Version History tab for the full history.
@@ -340,22 +346,12 @@ const OfferDetailPage = () => {
               <InfoCard title="Pre-Onboarding Documents" icon={<FolderOpen size={16} />}>
                 <div className={styles.documentList}>
                   {candidate.onboarding_documents.map((doc, idx) => (
-                    <div
-                      key={idx}
-                      className={styles.documentItem}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '0.5rem 0',
-                        borderBottom: '1px solid #f1f5f9',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <FileText size={16} color="#64748b" />
+                    <div key={idx} className={styles.documentItem}>
+                      <div className={styles.documentInfo}>
+                        <FileText size={16} className={styles.documentIcon} />
                         <div>
-                          <p style={{ margin: 0, fontSize: 14, fontWeight: 500 }}>{doc.name}</p>
-                          <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>
+                          <p className={styles.documentName}>{doc.name}</p>
+                          <p className={styles.documentMeta}>
                             Uploaded: {new Date(doc.uploaded_at).toLocaleString()}
                           </p>
                         </div>
@@ -365,15 +361,6 @@ const OfferDetailPage = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         className={styles.downloadBtn}
-                        style={{
-                          color: '#0ea5e9',
-                          padding: '0.25rem 0.5rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          fontSize: 13,
-                          textDecoration: 'none',
-                        }}
                       >
                         <Download size={14} /> Download
                       </a>
@@ -438,12 +425,6 @@ const OfferDetailPage = () => {
               min="1"
               max="60"
               {...registerExtend('extra_days', { valueAsNumber: true })}
-              style={{
-                padding: '0.5rem',
-                borderRadius: '0.375rem',
-                border: '1px solid #ccc',
-                width: '100%',
-              }}
             />
             <div className={styles.modalActions}>
               <Button

@@ -10,11 +10,9 @@
 
 .sectionLabel {
   display: block;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: var(--color-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-500);
   padding: var(--spacing-2) var(--spacing-5);
 }
 
@@ -26,23 +24,34 @@
 }
 
 .moduleChip {
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   color: var(--color-primary-purple);
   background-color: var(--color-gray-100);
-  padding: 0.25rem 0.75rem;
-  border-radius: 1.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 
   &:hover {
     background-color: var(--color-gray-200);
   }
 
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
   &.activeFilter {
     background-color: var(--color-primary-purple);
     color: var(--color-white);
+
+    &:hover {
+      background-color: var(--color-primary-purple-dark);
+    }
   }
 }
 
@@ -58,6 +67,6 @@
   align-items: center;
   justify-content: center;
   padding: var(--spacing-8) var(--spacing-5);
-  color: var(--color-secondary);
-  font-size: 0.875rem;
+  color: var(--color-gray-500);
+  font-size: var(--font-size-sm);
 }

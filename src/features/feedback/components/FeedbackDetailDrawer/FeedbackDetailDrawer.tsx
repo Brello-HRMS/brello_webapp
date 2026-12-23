@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 
 import { Dialog } from '../../../../components/common/Dialog/Dialog';
 import { DocumentRender } from '../../../../components/common/DocumentRender/DocumentRender';
@@ -11,6 +10,7 @@ import { FeedbackType, FeedbackCategory } from '../../enums/feedback.enum';
 import { getDocumentSignedUrl } from '../../../../api/documents';
 import { resolveAssetUrl } from '../../../../utils/assetUrl';
 import { formatDateTime } from '../../../../utils/timeUtils';
+import { Loader } from '../../../../components/common/Loader/Loader';
 
 import styles from './FeedbackDetailDrawer.module.scss';
 
@@ -73,7 +73,7 @@ export const FeedbackDetailDrawer: React.FC<FeedbackDetailDrawerProps> = ({
     >
       {isLoading || !ticket ? (
         <div className={styles.loader}>
-          <Loader2 size={24} style={{ animation: 'spin 1s linear infinite' }} />
+          <Loader size="md" />
         </div>
       ) : (
         <div className={styles.content}>

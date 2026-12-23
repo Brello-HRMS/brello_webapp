@@ -137,7 +137,7 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({ detail, refreshPro
           <h3>Education</h3>
         </div>
         {detail.education?.length > 0 && (
-          <div className={styles.list} style={{ marginBottom: 16 }}>
+          <div className={`${styles.list} ${styles.listSpaced}`}>
             {detail.education.map((edu) => (
               <div key={edu.id} className={styles.listItem}>
                 <div className={styles.listMain}>
@@ -184,7 +184,7 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({ detail, refreshPro
             <label htmlFor="edu-year">Completion Year</label>
             <input id="edu-year" placeholder="2022" {...registerEdu('completionYear')} />
           </div>
-          <div className={styles.actions} style={{ alignSelf: 'end' }}>
+          <div className={`${styles.actions} ${styles.actionsEnd}`}>
             <Button type="submit" variant="primary" disabled={addingEdu}>
               <Plus size={16} />
               <span>{addingEdu ? 'Saving...' : 'Add Education'}</span>
@@ -198,7 +198,7 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({ detail, refreshPro
           <h3>Prior Experience</h3>
         </div>
         {detail.experience?.length > 0 && (
-          <div className={styles.list} style={{ marginBottom: 16 }}>
+          <div className={`${styles.list} ${styles.listSpaced}`}>
             {detail.experience.map((exp) => (
               <div key={exp.id} className={styles.listItem}>
                 <div className={styles.listMain}>
@@ -249,7 +249,7 @@ export const BackgroundTab: React.FC<BackgroundTabProps> = ({ detail, refreshPro
             <label htmlFor="exp-desc">Description</label>
             <input id="exp-desc" {...registerExp('description')} />
           </div>
-          <div className={styles.actions} style={{ alignSelf: 'end' }}>
+          <div className={`${styles.actions} ${styles.actionsEnd}`}>
             <Button type="submit" variant="primary" disabled={addingExp}>
               <Plus size={16} />
               <span>{addingExp ? 'Saving...' : 'Add Experience'}</span>

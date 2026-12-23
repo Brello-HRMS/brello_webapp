@@ -15,12 +15,10 @@
 .priorityBadge {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem 0.625rem;
-  border-radius: 1.25rem;
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .priorityNormal {
@@ -39,8 +37,13 @@
 }
 
 .date {
-  font-size: 0.8125rem;
-  color: var(--color-icon-gray);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+}
+
+.attachmentIcon {
+  flex-shrink: 0;
+  color: var(--color-gray-500);
 }
 
 .section {
@@ -50,18 +53,16 @@
 }
 
 .sectionLabel {
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-icon-gray);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-500);
 }
 
 .descriptionWrapper {
   padding: var(--spacing-4);
-  background: var(--color-neutral-50);
+  background: var(--color-gray-50);
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-200);
   min-height: 6.25rem;
 }
 
@@ -77,9 +78,9 @@
   gap: var(--spacing-2);
   padding: var(--spacing-2) var(--spacing-3);
   background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
   color: var(--color-text-primary-500);
 }
 
@@ -94,9 +95,16 @@
   color: var(--color-primary-purple);
   display: flex;
   align-items: center;
+  border-radius: var(--radius-xs);
+  transition: color var(--duration-fast) ease;
 
   &:hover {
-    opacity: 0.8;
+    color: var(--color-primary-purple-dark);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -117,21 +125,20 @@
   flex-direction: column;
   align-items: center;
   padding: var(--spacing-3);
-  background: var(--color-neutral-50);
-  border: 1px solid var(--color-border);
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-md);
   gap: var(--spacing-1);
 }
 
 .analyticsValue {
-  font-size: 1.375rem;
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-primary-500);
 }
 
 .analyticsLabel {
-  font-size: 0.6875rem;
-  color: var(--color-icon-gray);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
 }

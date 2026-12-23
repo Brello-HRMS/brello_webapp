@@ -180,34 +180,30 @@ const MyAttendancePage: React.FC = () => {
       <div className={styles.summaryRow}>
         <div className={`${styles.card} ${styles.clockCard}`}>
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className={styles.cardHeaderRow}>
               <span className={styles.metaText}>
                 {shiftDisplay ? `Shift: ${shiftDisplay}` : 'Today'}
               </span>
               {attendanceStatus && <span className={styles.statusPill}>{attendanceStatus}</span>}
             </div>
-            <div className={styles.timerValue} style={{ marginTop: 8 }}>
-              <Clock size={22} style={{ marginRight: 8, verticalAlign: 'middle' }} />
+            <div className={styles.timerValue}>
+              <Clock size={22} />
               <LiveTimer timer={timer} />
             </div>
             {checkInTime && (
-              <p className={styles.metaText} style={{ margin: '0.375rem 0 0' }}>
+              <p className={`${styles.metaText} ${styles.checkedInText}`}>
                 Checked in at {checkInTime}
               </p>
             )}
             {requiresGps && locationStatus === 'denied' && (
-              <p className={styles.metaText} style={{ color: '#dc2626', marginTop: 6 }}>
+              <p className={`${styles.metaText} ${styles.errorText}`}>
                 Location access is required by your attendance rule.
               </p>
             )}
-            {clockError && (
-              <p className={styles.metaText} style={{ color: '#dc2626', marginTop: 6 }}>
-                {clockError}
-              </p>
-            )}
+            {clockError && <p className={`${styles.metaText} ${styles.errorText}`}>{clockError}</p>}
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className={styles.actionRow}>
             {!isClockedIn && !isDayCompleted && (
               <Button variant="primary" disabled={actionLoading} onClick={checkIn}>
                 <LogIn size={16} />
@@ -230,8 +226,8 @@ const MyAttendancePage: React.FC = () => {
         </div>
 
         <div className={styles.card}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0, fontSize: 16 }}>This Week</h3>
+          <div className={styles.cardHeaderRow}>
+            <h3 className={styles.cardTitle}>This Week</h3>
             {weekSummary && (
               <span className={styles.metaText}>
                 {weekSummary.present_count} / {weekSummary.workday_count} workdays present
@@ -386,7 +382,7 @@ const MyAttendancePage: React.FC = () => {
                 <span>
                   Page {page} of {totalPages}
                 </span>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className={styles.buttonRow}>
                   <Button
                     variant="outline"
                     disabled={page <= 1}
@@ -450,14 +446,14 @@ const MyAttendancePage: React.FC = () => {
       {activeTab === 'team' && (
         <div className={styles.teamGrid}>
           <div className={styles.card}>
-            <h3 style={{ margin: 0, fontSize: 15 }}>
+            <h3 className={styles.teamTitle}>
               Checked In Today ({teamToday?.loggedIn.length ?? 0})
             </h3>
             <div className={styles.teamList}>
               {(teamToday?.loggedIn ?? []).map((member) => (
                 <div key={member.id} className={styles.teamItem}>
                   <div>
-                    <strong style={{ fontSize: 13 }}>{member.name}</strong>
+                    <strong>{member.name}</strong>
                     <div className={styles.metaText}>
                       {member.designation || member.department || 'Team Member'}
                     </div>
@@ -472,14 +468,14 @@ const MyAttendancePage: React.FC = () => {
           </div>
 
           <div className={styles.card}>
-            <h3 style={{ margin: 0, fontSize: 15 }}>
+            <h3 className={styles.teamTitle}>
               Not Checked In ({teamToday?.notLoggedIn.length ?? 0})
             </h3>
             <div className={styles.teamList}>
               {(teamToday?.notLoggedIn ?? []).map((member) => (
                 <div key={member.id} className={styles.teamItem}>
                   <div>
-                    <strong style={{ fontSize: 13 }}>{member.name}</strong>
+                    <strong>{member.name}</strong>
                     <div className={styles.metaText}>
                       {member.designation || member.department || 'Team Member'}
                     </div>
@@ -508,7 +504,7 @@ const MyAttendancePage: React.FC = () => {
         onClose={() => setCorrectionTarget(null)}
       >
         <form className={styles.modalForm} onSubmit={handleCorrectionSubmit}>
-          <p className={styles.metaText} style={{ margin: 0 }}>
+          <p className={styles.metaText}>
             Attendance date: <strong>{correctionTarget?.date}</strong>
           </p>
           <div className={styles.field}>
@@ -536,7 +532,7 @@ const MyAttendancePage: React.FC = () => {
               <span className={styles.errorText}>{correctionErrors.correctionReason.message}</span>
             )}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <div className={styles.modalActions}>
             <Button
               type="button"
               variant="outline"

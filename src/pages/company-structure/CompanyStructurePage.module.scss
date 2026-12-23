@@ -1,6 +1,6 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  padding: 1.5rem;
+  gap: var(--spacing-5);
+  padding: var(--spacing-6);
 }

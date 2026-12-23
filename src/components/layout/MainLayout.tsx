@@ -5,6 +5,7 @@ import { Sidebar } from '../../features/sidebar/Sidebar';
 import { SearchModal } from '../../features/search/components/SearchModal/SearchModal';
 import { AssistantDrawer } from '../../features/assistant/components/AssistantDrawer';
 import { useSearchStore } from '../../features/search/store/search.store';
+import { Loader } from '../common/Loader/Loader';
 import { SetupGuard } from '../common/SetupGuard/SetupGuard';
 import { useNotificationStream } from '../../hooks/useNotificationStream';
 import { showToast } from '../../features/ToastFeature/ShowToast';
@@ -101,8 +102,8 @@ export const MainLayout = () => {
           <SetupGuard>
             <Suspense
               fallback={
-                <div style={{ padding: '24px', color: '#6b7280', fontSize: '14px' }}>
-                  Loading...
+                <div className={styles.routeFallback}>
+                  <Loader />
                 </div>
               }
             >

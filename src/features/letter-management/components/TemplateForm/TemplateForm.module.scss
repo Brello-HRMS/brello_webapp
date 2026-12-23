@@ -1,7 +1,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--spacing-5);
 }
 
 .formGroup {
@@ -18,13 +18,13 @@
 }
 
 .label {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
+  color: var(--color-gray-700);
 }
 
 .mutedText {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   margin: 0;
 }
@@ -34,9 +34,9 @@
   flex-direction: column;
   gap: var(--spacing-2);
   padding: var(--spacing-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-gray-50);
 }
 
 .repeatableRowHeader {
@@ -46,11 +46,9 @@
 }
 
 .rowIndex {
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-500);
 }
 
 .rowActions {
@@ -67,18 +65,26 @@
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-error-700);
+  color: var(--color-gray-500);
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 
   &:hover {
     background: var(--color-error-50);
+    color: var(--color-error-700);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
 .formActions {
   display: flex;
   justify-content: flex-end;
-  padding-top: var(--spacing-2);
-  border-top: 1px solid var(--color-border);
+  padding-top: var(--spacing-4);
+  border-top: 1px solid var(--color-gray-200);
 }

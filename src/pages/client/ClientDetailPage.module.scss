@@ -4,7 +4,7 @@
   background: var(--color-white);
   border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-xs);
   display: flex;
   margin-block: var(--spacing-6);
   overflow: hidden;
@@ -19,19 +19,18 @@
     padding: var(--spacing-8);
     display: flex;
     flex-direction: column;
-    border-right: 1px solid var(--color-gray-100);
+    border-right: 1px solid var(--color-gray-200);
 
     @media (max-width: 1024px) {
       width: 100%;
       border-right: none;
-      border-bottom: 1px solid var(--color-gray-100);
+      border-bottom: 1px solid var(--color-gray-200);
     }
 
     .pocLabel {
-      font-size: 0.75rem;
-      font-weight: 500;
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
       color: var(--color-text-secondary);
-      text-transform: uppercase;
       margin-bottom: var(--spacing-4);
     }
 
@@ -56,8 +55,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 3rem;
-        font-weight: 700;
+        font-size: 2.5rem;
+        font-weight: var(--font-weight-semibold);
         background-color: var(--color-primary-100);
         color: var(--color-primary-700);
       }
@@ -65,9 +64,9 @@
 
     .pocName {
       margin: 0 0 var(--spacing-4);
-      font-size: 1.125rem;
-      font-weight: 600;
-      color: #101828;
+      font-size: var(--font-size-lg);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-gray-900);
     }
 
     .pocContact {
@@ -79,11 +78,11 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-3);
-        font-size: 0.875rem;
+        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
 
         .contactIcon {
-          font-size: 1rem;
+          font-size: var(--font-size-lg);
         }
       }
     }
@@ -124,8 +123,8 @@
           }
 
           .placeholderLogo {
-            font-size: 1.25rem;
-            font-weight: 700;
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-semibold);
             color: var(--color-success-700);
           }
         }
@@ -138,38 +137,38 @@
 
             h2 {
               margin: 0;
-              font-size: 1.5rem;
-              font-weight: 700;
-              color: #101828;
+              font-size: var(--font-size-xl);
+              font-weight: var(--font-weight-semibold);
+              color: var(--color-gray-900);
             }
 
             .statusBadge {
-              padding: 0.125rem 0.625rem;
-              border-radius: 6.25rem;
-              font-size: 0.75rem;
-              font-weight: 500;
+              padding: 0.125rem var(--spacing-2);
+              border-radius: var(--radius-full);
+              font-size: var(--font-size-xs);
+              font-weight: var(--font-weight-medium);
               display: flex;
               align-items: center;
-              gap: 0.375rem;
+              gap: var(--spacing-2);
 
               &.active {
-                background-color: #ecfdf3;
-                color: #027a48;
+                background-color: var(--color-success-50);
+                color: var(--color-success-700);
                 &::before {
                   content: '';
                   width: 0.375rem;
                   height: 0.375rem;
                   border-radius: 50%;
-                  background-color: #027a48;
+                  background-color: var(--color-success-700);
                 }
               }
             }
           }
 
           .addedOn {
-            font-size: 0.875rem;
+            font-size: var(--font-size-md);
             color: var(--color-text-secondary);
-            margin-top: 0.25rem;
+            margin-top: var(--spacing-1);
           }
         }
       }
@@ -181,24 +180,24 @@
       align-items: flex-start;
 
       .addressIcon {
-        font-size: 1.5rem;
-        color: #101828;
+        font-size: var(--font-size-xl);
+        color: var(--color-gray-500);
         padding-top: 0.125rem;
       }
 
       .addressInfo {
         .addressLabel {
-          font-size: 0.875rem;
-          color: #667085;
-          margin-bottom: 0.25rem;
+          font-size: var(--font-size-md);
+          color: var(--color-gray-500);
+          margin-bottom: var(--spacing-1);
           display: block;
         }
 
         .addressValue {
           margin: 0;
-          font-size: 1rem;
-          font-weight: 600;
-          color: #101828;
+          font-size: var(--font-size-md);
+          font-weight: var(--font-weight-medium);
+          color: var(--color-gray-900);
           line-height: 1.5;
         }
       }
@@ -207,8 +206,8 @@
     .statisticsSection {
       margin-top: auto;
       .statsTitle {
-        font-size: 0.875rem;
-        color: #667085;
+        font-size: var(--font-size-md);
+        color: var(--color-gray-500);
         margin-bottom: var(--spacing-4);
         display: block;
       }
@@ -219,41 +218,27 @@
         gap: var(--spacing-4);
 
         .statCard {
-          height: 7.5625rem;
-          border-radius: 1rem;
-          border: 1px solid #eaecf0;
-          padding: var(--spacing-4) var(--spacing-6);
+          min-height: 6rem;
+          border-radius: var(--radius-lg);
+          border: 1px solid var(--color-gray-200);
+          background-color: var(--color-white);
+          padding: var(--spacing-4) var(--spacing-5);
           display: flex;
           flex-direction: column;
           justify-content: center;
           gap: var(--spacing-1);
 
           .statLabel {
-            font-size: 0.875rem;
-            color: #667085;
-            font-weight: 500;
+            font-size: var(--font-size-sm);
+            color: var(--color-gray-500);
+            font-weight: var(--font-weight-medium);
           }
 
           .statValue {
-            font-size: 1.75rem;
-            font-weight: 700;
-            color: #101828;
-          }
-
-          &.total {
-            background-color: var(--color-white);
-          }
-
-          &.activeStats {
-            background-color: #eff8ff;
-          }
-
-          &.completedStats {
-            background-color: #ecfdf3;
-          }
-
-          &.onHoldStats {
-            background-color: #f9fafb;
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            font-variant-numeric: tabular-nums;
           }
         }
       }
@@ -266,7 +251,7 @@
   border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
   padding: var(--spacing-6);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-xs);
 
   .sectionHeader {
     display: flex;
@@ -287,18 +272,20 @@
 
       h3 {
         margin: 0;
-        font-size: 1.125rem;
-        font-weight: var(--font-weight-bold);
-        color: var(--color-text-primary-500);
+        font-size: var(--font-size-lg);
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
       }
 
       .countBadge {
         background-color: var(--color-gray-50);
         color: var(--color-text-secondary);
-        padding: 0.125rem 0.5rem;
-        border-radius: 0.375rem;
-        font-size: 0.75rem;
+        padding: 0.125rem var(--spacing-2);
+        border-radius: var(--radius-full);
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-medium);
         border: 1px solid var(--color-gray-200);
+        font-variant-numeric: tabular-nums;
       }
     }
 
@@ -317,7 +304,7 @@
   }
 
   .sectionSubtitle {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     color: var(--color-text-secondary);
     margin-bottom: var(--spacing-6);
   }
@@ -329,13 +316,13 @@
 }
 
 .statusTag {
-  padding: 0.25rem 0.625rem;
-  border-radius: 0.75rem;
-  font-size: 0.75rem;
+  padding: 0.125rem var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--spacing-1);
   white-space: nowrap;
 
   &.inProgress {
@@ -376,29 +363,29 @@
 }
 
 .priorityTag {
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.375rem;
-  font-size: 0.75rem;
+  padding: 0.125rem var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   border: 1px solid transparent;
   white-space: nowrap;
 
   &.high {
-    background-color: #fff1f0;
-    color: #cf1322;
-    border-color: #ffa39e;
+    background-color: var(--color-priority-high-bg);
+    color: var(--color-priority-high-text);
+    border-color: var(--color-priority-high-border);
   }
 
   &.medium {
-    background-color: #fffbe6;
-    color: #d48806;
-    border-color: #ffe58f;
+    background-color: var(--color-priority-medium-bg);
+    color: var(--color-priority-medium-text);
+    border-color: var(--color-priority-medium-border);
   }
 
   &.low {
-    background-color: #f0f5ff;
-    color: #1d39c4;
-    border-color: #adc6ff;
+    background-color: var(--color-priority-low-bg);
+    color: var(--color-priority-low-text);
+    border-color: var(--color-priority-low-border);
   }
 }
 
@@ -410,10 +397,14 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: var(--color-icon-gray);
-    padding: 0.25rem;
-    border-radius: 0.25rem;
-    transition: all 0.2s;
+    color: var(--color-gray-500);
+    padding: var(--spacing-1);
+    border-radius: var(--radius-sm);
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -424,8 +415,20 @@
     }
 
     &.delete:hover {
-      color: var(--color-error);
+      color: var(--color-error-600);
       background-color: var(--color-error-50);
     }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
   }
+}
+
+.loadingState {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 12.5rem;
 }

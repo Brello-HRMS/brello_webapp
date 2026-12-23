@@ -5,23 +5,29 @@
 }
 
 .titleText {
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-primary-500);
 }
 
 .categoryChip {
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
 .clickable {
   cursor: pointer;
   color: var(--color-primary-border);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
 
   &:hover {
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-radius: var(--radius-xs);
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -30,9 +36,9 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.125rem 0.5rem;
-  border-radius: 62.4375rem;
-  font-size: 0.6875rem;
-  font-weight: 500;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .typeFeedback {
@@ -41,16 +47,16 @@
 }
 
 .typeIssue {
-  background: var(--color-error-100);
+  background: var(--color-error-50);
   color: var(--color-error-700);
 }
 
 .priorityBadge {
   display: inline-flex;
-  padding: 0.125rem 0.625rem;
-  border-radius: 62.4375rem;
-  font-size: 0.6875rem;
-  font-weight: 500;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 
   &.low {
     background: var(--color-priority-low-bg);
@@ -62,7 +68,8 @@
     color: var(--color-priority-medium-text);
     border: 1px solid var(--color-priority-medium-border);
   }
-  &.high, &.critical {
+  &.high,
+  &.critical {
     background: var(--color-priority-high-bg);
     color: var(--color-priority-high-text);
     border: 1px solid var(--color-priority-high-border);

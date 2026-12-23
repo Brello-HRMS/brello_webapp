@@ -3,11 +3,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
+import { Loader } from '../../../../components/common/Loader/Loader';
 import { Modal } from '../../../../components/common/Modal/Modal';
 import { Button } from '../../../../components/ui/Button/Button';
 import { Input } from '../../../../components/ui/Input/Input';
 import { EMAIL_REGEX, GSTIN_REGEX } from '../../../../utils/validation';
 import { useBillingProfile, useUpsertBillingProfile } from '../../hooks';
+
+import styles from './BillingProfileModal.module.scss';
 
 const billingProfileSchema = z.object({
   legal_business_name: z
@@ -84,10 +87,12 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} showCloseIcon={true}>
-      <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        <h3 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>Billing Profile</h3>
+      <div className={styles.body}>
+        <h3 className={styles.title}>Billing Profile</h3>
         {isProfileLoading ? (
-          <div style={{ padding: '1.5rem', textAlign: 'center' }}>Loading billing profile…</div>
+          <div className={styles.loading}>
+            <Loader size="sm" />
+          </div>
         ) : (
           <form
             noValidate
@@ -107,7 +112,7 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
                 },
               );
             })}
-            style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
+            className={styles.form}
           >
             <Input
               label="Legal Business Name"
@@ -130,7 +135,7 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
               {...registerProfile('billing_address')}
               error={profileErrors.billing_address?.message}
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className={styles.row}>
               <Input
                 label="State"
                 {...registerProfile('state')}
@@ -142,14 +147,7 @@ export const BillingProfileModal: React.FC<BillingProfileModalProps> = ({ isOpen
                 error={profileErrors.pincode?.message}
               />
             </div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'flex-end',
-                gap: '0.5rem',
-                marginTop: '0.5rem',
-              }}
-            >
+            <div className={styles.actions}>
               <Button
                 type="button"
                 variant="outline"

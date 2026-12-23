@@ -2,6 +2,8 @@ import { TableActions, StatusBadge } from '../../../components/common';
 import { Status } from '../../../types/common';
 import { resolveAssetUrl } from '../../../utils/assetUrl';
 
+import styles from './clientColumns.module.scss';
+
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Client } from '../types/clientType';
 
@@ -34,35 +36,11 @@ export const clientColumns = ({
           .slice(0, 2);
 
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                backgroundColor: logo ? 'transparent' : 'var(--color-blue-100)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '12px',
-                fontWeight: '600',
-                color: 'var(--color-blue-700)',
-                overflow: 'hidden',
-              }}
-            >
-              {logo ? (
-                <img
-                  src={logo}
-                  alt={name}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                initials
-              )}
+          <div className={styles.nameCell}>
+            <div className={`${styles.avatar} ${logo ? styles.avatarWithLogo : ''}`}>
+              {logo ? <img src={logo} alt={name} className={styles.avatarImg} /> : initials}
             </div>
-            <span style={{ fontWeight: '500', color: 'var(--color-text-primary-500)' }}>
-              {name}
-            </span>
+            <span className={styles.name}>{name}</span>
           </div>
         );
       },
@@ -71,9 +49,7 @@ export const clientColumns = ({
       accessorKey: 'poc_name',
       header: 'POC',
       size: 200,
-      cell: (info) => (
-        <span style={{ color: 'var(--color-secondary)' }}>{info.getValue() as string}</span>
-      ),
+      cell: (info) => <span className={styles.poc}>{info.getValue() as string}</span>,
     },
     {
       accessorKey: 'projects_count',
@@ -81,23 +57,7 @@ export const clientColumns = ({
       size: 150,
       cell: (info) => {
         const count = (info.getValue() as number) || 0;
-        return (
-          <div
-            style={{
-              padding: '2px 12px',
-              backgroundColor: 'var(--color-blue-50)',
-              border: '1px solid var(--color-blue-200)',
-              color: 'var(--color-blue-700)',
-              borderRadius: '8px',
-              fontSize: '14px',
-              lineHeight: '150%',
-              fontWeight: '500',
-              display: 'inline-block',
-            }}
-          >
-            {count}
-          </div>
-        );
+        return <div className={styles.countBadge}>{count}</div>;
       },
     },
     {

@@ -83,16 +83,16 @@ export const OrgCompanyCard: React.FC<OrgCompanyCardProps> = ({ profile }) => {
   };
 
   const rows = [
-    { icon: <Building2 size={18} />, label: 'Legal Name', value: profile.name },
+    { icon: <Building2 size={16} />, label: 'Legal Name', value: profile.name },
     {
-      icon: <FileText size={18} />,
+      icon: <FileText size={16} />,
       label: 'Registration No',
       value: profile.registration_no || '—',
     },
-    { icon: <Hash size={18} />, label: 'GST Number', value: profile.gst_no || '—' },
-    { icon: <Globe size={18} />, label: 'Website', value: profile.domain || '—' },
+    { icon: <Hash size={16} />, label: 'GST Number', value: profile.gst_no || '—' },
+    { icon: <Globe size={16} />, label: 'Website', value: profile.domain || '—' },
     {
-      icon: <Building2 size={18} />,
+      icon: <Building2 size={16} />,
       label: 'Industry',
       value: profile.industry_type?.name || '—',
     },

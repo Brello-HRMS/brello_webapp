@@ -49,67 +49,39 @@ export const OnboardingDocumentUpload = ({
   const hasUploaded = (name: string) => uploadedDocuments.some((doc) => doc.name === name);
 
   return (
-    <div
-      style={{ marginTop: 32, paddingTop: 24, borderTop: '1px solid #e2e8f0', textAlign: 'left' }}
-    >
-      <h3 style={{ fontSize: 18, marginBottom: 8, color: '#0f172a' }}>Pre-Onboarding Documents</h3>
-      <p style={{ color: '#64748b', marginBottom: 16, fontSize: 14 }}>
+    <div className={styles.uploadSection}>
+      <h3 className={styles.uploadTitle}>Pre-Onboarding Documents</h3>
+      <p className={styles.uploadHint}>
         Please upload the required documents to complete your onboarding process.
       </p>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className={styles.uploadList}>
         {requiredDocuments.map((reqDoc) => {
           const isUploaded = hasUploaded(reqDoc.name);
           const isUploading = uploadingName === reqDoc.name;
 
           return (
-            <div
-              key={reqDoc.name}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0.75rem 1rem',
-                border: '1px solid #e2e8f0',
-                borderRadius: 6,
-                backgroundColor: '#f8fafc',
-              }}
-            >
+            <div key={reqDoc.name} className={styles.uploadRow}>
               <div>
-                <div style={{ fontWeight: 500, color: '#1e293b' }}>
-                  {reqDoc.name} {reqDoc.is_required && <span style={{ color: '#ef4444' }}>*</span>}
+                <div className={styles.uploadName}>
+                  {reqDoc.name}{' '}
+                  {reqDoc.is_required && <span className={styles.requiredMark}>*</span>}
                 </div>
                 {reqDoc.description && (
-                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                    {reqDoc.description}
-                  </div>
+                  <div className={styles.uploadDescription}>{reqDoc.description}</div>
                 )}
               </div>
 
               <div>
                 {isUploaded ? (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      color: '#16a34a',
-                      fontWeight: 500,
-                      fontSize: 14,
-                    }}
-                  >
+                  <div className={styles.uploadedState}>
                     <CheckCircle size={18} /> Uploaded
                   </div>
                 ) : (
                   <label
-                    className={`${styles.btn} ${styles.btnPrimary}`}
-                    style={{
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      opacity: isUploading ? 0.7 : 1,
-                    }}
+                    className={`${styles.btn} ${styles.btnPrimary} ${styles.uploadBtn} ${
+                      isUploading ? styles.uploadBtnBusy : ''
+                    }`}
                   >
                     {isUploading ? (
                       <Loader2 size={16} className={styles.spinner} />
@@ -137,9 +109,7 @@ export const OnboardingDocumentUpload = ({
       </div>
 
       {requiredDocuments.length === 0 && (
-        <div style={{ color: '#64748b', fontStyle: 'italic', fontSize: 14 }}>
-          No specific documents requested.
-        </div>
+        <div className={styles.uploadEmpty}>No specific documents requested.</div>
       )}
     </div>
   );

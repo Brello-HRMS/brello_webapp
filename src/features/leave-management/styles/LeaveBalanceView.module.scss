@@ -58,12 +58,13 @@
       padding: 0.625rem 0.875rem 0.625rem 2.5rem;
       border: 1px solid var(--color-gray-300);
       border-radius: var(--radius-md);
-      font-size: 0.875rem;
+      font-size: var(--font-size-md);
       outline: none;
       background: var(--color-white);
 
       &:focus {
         border-color: var(--color-primary-purple);
+        box-shadow: var(--focus-ring);
       }
     }
 
@@ -81,7 +82,7 @@
       top: 50%;
       transform: translateY(-50%);
       color: var(--color-gray-500);
-      font-size: 0.875rem;
+      font-size: var(--font-size-md);
       pointer-events: none;
     }
   }
@@ -125,11 +126,11 @@
     .name {
       font-weight: var(--font-weight-semibold);
       color: var(--color-text-primary-500);
-      font-size: 0.875rem;
+      font-size: var(--font-size-md);
     }
 
     .id {
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
       color: var(--color-text-secondary);
     }
   }
@@ -143,7 +144,7 @@
 
   .value {
     font-weight: var(--font-weight-semibold);
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
 
     &.high {
       color: var(--color-success-700);
@@ -166,7 +167,7 @@
       border-radius: 0.1875rem;
 
       &.high {
-        background-color: #12b76a;
+        background-color: var(--color-success-500);
       }
 
       &.low {
@@ -208,4 +209,13 @@
 :global(.DataTable_table__container) {
   border: none !important;
   box-shadow: none !important;
+}
+
+.stateBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-8) var(--spacing-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
 }

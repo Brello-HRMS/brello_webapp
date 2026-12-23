@@ -10,7 +10,7 @@ const ForbiddenPage = () => {
     <div className={styles.container}>
       <div className={styles.content}>
         <div className={styles.iconWrapper}>
-          <ShieldOff size={36} />
+          <ShieldOff size={32} />
         </div>
         <h1 className={styles.code}>403</h1>
         <h2 className={styles.title}>Access Denied</h2>

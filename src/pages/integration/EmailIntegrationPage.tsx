@@ -4,6 +4,7 @@ import { Mail, Plus } from 'lucide-react';
 
 import { PageHeader, Button, WarningModal } from '../../components/common';
 import { PermissionGate } from '../../components/common';
+import { Loader } from '../../components/common/Loader/Loader';
 import { ModuleCode, ActionCode } from '../../enum/modules';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { showToast } from '../../features/ToastFeature/ShowToast';
@@ -99,7 +100,9 @@ const EmailIntegrationPage = () => {
       />
 
       {isLoading ? (
-        <div className={styles.stateBox}>Loading email integrations…</div>
+        <div className={styles.stateBox}>
+          <Loader size="sm" />
+        </div>
       ) : isError ? (
         <div className={styles.stateBox}>
           <p>Could not load email integrations. Please try again.</p>
@@ -110,7 +113,7 @@ const EmailIntegrationPage = () => {
       ) : integrations.length === 0 ? (
         <div className={styles.empty}>
           <div className={styles.emptyIcon}>
-            <Mail size={28} />
+            <Mail size={32} />
           </div>
           <h3 className={styles.emptyTitle}>No email accounts connected</h3>
           <p className={styles.emptyText}>

@@ -191,10 +191,7 @@ export const OtpForm: React.FC = () => {
 
         <div className={styles.actions}>
           {(apiError || resendError || loginError) && (
-            <span
-              className={elementsStyles.error}
-              style={{ display: 'block', marginBottom: '16px' }}
-            >
+            <span className={`${elementsStyles.error} ${elementsStyles.errorBlock}`}>
               {(apiError as Error)?.message ||
                 (loginError as Error)?.message ||
                 (resendError as Error)?.message ||

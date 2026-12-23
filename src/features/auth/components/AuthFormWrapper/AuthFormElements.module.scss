@@ -1,57 +1,78 @@
 .inputGroup {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1, 0.25rem);
+  gap: var(--spacing-1);
 }
 
 .label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-primary, #111827);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-700);
 
   .required {
-    color: red;
+    color: var(--color-error-500);
   }
 }
 
 .input {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: var(--radius-md, 0.5rem);
-  font-size: 1rem;
+  height: 2.75rem;
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
   outline: none;
-  transition: border-color 0.2s;
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &::placeholder {
-    color: #9ca3af;
+    color: var(--color-gray-400);
+  }
+
+  &:hover {
+    border-color: var(--color-gray-400);
   }
 
   &:focus {
-    border-color: var(--color-primary-purple, #8300ff);
-    box-shadow: 0 0 0 0.125rem rgba(131, 0, 255, 0.1);
+    border-color: var(--color-primary-purple);
+    box-shadow: var(--focus-ring);
   }
 }
 
 .submitButton {
-  background-color: var(--color-primary, #392a46);
-  color: white;
+  background-color: var(--color-primary);
+  color: var(--color-white);
   border: none;
-  padding: 0.875rem;
-  border-radius: var(--radius-md, 0.5rem);
-  font-size: 1rem;
-  font-weight: 500;
+  height: 2.75rem;
+  padding: 0 var(--spacing-4);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: background-color 0.2s;
-  margin-top: var(--spacing-2, 0.5rem);
+  transition: background-color var(--duration-fast) ease;
+  margin-top: var(--spacing-2);
 
   &:hover {
     background-color: #2c2037;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 }
 
 .row {
   display: flex;
-  gap: var(--spacing-4, 1rem);
+  gap: var(--spacing-4);
 
   > * {
     flex: 1;
@@ -63,29 +84,35 @@
 }
 
 .error {
-  color: var(--color-error); // red-500
-  font-size: 0.75rem;
-  margin-top: 0.25rem;
+  color: var(--color-error-600);
+  font-size: var(--font-size-xs);
+  margin-top: var(--spacing-1);
+}
+
+.errorBlock {
+  display: block;
+  margin-bottom: var(--spacing-4);
 }
 
 .checkboxGroup {
   display: flex;
   align-items: flex-start;
-  gap: var(--spacing-2, 0.5rem);
-  margin-top: var(--spacing-2, 0.5rem);
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
 
   input[type='checkbox'] {
-    margin-top: 0.25rem;
+    margin-top: 0.1875rem;
+    accent-color: var(--color-primary-purple);
   }
 
   label {
-    font-size: 0.875rem;
-    color: var(--color-text-secondary, #6b7280);
+    font-size: var(--font-size-sm);
+    color: var(--color-gray-500);
     line-height: 1.4;
 
     a,
     strong {
-      color: var(--color-primary, #392a46);
+      color: var(--color-primary);
       text-decoration: none;
       font-weight: 600;
     }

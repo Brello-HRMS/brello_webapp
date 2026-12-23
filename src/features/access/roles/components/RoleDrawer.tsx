@@ -8,6 +8,8 @@ import { Input } from '../../../../components/ui/Input/Input';
 import { TextArea } from '../../../../components/ui/TextArea/TextArea';
 import { getAvailableApps } from '../../../../utils/authUtils';
 
+import styles from './RoleDrawer.module.scss';
+
 import type { Role, CreateRoleInput } from '../types';
 
 const roleSchema = z.object({
@@ -85,14 +87,14 @@ export const RoleDrawer: React.FC<RoleDrawerProps> = ({
 
   const actions = (
     <>
-      <Button variant="secondary" onClick={onClose} disabled={isLoading} style={{ flex: 1 }}>
+      <Button variant="secondary" onClick={onClose} disabled={isLoading} className={styles.action}>
         Cancel
       </Button>
       <Button
         type="submit"
         onClick={handleSubmit(handleFormSubmit)}
         isLoading={isLoading}
-        style={{ flex: 1 }}
+        className={styles.action}
       >
         Save
       </Button>
@@ -108,11 +110,7 @@ export const RoleDrawer: React.FC<RoleDrawerProps> = ({
       maxWidth="440px"
       actions={actions}
     >
-      <form
-        onSubmit={handleSubmit(handleFormSubmit)}
-        noValidate
-        style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
-      >
+      <form onSubmit={handleSubmit(handleFormSubmit)} noValidate className={styles.form}>
         <Controller
           name="app_id"
           control={control}

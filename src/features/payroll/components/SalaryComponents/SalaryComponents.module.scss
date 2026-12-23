@@ -1,8 +1,8 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1rem 1.5rem 1.5rem;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4) var(--spacing-6) var(--spacing-6);
 }
 
 .toolbar {
@@ -13,21 +13,22 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 
   th {
-    padding: 0.625rem 1rem;
+    padding: var(--spacing-2) var(--spacing-4);
     text-align: left;
-    font-size: 0.75rem;
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
-    border-bottom: 1px solid var(--color-border-light);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-gray-500);
+    border-bottom: 1px solid var(--color-gray-200);
     background-color: var(--color-gray-50);
+    white-space: nowrap;
   }
 
   td {
-    padding: 0.875rem 1rem;
-    border-bottom: 1px solid var(--color-border-light);
+    padding: var(--spacing-3) var(--spacing-4);
+    border-bottom: 1px solid var(--color-gray-200);
     color: var(--color-text-primary);
     vertical-align: middle;
   }
@@ -43,7 +44,7 @@
 
 .componentName {
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary-500) !important;
+  color: var(--color-text-primary) !important;
 }
 
 .typeCell,
@@ -55,9 +56,9 @@
 .priorityBadge {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.625rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
+  padding: 0.125rem var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
 }
 
@@ -73,7 +74,7 @@
 
 /* Status Badges */
 .statusBadge {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 }
 
@@ -88,7 +89,7 @@
 /* Action Buttons */
 .actionsContainer {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--spacing-2);
 }
 
 .editButton,
@@ -96,20 +97,28 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--color-icon-gray);
+  color: var(--color-gray-500);
   display: flex;
   align-items: center;
-  padding: 0.25rem;
+  padding: var(--spacing-1);
   border-radius: var(--radius-sm);
   transition:
-    color 0.2s,
-    background-color 0.2s;
+    color var(--duration-fast),
+    background-color var(--duration-fast);
 }
 
 .editButton {
   &:hover {
     color: var(--color-primary-purple);
     background-color: var(--color-primary-50);
+  }
+}
+
+.editButton,
+.deleteButton {
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 

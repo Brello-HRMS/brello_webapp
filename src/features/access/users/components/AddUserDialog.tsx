@@ -8,6 +8,8 @@ import { MultiSelect } from '../../../../components/common/MultiSelect/MultiSele
 import { useEmployeesDropdown } from '../../../../hooks/useEmployees';
 import { useRoles } from '../../roles/hooks/useRoles';
 
+import styles from './AddUserDialog.module.scss';
+
 import type { AccessUser } from '../types';
 import type { Role } from '../../roles/types';
 
@@ -79,14 +81,14 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
 
   const actions = (
     <>
-      <Button variant="secondary" onClick={onClose} disabled={isLoading} style={{ flex: 1 }}>
+      <Button variant="secondary" onClick={onClose} disabled={isLoading} className={styles.action}>
         Cancel
       </Button>
       <Button
         type="submit"
         onClick={handleSubmit(handleFormSubmit)}
         isLoading={isLoading}
-        style={{ flex: 1 }}
+        className={styles.action}
         disabled={!userId || roleIds.length === 0}
       >
         Save
@@ -103,11 +105,7 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({
       maxWidth="440px"
       actions={actions}
     >
-      <form
-        onSubmit={handleSubmit(handleFormSubmit)}
-        noValidate
-        style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
-      >
+      <form onSubmit={handleSubmit(handleFormSubmit)} noValidate className={styles.form}>
         <Controller
           name="userId"
           control={control}

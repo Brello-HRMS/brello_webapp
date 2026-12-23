@@ -13,6 +13,7 @@ import {
 
 import AddManualEntryModal from '../../components/attendance/AddManualEntryModal';
 import { useDailyPreview } from '../../features/attendance/hooks/useAttendance';
+import { Loader } from '../../components/common/Loader/Loader';
 
 import styles from './DailyPreviewPage.module.scss';
 
@@ -217,13 +218,13 @@ const DailyPreviewPage: React.FC = () => {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '1.5rem' }}>
-                    Loading...
+                  <td colSpan={8} className={styles.stateCell}>
+                    <Loader size="sm" />
                   </td>
                 </tr>
               ) : records.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '1.5rem' }}>
+                  <td colSpan={8} className={styles.stateCell}>
                     No records found
                   </td>
                 </tr>

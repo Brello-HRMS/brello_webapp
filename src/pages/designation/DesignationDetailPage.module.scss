@@ -5,17 +5,17 @@
 }
 
 .memberCount {
-  font-size: 0.875rem;
-  color: var(--color-gray-500);
-  font-weight: 500;
-  background: var(--color-gray-50);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-700);
+  font-weight: var(--font-weight-medium);
+  background: var(--color-gray-100);
   padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
-  margin-left: 0.75rem;
+  border-radius: var(--radius-full);
+  margin-left: var(--spacing-3);
 }
 
 .codeValue {
   color: var(--color-gray-500);
-  font-size: 0.875rem;
-  font-weight: 400;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
 }

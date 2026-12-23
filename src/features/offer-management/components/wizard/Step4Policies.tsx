@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { Button } from '../../../../components/common';
+import { Loader } from '../../../../components/common/Loader/Loader';
 import { useGroupedPolicies } from '../../../policies/hooks/useGroupedPolicies';
 
 import styles from './WizardStep.module.scss';
@@ -45,7 +46,9 @@ export const Step4Policies = ({ selectedPolicyIds, onBack, onNext }: Props) => {
       </p>
 
       {isLoading ? (
-        <p className={styles.hint}>Loading policies...</p>
+        <div className={styles.loading}>
+          <Loader size="sm" />
+        </div>
       ) : policyList.length === 0 ? (
         <p className={styles.hint}>No company policies have been configured yet.</p>
       ) : (

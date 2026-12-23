@@ -23,13 +23,13 @@
     gap: 0.25rem;
 
     .name {
-      font-size: 1.25rem;
+      font-size: var(--font-size-xl);
       font-weight: var(--font-weight-bold);
       color: var(--color-text-primary-500);
     }
 
     .role {
-      font-size: 0.875rem;
+      font-size: var(--font-size-md);
       color: var(--color-text-secondary);
     }
 
@@ -37,9 +37,9 @@
       align-self: flex-start;
       background: var(--color-gray-50);
       color: var(--color-text-primary-500);
-      padding: 0.125rem 0.625rem;
-      border-radius: 0.75rem;
-      font-size: 0.75rem;
+      padding: 0.125rem 0.5rem;
+      border-radius: var(--radius-full);
+      font-size: var(--font-size-xs);
       font-weight: var(--font-weight-medium);
       border: 1px solid var(--color-gray-200);
       margin-top: 0.25rem;
@@ -48,12 +48,10 @@
 }
 
 .leaveBalanceHeader {
-  font-size: 0.875rem;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-gray-500);
-  letter-spacing: 0.05em;
-  margin: 2rem 0 1rem 0;
-  text-transform: uppercase;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-700);
+  margin: var(--spacing-8) 0 var(--spacing-4) 0;
 }
 
 .balanceGrid {
@@ -64,8 +62,9 @@
 
 .balanceCard {
   background: var(--color-gray-50);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-md);
-  padding: 1rem;
+  padding: var(--spacing-4);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -76,14 +75,14 @@
     align-items: center;
 
     .cardTitle {
-      font-size: 0.75rem;
-      font-weight: var(--font-weight-bold);
-      color: var(--color-text-secondary);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-gray-500);
     }
   }
 
   .cardValue {
-    font-size: 1.125rem;
+    font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
 
     &.cl {
@@ -124,9 +123,13 @@
     width: 2.5rem;
     padding: 0 0.25rem;
     border: 1px solid var(--color-primary-purple);
-    border-radius: 0.25rem;
-    font-size: 0.75rem;
+    border-radius: var(--radius-xs);
+    font-size: var(--font-size-xs);
     outline: none;
+
+    &:focus {
+      box-shadow: var(--focus-ring);
+    }
   }
 
   .saveIcon {
@@ -137,4 +140,11 @@
     color: var(--color-error-700);
     cursor: pointer;
   }
+}
+
+.fieldError {
+  display: block;
+  margin-top: var(--spacing-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-error-600);
 }

@@ -1,16 +1,16 @@
 .formGroup {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--spacing-6);
 
   label {
     display: block;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #374151;
-    margin-bottom: 0.5rem;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-gray-700);
+    margin-bottom: var(--spacing-2);
 
     .asterisk {
-      color: #ef4444;
-      margin-left: 0.25rem;
+      color: var(--color-error-500);
+      margin-left: var(--spacing-1);
     }
   }
 }
@@ -18,27 +18,37 @@
 .input {
   width: 100%;
   padding: 0.625rem 0.875rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-md);
   outline: none;
-  transition: border-color 0.2s;
-  background-color: #fff;
-  color: #111827;
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+  background-color: var(--color-white);
+  color: var(--color-text-primary);
+
+  &:hover:not([disabled]) {
+    border-color: var(--color-gray-400);
+  }
 
   &:focus {
-    border-color: #6d28d9;
-    box-shadow: 0 0 0 0.125rem rgba(109, 40, 217, 0.1);
+    border-color: var(--color-primary-purple);
+    box-shadow: var(--focus-ring);
   }
 
   &.hasError {
-    border-color: #ef4444;
+    border-color: var(--color-error-500);
+
+    &:focus {
+      box-shadow: var(--focus-ring-error);
+    }
   }
-  
+
   &[disabled] {
-    background-color: #f3f4f6;
+    background-color: var(--color-gray-100);
     cursor: not-allowed;
-    color: #6b7280;
+    color: var(--color-gray-500);
   }
 }
 
@@ -48,67 +58,65 @@
 }
 
 .errorText {
-  color: #ef4444;
-  font-size: 0.8125rem;
+  color: var(--color-error-600);
+  font-size: var(--font-size-xs);
   margin-top: 0.375rem;
   display: block;
 }
 
 .sectionHeader {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin: 2rem 0 1rem;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-700);
+  margin: var(--spacing-6) 0 var(--spacing-3);
 }
 
 .salaryStructure {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--spacing-4);
 }
 
 .salaryRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 
   .label {
-    color: #6b7280;
+    color: var(--color-gray-500);
   }
 
   .value {
-    font-weight: 500;
-    color: #111827;
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary);
   }
 }
 
 .lockdownCard {
-  margin-top: 1.5rem;
-  background-color: #f9fafb;
-  border-radius: 0.5rem;
-  padding: 1rem;
+  margin-top: var(--spacing-6);
+  background-color: var(--color-gray-50);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-4);
   display: flex;
-  gap: 0.75rem;
+  gap: var(--spacing-3);
   align-items: flex-start;
 
   .lockIcon {
-    color: #6b7280;
+    color: var(--color-gray-500);
     margin-top: 0.125rem;
   }
 
   .lockContent {
     h4 {
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: #111827;
-      margin: 0 0 0.25rem 0;
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
+      margin: 0 0 var(--spacing-1) 0;
     }
     p {
-      font-size: 0.875rem;
-      color: #4b5563;
+      font-size: var(--font-size-md);
+      color: var(--color-gray-600);
       margin: 0;
       line-height: 1.5;
     }
@@ -118,53 +126,69 @@
 .assetGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: var(--spacing-4);
 }
 
 .assetCard {
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-4);
   display: flex;
   align-items: center;
 }
 
 .btnGroup {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--spacing-3);
   width: 100%;
 
   .btn {
     flex: 1;
     justify-content: center;
-    padding: 0.75rem;
+    padding: var(--spacing-3);
   }
 }
 
 .lockedItemsList {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  
+  gap: var(--spacing-3);
+
   .lockedItem {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 0.375rem;
-    padding: 0.625rem 0.75rem;
-    font-size: 0.875rem;
-    
+    background-color: var(--color-white);
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-sm);
+    padding: 0.625rem var(--spacing-3);
+    font-size: var(--font-size-md);
+
     .lockedItemLabel {
-      color: #4b5563;
+      color: var(--color-gray-600);
     }
     .lockedItemValue {
-      color: #9ca3af;
+      color: var(--color-gray-400);
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      font-style: italic;
+      gap: var(--spacing-2);
     }
   }
+}
+
+.lockdownCard.lockdownCardFlush {
+  margin-top: 0;
+  margin-bottom: var(--spacing-6);
+}
+
+.lockdownCard .lockContent.lockContentFull {
+  width: 100%;
+
+  h4.lockedHeading {
+    margin-bottom: var(--spacing-4);
+  }
+}
+
+.spacedBlock {
+  margin-top: var(--spacing-8);
 }

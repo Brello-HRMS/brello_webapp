@@ -10,14 +10,22 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
-  font-weight: var(--font-weight-medium);
+  height: 2.5rem;
+  padding: 0 var(--spacing-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   border: none;
   cursor: pointer;
-  margin-top: 1.5rem;
-  transition: opacity 0.15s, background 0.15s;
+  margin-top: var(--spacing-6);
+  transition:
+    opacity var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 
   &:disabled {
     cursor: not-allowed;
@@ -27,11 +35,15 @@
   &.saveDirty {
     background: var(--color-primary-purple);
     color: var(--color-white);
+
+    &:hover:not(:disabled) {
+      background: var(--color-primary-purple-dark);
+    }
   }
 
   &.saveClean {
-    background: var(--color-gray-200);
-    color: var(--color-text-secondary);
+    background: var(--color-gray-100);
+    color: var(--color-gray-500);
   }
 }
 
@@ -41,25 +53,25 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  padding: 0.75rem 1rem;
-  background: var(--color-priority-medium-bg);
-  color: var(--color-priority-medium-text);
-  border: 1px solid var(--color-priority-medium-border);
-  border-radius: var(--radius-sm);
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--color-warning-50);
+  color: var(--color-warning-700);
+  border: 1px solid var(--color-warning-200);
+  border-radius: var(--radius-md);
   margin-bottom: var(--spacing-6);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 }
 
 // ── Empty State ───────────────────────────────────────────────────────────────
 
 .emptyState {
   text-align: center;
-  padding: 3rem;
-  color: var(--color-text-secondary);
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--color-border);
-  font-size: 0.875rem;
+  padding: var(--spacing-12);
+  color: var(--color-gray-500);
+  background: var(--color-gray-50);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--color-gray-300);
+  font-size: var(--font-size-sm);
 }
 
 // ── Container ─────────────────────────────────────────────────────────────────
@@ -74,7 +86,7 @@
   background: var(--color-white);
   padding: var(--spacing-4);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-light);
+  border: 1px solid var(--color-gray-200);
   display: flex;
   gap: var(--spacing-6);
   align-items: center;
@@ -85,9 +97,9 @@
     gap: var(--spacing-3);
 
     label {
-      font-weight: var(--font-weight-semibold);
-      color: var(--color-text-primary-500);
-      font-size: 0.875rem;
+      font-weight: var(--font-weight-medium);
+      color: var(--color-gray-700);
+      font-size: var(--font-size-sm);
     }
 
     .select {
@@ -107,15 +119,14 @@
 .groupCard {
   background: var(--color-white);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-light);
+  border: 1px solid var(--color-gray-200);
   overflow: hidden;
-  box-shadow: var(--shadow-card);
 }
 
 .groupHeader {
   padding: var(--spacing-4) var(--spacing-5);
-  background: var(--color-background);
-  border-bottom: 1px solid var(--color-border-light);
+  background: var(--color-gray-50);
+  border-bottom: 1px solid var(--color-gray-200);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -127,18 +138,18 @@
 
     h3 {
       margin: 0;
-      font-size: 1rem;
-      font-weight: var(--font-weight-bold);
-      color: var(--color-text-primary-500);
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
     }
 
     .partialBadge {
       background: var(--color-blue-50);
       color: var(--color-blue-700);
       padding: 0.125rem 0.5rem;
-      border-radius: 0.25rem;
-      font-size: 0.6875rem;
-      font-weight: var(--font-weight-semibold);
+      border-radius: var(--radius-full);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
     }
   }
 
@@ -150,31 +161,35 @@
       display: flex;
       align-items: center;
       gap: var(--spacing-2);
-      padding: 0.5rem 0.875rem;
+      height: 2rem;
+      padding: 0 var(--spacing-3);
       border-radius: var(--radius-md);
-      font-size: 0.875rem;
+      font-size: var(--font-size-sm);
       font-weight: var(--font-weight-medium);
       cursor: pointer;
-      transition: background 0.15s;
-      border: 1px solid var(--color-border-light);
+      transition:
+        background-color var(--duration-fast) ease,
+        border-color var(--duration-fast) ease;
+      border: 1px solid var(--color-gray-300);
       background: var(--color-white);
 
-      svg {
-        stroke-width: 0.1563rem;
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
       }
 
       &.allowAll {
-        color: var(--color-text-secondary);
+        color: var(--color-gray-700);
         &:hover {
           background: var(--color-gray-50);
         }
       }
 
       &.revokeAll {
-        color: var(--color-priority-medium-text);
-        border-color: var(--color-priority-medium-border);
+        color: var(--color-warning-700);
+        border-color: var(--color-warning-200);
         &:hover {
-          background: var(--color-priority-medium-bg);
+          background: var(--color-warning-50);
         }
       }
     }
@@ -195,19 +210,21 @@
   align-items: center;
   gap: var(--spacing-3);
   padding: var(--spacing-4);
-  border: 1px solid var(--color-border-light);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-md);
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--color-primary-200);
+    border-color: var(--color-gray-400);
     background: var(--color-gray-50);
   }
 
   &.checked {
     border-color: var(--color-primary-purple);
-    background: var(--color-primary-100);
+    background: var(--color-primary-purple-hover);
   }
 
   &.disabled {
@@ -220,9 +237,9 @@
   }
 
   .permissionLabel {
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-primary-500);
+    color: var(--color-text-primary);
   }
 }
 
@@ -241,6 +258,10 @@
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }

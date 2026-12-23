@@ -161,16 +161,7 @@ export const PolicyViewDialog: React.FC<PolicyViewDialogProps> = ({
                 )}
               />
               {errors.content?.message && (
-                <span
-                  style={{
-                    color: 'var(--color-error, #ef4444)',
-                    fontSize: '12px',
-                    marginTop: '6px',
-                    display: 'block',
-                  }}
-                >
-                  {errors.content.message}
-                </span>
+                <span className={styles.fieldError}>{errors.content.message}</span>
               )}
             </div>
           </form>

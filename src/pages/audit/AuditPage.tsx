@@ -184,10 +184,10 @@ const AuditPage: React.FC = () => {
 
       {isLoading ? (
         <div className={styles.loader}>
-          <Loader2 size={28} style={{ animation: 'spin 1s linear infinite' }} />
+          <Loader2 size={28} className={styles.spinner} />
         </div>
       ) : error ? (
-        <div style={{ padding: '2rem', textAlign: 'center', color: '#b91c1c' }}>
+        <div className={styles.error}>
           Failed to load audit logs. Please check your filters and try again.
         </div>
       ) : (

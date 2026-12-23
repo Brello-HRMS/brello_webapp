@@ -1,12 +1,12 @@
 .wrapper {
   background: var(--color-white);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
-  padding: 1.25rem;
+  padding: var(--spacing-5);
 }
 
 .sectionTitle {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0 0 0.875rem 0;
@@ -15,25 +15,25 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--spacing-2);
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.375rem 0.875rem;
-  background: #fdf4ff; /* light pink/purple bg */
-  border: 1px solid #e9d5ff; /* light purple border */
-  border-radius: var(--radius-md); /* Notice in screenshot the chips are rounded rectangles, not pills. I will check the radius */
-  font-size: 0.8125rem;
+  padding: var(--spacing-1) var(--spacing-3);
+  background: var(--color-gray-50);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: #a855f7; /* vibrant purple text */
+  color: var(--color-gray-700);
   cursor: default;
 }
 
 .empty {
-  font-size: 0.8125rem;
-  color: var(--color-secondary);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
   margin: 0;
 }

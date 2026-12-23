@@ -21,7 +21,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   <div className={styles.card}>
     <div className={styles.top}>
       <span className={styles.label}>{label}</span>
-      <Icon className={styles.icon} size={22} strokeWidth={1.8} />
+      <Icon className={styles.icon} size={18} strokeWidth={1.8} />
     </div>
     <div className={styles.value}>{value}</div>
     {trend && (

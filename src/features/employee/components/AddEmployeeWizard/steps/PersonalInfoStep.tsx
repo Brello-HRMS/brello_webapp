@@ -258,7 +258,7 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({ onClose }) =
         disabled={isEditMode || isLocked('email')}
       />
       {isLocked('firstName') && (
-        <p className={styles.infoAlert} style={{ marginTop: '-8px' }}>
+        <p className={`${styles.infoAlert} ${styles.infoAlertTight}`}>
           Enter the candidate's official company email — not the personal email they applied with.
         </p>
       )}

@@ -68,8 +68,8 @@
   @media (max-width: 768px) {
     background-color: var(--color-white);
     padding: var(--spacing-6);
-    border-radius: 1.5rem;
-    box-shadow: var(--shadow-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
     overflow-y: auto;
     max-height: 85vh;
     margin: 1.25rem 0;
@@ -103,15 +103,21 @@
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
+  color: var(--color-gray-500);
   padding: 0;
+  border-radius: var(--radius-sm);
   margin-bottom: var(--spacing-4);
-  transition: color 0.2s ease;
+  transition: color var(--duration-fast) ease;
 
   &:hover {
-    color: var(--color-primary);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 

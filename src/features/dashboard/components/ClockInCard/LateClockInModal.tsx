@@ -246,9 +246,7 @@ export const LateClockInModal: React.FC<LateClockInModalProps> = ({
                 {...register('otherReason')}
               />
               {errors.otherReason?.message && (
-                <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
-                  {errors.otherReason.message}
-                </span>
+                <span className={styles.fieldError}>{errors.otherReason.message}</span>
               )}
             </>
           )}

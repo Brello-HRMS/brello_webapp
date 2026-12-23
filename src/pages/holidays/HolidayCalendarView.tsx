@@ -24,6 +24,7 @@ import {
 import { AddHolidayDialog } from '../../features/holidays/components/AddHolidayDialog';
 import { DataTable } from '../../components/common/DataTable/DataTable';
 import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
+import { Loader } from '../../components/common/Loader/Loader';
 
 import styles from './HolidayCalendarView.module.scss';
 
@@ -236,7 +237,9 @@ const HolidayCalendarView: React.FC = () => {
 
       <div className={styles.content}>
         {isLoading ? (
-          <div className={styles.loading}>Loading...</div>
+          <div className={styles.loading}>
+            <Loader size="md" />
+          </div>
         ) : viewMode === 'calendar' ? (
           <div className={styles.calendarContainer}>
             <Calendar
@@ -254,16 +257,15 @@ const HolidayCalendarView: React.FC = () => {
                   style: {
                     backgroundColor: `${color}15`,
                     border: 'none',
-                    borderLeft: `6px solid ${color}`,
-                    borderRadius: '0.25rem',
-                    color: '#1e293b',
-                    fontSize: '0.6875rem',
-                    fontWeight: '600',
+                    borderLeft: `3px solid ${color}`,
+                    borderRadius: 'var(--radius-xs)',
+                    color: 'var(--color-gray-800)',
+                    fontSize: 'var(--font-size-xs)',
+                    fontWeight: '500',
                     padding: '0.25rem 0.625rem',
                     height: '1.75rem',
                     display: 'flex',
                     alignItems: 'center',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
                   },
                 };
               }}

@@ -17,12 +17,30 @@
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .addBtn {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+}
+
+.filterWide {
+  min-width: 11.25rem;
+}
+
+.filterNarrow {
+  min-width: 10rem;
 }

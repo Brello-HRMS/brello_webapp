@@ -45,7 +45,7 @@ export const employeeColumns = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontWeight: 'bold',
+                  fontWeight: 'var(--font-weight-semibold)',
                   fontSize: 'var(--font-size-xs)',
                 }}
               >
@@ -62,9 +62,7 @@ export const employeeColumns = ({
               >
                 {firstName} {lastName}
               </span>
-              <span
-                style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-tertiary)' }}
-              >
+              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-gray-500)' }}>
                 ID: {shortId} • {role || 'Not Specified'}
               </span>
             </div>
@@ -91,12 +89,12 @@ export const employeeColumns = ({
         return (
           <span
             style={{
-              padding: '2px 8px',
-              borderRadius: '4px',
+              padding: '0.125rem 0.5rem',
+              borderRadius: 'var(--radius-full)',
               fontSize: 'var(--font-size-xs)',
               backgroundColor: 'var(--color-blue-50)',
-              color: 'var(--color-blue-600)',
-              fontWeight: 500,
+              color: 'var(--color-blue-700)',
+              fontWeight: 'var(--font-weight-medium)',
             }}
           >
             {type}

@@ -106,9 +106,9 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                 gridTemplateColumns: 'repeat(4, 1fr)',
                 gap: '10px',
                 padding: '12px',
-                borderRadius: '10px',
+                borderRadius: '8px',
                 border: '1px solid var(--color-border)',
-                background: '#fafafa',
+                background: 'var(--color-gray-50)',
                 fontSize: '12px',
               }}
             >
@@ -148,7 +148,7 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
               <div
                 style={{
                   border: '1px solid var(--color-border)',
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   padding: '14px',
                 }}
               >
@@ -161,7 +161,7 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                       justifyContent: 'space-between',
                       fontSize: '13px',
                       padding: '5px 0',
-                      borderBottom: '1px solid #f2f4f7',
+                      borderBottom: '1px solid var(--color-gray-100)',
                     }}
                   >
                     <span>{row.name}</span>
@@ -185,7 +185,7 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
               <div
                 style={{
                   border: '1px solid var(--color-border)',
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   padding: '14px',
                 }}
               >
@@ -205,7 +205,7 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                         justifyContent: 'space-between',
                         fontSize: '13px',
                         padding: '5px 0',
-                        borderBottom: '1px solid #f2f4f7',
+                        borderBottom: '1px solid var(--color-gray-100)',
                       }}
                     >
                       <span>{row.name}</span>
@@ -236,7 +236,7 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                   fontSize: '13px',
                   padding: '8px 12px',
                   borderRadius: '8px',
-                  background: '#f0fdf4',
+                  background: 'var(--color-success-50)',
                 }}
               >
                 <span>Reimbursements Included</span>
@@ -248,7 +248,7 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
               <div
                 style={{
                   border: '1px solid var(--color-border)',
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   padding: '14px',
                 }}
               >
@@ -264,7 +264,9 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                       fontSize: '13px',
                       padding: '5px 0',
                       borderBottom:
-                        idx < payslip.adjustments.length - 1 ? '1px solid #f2f4f7' : 'none',
+                        idx < payslip.adjustments.length - 1
+                          ? '1px solid var(--color-gray-100)'
+                          : 'none',
                     }}
                   >
                     <span>
@@ -275,7 +277,9 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                       style={{
                         fontWeight: 600,
                         color:
-                          String(adj.type).toLowerCase() === 'deduction' ? '#b91c1c' : '#15803d',
+                          String(adj.type).toLowerCase() === 'deduction'
+                            ? 'var(--color-error-700)'
+                            : 'var(--color-success-700)',
                       }}
                     >
                       {String(adj.type).toLowerCase() === 'deduction' ? '-' : '+'}
@@ -292,9 +296,9 @@ export const PayslipPreviewModal: React.FC<PayslipPreviewModalProps> = ({
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 padding: '14px 16px',
-                borderRadius: '12px',
-                background: '#f5f3ff',
-                border: '1px solid #ddd6fe',
+                borderRadius: '8px',
+                background: 'var(--tint)',
+                border: '1px solid var(--color-primary-200)',
               }}
             >
               <span style={{ fontWeight: 700, color: 'var(--color-primary-purple)' }}>Net Pay</span>

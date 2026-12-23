@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { Dialog, Button } from '../../../components/common';
+import { Loader } from '../../../components/common/Loader/Loader';
 import styles from '../styles/RequestDetailsModal.module.scss';
 import {
   useLeaveRequestDetails,
@@ -105,9 +106,11 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
       position="right"
     >
       {isFetching ? (
-        <div style={{ padding: '20px', textAlign: 'center' }}>Loading details...</div>
+        <div className={styles.stateBox}>
+          <Loader size="sm" />
+        </div>
       ) : !request ? (
-        <div style={{ padding: '20px', textAlign: 'center' }}>No request found</div>
+        <div className={styles.stateBox}>No request found</div>
       ) : (
         <div className={styles.modalBody} style={{ maxHeight: '100%', overflowY: 'auto' }}>
           <div className={styles.empProfileCard}>
@@ -158,15 +161,7 @@ export const RequestDetailsModal: React.FC<RequestDetailsModalProps> = ({
                 {...register('comment')}
               />
               {errors.comment?.message && (
-                <span
-                  style={{
-                    color: 'var(--color-error, #ef4444)',
-                    fontSize: '12px',
-                    marginTop: '4px',
-                  }}
-                >
-                  {errors.comment.message}
-                </span>
+                <span className={styles.fieldError}>{errors.comment.message}</span>
               )}
             </div>
           )}

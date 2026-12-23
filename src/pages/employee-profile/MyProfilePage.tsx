@@ -1,9 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Loader2 } from 'lucide-react';
+import { Camera } from 'lucide-react';
 
 import { PageHeader } from '../../components/common/PageHeader/PageHeader';
 import { Button } from '../../components/common/Button/Button';
+import { Loader } from '../../components/common/Loader/Loader';
 import { getMyProfile, uploadMyPhoto } from '../../features/employee/api/employee';
 import { showToast } from '../../features/ToastFeature/ShowToast';
 import { resolveAssetUrl } from '../../utils/assetUrl';
@@ -88,7 +89,7 @@ const MyProfilePage: React.FC = () => {
       <div className={styles.page}>
         <PageHeader title="My Profile" subtitle="View and manage your personal information" />
         <div className={styles.stateBox}>
-          <Loader2 size={24} />
+          <Loader size="md" />
           <p>Loading your profile...</p>
         </div>
       </div>

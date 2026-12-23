@@ -1,0 +1,65 @@
+.dateCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.dateLabel {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.subText {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+}
+
+.reasonText {
+  max-width: 12.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.primaryAction {
+  color: var(--color-primary-purple);
+
+  &:hover {
+    background-color: var(--color-primary-purple-hover);
+  }
+}
+
+.dangerAction {
+  color: var(--color-error-600);
+
+  &:hover {
+    background-color: var(--color-error-50);
+  }
+}

@@ -10,6 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusCircle, Trash2 } from 'lucide-react';
 
 import { Button, PageHeader, ToggleButton } from '../../components/common';
+import { Loader } from '../../components/common/Loader/Loader';
 import {
   useOfferSettings,
   useUpdateOfferSettings,
@@ -79,7 +80,12 @@ const OfferSettingsPage = () => {
     }
   };
 
-  if (isLoading) return <div className={styles.loading}>Loading settings...</div>;
+  if (isLoading)
+    return (
+      <div className={styles.loading}>
+        <Loader size="md" />
+      </div>
+    );
   if (isError || !settings) {
     return (
       <div className={styles.pageContainer}>
@@ -151,9 +157,7 @@ const OfferSettingsPage = () => {
                       placeholder="OFF"
                     />
                     {errors.offer_prefix && (
-                      <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>
-                        {errors.offer_prefix.message}
-                      </span>
+                      <span className={styles.errorText}>{errors.offer_prefix.message}</span>
                     )}
                   </div>
                   <div className={styles.field}>
@@ -169,9 +173,7 @@ const OfferSettingsPage = () => {
                       placeholder="7"
                     />
                     {errors.offer_expiry_days && (
-                      <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>
-                        {errors.offer_expiry_days.message}
-                      </span>
+                      <span className={styles.errorText}>{errors.offer_expiry_days.message}</span>
                     )}
                   </div>
                 </div>
@@ -238,7 +240,7 @@ const OfferSettingsPage = () => {
                           required
                         />
                         {errors.required_onboarding_documents?.[index]?.name && (
-                          <span style={{ color: '#ef4444', fontSize: '0.75rem' }}>
+                          <span className={styles.errorText}>
                             {errors.required_onboarding_documents[index]?.name?.message}
                           </span>
                         )}

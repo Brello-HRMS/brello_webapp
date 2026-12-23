@@ -1,37 +1,34 @@
 .card {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  padding: 0.75rem 0.875rem;
+  gap: var(--spacing-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-3);
   min-width: 13.75rem;
   max-width: 16.25rem;
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 }
 
 .clickable {
   cursor: pointer;
 
   &:hover {
-    border-color: var(--color-primary-purple);
-    box-shadow: 0 0.5rem 1.25rem -0.625rem rgba(71, 84, 103, 0.25);
-    transform: translateY(-0.125rem);
+    border-color: var(--color-gray-400);
   }
 
   &:focus-visible {
-    outline: 0.125rem solid var(--color-primary-border);
-    outline-offset: 0.125rem;
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
 .selected {
   border-color: var(--color-primary-purple);
-  box-shadow: 0 0 0 0.125rem var(--color-primary-50);
+  background: var(--color-primary-purple-hover);
 }
 
 .compact {
@@ -39,13 +36,11 @@
   max-width: none;
   width: 100%;
   border: none;
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-md);
+  padding: var(--spacing-2) var(--spacing-3);
 
   &:hover {
     background: var(--color-gray-50);
-    transform: none;
-    box-shadow: none;
   }
 }
 
@@ -63,9 +58,8 @@
   align-items: center;
   justify-content: center;
   color: var(--color-white);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 .info {
@@ -76,8 +70,8 @@
 }
 
 .name {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -85,8 +79,8 @@
 }
 
 .role {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -97,10 +91,10 @@
   align-items: center;
   gap: 0.1875rem;
   flex-shrink: 0;
-  padding: 0.1875rem 0.5rem;
-  border-radius: 62.4375rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
   background: var(--color-primary-100);
   color: var(--color-primary-700);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }

@@ -5,9 +5,9 @@
 }
 
 .richContent {
-  font-size: 0.9rem;
+  font-size: var(--font-size-md);
   line-height: 1.7;
-  color: var(--color-gray-700, #344054);
+  color: var(--color-gray-700);
 
   p {
     margin: 0 0 0.75rem;
@@ -20,14 +20,13 @@
   }
 
   strong {
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
   }
 }
 
 .placeholder {
-  font-size: 0.9rem;
-  color: var(--color-gray-400, #98a2b3);
-  font-style: italic;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
   margin: 0;
 }
 
@@ -70,9 +69,9 @@
   gap: 0.5rem;
 
   label {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--color-gray-700, #344054);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-gray-700);
   }
 }
 
@@ -87,6 +86,13 @@
   align-items: center;
   justify-content: center;
   height: 12.5rem;
-  color: var(--color-gray-500, #667085);
-  font-size: 0.9rem;
+  color: var(--color-gray-500);
+  font-size: var(--font-size-sm);
+}
+
+.fieldError {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-error-600);
 }

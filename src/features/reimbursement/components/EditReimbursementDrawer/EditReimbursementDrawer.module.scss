@@ -19,7 +19,7 @@
   border-radius: 50%;
   background: var(--color-primary-100);
   color: var(--color-primary-700);
-  font-size: 1rem;
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   display: flex;
   align-items: center;
@@ -33,23 +33,23 @@
 }
 
 .employeeName {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary-500);
+  color: var(--color-text-primary);
 }
 
 .employeeMeta {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
 .employeeCode {
   display: inline-block;
-  margin-top: 0.25rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.75rem;
+  margin-top: var(--spacing-1);
+  padding: 0.125rem var(--spacing-2);
+  border-radius: var(--radius-full);
   background: var(--color-gray-100);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
@@ -60,27 +60,26 @@
 }
 
 .sectionLabel {
-  font-size: 0.6875rem;
-  font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--color-icon-gray);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-500);
 }
 
 .readField {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--spacing-1);
 }
 
 .fieldLabel {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
 .fieldValue {
-  font-size: 0.875rem;
-  color: var(--color-text-primary-500);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
 }
 
@@ -102,13 +101,13 @@
   gap: var(--spacing-2);
   padding: var(--spacing-2) var(--spacing-3);
   background: var(--color-gray-50);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
 }
 
 .attachmentName {
   flex: 1;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -123,14 +122,21 @@
   height: 1.75rem;
   background: none;
   border: none;
-  color: var(--color-icon-gray);
+  color: var(--color-gray-500);
   cursor: pointer;
   border-radius: var(--radius-sm);
-  transition: color 0.2s, background-color 0.2s;
+  transition:
+    color var(--duration-fast),
+    background-color var(--duration-fast);
 
   &:hover {
     color: var(--color-primary-purple);
     background-color: var(--color-primary-50);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -147,9 +153,9 @@
 }
 
 .statusSectionTitle {
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary-500);
+  color: var(--color-text-primary);
 }
 
 .paidRow {
@@ -165,13 +171,13 @@
 }
 
 .paidTitle {
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary-500);
+  color: var(--color-text-primary);
 }
 
 .paidHint {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -184,10 +190,10 @@
   position: relative;
   width: 2.625rem;
   height: 1.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-full);
   border: none;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color var(--duration-fast) ease;
   background: var(--color-gray-300);
 
   &.active {
@@ -203,8 +209,13 @@
     height: 1.25rem;
     border-radius: 50%;
     background: var(--color-white);
-    transition: transform 0.2s;
-    box-shadow: 0 1px 0.1875rem rgba(0, 0, 0, 0.2);
+    transition: transform var(--duration-fast);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   &.active::after {
@@ -213,7 +224,7 @@
 }
 
 .rejectionNote {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   font-style: italic;
 }

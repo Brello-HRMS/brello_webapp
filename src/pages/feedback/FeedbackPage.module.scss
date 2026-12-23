@@ -22,3 +22,10 @@
 .filterSelect {
   min-width: 10rem;
 }
+
+.errorState {
+  padding: var(--spacing-8);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-error-700);
+}

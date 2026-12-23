@@ -25,8 +25,8 @@
   align-items: center;
   gap: 0.375rem;
   padding: 0.625rem 0.75rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
   background: none;
   border: none;
@@ -34,17 +34,22 @@
   cursor: pointer;
   white-space: nowrap;
   transition:
-    color 0.15s ease,
-    border-color 0.15s ease;
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 
   &:hover {
     color: var(--color-text-primary);
   }
 
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus-ring);
+  }
+
   &.activeTab {
     color: var(--color-primary-purple);
     border-bottom-color: var(--color-primary-purple);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
   }
 }
 
@@ -55,18 +60,18 @@
   min-width: 1.25rem;
   height: 1.25rem;
   padding: 0 0.3125rem;
-  border-radius: 0.625rem;
+  border-radius: var(--radius-full);
   font-size: 0.6875rem;
-  font-weight: 600;
-  background-color: var(--color-gray-200);
-  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+  background-color: var(--color-gray-100);
+  color: var(--color-gray-600);
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 
   &.activeBadge {
-    background-color: var(--color-primary-50);
-    color: var(--color-primary-purple);
+    background-color: var(--color-primary-100);
+    color: var(--color-primary-purple-dark);
   }
 }
 
@@ -85,9 +90,9 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-500);
 }
 
 .dateActions {
@@ -100,21 +105,30 @@
   display: flex;
   align-items: center;
   gap: 0.3125rem;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
   background: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
   padding: 0.3125rem 0.625rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
   white-space: nowrap;
 
   &:hover {
     background-color: var(--color-gray-50);
     color: var(--color-primary-purple);
-    border-color: var(--color-primary-border);
+    border-color: var(--color-gray-300);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -123,6 +137,6 @@
   align-items: center;
   justify-content: center;
   height: 12.5rem;
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
+  color: var(--color-gray-500);
+  font-size: var(--font-size-sm);
 }

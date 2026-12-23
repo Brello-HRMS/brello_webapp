@@ -228,18 +228,7 @@ export const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
               </button>
             ))}
           </div>
-          {errors.icon && (
-            <span
-              style={{
-                color: 'var(--color-error, #ef4444)',
-                fontSize: '12px',
-                marginTop: '4px',
-                display: 'block',
-              }}
-            >
-              {errors.icon.message}
-            </span>
-          )}
+          {errors.icon && <span className={styles.fieldError}>{errors.icon.message}</span>}
         </div>
       </form>
     </Dialog>

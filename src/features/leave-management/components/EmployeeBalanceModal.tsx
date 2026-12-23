@@ -139,15 +139,7 @@ export const EmployeeBalanceModal: React.FC<EmployeeBalanceModalProps> = ({
                 )}
               </div>
               {editingId === b.id && errors.allocated_days?.message && (
-                <div
-                  style={{
-                    color: 'var(--color-error, #ef4444)',
-                    fontSize: '11px',
-                    marginBottom: '4px',
-                  }}
-                >
-                  {errors.allocated_days.message}
-                </div>
+                <div className={styles.fieldError}>{errors.allocated_days.message}</div>
               )}
               <div className={`${styles.cardValue} ${getLeaveTypeCode(b).toLowerCase()}`}>
                 {String(Math.floor(b.available_days || 0)).padStart(2, '0')} Days

@@ -3,6 +3,7 @@ import { Search, Eye, Command, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-re
 
 import { DataTable } from '../../../components/common/DataTable/DataTable';
 import { Select } from '../../../components/common/Select/Select';
+import { Loader } from '../../../components/common/Loader/Loader';
 import styles from '../styles/LeaveBalanceView.module.scss';
 import { useLeaveBalances } from '../../../hooks/useLeaveBalances';
 import { useDepartments } from '../../department/hooks/useDepartments';
@@ -187,7 +188,9 @@ export const LeaveBalanceView: React.FC = () => {
 
       <div className={styles.tableCard}>
         {isLoading ? (
-          <div style={{ padding: '20px', textAlign: 'center' }}>Loading balances...</div>
+          <div className={styles.stateBox}>
+            <Loader size="sm" />
+          </div>
         ) : (
           <DataTable
             columns={columns}

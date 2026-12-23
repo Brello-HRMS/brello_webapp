@@ -3,15 +3,23 @@
   cursor: pointer;
   background: none;
   border: none;
-  padding: 0.25rem;
-  border-radius: 0.25rem;
+  padding: var(--spacing-1);
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 
   &:hover {
-    background-color: var(--color-gray-50);
+    background-color: var(--color-gray-100);
     color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -20,8 +28,8 @@
 }
 
 .delete {
-  color: var(--color-error);
-  
+  color: var(--color-error-600);
+
   &:hover {
     background-color: var(--color-error-50) !important;
   }

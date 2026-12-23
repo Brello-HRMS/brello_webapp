@@ -21,7 +21,11 @@
   border-bottom: none;
   border-radius: 0.375rem 0.375rem 0 0;
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &:hover {
     color: var(--color-gray-900, #101828);
@@ -81,7 +85,7 @@
 
   :global(.md-editor-preview) {
     padding: 0 !important;
-    
+
     > div {
       padding-top: 0 !important;
     }

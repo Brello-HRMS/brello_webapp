@@ -83,22 +83,7 @@ export const OffboardedEmployeeProfile: React.FC<Props> = ({
                 {employee.avatar ? (
                   <img src={resolveAssetUrl(employee.avatar) ?? undefined} alt="Avatar" />
                 ) : (
-                  <div
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: '#e5e7eb',
-                      borderRadius: '12px',
-                      fontSize: '32px',
-                      fontWeight: 600,
-                      color: '#9ca3af',
-                    }}
-                  >
-                    {employee.firstName.charAt(0)}
-                  </div>
+                  <div className={styles.avatarFallback}>{employee.firstName.charAt(0)}</div>
                 )}
               </div>
               <div className={styles.info}>

@@ -1,112 +1,130 @@
 .backButton {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-2, 0.5rem);
-    background: none;
-    border: none;
-    color: var(--color-text-primary, #111827);
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    margin-bottom: var(--spacing-6, 1.5rem);
-    padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  background: none;
+  border: none;
+  color: var(--color-gray-500);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  margin-bottom: var(--spacing-6);
+  padding: 0;
+  border-radius: var(--radius-sm);
+  transition: color var(--duration-fast) ease;
 
-    .backIcon {
-        width: 1rem;
-        height: 1rem;
-    }
+  .backIcon {
+    width: 1rem;
+    height: 1rem;
+  }
 
-    &:hover {
-        color: var(--color-primary-purple, #8300ff);
-    }
+  &:hover {
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .otpSection {
-    margin-bottom: var(--spacing-6, 1.5rem);
+  margin-bottom: var(--spacing-6);
 }
 
 .otpInputContainer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-2, 0.5rem);
-    margin-top: var(--spacing-2, 0.5rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
 }
 
 .otpInput {
-    width: 3rem;
-    height: 3.5rem;
-    text-align: center;
-    font-size: 1.5rem;
-    font-weight: var(--font-weight-medium, 500);
-    border: 1px solid #D0D5DD;
-    border-radius: var(--radius-md, 0.5rem);
-    background-color: var(--color-white, #ffffff);
-    color: var(--color-text-primary, #111827);
-    transition: all 0.2s ease;
+  width: 3rem;
+  height: 3.5rem;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-medium);
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  color: var(--color-text-primary);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
-    &:focus {
-        outline: none;
-        border-color: var(--color-primary-purple, #8300ff);
-        box-shadow: 0 0 0 0.125rem rgba(131, 0, 255, 0.1);
-    }
+  &:hover {
+    border-color: var(--color-gray-400);
+  }
 
-    &::placeholder {
-        color: #D0D5DD;
-    }
+  &:focus {
+    outline: none;
+    border-color: var(--color-primary-purple);
+    box-shadow: var(--focus-ring);
+  }
 
-    // Disable native spinners
-    &::-webkit-outer-spin-button,
-    &::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-    }
+  &::placeholder {
+    color: var(--color-gray-300);
+  }
 
-    &[type=number] {
-        -moz-appearance: textfield;
-        appearance: textfield;
-    }
+  // Disable native spinners
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  &[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
 }
 
 .separator {
-    color: var(--color-text-tertiary, #d1d5db);
-    font-size: 1.5rem;
-    font-weight: var(--font-weight-medium, 500);
-    margin: 0 var(--spacing-1, 0.25rem);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  color: var(--color-gray-400);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-medium);
+  margin: 0 var(--spacing-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .actions {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: var(--spacing-6, 1.5rem);
-
-
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--spacing-6);
 }
 
 .resendAction {
-    margin-top: var(--spacing-4, 1rem);
+  margin-top: var(--spacing-4);
 }
 
 .timerText {
-    color: var(--color-primary-purple, #8300ff);
-    font-size: 0.875rem;
-    font-weight: 500;
-    margin: 0;
+  color: var(--color-gray-500);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .resendButton {
-    background: none;
-    border: none;
-    color: var(--color-primary-purple, #8300ff);
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-primary-purple);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  padding: 0;
+  border-radius: var(--radius-sm);
 
-    &:hover {
-        text-decoration: underline;
-    }
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }

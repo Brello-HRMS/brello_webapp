@@ -20,47 +20,13 @@ function formatINR(amount: number) {
 
 function DryRunResultPanel({ result }: { result: DryRunResult }) {
   return (
-    <div
-      className={styles.resultPanel}
-      style={{
-        marginTop: '20px',
-        padding: '16px',
-        background: '#f8fafc',
-        borderRadius: '8px',
-        border: '1px solid #e2e8f0',
-      }}
-    >
-      <div
-        className={styles.resultTitle}
-        style={{ fontWeight: 600, marginBottom: '16px', fontSize: '14px' }}
-      >
-        Salary Preview — {result.metadata?.template_name}
-      </div>
+    <div className={styles.resultPanel}>
+      <div className={styles.resultTitle}>Salary Preview — {result.metadata?.template_name}</div>
       {result.earnings.length > 0 && (
-        <div className={styles.lineItemsSection} style={{ marginBottom: '16px' }}>
-          <div
-            className={styles.sectionLabel}
-            style={{
-              fontSize: '12px',
-              color: '#64748b',
-              marginBottom: '8px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Earnings
-          </div>
+        <div className={styles.lineItemsSection}>
+          <div className={styles.sectionLabel}>Earnings</div>
           {result.earnings.map((item) => (
-            <div
-              key={item.name}
-              className={styles.lineItem}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                marginBottom: '8px',
-                fontSize: '14px',
-              }}
-            >
+            <div key={item.name} className={styles.lineItem}>
               <span className={styles.lineItemName}>{item.name}</span>
               <span className={styles.lineItemAmount}>{formatINR(item.calculated_value)}</span>
             </div>
@@ -68,49 +34,19 @@ function DryRunResultPanel({ result }: { result: DryRunResult }) {
         </div>
       )}
       {result.deductions.length > 0 && (
-        <div className={styles.lineItemsSection} style={{ marginBottom: '16px' }}>
-          <div
-            className={styles.sectionLabel}
-            style={{
-              fontSize: '12px',
-              color: '#64748b',
-              marginBottom: '8px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Deductions
-          </div>
+        <div className={styles.lineItemsSection}>
+          <div className={styles.sectionLabel}>Deductions</div>
           {result.deductions.map((item) => (
-            <div
-              key={item.name}
-              className={styles.lineItem}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                marginBottom: '8px',
-                fontSize: '14px',
-              }}
-            >
+            <div key={item.name} className={styles.lineItem}>
               <span className={styles.lineItemName}>{item.name}</span>
-              <span className={styles.lineItemAmount} style={{ color: '#ef4444' }}>
+              <span className={`${styles.lineItemAmount} ${styles.deductionAmount}`}>
                 -{formatINR(item.calculated_value)}
               </span>
             </div>
           ))}
         </div>
       )}
-      <div
-        className={styles.netSalaryRow}
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          fontWeight: 600,
-          paddingTop: '16px',
-          borderTop: '1px solid #e2e8f0',
-          fontSize: '15px',
-        }}
-      >
+      <div className={styles.netSalaryRow}>
         <span>Net Salary / Month</span>
         <span>{formatINR(result.net / 12)}</span>
       </div>
@@ -227,16 +163,12 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
             placeholder="800000"
           />
           {errors.ctc_annual && (
-            <span
-              style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px', display: 'block' }}
-            >
-              {errors.ctc_annual.message}
-            </span>
+            <span className={styles.fieldError}>{errors.ctc_annual.message}</span>
           )}
         </div>
       </div>
 
-      <div className={styles.previewSection} style={{ marginTop: '24px' }}>
+      <div className={styles.dryRunSection}>
         <Button variant="secondary" type="button" onClick={handlePreview} disabled={isCalculating}>
           <Eye size={15} style={{ marginRight: 6 }} />
           {isCalculating ? 'Calculating...' : 'Preview Salary Breakdown'}
@@ -245,7 +177,7 @@ export const Step3Compensation = ({ defaultValues, onBack, onNext }: Props) => {
         {dryRunResult && <DryRunResultPanel result={dryRunResult as DryRunResult} />}
       </div>
 
-      <div className={styles.footer} style={{ marginTop: '32px' }}>
+      <div className={`${styles.footer} ${styles.footerSpaced}`}>
         <Button variant="ghost" type="button" onClick={onBack}>
           ← Back
         </Button>

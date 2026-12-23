@@ -25,7 +25,7 @@ export const PolicyCreatedModal: React.FC<PolicyCreatedModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} showCloseIcon className={styles.modal}>
       <div className={styles.content}>
         <div className={styles.iconWrap}>
-          <CheckCircle2 size={40} className={styles.checkIcon} />
+          <CheckCircle2 size={24} className={styles.checkIcon} />
         </div>
 
         <h2 className={styles.title}>Policy Created</h2>

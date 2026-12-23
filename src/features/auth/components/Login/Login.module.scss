@@ -5,19 +5,19 @@
 .formBody {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  margin-top: 1.5rem;
-  margin-bottom: 2rem;
+  gap: var(--spacing-5);
+  margin-top: var(--spacing-6);
+  margin-bottom: var(--spacing-8);
 }
 
 .submitBtn {
-  margin-top: 0.5rem;
+  margin-top: var(--spacing-2);
   width: 100%;
 }
 
 .errorMessage {
-  color: var(--color-error-2);
-  font-size: 0.875rem;
+  color: var(--color-error-600);
+  font-size: var(--font-size-sm);
   margin-top: -0.5rem;
 }
 
@@ -36,12 +36,18 @@
   background: none;
   border: none;
   padding: 0;
-  color: var(--color-primary-1, #2563eb);
-  font-size: 0.875rem;
-  font-weight: 500;
+  color: var(--color-primary-purple);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
+  border-radius: var(--radius-sm);
 
   &:hover {
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }

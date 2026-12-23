@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: rgba(16, 24, 40, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -18,13 +18,13 @@
 }
 
 .dialog {
-  background: white;
-  border-radius: 0.75rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
   width: 100%;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 0.625rem 1.5625rem rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-xl);
   overflow: hidden;
   position: relative;
 }

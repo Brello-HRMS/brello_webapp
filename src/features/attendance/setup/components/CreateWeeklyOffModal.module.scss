@@ -13,15 +13,24 @@
   background-color: var(--color-white);
   color: var(--color-text-primary-500);
   font-weight: var(--font-weight-medium);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &:hover {
-    background-color: var(--color-surface);
+    background-color: var(--color-gray-50);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   &.selected {
@@ -32,7 +41,7 @@
 }
 
 .helpText {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   margin-bottom: var(--spacing-6);
 }
@@ -41,7 +50,7 @@
   margin-top: var(--spacing-6);
 
   .saturdayTitle {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-medium);
     color: var(--color-text-primary-500);
     margin-bottom: var(--spacing-3);
@@ -60,13 +69,22 @@
     border: 1px solid var(--color-border);
     background-color: var(--color-white);
     color: var(--color-text-primary-500);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     cursor: pointer;
-    transition: all 0.2s;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
 
     &:hover {
-      background-color: var(--color-surface);
+      background-color: var(--color-gray-50);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
     }
 
     &.selected {
@@ -90,16 +108,25 @@
     border: 1px solid var(--color-border);
     background-color: var(--color-white);
     color: var(--color-text-primary-500);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     cursor: pointer;
-    transition: all 0.2s;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
     display: flex;
     align-items: center;
     justify-content: center;
 
     &:hover {
-      background-color: var(--color-surface);
+      background-color: var(--color-gray-50);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
     }
 
     &.selected {
@@ -111,9 +138,9 @@
 }
 
 .dayButton.partial {
-  border-color: var(--color-warning-500, #f59e0b);
-  color: var(--color-warning-600, #d97706);
-  background-color: var(--color-warning-50, #fffbeb);
+  border-color: var(--color-warning-500);
+  color: var(--color-warning-700);
+  background-color: var(--color-warning-50);
 }
 
 .previewBox {
@@ -127,11 +154,9 @@
     display: flex;
     align-items: center;
     gap: var(--spacing-2);
-    font-size: 0.75rem;
-    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
     color: var(--color-success-700);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     margin-bottom: var(--spacing-2);
 
     &::before {
@@ -145,14 +170,14 @@
   }
 
   .previewTitle {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-primary-500);
     margin-bottom: var(--spacing-1);
   }
 
   .previewText {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     color: var(--color-text-secondary);
 
     .highlight {
@@ -160,4 +185,22 @@
       font-weight: var(--font-weight-medium);
     }
   }
+}
+
+.errorText {
+  margin: var(--spacing-1) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-error-600);
+}
+
+.fieldLabel {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary-500);
+}
+
+.subLabel {
+  margin-bottom: var(--spacing-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }

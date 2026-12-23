@@ -13,7 +13,7 @@
   align-items: center;
 
   h1 {
-    font-size: 1.5rem;
+    font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-primary-500);
     margin: 0;
@@ -29,15 +29,24 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &:hover {
-    border-color: var(--color-border-hover);
-    box-shadow: var(--shadow-button);
+    border-color: var(--color-gray-400);
+    background: var(--color-gray-50);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   span {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-medium);
     color: var(--color-text-secondary);
   }
@@ -46,7 +55,7 @@
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--spacing-6);
+  gap: var(--spacing-4);
 }
 
 .statCard {
@@ -54,20 +63,20 @@
   padding: var(--spacing-5);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-1);
 
   .statLabel {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     color: var(--color-text-secondary);
     font-weight: var(--font-weight-medium);
   }
 
   .statValue {
-    font-size: 2rem;
-    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
     color: var(--color-text-primary-500);
   }
 }
@@ -93,7 +102,7 @@
     align-items: center;
 
     h2 {
-      font-size: 1.125rem;
+      font-size: var(--font-size-lg);
       font-weight: var(--font-weight-semibold);
       color: var(--color-text-primary-500);
       margin: 0;
@@ -117,15 +126,24 @@
   input {
     width: 100%;
     padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) 2.5rem;
-    border: 1px solid var(--color-border);
+    height: 2.5rem;
+    border: 1px solid var(--color-gray-300);
     border-radius: var(--radius-md);
-    font-size: 0.875rem;
-    transition: all 0.2s ease;
+    font-size: var(--font-size-md);
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
+
+    &:hover {
+      border-color: var(--color-gray-400);
+    }
 
     &:focus {
       outline: none;
-      border-color: #7C3AED;
-      box-shadow: 0 0 0 0.1875rem rgba(124, 58, 237, 0.1);
+      border-color: var(--color-primary-purple);
+      box-shadow: var(--focus-ring);
     }
   }
 
@@ -134,7 +152,7 @@
     left: 0.75rem;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--color-text-secondary);
+    color: var(--color-gray-500);
   }
 }
 
@@ -153,21 +171,20 @@
   text-align: left;
 
   th {
-    padding: var(--spacing-4) var(--spacing-6);
-    font-size: 0.75rem;
+    padding: var(--spacing-2) var(--spacing-6);
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
-    text-transform: uppercase;
-    color: var(--color-text-secondary);
+    color: var(--color-gray-500);
     background: var(--color-gray-50);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-gray-200);
     white-space: nowrap;
   }
 
   td {
-    padding: var(--spacing-4) var(--spacing-6);
-    font-size: 0.875rem;
+    padding: var(--spacing-3) var(--spacing-6);
+    font-size: var(--font-size-sm);
     color: var(--color-text-primary-500);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-gray-200);
     vertical-align: middle;
   }
 
@@ -202,7 +219,7 @@
     }
 
     .role {
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
       color: var(--color-text-secondary);
     }
   }
@@ -210,35 +227,35 @@
 
 .statusBadge {
   display: inline-flex;
-  padding: 0.25rem 0.75rem;
-  border-radius: 6.25rem;
-  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
 
   &.present {
-    background: rgba(16, 185, 129, 0.1);
-    color: #10B981;
+    background: var(--color-success-50);
+    color: var(--color-success-700);
   }
 
   &.late {
-    background: rgba(245, 158, 11, 0.1);
-    color: #F59E0B;
+    background: var(--color-warning-50);
+    color: var(--color-warning-700);
   }
 
   &.halfDay {
-    background: rgba(59, 130, 246, 0.1);
-    color: #3B82F6;
+    background: var(--color-blue-50);
+    color: var(--color-blue-700);
   }
 
   &.absent {
-    background: rgba(239, 68, 68, 0.1);
-    color: #EF4444;
+    background: var(--color-error-50);
+    color: var(--color-error-700);
   }
 }
 
 .addEntryBtn {
-  background: #7C3AED;
-  color: white;
+  background: var(--color-primary-purple);
+  color: var(--color-white);
   padding: var(--spacing-2) var(--spacing-4);
   border-radius: var(--radius-md);
   font-weight: var(--font-weight-medium);
@@ -247,10 +264,15 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  transition: background 0.2s ease;
+  transition: background-color var(--duration-fast) ease;
 
   &:hover {
-    background: #6D28D9;
+    background: var(--color-primary-purple-dark);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -263,7 +285,7 @@
   background: var(--color-white);
 
   .pageInfo {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     color: var(--color-text-secondary);
   }
 
@@ -284,7 +306,11 @@
   background: var(--color-white);
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &:hover {
     border-color: var(--color-border-hover);
@@ -292,8 +318,27 @@
     background: var(--color-gray-50);
   }
 
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
+}
+
+.table td.stateCell {
+  padding: var(--spacing-8) var(--spacing-4);
+  text-align: center;
+  color: var(--color-gray-500);
+
+  > div {
+    margin: 0 auto;
+  }
+}
+
+.table tr:hover td.stateCell {
+  background: transparent;
 }

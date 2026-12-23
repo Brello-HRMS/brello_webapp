@@ -13,7 +13,7 @@
 .titleText {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary-500);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -32,11 +32,9 @@
   display: inline-flex;
   align-items: center;
   padding: 0.125rem 0.5rem;
-  border-radius: 1.25rem;
-  font-size: 0.6875rem;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .priorityNormal {
@@ -55,13 +53,13 @@
 }
 
 .dateCell {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
 .readStatus {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .read {
@@ -79,16 +77,24 @@
   justify-content: center;
   width: 1.875rem;
   height: 1.875rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
   background: var(--color-white);
-  color: var(--color-icon-gray);
+  color: var(--color-gray-500);
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+  transition:
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 
   &:hover {
     color: var(--color-primary-purple);
-    border-color: var(--color-primary-purple);
-    background-color: var(--color-primary-50);
+    border-color: var(--color-primary-200);
+    background-color: var(--color-primary-purple-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }

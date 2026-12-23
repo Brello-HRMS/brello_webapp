@@ -16,7 +16,7 @@
 
   h3 {
     margin: 0;
-    font-size: 1.125rem;
+    font-size: var(--font-size-lg);
     font-weight: var(--font-weight-medium);
     color: var(--color-text-primary);
   }
@@ -36,16 +36,14 @@
 }
 
 .sectionTitle {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--color-gray-500);
 }
 
 .description {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   color: var(--color-text-secondary);
 }
 
@@ -66,7 +64,7 @@
   }
 
   span {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     color: var(--color-text-secondary);
   }
 }
@@ -81,7 +79,7 @@
   }
 
   .inputSuffix {
-    font-size: 0.875rem;
+    font-size: var(--font-size-md);
     color: var(--color-text-primary);
     font-weight: var(--font-weight-medium);
   }
@@ -92,10 +90,14 @@
   color: var(--color-success-700);
   padding: 0.25rem 0.5rem;
   border-radius: var(--radius-sm);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   width: fit-content;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &.error {
     background-color: var(--color-error-50);
@@ -156,14 +158,14 @@
 
     h4 {
       margin: 0;
-      font-size: 0.875rem;
+      font-size: var(--font-size-md);
       font-weight: var(--font-weight-medium);
       color: var(--color-text-primary);
     }
 
     p {
       margin: 0;
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
       color: var(--color-text-muted);
     }
   }

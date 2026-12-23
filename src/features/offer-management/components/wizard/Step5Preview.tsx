@@ -134,14 +134,14 @@ export const Step5Preview = ({
         )}
       </div>
 
-      <div className={styles.previewCard} style={{ marginTop: 24 }}>
+      <div className={`${styles.previewCard} ${styles.previewCardSpaced}`}>
         <div className={styles.previewSection}>
           <h3 className={styles.previewSectionTitle}>Custom Offer Letter (Optional Override)</h3>
-          <p className={styles.secondary} style={{ marginBottom: 12 }}>
+          <p className={`${styles.secondary} ${styles.editorHint}`}>
             Use this editor to write a custom offer letter. If left blank, the system will use the
             standard PDF template.
           </p>
-          <div style={{ backgroundColor: 'white' }}>
+          <div className={styles.editorWrap}>
             <ReactQuill
               theme="snow"
               value={wizardState.custom_letter_html || ''}

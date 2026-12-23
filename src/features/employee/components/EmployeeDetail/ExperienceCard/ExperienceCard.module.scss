@@ -1,36 +1,36 @@
 .wrapper {
   background: var(--color-white);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
-  padding: 1.25rem;
+  padding: var(--spacing-5);
 }
 
 .sectionTitle {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  margin: 0 0 1rem 0;
+  margin: 0 0 var(--spacing-4) 0;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--spacing-4);
 }
 
 .item {
-  padding: 1rem;
+  padding: var(--spacing-4);
   background: var(--color-white);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-md);
 }
 
 .itemHeader {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--spacing-3);
 }
 
 .company {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
@@ -38,39 +38,39 @@
 .designationLine {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--spacing-2);
   margin: 0.375rem 0 0 0;
   flex-wrap: wrap;
 }
 
 .designation {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: #a855f7; /* vibrant purple as seen in screenshot */
+  color: var(--color-primary-purple-dark);
 }
 
 .dateRange {
-  font-size: 0.75rem;
-  color: #a855f7; /* same color for range to match screenshot? No, let's look at screenshot... the whole line is purple! */
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
 }
 
 .dateRange::before {
   content: '•';
-  margin-right: 0.5rem;
+  margin-right: var(--spacing-2);
 }
 
 .description {
-  font-size: 0.8125rem;
-  color: var(--color-secondary);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
   line-height: 1.6;
   margin: 0;
-  background: var(--color-gray-50, #f9fafb);
-  padding: 0.875rem 1rem;
+  background: var(--color-gray-50);
+  padding: 0.875rem var(--spacing-4);
   border-radius: var(--radius-md);
 }
 
 .empty {
-  font-size: 0.8125rem;
-  color: var(--color-secondary);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
   margin: 0;
 }

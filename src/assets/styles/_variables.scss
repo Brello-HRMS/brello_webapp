@@ -1,18 +1,28 @@
 // Default Platform Theme
+//
+// Sections:
+//   1. Brand            5. Typography
+//   2. Neutrals         6. Spacing & layout
+//   3. Semantic         7. Radius, shadow, motion, z-index
+//   4. Text & surfaces  8. Aliases (legacy names still used by feature styles)
 :root {
-  // Brand Colors
+  // ── 1. Brand ────────────────────────────────────────────────────────────
   --color-primary: #392a46;
   --color-primary-hover: #61219b;
   --color-primary-purple: #8300ff;
-  --color-primary-purple-hover: rgba(131, 0, 255, 0.02);
+  --color-primary-purple-dark: #6b00d6;
+  --color-primary-purple-hover: #f7f2ff; // row / item hover tint
   --color-primary-border: #7f56d9;
   --color-primary-50: rgba(127, 86, 217, 0.1);
   --color-primary-100: #ede9f8;
   --color-primary-200: #d0c4f0;
+  --color-primary-400: #a374ff;
+  --color-primary-500: #8300ff;
+  --color-primary-600: #6b00d6;
   --color-primary-700: #4a2d6f;
   --color-secondary: #475467;
 
-  // Brand Loader specific (also used in Logo)
+  // Brand loader / logo
   --brand: #6d28d9;
   --brand-deep: #5b21b6;
   --brand-mid: #8b5cf6;
@@ -22,101 +32,101 @@
   --inactive-soft: #f3f4f6;
   --tint: #f5f3ff;
 
-  // Brand Loader specific (also used in Logo)
-  --brand: #6d28d9;
-  --brand-deep: #5b21b6;
-  --brand-mid: #8b5cf6;
-  --brand-light: #a78bfa;
-  --brand-pale: #c4b5fd;
-  --inactive: #e5e7eb;
-  --inactive-soft: #f3f4f6;
-  --tint: #f5f3ff;
+  // ── 2. Neutrals ─────────────────────────────────────────────────────────
+  --color-white: #ffffff;
+  --color-white-transparent: rgba(255, 255, 255, 0.9);
+  --color-black: #141414;
+  --color-gray: #f3f4f6;
+  --color-gray-25: #fcfcfd;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f2f4f7;
+  --color-gray-200: #eaecf0;
+  --color-gray-300: #d0d5dd;
+  --color-gray-400: #98a2b3;
+  --color-gray-500: #667085;
+  --color-gray-600: #475467;
+  --color-gray-700: #344054;
+  --color-gray-800: #1d2939;
+  --color-gray-900: #101828;
 
-  // Blue Badge Colors
+  // ── 3. Semantic ─────────────────────────────────────────────────────────
+  --color-success: #12b76a;
+  --color-success-50: #ecfdf3;
+  --color-success-100: #d1fadf;
+  --color-success-200: #abefc6;
+  --color-success-500: #12b76a;
+  --color-success-600: #039855;
+  --color-success-700: #067647;
+
+  --color-error: #dc3545;
+  --color-error-2: #dc2626;
+  --color-error-50: #fef2f2;
+  --color-error-100: #fee4e2;
+  --color-error-200: #fecdca;
+  --color-error-500: #f04438;
+  --color-error-600: #d92d20;
+  --color-error-700: #b42318;
+
+  --color-warning-50: #fffaeb;
+  --color-warning-200: #fedf89;
+  --color-warning-500: #f79009;
+  --color-warning-600: #dc6803;
+  --color-warning-700: #b54708;
+
   --color-blue-50: #eff8ff;
   --color-blue-100: #e0f2fe;
   --color-blue-200: #b2ddff;
   --color-blue-600: #1d4ed8;
   --color-blue-700: #175cd3;
 
-  // Shadows
-  --color-shadow-light: rgba(0, 0, 0, 0.05);
-  --color-shadow-medium: rgba(0, 0, 0, 0.1);
-
-  // Base Colors
-  --color-white: #ffffff;
-  --color-white-transparent: rgba(255, 255, 255, 0.9);
-  --color-black: #141414;
-
-  // Semantic Colors (Success, Error, Gray)
-  --color-success-50: #ecfdf3;
-  --color-success-200: #abefc6;
-  --color-success-700: #067647;
-  --color-gray: #f3f4f6;
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f2f4f7;
-  --color-gray-200: #eaecf0;
-  --color-gray-300: #d0d5dd;
-  --color-gray-500: #d0d5dd;
-  --color-gray-700: #344054;
-  --color-error: var(--color-error); // red/500
-  --color-error-50: #fef2f2; // red/50
-  --color-error-100: #fee4e2;
-  --color-error-200: #fecdca;
-  --color-error-700: #b42318;
-  --color-warning-50: #fffaeb;
-  --color-warning-200: #fedf89;
-  --color-warning-700: #b54708;
-
-  // Priority Badge Colors
-  // High / Urgent
+  // Priority badges
   --color-priority-high-bg: #fff1f0;
   --color-priority-high-text: #cf1322;
   --color-priority-high-border: #ffa39e;
-  // Medium
   --color-priority-medium-bg: #fffbe6;
   --color-priority-medium-text: #d48806;
   --color-priority-medium-border: #ffe58f;
-  // Low
   --color-priority-low-bg: #f0f5ff;
   --color-priority-low-text: #1d39c4;
   --color-priority-low-border: #adc6ff;
 
-  // Shadow for buttons
-  --shadow-button: 0px 1px 0.125rem 0px rgba(16, 24, 40, 0.05);
-  --shadow-button-error: 0px 1px 0.125rem 0px rgba(16, 24, 40, 0.02);
-
-  // Text Colors
+  // ── 4. Text & surfaces ──────────────────────────────────────────────────
   --color-text-primary: #0f0820;
   --color-text-primary-500: #0f0820;
   --color-text-secondary: #6b7280;
+  --color-text-tertiary: #98a2b3;
   --color-text-header: var(--color-black);
   --color-text-muted: #9ca3af;
+  --color-text-slate-400: #667085;
   --color-text-slate-500: #344054;
   --color-icon-gray: #667085;
 
-  // Background & Borders
   --color-background: #fafaf9;
   --color-surface: #ffffff;
+  --color-surface-hover: var(--color-gray-50);
   --color-border: #e5e7eb;
   --color-border-hover: #d1d5db;
   --color-border-light: #f3f4f6;
-  --color-header-bottom-gradient: #c8c8d5;
-  --color-error: #dc3545;
-  --color-error-2: #dc2626;
-  --color-white: #ffffff;
-  --color-text-slate-500: #344054;
 
-  // Typography
+  --color-shadow-light: rgba(0, 0, 0, 0.05);
+  --color-shadow-medium: rgba(0, 0, 0, 0.1);
+
+  // ── 5. Typography ───────────────────────────────────────────────────────
   --font-family-base: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
   --font-family-mono: 'DM Mono', monospace;
   --font-size-base: 16px;
+  --font-size-xs: 0.75rem; // captions, badges, helper text
+  --font-size-sm: 0.8125rem; // app body, table cells, buttons
+  --font-size-md: 0.875rem; // inputs, emphasised body
+  --font-size-lg: 1rem; // card titles
+  --font-size-xl: 1.25rem; // page titles
+  --font-size-2xl: 1.5rem;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 
-  // Spacing
+  // ── 6. Spacing & layout ─────────────────────────────────────────────────
   --spacing-1: 0.25rem;
   --spacing-2: 0.5rem;
   --spacing-3: 0.75rem;
@@ -124,22 +134,87 @@
   --spacing-5: 1.25rem;
   --spacing-6: 1.5rem;
   --spacing-8: 2rem;
+  --spacing-10: 2.5rem;
+  --spacing-12: 3rem;
 
-  // Layout
   --container-max-width: 80rem;
   --header-height: 4rem;
-
-  // Sidebar
-  --sidebar-width-expanded: 13.4375rem;
+  --sidebar-width-expanded: 13.75rem;
   --sidebar-width-collapsed: 4rem;
 
-  // Shadows
-  --shadow-card: 0px 0.125rem 0.8125rem 0px #4754670d, 0px 0.75rem 1.875rem 0px #47546708;
-  --shadow-menu-selected: 0px 0.25rem 0.875rem 0px #47546714, 0px 0.75rem 1.25rem 0px #47546705;
-  --shadow-button: 0px 1px 0.125rem 0px #1018280d;
-
-  // Border Radius
+  // ── 7. Radius, shadow, motion, z-index ──────────────────────────────────
+  --radius-xs: 0.25rem;
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-lg: 0.5rem; // cards, panels, modals: 8px max
+  --radius-full: 9999px; // avatars, dots, pills only
+
+  // One quiet level for resting surfaces; only floating layers get more.
+  --shadow-xs: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(16, 24, 40, 0.06), 0 1px 2px -1px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
+  --shadow-lg: 0 12px 24px -4px rgba(16, 24, 40, 0.1), 0 4px 8px -2px rgba(16, 24, 40, 0.04);
+  --shadow-xl: 0 20px 32px -8px rgba(16, 24, 40, 0.14), 0 8px 12px -4px rgba(16, 24, 40, 0.05);
+  --shadow-card: var(--shadow-xs);
+  --shadow-menu-selected: var(--shadow-lg); // used by floating menus
+  --shadow-button: var(--shadow-xs);
+  --shadow-button-error: var(--shadow-xs);
+
+  --focus-ring: 0 0 0 3px rgba(131, 0, 255, 0.18);
+  --focus-ring-error: 0 0 0 3px rgba(240, 68, 56, 0.16);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+
+  --z-dropdown: 1000;
+  --z-overlay: 1000;
+  --z-modal: 1010;
+  --z-toast: 1100;
+
+  // ── 8. Aliases ──────────────────────────────────────────────────────────
+  // Feature styles reference these names; they were previously undefined, so
+  // those declarations silently fell back to inherited/initial values.
+  --primary: var(--color-primary-purple);
+  --primary-50: var(--color-primary-100);
+  --primary-200: var(--color-primary-200);
+  --primary-600: var(--color-primary-600);
+  --color-primary-1: var(--color-primary-purple);
+  --color-text-on-primary: var(--color-white);
+  --color-text-primary-900: var(--color-gray-900);
+
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --text-tertiary: var(--color-text-tertiary);
+  --text-muted: var(--color-text-muted);
+
+  --color-neutral-50: var(--color-gray-50);
+  --color-neutral-100: var(--color-gray-100);
+  --color-neutral-300: var(--color-gray-300);
+  --color-neutral-500: var(--color-gray-500);
+  --color-neutral-600: var(--color-gray-600);
+  --color-gray-lighter: var(--color-gray-100);
+
+  --color-bg-primary: var(--color-surface);
+  --color-bg-secondary: var(--color-gray-50);
+  --color-bg-subtle: var(--color-gray-50);
+  --color-bg-hover: var(--color-gray-100);
+  --background-primary: var(--color-surface);
+  --surface-primary: var(--color-surface);
+  --card-bg: var(--color-surface);
+  --input-bg: var(--color-surface);
+  --bg-subtle: var(--color-gray-50);
+
+  --border-color: var(--color-border);
+  --border-light: var(--color-border-light);
+  --color-border-subtle: var(--color-border-light);
+  --border-radius-lg: var(--radius-lg);
+
+  --color-danger: var(--color-error-600);
+  --danger-600: var(--color-error-600);
+  --color-error-destructive: var(--color-error-600);
+  --color-error-bg: var(--color-error-50);
+  --color-error-border: var(--color-error-200);
+
+  --font-mono: var(--font-family-mono);
 }

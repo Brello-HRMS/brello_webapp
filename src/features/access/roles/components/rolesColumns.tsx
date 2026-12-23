@@ -2,6 +2,8 @@ import moment from 'moment';
 
 import { TableActions } from '../../../../components/common';
 
+import styles from './rolesColumns.module.scss';
+
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Role } from '../types';
 
@@ -19,19 +21,7 @@ export const rolesColumns = ({ onEdit, onDelete }: RolesColumnsProps): ColumnDef
   {
     accessorKey: 'description',
     header: 'Description',
-    cell: (info) => (
-      <div
-        style={{
-          color: 'var(--color-text-secondary)',
-          maxWidth: '300px',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {info.getValue() as string}
-      </div>
-    ),
+    cell: (info) => <div className={styles.description}>{info.getValue() as string}</div>,
   },
   {
     accessorKey: 'updated_at',

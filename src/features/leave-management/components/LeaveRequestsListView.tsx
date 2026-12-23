@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 
 import { Button } from '../../../components/common/Button/Button';
 import { DataTable } from '../../../components/common/DataTable/DataTable';
+import { Loader } from '../../../components/common/Loader/Loader';
 import { useLeaveRequests, useApproveLeaveRequest } from '../../../hooks/useLeaveRequests';
 import styles from '../styles/LeaveRequestsListView.module.scss';
 import { type LeaveRequestItem, LeaveRequestStatus } from '../../../types/leaveRequest';
@@ -158,7 +159,9 @@ export const LeaveRequestsListView: React.FC = () => {
 
       <div className={styles.tableCard}>
         {isLoading ? (
-          <div style={{ padding: '20px', textAlign: 'center' }}>Loading leave requests...</div>
+          <div className={styles.stateBox}>
+            <Loader size="sm" />
+          </div>
         ) : (
           <DataTable
             columns={columns}

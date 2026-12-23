@@ -5,13 +5,13 @@
 }
 
 .documentCard {
-  border: 1px solid var(--color-gray-100);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
   padding: var(--spacing-4) var(--spacing-5);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
-  background-color: #F9FAFB;
+  background-color: var(--color-gray-50);
 }
 
 .cardHeader {
@@ -22,18 +22,18 @@
 
 .cardTitle {
   font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
 }
 
 .cardSubtitle {
   font-size: var(--font-size-xs);
-  color: var(--color-text-tertiary);
+  color: var(--color-gray-500);
 }
 
 .uploadBox {
-  border: 1px dashed var(--color-gray-200);
+  border: 1px dashed var(--color-gray-300);
   border-radius: var(--radius-lg);
   padding: var(--spacing-6);
   display: flex;
@@ -42,7 +42,9 @@
   justify-content: center;
   gap: var(--spacing-2);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
   background-color: var(--color-white);
 
   &:hover {
@@ -79,7 +81,7 @@
 .uploadSubtitle {
   margin: 0;
   font-size: var(--font-size-xs);
-  color: var(--color-text-tertiary);
+  color: var(--color-gray-500);
 }
 
 /* File Box Styles */
@@ -88,9 +90,10 @@
   align-items: center;
   gap: var(--spacing-4);
   padding: var(--spacing-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   position: relative;
   border: 1px solid transparent;
+  background-color: var(--color-white);
 }
 
 .uploadingBox {
@@ -103,7 +106,7 @@
 }
 
 .fileIconUploading {
-  background-color: var(--color-primary-50);
+  background-color: var(--color-primary-100);
   color: var(--color-primary-purple);
   padding: var(--spacing-2);
   border-radius: var(--radius-md);
@@ -142,11 +145,11 @@
 }
 
 .fileSize {
-  color: var(--color-text-tertiary);
+  color: var(--color-gray-500);
 }
 
 .dot {
-  color: var(--color-text-tertiary);
+  color: var(--color-gray-500);
 }
 
 .uploadingText {
@@ -156,8 +159,8 @@
 
 .progressBar {
   height: 0.25rem;
-  background-color: var(--color-gray-100);
-  border-radius: 0.125rem;
+  background-color: var(--color-gray-200);
+  border-radius: var(--radius-full);
   overflow: hidden;
   width: 90%;
 }
@@ -165,7 +168,7 @@
 .progressFill {
   height: 100%;
   background-color: var(--color-primary-purple);
-  border-radius: 0.125rem;
+  border-radius: var(--radius-full);
 }
 
 /* Uploaded text */
@@ -177,11 +180,21 @@
   margin-top: var(--spacing-1);
 }
 
-.removeBtn, .deleteBtn {
+.removeBtn,
+.deleteBtn {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0.25rem;
+  padding: var(--spacing-1);
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .removeBtn {
@@ -192,14 +205,16 @@
   transform: translateY(-50%);
 
   &:hover {
-    color: var(--color-error);
+    color: var(--color-error-600);
+    background-color: var(--color-error-50);
   }
 }
 
 .deleteBtn {
-  color: var(--color-error);
+  color: var(--color-error-600);
+
   &:hover {
-    opacity: 0.8;
+    background-color: var(--color-error-50);
   }
 }
 
@@ -225,15 +240,22 @@
   background-color: transparent;
   font-size: var(--font-size-md);
   padding: var(--spacing-2) 0;
-  color: #2F80ED; /* Using a subtle blue to mimic the screenshot's link look */
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25rem;
+  color: var(--color-text-primary);
+  border-bottom: 1px dashed var(--color-gray-300);
+  font-family: inherit;
   outline: none;
-  font-style: italic;
-  
+  transition: border-color var(--duration-fast) ease;
+
+  &:hover {
+    border-bottom-color: var(--color-gray-400);
+  }
+
+  &:focus {
+    border-bottom: 1px solid var(--color-primary-purple);
+  }
+
   &::placeholder {
-    color: #2F80ED;
+    color: var(--color-gray-400);
   }
 }
 
@@ -243,7 +265,7 @@
   gap: var(--spacing-4);
   margin-top: var(--spacing-8);
   padding-top: var(--spacing-4);
-  border-top: 1px solid var(--color-gray-100);
+  border-top: 1px solid var(--color-gray-200);
 }
 
 .saveDraftButton {

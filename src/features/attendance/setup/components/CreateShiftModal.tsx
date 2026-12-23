@@ -226,11 +226,7 @@ const CreateShiftModal: React.FC<CreateShiftModalProps> = ({ isOpen, onClose, in
               <span className={styles.toggleLabel}>
                 {localStatus === Status.ACTIVE ? 'Active' : 'Inactive'}
               </span>
-              {statusError && (
-                <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '4px' }}>
-                  {statusError}
-                </p>
-              )}
+              {statusError && <p className={styles.errorText}>{statusError}</p>}
             </div>
             <ToggleButton
               checked={localStatus === Status.ACTIVE}

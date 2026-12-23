@@ -1,20 +1,20 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding: 1.5rem;
+  gap: var(--spacing-6);
+  padding: var(--spacing-6);
 }
 
 .row3 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1.5rem;
+  gap: var(--spacing-6);
 }
 
 .row1half {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1.5rem;
+  gap: var(--spacing-6);
 
   > * {
     grid-column: 1 / 2;
@@ -30,11 +30,11 @@
 .toggleRow {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--spacing-4);
 }
 
 .toggleLabel {
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
 }
@@ -42,11 +42,11 @@
 .infoBanner {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
   background-color: var(--color-primary-50);
   border-radius: var(--radius-md);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   color: var(--color-text-primary);
   line-height: 1.5;
 }

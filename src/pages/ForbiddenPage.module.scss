@@ -11,40 +11,35 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: var(--spacing-4);
+  gap: var(--spacing-3);
   max-width: 26.25rem;
 }
 
 .iconWrapper {
-  width: 5rem;
-  height: 5rem;
-  border-radius: var(--radius-lg);
-  background: var(--color-error-50);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-error);
-  margin-bottom: var(--spacing-2);
+  color: var(--color-gray-400);
 }
 
 .code {
-  font-size: 3rem;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary-500);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-500);
   line-height: 1;
   margin: 0;
 }
 
 .title {
-  font-size: 1.25rem;
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary-500);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .description {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
   line-height: 1.6;
   margin: 0;
 }
@@ -59,17 +54,27 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  padding: 0.625rem 1.25rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
-  font-weight: var(--font-weight-medium);
+  height: 2.5rem;
+  padding: 0 var(--spacing-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-300);
   background: var(--color-white);
-  color: var(--color-text-primary);
-  transition: background 0.15s;
+  color: var(--color-gray-700);
+  box-shadow: var(--shadow-xs);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 
   &:hover {
-    background: var(--color-gray-100);
+    background: var(--color-gray-50);
+    border-color: var(--color-gray-400);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }

@@ -20,20 +20,24 @@
 .inputWrapper {
   display: flex;
   align-items: center;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-300);
   border-radius: var(--radius-md);
   background-color: var(--color-white);
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
   overflow: hidden;
 
   &:hover {
-    border-color: var(--color-primary-hover);
+    border-color: var(--color-gray-400);
   }
 
   &:focus-within {
     outline: none;
     border-color: var(--color-primary-purple);
-    // box-shadow: 0 0 0 4px rgba(131, 0, 255, 0.1);
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -48,7 +52,11 @@
   font-size: 0.875rem;
   font-weight: var(--font-weight-medium);
   align-self: stretch;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
 
 .input {
@@ -85,7 +93,7 @@
 
     &:focus-within {
       border-color: var(--color-error-2);
-      box-shadow: 0 0 0 0.25rem rgba(239, 68, 68, 0.1);
+      box-shadow: var(--focus-ring-error);
     }
   }
 
@@ -96,7 +104,7 @@
 }
 
 .errorMessage {
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-error-2);
   // margin-top: var(--spacing-1);
 }

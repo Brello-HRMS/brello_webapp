@@ -6,8 +6,15 @@
 }
 
 .mutedText {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
+}
+
+.errorState {
+  padding: var(--spacing-6);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
 }
 
 .previewPanel {

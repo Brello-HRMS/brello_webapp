@@ -108,7 +108,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ detail, refreshProfi
               ))}
             </select>
           </div>
-          <div className={styles.actions} style={{ alignSelf: 'end' }}>
+          <div className={`${styles.actions} ${styles.actionsEnd}`}>
             <input
               ref={docInputRef}
               type="file"
@@ -167,7 +167,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ detail, refreshProfi
             })}
           </div>
         ) : (
-          <p style={{ margin: 0, fontSize: 13, color: '#6b7280' }}>No documents uploaded yet.</p>
+          <p className={styles.emptyText}>No documents uploaded yet.</p>
         )}
       </div>
     </div>

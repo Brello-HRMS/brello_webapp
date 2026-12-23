@@ -14,12 +14,18 @@
   color: var(--color-text-secondary);
   cursor: pointer;
   margin-bottom: var(--spacing-6);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
-  transition: color 0.2s;
+  transition: color var(--duration-fast) ease;
 
   &:hover {
     color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-radius: var(--radius-xs);
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -51,7 +57,7 @@
 }
 
 .todayMonth {
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-secondary);
   background-color: var(--color-gray-50);
@@ -62,8 +68,8 @@
 }
 
 .todayDay {
-  font-size: 1.375rem;
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary-500);
   flex: 1;
   display: flex;
@@ -77,14 +83,13 @@
 }
 
 .monthName {
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary-500);
-  letter-spacing: -0.02em;
 }
 
 .dateRange {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   margin-top: 0.125rem;
   font-weight: var(--font-weight-medium);
@@ -98,7 +103,6 @@
   border: 1px solid var(--color-gray-200);
   padding: 0.25rem;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-button);
 }
 
 .navBtn {
@@ -112,11 +116,20 @@
   color: var(--color-text-secondary);
   cursor: pointer;
   border-radius: var(--radius-sm);
-  transition: all 0.2s;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &:hover {
     background-color: var(--color-gray-50);
     color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -128,15 +141,22 @@
   height: 2rem;
   border-left: 1px solid var(--color-gray-200);
   border-right: 1px solid var(--color-gray-200);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-slate-500);
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 
   &:hover {
     background-color: var(--color-gray-50);
     color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -158,13 +178,14 @@
     }
 
     .rbc-header {
-      padding: 0.75rem;
+      padding: var(--spacing-2) var(--spacing-3);
+      font-size: var(--font-size-xs);
       font-weight: var(--font-weight-semibold);
-      color: var(--color-text-secondary);
+      color: var(--color-gray-500);
       border-top: 1px solid var(--color-gray-200);
       border-bottom: 1px solid var(--color-gray-200);
       border-left: 1px solid var(--color-gray-200);
-      background-color: var(--color-white);
+      background-color: var(--color-gray-50);
 
       &:first-child {
         border-left: none;
@@ -194,7 +215,7 @@
 
     .rbc-date-cell {
       padding: 0.5rem 0.75rem;
-      font-size: 0.875rem;
+      font-size: var(--font-size-md);
       font-weight: var(--font-weight-medium);
       color: var(--color-text-secondary);
       text-align: left;
@@ -214,7 +235,7 @@
     }
 
     .rbc-show-more {
-      font-size: 0.6875rem;
+      font-size: var(--font-size-xs);
       font-weight: var(--font-weight-semibold);
       color: var(--color-primary-purple);
       background: transparent;
@@ -233,25 +254,13 @@
   justify-content: center;
   width: 1.5rem;
   height: 1.5rem;
-  position: relative;
-  z-index: 1;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 
   &.isToday {
     color: var(--color-white) !important;
-
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 100%;
-      height: 100%;
-      background-color: var(--color-primary-purple);
-      border-radius: 50%;
-      z-index: -1;
-    }
+    background-color: var(--color-primary-purple);
   }
 }
 
@@ -310,16 +319,25 @@
   color: var(--color-text-secondary);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &.active {
     background-color: var(--color-white);
     color: var(--color-primary-purple);
-    box-shadow: var(--shadow-button);
+    box-shadow: var(--shadow-xs);
   }
 
   &:hover:not(.active) {
     color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -340,10 +358,19 @@
   color: var(--color-text-secondary);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &:hover {
-    background-color: #fef2f2;
-    color: #ef4444;
+    background-color: var(--color-error-50);
+    color: var(--color-error-600);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }

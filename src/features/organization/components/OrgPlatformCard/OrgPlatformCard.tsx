@@ -29,22 +29,22 @@ export const OrgPlatformCard: React.FC<OrgPlatformCardProps> = ({ profile, stats
 
   const rows = [
     {
-      icon: <Hash size={18} />,
+      icon: <Hash size={16} />,
       label: 'Organisation ID',
       value: <span className={styles.mono}>{profile.organization_id}</span>,
     },
     {
-      icon: <Calendar size={18} />,
+      icon: <Calendar size={16} />,
       label: 'Created On',
       value: formatDate(profile.organization?.created_at ?? profile.created_at),
     },
     {
-      icon: <Users size={18} />,
+      icon: <Users size={16} />,
       label: 'Total Employees',
       value: stats?.employee_count != null ? String(stats.employee_count) : '—',
     },
     {
-      icon: <Building2 size={18} />,
+      icon: <Building2 size={16} />,
       label: 'Billing',
       value: (
         <button className={styles.link} onClick={() => navigate('/billing/plan')}>

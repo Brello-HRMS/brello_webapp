@@ -39,15 +39,15 @@
 }
 
 .expCompany {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
 }
 
 .expDesignation {
   font-size: var(--font-size-sm);
-  color: #9333EA; /* Purple token */
+  color: var(--color-primary-purple-dark);
   font-weight: var(--font-weight-medium);
   margin: 0;
 }
@@ -62,12 +62,22 @@
   cursor: pointer;
   color: var(--color-text-secondary);
   padding: var(--spacing-1);
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 
   &:hover {
+    background-color: var(--color-gray-100);
     color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -94,33 +104,36 @@
   border-radius: var(--radius-lg);
   background-color: var(--color-white);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
   text-align: center;
-  gap: var(--spacing-3);
+  gap: var(--spacing-2);
 
   &:hover {
     background-color: var(--color-gray-50);
-    border-color: var(--color-primary-purple);
+    border-color: var(--color-gray-400);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
 .ctaIconWrapper {
-  width: 3rem;
-  height: 3rem;
-  background-color: var(--color-primary-50); // or #FAF5FF
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .ctaIcon {
-  color: #9333EA;
+  color: var(--color-gray-500);
 }
 
 .ctaTitle {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
 }
@@ -139,19 +152,19 @@
   flex-direction: column;
   gap: var(--spacing-6);
   padding: var(--spacing-6);
-  border: 1px solid var(--color-primary-100);
+  border: 1px solid var(--color-gray-200);
   background-color: var(--color-white);
   border-radius: var(--radius-lg);
 }
 
 .formHeader {
-  border-bottom: 1px solid var(--color-gray-100);
+  border-bottom: 1px solid var(--color-gray-200);
   padding-bottom: var(--spacing-2);
 }
 
 .formTitle {
   font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
 }
@@ -159,22 +172,22 @@
 .row {
   display: flex;
   gap: var(--spacing-4);
-  
+
   & > div {
     flex: 1;
   }
 }
 
 .checkboxContainer {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-2);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
 }
 
 .checkboxLabel {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-    cursor: pointer;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
 }
 
 .formGroup {
@@ -184,23 +197,33 @@
 }
 
 .label {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-700);
 }
 
 .textarea {
-    min-height: 5rem;
-    padding: var(--spacing-3) var(--spacing-4);
-    border: 1px solid var(--color-gray-200);
-    border-radius: var(--radius-md);
-    font-size: var(--font-size-sm);
-    resize: vertical;
+  min-height: 5rem;
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-family: inherit;
+  color: var(--color-text-primary);
+  resize: vertical;
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
-    &:focus {
-        outline: none;
-        border-color: var(--color-primary-purple);
-    }
+  &:hover {
+    border-color: var(--color-gray-400);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-primary-purple);
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .formActions {
@@ -216,7 +239,7 @@
   gap: var(--spacing-4);
   margin-top: var(--spacing-8);
   padding-top: var(--spacing-4);
-  border-top: 1px solid var(--color-gray-100);
+  border-top: 1px solid var(--color-gray-200);
 }
 
 .saveDraftButton {

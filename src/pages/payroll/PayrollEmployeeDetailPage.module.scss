@@ -13,7 +13,7 @@
   justify-content: space-between;
   gap: var(--spacing-4);
   background: var(--color-white);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
   padding: var(--spacing-6);
   box-shadow: var(--shadow-card);
@@ -28,15 +28,14 @@
 .avatar {
   width: 4.5rem;
   height: 4.5rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: var(--color-primary-100);
   color: var(--color-primary-700);
-  font-size: 1.5rem;
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
   display: flex;
   align-items: center;
   justify-content: center;
-  letter-spacing: 1px;
   flex-shrink: 0;
 }
 
@@ -47,14 +46,14 @@
 }
 
 .profileName {
-  font-size: 1.25rem;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary-500);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .profileSub {
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   color: var(--color-text-secondary);
 }
 
@@ -68,10 +67,10 @@
 .idBadge {
   display: inline-flex;
   align-items: center;
-  padding: 0.1875rem var(--spacing-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 0.75rem;
+  padding: 0.125rem var(--spacing-2);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   background: var(--color-surface);
 }
@@ -79,10 +78,10 @@
 .statusBadgeActive {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.1875rem var(--spacing-3);
-  border-radius: var(--radius-sm);
-  font-size: 0.75rem;
+  gap: var(--spacing-1);
+  padding: 0.125rem var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   background: var(--color-success-50);
   color: var(--color-success-700);
@@ -100,20 +99,25 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  height: 2.375rem;
+  height: 2.25rem;
   padding: 0 var(--spacing-4);
-  border: 1px solid var(--color-primary-border);
+  border: 1px solid var(--color-primary-purple);
   border-radius: var(--radius-md);
   background: var(--color-primary-purple);
   color: var(--color-white);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background-color var(--duration-fast) ease;
   box-shadow: var(--shadow-button);
 
   &:hover {
-    background: var(--color-primary-hover);
+    background-color: var(--color-primary-purple-dark);
+    border-color: var(--color-primary-purple-dark);
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -121,20 +125,29 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  height: 2.375rem;
+  height: 2.25rem;
   padding: 0 var(--spacing-4);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-300);
   border-radius: var(--radius-md);
   background: var(--color-white);
-  color: var(--color-text-primary);
-  font-size: 0.875rem;
+  color: var(--color-gray-700);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 
   &:hover {
-    border-color: var(--color-border-hover);
-    background: var(--color-surface);
+    border-color: var(--color-gray-400);
+    background: var(--color-gray-50);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -156,7 +169,7 @@
 }
 
 .editPanelTitle {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-primary-700);
 }
@@ -171,23 +184,28 @@
 .calcButton {
   height: 2.5rem;
   padding: 0 var(--spacing-4);
-  border: 1px solid var(--color-primary-border);
+  border: 1px solid var(--color-primary-purple);
   border-radius: var(--radius-md);
   background: var(--color-primary-purple);
   color: var(--color-white);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background-color var(--duration-fast) ease;
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    background: var(--color-primary-hover);
+    background-color: var(--color-primary-purple-dark);
+    border-color: var(--color-primary-purple-dark);
   }
 
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -205,25 +223,30 @@
 }
 
 .saveButton {
-  height: 2.375rem;
+  height: 2.25rem;
   padding: 0 var(--spacing-5);
   border-radius: var(--radius-md);
   background: var(--color-primary-purple);
-  border: 1px solid var(--color-primary-border);
+  border: 1px solid var(--color-primary-purple);
   color: var(--color-white);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   box-shadow: var(--shadow-button);
-  transition: background 0.2s;
+  transition: background-color var(--duration-fast) ease;
 
   &:hover:not(:disabled) {
-    background: var(--color-primary-hover);
+    background-color: var(--color-primary-purple-dark);
+    border-color: var(--color-primary-purple-dark);
   }
 
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -231,7 +254,7 @@
 
 .sectionCard {
   background: var(--color-white);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-card);
@@ -269,9 +292,9 @@
 }
 
 .sectionTitle {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary-500);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
@@ -289,7 +312,7 @@
 }
 
 .fieldLabel {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 
@@ -304,29 +327,39 @@
   display: flex;
   align-items: center;
   padding: 0 var(--spacing-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  font-size: 0.875rem;
-  color: var(--color-text-primary-500);
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .editInput {
   height: 2.5rem;
   padding: 0 var(--spacing-4);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gray-300);
   border-radius: var(--radius-md);
   background: var(--color-white);
-  font-size: 0.875rem;
-  color: var(--color-text-primary-500);
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
-  transition: all 0.2s ease;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+
+  &:hover {
+    border-color: var(--color-gray-400);
+  }
 
   &:focus {
     outline: none;
     border-color: var(--color-primary-purple);
-    box-shadow: 0 0 0 0.1875rem rgba(147, 51, 234, 0.1);
+    box-shadow: var(--focus-ring);
   }
 
   &::-webkit-inner-spin-button,
@@ -349,32 +382,37 @@
 }
 
 .emptyTitle {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   margin: 0;
 }
 
 .emptySubtitle {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   margin: 0;
 }
 
 .assignButton {
-  height: 2.375rem;
+  height: 2.25rem;
   padding: 0 var(--spacing-5);
   border-radius: var(--radius-md);
   background: var(--color-primary-purple);
-  border: 1px solid var(--color-primary-border);
+  border: 1px solid var(--color-primary-purple);
   color: var(--color-white);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background-color var(--duration-fast) ease;
 
   &:hover {
-    background: var(--color-primary-hover);
+    background-color: var(--color-primary-purple-dark);
+    border-color: var(--color-primary-purple-dark);
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -402,7 +440,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-2);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   text-decoration: none;
   cursor: pointer;
@@ -410,10 +448,15 @@
   border: none;
   padding: 0;
   margin-bottom: var(--spacing-1);
-  transition: color 0.2s;
+  transition: color var(--duration-fast) ease;
 
   &:hover {
     color: var(--color-primary-purple);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -427,7 +470,7 @@
   border: 1px solid var(--color-error-100);
   border-radius: var(--radius-md);
   color: var(--color-error-700);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 
   span {
@@ -454,7 +497,7 @@
 .readOnlyInput {
   background-color: var(--color-gray-50) !important;
   color: var(--color-text-muted) !important;
-  border-color: var(--color-border) !important;
+  border-color: var(--color-gray-200) !important;
   cursor: not-allowed;
 
   &:focus {

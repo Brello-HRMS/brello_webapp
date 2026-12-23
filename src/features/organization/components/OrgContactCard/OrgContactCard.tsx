@@ -102,7 +102,7 @@ export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
         <div className={styles.list}>
           <div className={styles.row}>
             <div className={styles.icon}>
-              <Mail size={18} />
+              <Mail size={16} />
             </div>
             <div className={styles.content}>
               <span className={styles.label}>Official Email</span>
@@ -111,7 +111,7 @@ export const OrgContactCard: React.FC<OrgContactCardProps> = ({ profile }) => {
           </div>
           <div className={styles.row}>
             <div className={styles.icon}>
-              <Phone size={18} />
+              <Phone size={16} />
             </div>
             <div className={styles.content}>
               <span className={styles.label}>Phone</span>

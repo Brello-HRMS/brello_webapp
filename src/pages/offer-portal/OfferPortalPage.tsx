@@ -378,7 +378,7 @@ const OfferPortalPage = () => {
               </span>
               <p className={styles.doneMessage}>{DONE_CONTENT[doneOutcome].message}</p>
               {doneOutcome === 'accepted' && allowDownload && signedPdfDownloadUrl && (
-                <div style={{ marginTop: '1.5rem' }}>
+                <div className={styles.doneActions}>
                   <a
                     className={`${styles.btn} ${styles.btnPrimary}`}
                     href={signedPdfDownloadUrl}
@@ -412,7 +412,7 @@ const OfferPortalPage = () => {
                   This offer is <strong>{offer.offer_status.toLowerCase()}</strong> — no further
                   action is needed.
                   {offer.offer_status === 'ACCEPTED' && allowDownload && signedPdfDownloadUrl && (
-                    <div style={{ marginTop: '1rem' }}>
+                    <div className={styles.closedActions}>
                       <a
                         className={`${styles.btn} ${styles.btnPrimary}`}
                         href={signedPdfDownloadUrl}
@@ -442,18 +442,7 @@ const OfferPortalPage = () => {
                   <hr className={styles.divider} />
 
                   {actionError && (
-                    <div
-                      role="alert"
-                      style={{
-                        marginBottom: '0.75rem',
-                        padding: '0.625rem 0.875rem',
-                        borderRadius: '0.5rem',
-                        backgroundColor: '#fef2f2',
-                        border: '1px solid #fecaca',
-                        color: '#b91c1c',
-                        fontSize: '0.875rem',
-                      }}
-                    >
+                    <div role="alert" className={styles.actionError}>
                       {actionError}
                     </div>
                   )}

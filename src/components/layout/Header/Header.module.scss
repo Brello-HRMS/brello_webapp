@@ -7,21 +7,8 @@
   height: 4.375rem;
   padding: 0 clamp(1rem, 0.7857rem + 0.9524vw, 1.5rem);
   position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(
-      270deg,
-      var(--color-white) 0%,
-      var(--color-header-bottom-gradient) 50%,
-      var(--color-white) 100%
-    );
-  }
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-gray-200);
 }
 
 .leftSection,
@@ -62,10 +49,12 @@
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--color-text-secondary);
-    border-radius: 0.375rem;
+    border-radius: var(--radius-sm);
     background-color: var(--color-gray-100);
     padding: 0.25rem 0.625rem;
-    transition: all 0.2s ease;
+    transition:
+      background-color var(--duration-fast) ease,
+      color var(--duration-fast) ease;
     border: 1px solid transparent;
 
     // Only clickable crumbs get the interactive hover affordance.
@@ -74,7 +63,7 @@
 
       &:hover {
         background-color: var(--color-gray-200);
-        color: var(--color-primary);
+        color: var(--color-text-primary);
       }
     }
 
@@ -110,18 +99,11 @@
   gap: 0.25rem;
 
   button svg {
-    transition:
-      transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-      color 0.2s ease;
+    transition: color var(--duration-fast) ease;
   }
 
   button:hover svg {
-    transform: scale(1.12) translateY(-1px);
-    color: var(--color-primary);
-  }
-
-  button:active svg {
-    transform: scale(0.94);
+    color: var(--color-text-primary);
   }
 }
 

@@ -263,19 +263,13 @@ const PayrollConfigPage: React.FC = () => {
         }
       />
 
-      <Accordion
-        title="Payroll Cycle Setup"
-        icon={<Settings2 size={18} />}
-        iconWrapperStyle={{ backgroundColor: '#eefcf5', color: '#16b364' }}
-        defaultExpanded
-      >
+      <Accordion title="Payroll Cycle Setup" icon={<Settings2 size={18} />} defaultExpanded>
         <PayrollCycleSetup config={localCycleConfig} onChange={setLocalCycleConfig} />
       </Accordion>
 
       <Accordion
         title="Statutory Setup - Provident Fund"
         icon={<Shield size={18} />}
-        iconWrapperStyle={{ backgroundColor: '#f4f3ff', color: '#7a5af8' }}
         defaultExpanded
       >
         <StatutorySetupPF config={localPfConfig} onChange={setLocalPfConfig} />
@@ -284,7 +278,6 @@ const PayrollConfigPage: React.FC = () => {
       <Accordion
         title="Salary Components"
         icon={<LayoutList size={18} />}
-        iconWrapperStyle={{ backgroundColor: '#eff8ff', color: '#1d4ed8' }}
         badge={`${components.length} components`}
         defaultExpanded
       >
@@ -302,7 +295,6 @@ const PayrollConfigPage: React.FC = () => {
       <Accordion
         title="Salary Templates"
         icon={<FileText size={18} />}
-        iconWrapperStyle={{ backgroundColor: '#fdf4ec', color: '#e58728' }}
         badge={`${templates.length} templates`}
         defaultExpanded
       >

@@ -41,12 +41,10 @@ export const employeeReimbursementColumns = ({
     header: 'Title',
     size: 240,
     cell: (info) => (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+      <div className={styles.stackTight}>
         <span className={styles.titleCell}>{info.row.original.title}</span>
         {info.row.original.expense_description && (
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-            {info.row.original.expense_description}
-          </span>
+          <span className={styles.subText}>{info.row.original.expense_description}</span>
         )}
       </div>
     ),
@@ -78,7 +76,7 @@ export const employeeReimbursementColumns = ({
         return <span className={styles.attachmentCount}>0 files</span>;
       }
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+        <div className={styles.stackTight}>
           <span className={styles.attachmentCount}>
             <Paperclip size={13} />
             {attachments.length} file{attachments.length !== 1 ? 's' : ''}
@@ -90,11 +88,7 @@ export const employeeReimbursementColumns = ({
                 href={resolveAssetUrl(att.url) ?? att.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{
-                  fontSize: '0.75rem',
-                  color: 'var(--primary-600)',
-                  textDecoration: 'underline',
-                }}
+                className={styles.attachmentLink}
               >
                 {att.original_name || `Receipt ${idx + 1}`}
               </a>
@@ -109,11 +103,11 @@ export const employeeReimbursementColumns = ({
     header: 'Status',
     size: 170,
     cell: (info) => (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <div className={styles.statusCell}>
         {renderStatusBadge(info.row.original.reimb_status)}
         {info.row.original.reimb_status === ReimbursementStatus.REJECTED &&
           info.row.original.rejection_reason && (
-            <span style={{ fontSize: '0.76rem', color: '#b91c1c' }}>
+            <span className={styles.rejectionReason}>
               Reason: {info.row.original.rejection_reason}
             </span>
           )}
@@ -126,7 +120,7 @@ export const employeeReimbursementColumns = ({
     size: 115,
     cell: (info) =>
       info.row.original.is_paid ? (
-        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#15803d' }}>
+        <span className={styles.paidText}>
           Paid
           {info.row.original.paid_at
             ? ` (${new Date(info.row.original.paid_at).toLocaleDateString('en-IN', {
@@ -136,7 +130,7 @@ export const employeeReimbursementColumns = ({
             : ''}
         </span>
       ) : (
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Unpaid</span>
+        <span className={styles.unpaidText}>Unpaid</span>
       ),
   },
   {

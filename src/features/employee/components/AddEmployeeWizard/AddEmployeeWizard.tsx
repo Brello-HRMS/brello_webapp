@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
-import { ChevronLeft, Loader2 } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 
 import { Dialog } from '../../../../components/common';
+import { Loader } from '../../../../components/common/Loader/Loader';
 import { useEmployeeDetail } from '../../hooks/useEmployeeDetail';
 
 import { useWizard } from './WizardContext';
@@ -175,15 +176,8 @@ const AddEmployeeWizardContent: React.FC<WizardContentProps> = ({
         maxWidth="600px"
         position="right"
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '300px',
-          }}
-        >
-          <Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />
+        <div className={styles.loadingState}>
+          <Loader size="md" />
         </div>
       </Dialog>
     );

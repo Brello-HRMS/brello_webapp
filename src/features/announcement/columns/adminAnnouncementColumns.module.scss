@@ -7,7 +7,7 @@
 .titleText {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary-500);
-  font-size: 0.875rem;
+  font-size: var(--font-size-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -19,11 +19,9 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.125rem 0.5rem;
-  border-radius: 1.25rem;
-  font-size: 0.6875rem;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .priorityNormal {
@@ -45,9 +43,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3125rem;
-  padding: 0.1875rem 0.625rem;
-  border-radius: 1.25rem;
-  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
@@ -58,8 +56,8 @@
 }
 
 .statusScheduled {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--color-blue-50);
+  color: var(--color-blue-700);
 }
 
 .statusPublished {
@@ -73,13 +71,13 @@
 }
 
 .dateCell {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
 .readCount {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary-500);
 }
@@ -96,22 +94,30 @@
   justify-content: center;
   width: 1.875rem;
   height: 1.875rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
   background: var(--color-white);
-  color: var(--color-icon-gray);
+  color: var(--color-gray-500);
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+  transition:
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 
   &:hover {
     color: var(--color-primary-purple);
-    border-color: var(--color-primary-purple);
-    background-color: var(--color-primary-50);
+    border-color: var(--color-primary-200);
+    background-color: var(--color-primary-purple-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   &.danger:hover {
     color: var(--color-error-700);
-    border-color: var(--color-error-700);
+    border-color: var(--color-error-200);
     background-color: var(--color-error-50);
   }
 

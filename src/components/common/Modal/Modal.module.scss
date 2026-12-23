@@ -6,23 +6,22 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: rgba(16, 24, 40, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
   padding: var(--spacing-4);
-  backdrop-filter: blur(0.125rem);
 }
 
 .modal {
   background-color: var(--color-white);
-  border-radius: 1rem;
-  box-shadow: 0px 0.5rem 1.875rem rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
   width: 100%;
   max-width: 25rem; /* Default max-width, can be overridden */
   position: relative;
-  animation: modal-pop 0.2s ease-out;
+  animation: modal-pop var(--duration-base) var(--ease-standard);
   display: flex;
   flex-direction: column;
 }
@@ -34,7 +33,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: #667085;
+  color: var(--color-gray-500);
   padding: 0.25rem;
   display: flex;
   align-items: center;
@@ -51,7 +50,7 @@
 @keyframes modal-pop {
   0% {
     opacity: 0;
-    transform: scale(0.95) translateY(0.625rem);
+    transform: scale(0.98) translateY(0.25rem);
   }
   100% {
     opacity: 1;

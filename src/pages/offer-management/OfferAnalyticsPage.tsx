@@ -16,6 +16,7 @@ import {
 import { motion, type Variants } from 'framer-motion';
 
 import { NoDataFound, PageHeader } from '../../components/common';
+import { Loader } from '../../components/common/Loader/Loader';
 import { useOfferAnalytics } from '../../features/offer-management/hooks/useOffers';
 
 import styles from './OfferAnalyticsPage.module.scss';
@@ -176,12 +177,7 @@ const OfferAnalyticsPage = () => {
       <div className={styles.page}>
         <PageHeader title="Offer Analytics" subtitle="Performance dashboard" />
         <div className={styles.loading}>
-          <motion.div
-            animate={{ opacity: [0.5, 1, 0.5] }}
-            transition={{ repeat: Infinity, duration: 1.5 }}
-          >
-            Loading dashboard...
-          </motion.div>
+          <Loader size="md" />
         </div>
       </div>
     );

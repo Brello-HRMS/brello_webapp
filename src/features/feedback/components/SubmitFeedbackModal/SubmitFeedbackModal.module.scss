@@ -11,8 +11,8 @@
 }
 
 .label {
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-primary-500);
   display: block;
   margin-bottom: var(--spacing-2);
@@ -32,29 +32,36 @@
   align-items: center;
   gap: var(--spacing-1);
   padding: var(--spacing-4) var(--spacing-3);
-  border: 0.0938rem dashed var(--color-border);
+  border: 1px dashed var(--color-gray-300);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 
   &:hover {
     border-color: var(--color-primary-border);
-    background: var(--color-primary-50);
+    background: var(--color-primary-purple-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
 .uploadIcon {
-  color: var(--color-text-secondary);
+  color: var(--color-gray-500);
 }
 
 .uploadText {
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-primary-500);
 }
 
 .uploadHint {
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
@@ -94,14 +101,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-primary-50);
-  color: var(--color-primary-700);
+  background: var(--color-gray-100);
+  color: var(--color-gray-500);
   border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
 .fileName {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-primary-500);
   flex: 1;
   overflow: hidden;
@@ -110,7 +117,7 @@
 }
 
 .fileError {
-  color: var(--color-error);
+  color: var(--color-error-600);
 }
 
 .uploadingDot {
@@ -135,13 +142,27 @@
   flex-shrink: 0;
   line-height: 0;
 
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+
   &:hover {
-    background: var(--color-bg-hover);
+    background: var(--color-gray-100);
     color: var(--color-text-primary-500);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }

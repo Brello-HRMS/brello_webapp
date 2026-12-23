@@ -13,9 +13,9 @@
 }
 
 .label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #1e293b;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-800);
   margin-bottom: 0.5rem;
   display: block;
 }
@@ -35,16 +35,24 @@
   height: 1.5rem;
   border-radius: 50%;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: box-shadow var(--duration-fast) ease;
   border: 0.125rem solid transparent;
 
   &:hover {
-    transform: scale(1.1);
+    box-shadow:
+      0 0 0 0.125rem var(--color-white),
+      0 0 0 0.25rem var(--color-gray-200);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 
   &.selected {
-    transform: scale(1.1);
-    box-shadow: 0 0 0 0.125rem #fff, 0 0 0 0.25rem #e2e8f0;
-    border-color: #fff;
+    box-shadow:
+      0 0 0 0.125rem var(--color-white),
+      0 0 0 0.25rem var(--color-gray-500);
+    border-color: var(--color-white);
   }
 }

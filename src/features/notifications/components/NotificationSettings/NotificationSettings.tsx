@@ -83,7 +83,47 @@ const SECTIONS: { title: string; events: EventRow[] }[] = [
       {
         event_type: 'work.status_changed',
         label: 'Status changed on your task',
-        channels: ['IN_APP', 'PUSH'],
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.task_unassigned',
+        label: 'Task reassigned away from you',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.comment_added',
+        label: 'New comment on your task',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.task_updated',
+        label: 'Title, priority or due date changed',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.task_deleted',
+        label: 'Your task was deleted',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.sprint_started',
+        label: 'Sprint started with your tasks',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.sprint_completed',
+        label: 'Sprint completed',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.intake_received',
+        label: 'New ticket from email intake',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
+      },
+      {
+        event_type: 'work.due_reminder',
+        label: 'Daily digest of due and overdue tasks',
+        channels: ['IN_APP', 'EMAIL', 'PUSH'],
       },
     ],
   },

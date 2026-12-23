@@ -8,6 +8,7 @@ import { Select } from '../../../components/ui/Select/Select';
 import { DatePicker } from '../../../components/ui/DatePicker/DatePicker';
 import { Button } from '../../../components/common/Button/Button';
 import { WarningModal } from '../../../components/common/WarningModal/WarningModal';
+import { Loader } from '../../../components/common/Loader/Loader';
 import { showToast } from '../../../features/ToastFeature/ShowToast';
 import { submitTimesheetEntries } from '../../../features/project/api/timesheet';
 import { useTimesheetDashboard } from '../../../features/project/hooks/useTimesheetDashboard';
@@ -286,17 +287,8 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
 
   if (isDashboardLoading || isProjectsLoading || isCalendarLoading) {
     return (
-      <div
-        className={styles.timesheetContainer}
-        style={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: '100%',
-          minHeight: '25rem',
-        }}
-      >
-        <span>Loading timesheets...</span>
+      <div className={`${styles.timesheetContainer} ${styles.pageLoading}`}>
+        <Loader size="md" />
       </div>
     );
   }
@@ -319,15 +311,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
 
       {/* Tab bar for Admin / Managers */}
       {canReviewTeam && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.5rem',
-            borderBottom: '1px solid #e5e7eb',
-            paddingBottom: '0.5rem',
-            marginBottom: '1rem',
-          }}
-        >
+        <div className={styles.tabBar}>
           <Button
             variant={activeTab === 'my' ? 'primary' : 'outline'}
             onClick={() => setActiveTab('my')}
@@ -408,26 +392,10 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
       </div>
 
       {activeTab === 'approvals' && canReviewTeam ? (
-        <div
-          style={{
-            background: '#fff',
-            border: '1px solid #e5e7eb',
-            borderRadius: '0.75rem',
-            padding: '1.25rem',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1rem',
-              gap: '0.75rem',
-              flexWrap: 'wrap',
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Team Timesheet Entries</h3>
-            <div style={{ minWidth: '11.25rem' }}>
+        <div className={styles.approvalsCard}>
+          <div className={styles.approvalsHeader}>
+            <h3 className={styles.approvalsTitle}>Team Timesheet Entries</h3>
+            <div className={styles.approvalsFilter}>
               <Select
                 label="Status"
                 value={adminStatusFilter}
@@ -444,8 +412,8 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
           </div>
 
           {isAdminLoading ? (
-            <div style={{ padding: '1.5rem', textAlign: 'center', color: '#6b7280' }}>
-              Loading team timesheet entries...
+            <div className={styles.approvalsLoading}>
+              <Loader size="sm" />
             </div>
           ) : (
             (() => {
@@ -462,32 +430,24 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
 
               if (visibleItems.length === 0) {
                 return (
-                  <div style={{ padding: '2rem', textAlign: 'center', color: '#6b7280' }}>
+                  <div className={styles.approvalsEmpty}>
                     No timesheet entries found for this filter.
                   </div>
                 );
               }
 
               return (
-                <div style={{ overflowX: 'auto' }}>
-                  <table
-                    style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}
-                  >
+                <div className={styles.approvalsTableWrap}>
+                  <table className={styles.approvalsTable}>
                     <thead>
-                      <tr
-                        style={{
-                          borderBottom: '1px solid #e5e7eb',
-                          textAlign: 'left',
-                          color: '#6b7280',
-                        }}
-                      >
-                        <th style={{ padding: '0.625rem 0.5rem' }}>Employee</th>
-                        <th style={{ padding: '0.625rem 0.5rem' }}>Project</th>
-                        <th style={{ padding: '0.625rem 0.5rem' }}>Date</th>
-                        <th style={{ padding: '0.625rem 0.5rem' }}>Hours</th>
-                        <th style={{ padding: '0.625rem 0.5rem' }}>Task</th>
-                        <th style={{ padding: '0.625rem 0.5rem' }}>Status</th>
-                        <th style={{ padding: '0.625rem 0.5rem', textAlign: 'right' }}>Actions</th>
+                      <tr>
+                        <th>Employee</th>
+                        <th>Project</th>
+                        <th>Date</th>
+                        <th>Hours</th>
+                        <th>Task</th>
+                        <th>Status</th>
+                        <th className={styles.textRight}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -496,22 +456,16 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
                           item.submission_status === 'SUBMITTED' ||
                           item.submission_status === 'PENDING_APPROVAL';
                         return (
-                          <tr key={item.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
-                            <td style={{ padding: '0.75rem 0.5rem', fontWeight: 500 }}>
-                              {item.employee_name}
-                            </td>
-                            <td style={{ padding: '0.75rem 0.5rem' }}>{item.project_name}</td>
-                            <td style={{ padding: '0.75rem 0.5rem' }}>
-                              {moment(item.entry_date).format('YYYY-MM-DD')}
-                            </td>
-                            <td style={{ padding: '0.75rem 0.5rem' }}>{item.worked_hours}</td>
-                            <td style={{ padding: '0.75rem 0.5rem', maxWidth: '17.5rem' }}>
-                              {item.task_description}
-                            </td>
-                            <td style={{ padding: '0.75rem 0.5rem' }}>{item.submission_status}</td>
-                            <td style={{ padding: '0.75rem 0.5rem', textAlign: 'right' }}>
+                          <tr key={item.id}>
+                            <td className={styles.approvalsEmployee}>{item.employee_name}</td>
+                            <td>{item.project_name}</td>
+                            <td>{moment(item.entry_date).format('YYYY-MM-DD')}</td>
+                            <td>{item.worked_hours}</td>
+                            <td className={styles.approvalsTask}>{item.task_description}</td>
+                            <td>{item.submission_status}</td>
+                            <td className={styles.textRight}>
                               {isReviewable ? (
-                                <div style={{ display: 'inline-flex', gap: '0.5rem' }}>
+                                <div className={styles.approvalsActions}>
                                   <Button
                                     variant="primary"
                                     size="sm"
@@ -533,7 +487,7 @@ export const TimesheetPage: React.FC<TimesheetPageProps> = ({ mode = 'employee' 
                                   </Button>
                                 </div>
                               ) : (
-                                <span style={{ color: '#9ca3af' }}>—</span>
+                                <span className={styles.approvalsMuted}>—</span>
                               )}
                             </td>
                           </tr>

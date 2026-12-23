@@ -1,22 +1,26 @@
 .tabs {
   background-color: var(--color-gray-50);
   border-radius: var(--radius-lg);
-  padding: 0.25rem;
+  padding: var(--spacing-1);
   display: flex;
   margin-bottom: var(--spacing-6);
-  gap: 0.25rem;
+  gap: var(--spacing-1);
 
   .tab {
     flex: 1;
-    padding: var(--spacing-3);
-    font-size: 0.875rem;
+    padding: var(--spacing-2) var(--spacing-3);
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     color: var(--color-text-secondary);
     background: none;
     border: none;
     border-radius: var(--radius-md);
     cursor: pointer;
-    transition: all 0.2s;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
     text-align: center;
 
     &:hover:not(.active) {
@@ -26,8 +30,13 @@
 
     &.active {
       background-color: var(--color-white);
-      color: var(--color-text-primary-500);
-      box-shadow: 0 1px 0.1875rem rgba(0, 0, 0, 0.1);
+      color: var(--color-text-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
     }
   }
 }
@@ -58,9 +67,9 @@
 
     h4 {
       margin: 0;
-      font-size: 1rem;
-      font-weight: var(--font-weight-bold);
-      color: var(--color-text-primary-500);
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
     }
   }
 
@@ -84,20 +93,15 @@
       color: var(--color-text-secondary);
 
       .iconContainer {
-        width: 4rem;
-        height: 4rem;
-        background-color: var(--color-white);
-        border: 1px solid var(--color-gray-200);
-        border-radius: var(--radius-lg);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: var(--color-primary-500);
+        color: var(--color-gray-400);
       }
 
       p {
         margin: 0;
-        font-size: 0.875rem;
+        font-size: var(--font-size-md);
       }
     }
 
@@ -125,13 +129,13 @@
           width: 2rem;
           height: 2rem;
           border-radius: 50%;
-          background-color: rgba(131, 1, 255, 0.1);
-          color: #8301ff;
+          background-color: var(--color-primary-100);
+          color: var(--color-primary-700);
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 0.75rem;
-          font-weight: var(--font-weight-bold);
+          font-size: var(--font-size-xs);
+          font-weight: var(--font-weight-semibold);
           text-transform: uppercase;
         }
 
@@ -139,11 +143,11 @@
           display: flex;
           align-items: center;
           gap: var(--spacing-2);
-          font-size: 0.875rem;
+          font-size: var(--font-size-md);
 
           .name {
             font-weight: var(--font-weight-semibold);
-            color: var(--color-text-primary-500);
+            color: var(--color-text-primary);
           }
 
           .separator {
@@ -159,17 +163,26 @@
       .removeBtn {
         background: none;
         border: none;
-        color: var(--color-error);
+        color: var(--color-error-600);
         cursor: pointer;
-        padding: 0.25rem;
-        border-radius: 0.25rem;
+        padding: var(--spacing-1);
+        border-radius: var(--radius-sm);
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.2s;
+        transition:
+          background-color var(--duration-fast) ease,
+          border-color var(--duration-fast) ease,
+          color var(--duration-fast) ease,
+          box-shadow var(--duration-fast) ease;
 
         &:hover {
           background-color: var(--color-error-50);
+        }
+
+        &:focus-visible {
+          outline: none;
+          box-shadow: var(--focus-ring);
         }
       }
     }
@@ -194,11 +207,18 @@
     border: none;
     color: var(--color-text-secondary);
     cursor: pointer;
-    padding: 0.25rem;
-    border-radius: 0.25rem;
+    padding: var(--spacing-1);
+    border-radius: var(--radius-sm);
+    display: flex;
 
     &:hover {
-      background-color: var(--color-gray-50);
+      background-color: var(--color-gray-100);
+      color: var(--color-text-primary);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
     }
   }
 }
@@ -226,28 +246,28 @@
 
   .uploadArea {
     padding: var(--spacing-8);
-    border: 0.125rem dashed var(--color-gray-200);
-    border-radius: 1.25rem;
+    border: 1px dashed var(--color-gray-300);
+    border-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: var(--spacing-4);
     background-color: var(--color-gray-50);
-    transition: all 0.2s ease;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
     cursor: pointer;
 
     &:hover {
       border-color: var(--color-primary-purple);
-      background-color: rgba(131, 1, 255, 0.02);
+      background-color: var(--color-primary-purple-hover);
     }
 
     .uploadIcon {
-      color: var(--color-primary-purple);
-      background: rgba(131, 1, 255, 0.08);
-      width: 3.5rem;
-      height: 3.5rem;
-      border-radius: 0.75rem;
+      color: var(--color-gray-500);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -258,13 +278,14 @@
 
       h4 {
         margin: 0;
-        font-size: 1rem;
+        font-size: var(--font-size-md);
+        font-weight: var(--font-weight-semibold);
         color: var(--color-text-primary);
       }
 
       p {
         margin: var(--spacing-1) 0 0;
-        font-size: 0.875rem;
+        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
       }
     }
@@ -276,7 +297,7 @@
     gap: var(--spacing-3);
 
     .sectionTitle {
-      font-size: 0.875rem;
+      font-size: var(--font-size-md);
       font-weight: var(--font-weight-semibold);
       color: var(--color-text-primary);
       margin-bottom: var(--spacing-1);
@@ -289,13 +310,17 @@
     justify-content: space-between;
     padding: var(--spacing-3) var(--spacing-4);
     background: var(--color-white);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
-    transition: all 0.2s ease;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
 
     &:hover {
-      border-color: var(--color-primary-purple);
-      box-shadow: var(--shadow-sm);
+      border-color: var(--color-gray-300);
+      background: var(--color-gray-50);
     }
 
     .fileInfo {
@@ -313,7 +338,7 @@
       }
 
       .fileName {
-        font-size: 0.875rem;
+        font-size: var(--font-size-md);
         font-weight: var(--font-weight-medium);
         color: var(--color-text-primary);
         white-space: nowrap;
@@ -334,7 +359,11 @@
         cursor: pointer;
         color: var(--color-text-secondary);
         border-radius: var(--radius-md);
-        transition: all 0.2s ease;
+        transition:
+          background-color var(--duration-fast) ease,
+          border-color var(--duration-fast) ease,
+          color var(--duration-fast) ease,
+          box-shadow var(--duration-fast) ease;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -346,12 +375,17 @@
 
         &.viewBtn:hover {
           color: var(--color-primary-purple);
-          background-color: rgba(131, 1, 255, 0.05);
+          background-color: var(--color-primary-purple-hover);
         }
 
         &.removeBtn:hover {
-          color: var(--color-error);
-          background-color: rgba(239, 68, 68, 0.05);
+          color: var(--color-error-600);
+          background-color: var(--color-error-50);
+        }
+
+        &:focus-visible {
+          outline: none;
+          box-shadow: var(--focus-ring);
         }
       }
     }

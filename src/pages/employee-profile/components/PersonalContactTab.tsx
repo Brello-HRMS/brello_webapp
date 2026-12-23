@@ -245,7 +245,7 @@ export const PersonalContactTab: React.FC<PersonalContactTabProps> = ({
           <h3>Emergency Contacts</h3>
         </div>
         {detail.emergencyContact?.length > 0 ? (
-          <div className={styles.list} style={{ marginBottom: 16 }}>
+          <div className={`${styles.list} ${styles.listSpaced}`}>
             {detail.emergencyContact.map((ec) => (
               <div key={ec.id} className={styles.listItem}>
                 <div className={styles.listMain}>
@@ -259,7 +259,7 @@ export const PersonalContactTab: React.FC<PersonalContactTabProps> = ({
             ))}
           </div>
         ) : (
-          <p style={{ margin: '0 0 0.875rem', fontSize: 13, color: '#6b7280' }}>
+          <p className={`${styles.emptyText} ${styles.emptyTextSpaced}`}>
             No emergency contacts added yet.
           </p>
         )}
@@ -292,7 +292,7 @@ export const PersonalContactTab: React.FC<PersonalContactTabProps> = ({
               {...registerEmergency('email')}
             />
           </div>
-          <div className={styles.actions} style={{ alignSelf: 'end' }}>
+          <div className={`${styles.actions} ${styles.actionsEnd}`}>
             <Button type="submit" variant="primary" disabled={addingEmergency}>
               <Plus size={16} />
               <span>{addingEmergency ? 'Adding...' : 'Add Contact'}</span>

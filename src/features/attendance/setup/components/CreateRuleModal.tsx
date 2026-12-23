@@ -188,17 +188,8 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
         </div>
 
         {requireGeoFencing && (
-          <div
-            style={{
-              marginTop: '16px',
-              padding: '16px',
-              backgroundColor: 'var(--color-gray-50)',
-              borderRadius: 'var(--radius-md)',
-            }}
-          >
-            <div style={{ fontSize: '14px', fontWeight: 500, marginBottom: '12px' }}>
-              Location Details
-            </div>
+          <div className={styles.geoPanel}>
+            <div className={styles.geoPanelTitle}>Location Details</div>
             <Controller
               name="geo_fence"
               control={control}
@@ -220,7 +211,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
             {(errors.geo_fence?.message ||
               errors.geo_fence?.office_name?.message ||
               errors.geo_fence?.radius_meters?.message) && (
-              <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '8px' }}>
+              <p className={styles.errorText}>
                 {errors.geo_fence?.message ||
                   errors.geo_fence?.office_name?.message ||
                   errors.geo_fence?.radius_meters?.message}
@@ -249,11 +240,7 @@ const CreateRuleModal: React.FC<CreateRuleModalProps> = ({ isOpen, onClose, init
               <span className={styles.toggleLabel}>
                 {localStatus === Status.ACTIVE ? 'Active' : 'Inactive'}
               </span>
-              {statusError && (
-                <p style={{ fontSize: '12px', color: 'var(--color-error)', marginTop: '4px' }}>
-                  {statusError}
-                </p>
-              )}
+              {statusError && <p className={styles.errorText}>{statusError}</p>}
             </div>
             <ToggleButton
               checked={localStatus === Status.ACTIVE}

@@ -40,7 +40,7 @@ const selectableEmployeeColumns: ColumnDef<Employee>[] = [
           />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontWeight: 500 }}>{fullName}</span>
-            <span style={{ fontSize: '12px', color: 'var(--color-gray-500)' }}>
+            <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-gray-500)' }}>
               {user.email || 'No email'}
             </span>
           </div>

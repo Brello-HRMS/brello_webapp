@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
@@ -64,8 +64,8 @@
   gap: var(--spacing-2);
   padding: var(--spacing-3) var(--spacing-4);
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface, #fafafa);
-  font-size: 0.8125rem;
+  background: var(--color-gray-50);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
@@ -75,10 +75,10 @@
   height: 1.125rem;
   padding: 0 0.3125rem;
   background: var(--color-primary-purple);
-  color: #fff;
+  color: var(--color-white);
   border-radius: var(--radius-full);
-  font-size: 0.625rem;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -86,17 +86,23 @@
 
 .clearAll {
   margin-left: auto;
-  font-size: 0.6875rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
   background: none;
   border: none;
   cursor: pointer;
   padding: 0;
+  border-radius: var(--radius-xs);
   font-weight: var(--font-weight-medium);
-  transition: color 0.15s;
+  transition: color var(--duration-fast) ease;
 
   &:hover {
-    color: var(--color-error, #ef4444);
+    color: var(--color-error-600);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
   }
 }
 
@@ -117,17 +123,17 @@
   height: 7.5rem;
   color: var(--color-text-secondary);
   opacity: 0.45;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .assignedTag {
-  font-size: 0.625rem;
-  font-weight: 600;
-  color: var(--color-success-700, #15803d);
-  background: var(--color-success-50, #f0fdf4);
-  border: 1px solid var(--color-success-200, #bbf7d0);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-success-700);
+  background: var(--color-success-50);
+  border: 1px solid var(--color-success-200);
   border-radius: var(--radius-full);
-  padding: 1px 0.4375rem;
+  padding: 0.0625rem 0.4375rem;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -137,12 +143,10 @@
   align-items: center;
   gap: var(--spacing-2);
   padding: 0.25rem var(--spacing-4);
-  font-size: 0.625rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-secondary);
-  background: var(--color-gray-50, #f9fafb);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-500);
+  background: var(--color-gray-50);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -153,14 +157,14 @@
   gap: var(--spacing-3);
   padding: var(--spacing-2) var(--spacing-4);
   border-bottom: 1px solid var(--color-border);
-  transition: background 0.12s;
+  transition: background-color var(--duration-fast) ease;
 
   &:last-child {
     border-bottom: none;
   }
 
   &:hover {
-    background: var(--color-gray-50, #f9fafb);
+    background: var(--color-gray-50);
 
     .rowRemove {
       opacity: 1;
@@ -172,8 +176,8 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: var(--radius-sm);
-  background: var(--color-primary-50);
-  color: var(--color-primary-purple);
+  background: var(--color-gray-100);
+  color: var(--color-gray-500);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,8 +194,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 0.625rem;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   overflow: hidden;
 }
 
@@ -209,7 +213,7 @@
 }
 
 .rowName {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -218,14 +222,14 @@
 }
 
 .rowSub {
-  font-size: 0.6875rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
   font-family: var(--font-mono, monospace);
 }
 
 .rowBadge {
   flex-shrink: 0;
-  font-size: 0.625rem !important;
+  font-size: 0.6875rem !important;
 }
 
 .rowRemove {
@@ -240,12 +244,22 @@
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: all 0.15s;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
   flex-shrink: 0;
 
   &:hover {
-    background: var(--color-error, #ef4444);
-    color: #fff;
+    background: var(--color-error-50);
+    color: var(--color-error-600);
     opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: none;
+    opacity: 1;
+    box-shadow: var(--focus-ring);
   }
 }

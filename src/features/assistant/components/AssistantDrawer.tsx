@@ -8,6 +8,8 @@ import {
   type AssistantPendingAction,
 } from '../api/assistantApi';
 
+import styles from './AssistantDrawer.module.scss';
+
 interface ChatMessage {
   id: string;
   isUser: boolean;
@@ -166,197 +168,71 @@ export const AssistantDrawer = () => {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Open Brello AI"
-        style={{
-          position: 'fixed',
-          right: '1.5rem',
-          bottom: '1.5rem',
-          zIndex: 45,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          padding: '0.75rem 1.125rem',
-          borderRadius: '9999rem',
-          border: 'none',
-          background: 'linear-gradient(135deg, #6d28d9 0%, #8b5cf6 100%)',
-          color: '#ffffff',
-          fontSize: '0.875rem',
-          fontWeight: 600,
-          cursor: 'pointer',
-          boxShadow: '0 0.625rem 1.5rem rgba(109, 40, 217, 0.35)',
-        }}
+        className={styles.launcher}
       >
         <Sparkles size={16} />
         <span>Brello AI</span>
       </button>
 
       {open && (
-        <aside
-          aria-label="Brello AI Assistant"
-          style={{
-            position: 'fixed',
-            right: '1.5rem',
-            bottom: '5rem',
-            width: 'min(26rem, calc(100vw - 2rem))',
-            height: 'min(36rem, calc(100vh - 7rem))',
-            zIndex: 50,
-            display: 'flex',
-            flexDirection: 'column',
-            borderRadius: '1rem',
-            backgroundColor: '#ffffff',
-            border: '1px solid #e5e7eb',
-            boxShadow: '0 1.25rem 3rem rgba(15, 23, 42, 0.18)',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '0.875rem 1rem',
-              background: 'linear-gradient(135deg, #6d28d9 0%, #8b5cf6 100%)',
-              color: '#ffffff',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Sparkles size={18} />
-              <strong style={{ fontSize: '0.95rem' }}>Brello AI</strong>
-              <span style={{ fontSize: '0.75rem', opacity: 0.85 }}>⌘J</span>
+        <aside aria-label="Brello AI Assistant" className={styles.panel}>
+          <div className={styles.header}>
+            <div className={styles.headerTitle}>
+              <Sparkles size={16} />
+              <strong className={styles.title}>Brello AI</strong>
+              <span className={styles.shortcut}>⌘J</span>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close Brello AI"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#ffffff',
-                cursor: 'pointer',
-                padding: '0.25rem',
-              }}
+              className={styles.iconButton}
             >
               <X size={18} />
             </button>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              gap: '0.375rem',
-              padding: '0.5rem 0.75rem',
-              overflowX: 'auto',
-              borderBottom: '1px solid #f1f5f9',
-            }}
-          >
+          <div className={styles.prompts}>
             {QUICK_PROMPTS.map((q) => (
               <button
                 key={q}
                 type="button"
                 disabled={sending}
                 onClick={() => handleSend(q)}
-                style={{
-                  flexShrink: 0,
-                  padding: '0.25rem 0.625rem',
-                  borderRadius: '9999rem',
-                  border: '1px solid #e2e8f0',
-                  backgroundColor: '#f8fafc',
-                  fontSize: '0.75rem',
-                  color: '#334155',
-                  cursor: 'pointer',
-                }}
+                className={styles.promptChip}
               >
                 {q}
               </button>
             ))}
           </div>
 
-          <div
-            ref={listRef}
-            style={{
-              flex: 1,
-              overflowY: 'auto',
-              padding: '0.875rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.625rem',
-              backgroundColor: '#f8fafc',
-            }}
-          >
+          <div ref={listRef} className={styles.messages}>
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                style={{
-                  alignSelf: msg.isUser ? 'flex-end' : 'flex-start',
-                  maxWidth: '88%',
-                  padding: '0.625rem 0.875rem',
-                  borderRadius: '0.875rem',
-                  backgroundColor: msg.isUser ? '#6d28d9' : '#ffffff',
-                  color: msg.isUser ? '#ffffff' : '#0f172a',
-                  fontSize: '0.85rem',
-                  lineHeight: 1.45,
-                  boxShadow: msg.isUser ? 'none' : '0 0.0625rem 0.25rem rgba(15, 23, 42, 0.08)',
-                }}
+                className={`${styles.message} ${msg.isUser ? styles.userMessage : ''}`}
               >
-                <div style={{ whiteSpace: 'pre-wrap' }}>{renderFormattedText(msg.text)}</div>
+                <div className={styles.messageText}>{renderFormattedText(msg.text)}</div>
 
                 {msg.pendingAction && (
-                  <div
-                    style={{
-                      marginTop: '0.625rem',
-                      padding: '0.625rem',
-                      borderRadius: '0.625rem',
-                      backgroundColor: '#f8fafc',
-                      border: '1px solid #ddd6fe',
-                      color: '#0f172a',
-                    }}
-                  >
-                    <div style={{ fontWeight: 600, fontSize: '0.825rem' }}>
-                      {msg.pendingAction.title}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '0.75rem',
-                        color: '#475569',
-                        marginTop: '0.2rem',
-                      }}
-                    >
-                      {msg.pendingAction.summary}
-                    </div>
+                  <div className={styles.actionCard}>
+                    <div className={styles.actionTitle}>{msg.pendingAction.title}</div>
+                    <div className={styles.actionSummary}>{msg.pendingAction.summary}</div>
                     {msg.pendingAction.resolved !== undefined ? (
                       <div
-                        style={{
-                          marginTop: '0.5rem',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          color: msg.pendingAction.resolved ? '#16a34a' : '#64748b',
-                        }}
+                        className={`${styles.actionStatus} ${
+                          msg.pendingAction.resolved ? styles.actionConfirmed : ''
+                        }`}
                       >
                         {msg.pendingAction.resolved ? 'Confirmed' : 'Cancelled'}
                       </div>
                     ) : (
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'flex-end',
-                          gap: '0.5rem',
-                          marginTop: '0.625rem',
-                        }}
-                      >
+                      <div className={styles.actionButtons}>
                         <button
                           type="button"
                           disabled={resolving}
                           onClick={() => handleAction(msg.id, false)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.25rem',
-                            padding: '0.25rem 0.625rem',
-                            borderRadius: '0.5rem',
-                            border: '1px solid #cbd5e1',
-                            background: '#ffffff',
-                            fontSize: '0.75rem',
-                            cursor: 'pointer',
-                          }}
+                          className={styles.secondaryButton}
                         >
                           <Ban size={12} /> Cancel
                         </button>
@@ -364,19 +240,7 @@ export const AssistantDrawer = () => {
                           type="button"
                           disabled={resolving}
                           onClick={() => handleAction(msg.id, true)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.25rem',
-                            padding: '0.25rem 0.75rem',
-                            borderRadius: '0.5rem',
-                            border: 'none',
-                            background: '#6d28d9',
-                            color: '#ffffff',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
+                          className={styles.primaryButton}
                         >
                           <Check size={12} /> Confirm
                         </button>
@@ -386,17 +250,7 @@ export const AssistantDrawer = () => {
                 )}
               </div>
             ))}
-            {sending && (
-              <div
-                style={{
-                  alignSelf: 'flex-start',
-                  fontSize: '0.75rem',
-                  color: '#64748b',
-                }}
-              >
-                Thinking...
-              </div>
-            )}
+            {sending && <div className={styles.thinking}>Thinking...</div>}
           </div>
 
           <form
@@ -404,44 +258,20 @@ export const AssistantDrawer = () => {
               e.preventDefault();
               void handleSend();
             }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.625rem 0.75rem',
-              borderTop: '1px solid #e2e8f0',
-              backgroundColor: '#ffffff',
-            }}
+            className={styles.composer}
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask anything or give a command..."
-              style={{
-                flex: 1,
-                border: '1px solid #e2e8f0',
-                borderRadius: '0.5rem',
-                padding: '0.5rem 0.75rem',
-                fontSize: '0.85rem',
-                outline: 'none',
-              }}
+              className={styles.input}
             />
             <button
               type="submit"
               disabled={sending || !input.trim()}
               aria-label="Send message"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0.5rem 0.75rem',
-                borderRadius: '0.5rem',
-                border: 'none',
-                backgroundColor: '#6d28d9',
-                color: '#ffffff',
-                cursor: 'pointer',
-              }}
+              className={styles.sendButton}
             >
               <Send size={15} />
             </button>

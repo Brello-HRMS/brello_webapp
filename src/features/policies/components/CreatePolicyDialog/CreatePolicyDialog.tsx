@@ -217,9 +217,7 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
               rows={4}
             />
             {errors.description?.message && (
-              <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
-                {errors.description.message}
-              </span>
+              <span className={styles.fieldError}>{errors.description.message}</span>
             )}
           </div>
 
@@ -243,9 +241,7 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
               )}
             />
             {errors.policyType?.message && (
-              <span style={{ color: 'var(--color-error, #ef4444)', fontSize: '12px' }}>
-                {errors.policyType.message}
-              </span>
+              <span className={styles.fieldError}>{errors.policyType.message}</span>
             )}
           </div>
 
@@ -294,16 +290,7 @@ export const CreatePolicyDialog: React.FC<CreatePolicyDialogProps> = ({
             )}
           />
           {errors.content?.message && (
-            <span
-              style={{
-                color: 'var(--color-error, #ef4444)',
-                fontSize: '12px',
-                marginTop: '6px',
-                display: 'block',
-              }}
-            >
-              {errors.content.message}
-            </span>
+            <span className={styles.fieldErrorBlock}>{errors.content.message}</span>
           )}
           <p className={styles.editorHint}>Visible to employees after saving</p>
         </div>

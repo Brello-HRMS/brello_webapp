@@ -1,24 +1,20 @@
-@use '../../../../assets/styles/mixins' as *;
-
 .projectLeadBar {
-  background: linear-gradient(90deg, var(--color-primary-50) 0%, var(--color-white) 100%);
-  border: 1px solid var(--color-primary-100);
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
   padding: var(--spacing-4) var(--spacing-6);
   display: flex;
   align-items: center;
   gap: var(--spacing-4);
-  box-shadow: 0 0.125rem 0.25rem var(--color-shadow-light);
+  box-shadow: var(--shadow-xs);
 
   .label {
-    @include text-clamp(0.625rem, 0.75rem);
-    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
     color: var(--color-primary-700);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     background: var(--color-primary-100);
-    padding: 0.25rem 0.625rem;
-    border-radius: 1.25rem;
+    padding: 0.125rem var(--spacing-2);
+    border-radius: var(--radius-full);
   }
 
   .leadInfo {
@@ -30,13 +26,13 @@
       width: 2rem;
       height: 2rem;
       border-radius: 50%;
-      background-color: var(--color-primary-200);
+      background-color: var(--color-primary-100);
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--color-primary-700);
-      font-weight: var(--font-weight-bold);
-      @include text-clamp(0.75rem, 0.875rem);
+      font-weight: var(--font-weight-semibold);
+      font-size: var(--font-size-xs);
     }
 
     .name {

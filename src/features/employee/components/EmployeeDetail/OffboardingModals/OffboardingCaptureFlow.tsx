@@ -231,10 +231,10 @@ export const OffboardingCaptureFlow: React.FC<Props> = ({
 
       {step === 2 && (
         <div>
-          <div className={styles.lockdownCard} style={{ marginTop: 0, marginBottom: '24px' }}>
+          <div className={`${styles.lockdownCard} ${styles.lockdownCardFlush}`}>
             <Briefcase className={styles.lockIcon} size={20} />
-            <div className={styles.lockContent} style={{ width: '100%' }}>
-              <h4 style={{ marginBottom: '16px' }}>Locked after offboarding initiated</h4>
+            <div className={`${styles.lockContent} ${styles.lockContentFull}`}>
+              <h4 className={styles.lockedHeading}>Locked after offboarding initiated</h4>
               <div className={styles.lockedItemsList}>
                 <div className={styles.lockedItem}>
                   <span className={styles.lockedItemLabel}>Department</span>
@@ -297,7 +297,7 @@ export const OffboardingCaptureFlow: React.FC<Props> = ({
             />
           </div>
 
-          <div style={{ marginTop: '32px' }}>
+          <div className={styles.spacedBlock}>
             <Controller
               name="schedule_exit_interview"
               control={control}

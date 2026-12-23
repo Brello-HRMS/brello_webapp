@@ -5,10 +5,11 @@ export const ToastProvider = () => {
   return (
     <ToastContainer
       toastStyle={{
-        borderLeft: '4px solid #16A34A',
-        borderRadius: '12px',
-        paddingInlineStart: '2rem',
-        paddingInlineEnd: '2rem',
+        border: '1px solid var(--color-gray-200)',
+        borderRadius: 'var(--radius-lg)',
+        boxShadow: 'var(--shadow-lg)',
+        paddingInlineStart: '1.25rem',
+        paddingInlineEnd: '1.25rem',
         paddingBlock: '1rem',
         width: '400px',
       }}

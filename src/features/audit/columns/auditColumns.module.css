@@ -6,46 +6,55 @@
 }
 
 .entityType {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-500);
   text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 
 .entityName {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   color: var(--color-text-primary);
 }
 
 .actorName {
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
 }
 
 .actorEmail {
-  font-size: 0.6875rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
 }
 
 .time {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
   white-space: nowrap;
 }
 
 .viewBtn {
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: 0.25rem;
-  padding: 0.1875rem 0.625rem;
-  font-size: 0.75rem;
+  height: 1.75rem;
+  padding: 0 var(--spacing-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-700);
   cursor: pointer;
-  color: var(--color-text-primary);
-  transition: background 0.15s;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 }
 
 .viewBtn:hover {
-  background: var(--color-surface);
+  background: var(--color-gray-50);
+  border-color: var(--color-gray-400);
+}
+
+.viewBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

@@ -9,8 +9,8 @@ import styles from './PricingSection.module.scss';
 import type { PlanData, BillingCycle } from '../../types';
 
 const PLAN_ICON_MAP: Record<string, { icon: typeof Zap; iconColor: string }> = {
-  standard: { icon: Zap, iconColor: '#16a34a' },
-  premium: { icon: Crown, iconColor: '#7c3aed' },
+  standard: { icon: Zap, iconColor: 'var(--color-success-600)' },
+  premium: { icon: Crown, iconColor: 'var(--color-primary-purple)' },
 };
 
 interface PricingSectionProps {

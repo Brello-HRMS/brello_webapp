@@ -51,12 +51,7 @@ export const LeaveTypesCard: React.FC = () => {
           {allocatedDays}/{totalLeaveDays} Allocated
         </div>
         {errors.leaveTypes?.root?.message && (
-          <p
-            className={styles.errorMessage}
-            style={{ color: 'red', fontSize: '0.875rem', marginTop: '0.5rem' }}
-          >
-            {errors.leaveTypes.root.message}
-          </p>
+          <p className={styles.errorMessage}>{errors.leaveTypes.root.message}</p>
         )}
 
         <div className={styles.section}>

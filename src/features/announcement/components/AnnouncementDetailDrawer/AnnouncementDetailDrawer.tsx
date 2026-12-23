@@ -78,10 +78,7 @@ export const AnnouncementDetailDrawer: React.FC<AnnouncementDetailDrawerProps> =
               <div className={styles.attachmentList}>
                 {announcement.attachments.map((att, idx) => (
                   <div key={att.id ?? idx} className={styles.attachmentItem}>
-                    <FileText
-                      size={14}
-                      style={{ color: 'var(--color-primary-border)', flexShrink: 0 }}
-                    />
+                    <FileText size={14} className={styles.attachmentIcon} />
                     <span className={styles.attachmentName}>{att.file_name}</span>
                     {att.file_url && (
                       <a

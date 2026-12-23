@@ -91,7 +91,7 @@ export const employeeColumns: ColumnDef<Employee>[] = [
       return (
         <span
           style={{
-            color: isActive ? 'var(--color-primary-500)' : 'var(--color-warning-500)',
+            color: isActive ? 'var(--color-success-700)' : 'var(--color-warning-700)',
             fontWeight: 500,
           }}
         >

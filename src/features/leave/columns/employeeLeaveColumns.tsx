@@ -3,6 +3,8 @@ import moment from 'moment';
 
 import { StatusBadge } from '../../../components/common';
 
+import styles from './employeeLeaveColumns.module.scss';
+
 import type { ColumnDef } from '@tanstack/react-table';
 import type { LeaveRequest } from '../types/leaveRequestTypes';
 
@@ -32,12 +34,12 @@ export const employeeLeaveColumns = ({
         ? HALF_DAY_LABELS[row.original.half_day_slot] || row.original.half_day_slot
         : 'Half Day';
       return (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontWeight: 500 }}>
+        <div className={styles.dateCell}>
+          <span className={styles.dateLabel}>
             {row.original.leave_type_name ? `${row.original.leave_type_name} · ` : ''}
             {from} {from !== to ? `- ${to}` : ''}
           </span>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+          <span className={styles.subText}>
             {row.original.total_days} {row.original.total_days === 1 ? 'day' : 'days'}
             {row.original.is_half_day ? ` (${slotLabel})` : ''}
           </span>
@@ -53,19 +55,8 @@ export const employeeLeaveColumns = ({
       const note = row.original.manager_note;
       return (
         <div title={note ? `${reason} (Note: ${note})` : reason}>
-          <div
-            style={{
-              maxWidth: 200,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {reason}
-          </div>
-          {note && (
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Note: {note}</div>
-          )}
+          <div className={styles.reasonText}>{reason}</div>
+          {note && <div className={styles.subText}>Note: {note}</div>}
         </div>
       );
     },
@@ -85,19 +76,14 @@ export const employeeLeaveColumns = ({
       const req = row.original;
 
       return (
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+        <div className={styles.actions}>
           {req.status === 'DRAFT' && (
             <>
               {onSubmit && (
                 <button
                   onClick={() => onSubmit(req)}
                   title="Submit for approval"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: 'var(--primary-600)',
-                  }}
+                  className={`${styles.iconBtn} ${styles.primaryAction}`}
                 >
                   <Send size={16} />
                 </button>
@@ -106,12 +92,7 @@ export const employeeLeaveColumns = ({
                 <button
                   onClick={() => onDelete(req)}
                   title="Delete draft"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: 'var(--danger-600)',
-                  }}
+                  className={`${styles.iconBtn} ${styles.dangerAction}`}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -126,12 +107,7 @@ export const employeeLeaveColumns = ({
               <button
                 onClick={() => onCancel(req)}
                 title="Cancel request"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: 'var(--danger-600)',
-                }}
+                className={`${styles.iconBtn} ${styles.dangerAction}`}
               >
                 <XCircle size={16} />
               </button>
