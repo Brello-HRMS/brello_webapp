@@ -1,0 +1,549 @@
+$left-pane: 19rem; // keep in sync with LEFT_PANE_WIDTH (304px)
+$row-height: 2.25rem; // ROW_HEIGHT (36px)
+$scale-height: 3.25rem;
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 2rem;
+  min-width: 0;
+}
+
+.linkButton {
+  border: none;
+  background: transparent;
+  color: var(--brand);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ─── Toolbar ─────────────────────────────────────────────────────────────────
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.zoom {
+  display: inline-flex;
+  padding: 0.125rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-gray-50);
+}
+
+.zoomOption {
+  height: 1.875rem;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: 0.25rem;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+.zoomOptionActive {
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-button);
+}
+
+.todayButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.125rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-white);
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-50);
+  }
+}
+
+.toolbarHint {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+// ─── Grid container ──────────────────────────────────────────────────────────
+.scroller {
+  position: relative;
+  max-height: calc(100vh - 19rem);
+  min-height: 16rem;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-white);
+}
+
+.canvas {
+  position: relative;
+}
+
+.headerRow {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  height: $scale-height;
+  background: var(--color-white);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 $left-pane;
+  width: $left-pane;
+  padding: 0 0.875rem 0.5rem;
+  background: var(--color-white);
+  border-right: 1px solid var(--color-border);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+// ─── Scale ───────────────────────────────────────────────────────────────────
+.scale {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.scaleRow {
+  position: relative;
+  flex: 1;
+}
+
+.scaleTop,
+.scaleBottom {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  border-left: 1px solid var(--color-border-light);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.scaleTop {
+  padding-left: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+
+  span {
+    position: sticky;
+    left: calc(#{$left-pane} + 0.5rem);
+  }
+}
+
+.scaleBottom {
+  justify-content: center;
+  font-size: 0.6875rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.scaleWeekend {
+  color: var(--color-text-muted);
+}
+
+.scaleToday {
+  color: var(--color-white);
+  font-weight: var(--font-weight-semibold);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0.1875rem 0.125rem;
+    z-index: -1;
+    border-radius: 0.25rem;
+    background: var(--brand);
+  }
+}
+
+// ─── Body & background layer ─────────────────────────────────────────────────
+.body {
+  position: relative;
+}
+
+.grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: $left-pane;
+  right: 0;
+  pointer-events: none;
+}
+
+.gridWeekend {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-gray-50);
+}
+
+.gridLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--color-border-light);
+}
+
+.todayLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  border-left: 2px solid var(--brand);
+}
+
+// ─── Rows ────────────────────────────────────────────────────────────────────
+.row {
+  position: relative;
+  display: flex;
+  height: $row-height;
+  border-bottom: 1px solid var(--color-border-light);
+
+  &:hover .rowLabel,
+  &:hover .track {
+    background-color: rgba(16, 24, 40, 0.02);
+  }
+}
+
+.rowLabel {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 $left-pane;
+  width: $left-pane;
+  padding: 0 0.75rem 0 1.75rem;
+  background: var(--color-white);
+  border-right: 1px solid var(--color-border);
+  min-width: 0;
+}
+
+.rowLabelButton {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .rowTitle,
+  &:hover .groupTitle {
+    color: var(--brand);
+  }
+}
+
+.rowKey {
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.rowTitle {
+  font-size: 0.8125rem;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.groupRow {
+  background: var(--color-gray-50);
+}
+
+.groupLabel {
+  padding-left: 0.25rem;
+  background: var(--color-gray-50);
+}
+
+.groupToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: none;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-200);
+  }
+}
+
+.groupTitle {
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.groupCount {
+  margin-left: auto;
+  font-size: 0.6875rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  position: relative;
+  flex-shrink: 0;
+}
+
+// ─── Bars ────────────────────────────────────────────────────────────────────
+.bar {
+  position: absolute;
+  top: 0.4375rem;
+  height: 1.375rem;
+  z-index: 2;
+  border-radius: 0.25rem;
+  color: #fff;
+  user-select: none;
+  touch-action: none;
+}
+
+.barSummary {
+  top: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid;
+  background: transparent;
+
+  .barLabel {
+    display: none;
+  }
+}
+
+.barDone {
+  opacity: 0.45;
+}
+
+.barDraggable .barBody {
+  cursor: grab;
+}
+
+.barDragging {
+  z-index: 3;
+  box-shadow: 0 6px 16px -4px rgba(16, 24, 40, 0.3);
+
+  .barBody {
+    cursor: grabbing;
+  }
+}
+
+.barBody {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.5rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-text-primary);
+    outline-offset: 1px;
+    border-radius: 0.25rem;
+  }
+}
+
+.barLabel {
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barHandle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0.5rem;
+  cursor: ew-resize;
+}
+
+.barHandleStart {
+  left: -0.125rem;
+}
+
+.barHandleEnd {
+  right: -0.125rem;
+}
+
+.nothingScheduled {
+  margin: 0;
+  padding: 1rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border);
+  border-radius: 0.5rem;
+}
+
+// ─── Unscheduled ─────────────────────────────────────────────────────────────
+.unscheduled {
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-white);
+}
+
+.unscheduledToggle {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--color-gray-50);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.unscheduledCount {
+  padding: 0 0.4375rem;
+  border-radius: 999px;
+  background: var(--color-gray-200);
+  font-size: 0.6875rem;
+  line-height: 1.125rem;
+  color: var(--color-text-secondary);
+}
+
+.unscheduledList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.unscheduledRow {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.unscheduledTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+
+  span:last-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &:hover span:last-child {
+    color: var(--brand);
+  }
+}
+
+.unscheduledActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.dateField {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+
+  input {
+    height: 1.875rem;
+    padding: 0 0.375rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.375rem;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--color-text-primary);
+
+    &:focus {
+      outline: none;
+      border-color: var(--brand-mid);
+    }
+  }
+}
+
+.scheduleButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  height: 1.875rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-white);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-50);
+  }
+}

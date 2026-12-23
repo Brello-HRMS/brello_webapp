@@ -12,6 +12,7 @@ import { OtpForm } from '../features/auth/components/OtpForm/OtpForm';
 
 import { adminRoutes } from './adminRoutes';
 import { employeeRoutes } from './employeeRoutes';
+import { workRoutes } from './workRoutes';
 
 const OfferPortalPage = lazy(() => import('../pages/offer-portal/OfferPortalPage'));
 
@@ -77,6 +78,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/dashboard" replace /> },
       ...adminRoutes,
       ...employeeRoutes,
+      ...workRoutes,
       { path: '*', element: <div>404 Not Found</div> },
     ],
   },

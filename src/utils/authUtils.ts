@@ -54,3 +54,5 @@ export const getCurrentAppName = (): string | undefined => {
 };
 
 export const isAdminApp = (): boolean => getCurrentAppName() === 'ADMIN';
+
+export const isWorkApp = (): boolean => getCurrentAppName()?.toUpperCase() === 'WORK';

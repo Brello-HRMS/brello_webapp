@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutGrid, Shield, User, Users, Wallet } from 'lucide-react';
+import { Kanban, LayoutGrid, Shield, User, Users, Wallet } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import { getAuthResponse } from '../../../utils/authUtils';
@@ -14,6 +14,7 @@ const getAppIcon = (name: string) => {
   const lowerName = name.toLowerCase();
   if (lowerName.includes('admin')) return <Shield size={16} />;
   if (lowerName.includes('employee')) return <User size={16} />;
+  if (lowerName.includes('work') || lowerName.includes('project')) return <Kanban size={16} />;
   if (lowerName.includes('hr')) return <Users size={16} />;
   if (lowerName.includes('payroll')) return <Wallet size={16} />;
   return <LayoutGrid size={16} />;
@@ -30,6 +31,7 @@ export const AppSwitcher: React.FC = () => {
       const response = await switchApp({ appId });
       const { data } = response;
 
+      const targetApp = apps.find((a) => a.id === appId);
       const authResponseStr = getCookie('auth_response');
       if (authResponseStr && data) {
         const auth = JSON.parse(authResponseStr);
@@ -38,7 +40,8 @@ export const AppSwitcher: React.FC = () => {
         setCookie('auth_response', JSON.stringify(auth));
 
         // Use window.location to trigger a full refresh and re-route based on new appId
-        window.location.assign('/dashboard');
+        const isWork = targetApp?.name?.toUpperCase() === 'WORK';
+        window.location.assign(isWork ? '/work' : '/dashboard');
       }
     } catch {
       toast.error('Failed to switch app');

@@ -1,0 +1,360 @@
+import { apiClient } from '../../../lib/axios';
+
+import type {
+  WorkAutomationRule,
+  WorkBoardResponse,
+  WorkComment,
+  WorkCustomField,
+  WorkFieldType,
+  WorkHealthStatus,
+  WorkInsights,
+  WorkLinkType,
+  WorkProject,
+  WorkProjectSummary,
+  WorkSavedFilter,
+  WorkSpacePage,
+  WorkSprint,
+  WorkStatusCategory,
+  WorkTask,
+  WorkTaskAttachment,
+  WorkTaskDetailResponse,
+  WorkTaskLink,
+  WorkTaskPriority,
+  WorkTaskType,
+  WorkTimeLog,
+  WorkWorkflowStatus,
+} from '../types/workTypes';
+
+const BASE = '/work';
+
+/** The axios interceptor returns `{ success, data, timestamp }`; peel off `data`. */
+const unwrap = <T>(res: unknown): T => {
+  const r = res as { data?: T };
+  return (r?.data !== undefined ? r.data : res) as T;
+};
+
+// ─── Projects ────────────────────────────────────────────────────────────────
+
+export const listWorkProjects = async (): Promise<WorkProjectSummary[]> =>
+  unwrap(await apiClient.get(`${BASE}/projects`));
+
+export interface CreateWorkProjectPayload {
+  name: string;
+  key_prefix?: string;
+  description?: string;
+  color?: string;
+}
+
+export const createWorkProject = async (payload: CreateWorkProjectPayload): Promise<WorkProject> =>
+  unwrap(await apiClient.post(`${BASE}/projects`, payload));
+
+export interface UpdateWorkProjectPayload {
+  name?: string;
+  description?: string;
+  color?: string;
+  health_status?: WorkHealthStatus;
+  owner_id?: string;
+}
+
+export const updateWorkProject = async (
+  projectId: string,
+  payload: UpdateWorkProjectPayload,
+): Promise<WorkProject> => unwrap(await apiClient.patch(`${BASE}/projects/${projectId}`, payload));
+
+export const deleteWorkProject = async (projectId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/projects/${projectId}`));
+
+export const getMyFocus = async (): Promise<WorkTask[]> =>
+  unwrap(await apiClient.get(`${BASE}/my-focus`));
+
+export const getWorkBoard = async (projectId: string): Promise<WorkBoardResponse> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/board`));
+
+// ─── Workflow statuses ───────────────────────────────────────────────────────
+
+export interface CreateWorkStatusPayload {
+  name: string;
+  category: WorkStatusCategory;
+  color: string;
+  wip_limit?: number | null;
+}
+
+export const createWorkStatus = async (
+  projectId: string,
+  payload: CreateWorkStatusPayload,
+): Promise<WorkWorkflowStatus> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/statuses`, payload));
+
+export type UpdateWorkStatusPayload = Partial<
+  Pick<
+    WorkWorkflowStatus,
+    | 'name'
+    | 'category'
+    | 'color'
+    | 'position'
+    | 'wip_limit'
+    | 'allowed_next_status_ids'
+    | 'require_resolution'
+  >
+>;
+
+export const updateWorkStatus = async (
+  statusId: string,
+  payload: UpdateWorkStatusPayload,
+): Promise<WorkWorkflowStatus> =>
+  unwrap(await apiClient.patch(`${BASE}/statuses/${statusId}`, payload));
+
+export const deleteWorkStatus = async (statusId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/statuses/${statusId}`));
+
+// ─── Custom fields ───────────────────────────────────────────────────────────
+
+export interface CreateWorkFieldPayload {
+  label: string;
+  field_type: WorkFieldType;
+  options?: Array<{ label: string; value: string; color?: string }>;
+  is_required?: boolean;
+  show_on_card?: boolean;
+}
+
+export const createWorkCustomField = async (
+  projectId: string,
+  payload: CreateWorkFieldPayload,
+): Promise<WorkCustomField> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/fields`, payload));
+
+export const deleteWorkCustomField = async (fieldId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/fields/${fieldId}`));
+
+// ─── Tasks ───────────────────────────────────────────────────────────────────
+
+export interface CreateWorkTaskPayload {
+  title: string;
+  description?: string;
+  status_id?: string;
+  parent_task_id?: string;
+  sprint_id?: string | null;
+  epic_id?: string | null;
+  task_type?: WorkTaskType;
+  priority?: WorkTaskPriority;
+  assignee_id?: string | null;
+  start_date?: string | null;
+  due_date?: string | null;
+  story_points?: number | null;
+  labels?: string[];
+  is_triage?: boolean;
+  custom_values?: Record<string, unknown>;
+}
+
+export const createWorkTask = async (
+  projectId: string,
+  payload: CreateWorkTaskPayload,
+): Promise<WorkTask> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/tasks`, payload));
+
+export const getWorkTaskDetail = async (taskId: string): Promise<WorkTaskDetailResponse> =>
+  unwrap(await apiClient.get(`${BASE}/tasks/${taskId}`));
+
+export type UpdateWorkTaskPayload = Partial<
+  Pick<
+    WorkTask,
+    | 'title'
+    | 'description'
+    | 'status_id'
+    | 'task_type'
+    | 'priority'
+    | 'assignee_id'
+    | 'start_date'
+    | 'due_date'
+    | 'sprint_id'
+    | 'epic_id'
+    | 'story_points'
+    | 'resolution'
+    | 'is_triage'
+    | 'position'
+    | 'is_flagged'
+    | 'labels'
+    | 'custom_values'
+  >
+>;
+
+export const updateWorkTask = async (
+  taskId: string,
+  payload: UpdateWorkTaskPayload,
+): Promise<WorkTask> => unwrap(await apiClient.patch(`${BASE}/tasks/${taskId}`, payload));
+
+export const deleteWorkTask = async (taskId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/tasks/${taskId}`));
+
+export const cloneWorkTask = async (taskId: string): Promise<WorkTask> =>
+  unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/clone`, {}));
+
+export const addWorkComment = async (
+  taskId: string,
+  payload: { body: string; is_internal?: boolean },
+): Promise<WorkComment> =>
+  unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/comments`, payload));
+
+export const updateWorkComment = async (
+  commentId: string,
+  payload: { body: string; is_internal?: boolean },
+): Promise<WorkComment> => unwrap(await apiClient.patch(`${BASE}/comments/${commentId}`, payload));
+
+export const deleteWorkComment = async (commentId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/comments/${commentId}`));
+
+export const listWorkTimeLogs = async (taskId: string): Promise<WorkTimeLog[]> =>
+  unwrap(await apiClient.get(`${BASE}/tasks/${taskId}/time-logs`));
+
+export const deleteWorkTimeLog = async (
+  logId: string,
+): Promise<{ deleted: boolean; total_logged_minutes: number }> =>
+  unwrap(await apiClient.delete(`${BASE}/time-logs/${logId}`));
+
+export const logWorkTime = async (
+  taskId: string,
+  payload: { minutes: number; is_billable?: boolean; note?: string },
+): Promise<{ total_logged_minutes: number }> =>
+  unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/time-logs`, payload));
+
+// ─── Sprints ─────────────────────────────────────────────────────────────────
+
+export const listWorkSprints = async (projectId: string): Promise<WorkSprint[]> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/sprints`));
+
+export interface CreateWorkSprintPayload {
+  name: string;
+  goal?: string;
+  start_date?: string;
+  end_date?: string;
+}
+
+export const createWorkSprint = async (
+  projectId: string,
+  payload: CreateWorkSprintPayload,
+): Promise<WorkSprint> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/sprints`, payload));
+
+export interface UpdateWorkSprintPayload {
+  name?: string;
+  goal?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+}
+
+export const updateWorkSprint = async (
+  sprintId: string,
+  payload: UpdateWorkSprintPayload,
+): Promise<WorkSprint> => unwrap(await apiClient.patch(`${BASE}/sprints/${sprintId}`, payload));
+
+export const deleteWorkSprint = async (
+  sprintId: string,
+): Promise<{ deleted: boolean; movedToBacklogCount: number }> =>
+  unwrap(await apiClient.delete(`${BASE}/sprints/${sprintId}`));
+
+export const startWorkSprint = async (sprintId: string): Promise<WorkSprint> =>
+  unwrap(await apiClient.post(`${BASE}/sprints/${sprintId}/start`, {}));
+
+export const completeWorkSprint = async (
+  sprintId: string,
+): Promise<{ sprint: WorkSprint; rolledOverCount: number; completedPoints: number }> =>
+  unwrap(await apiClient.post(`${BASE}/sprints/${sprintId}/complete`, {}));
+
+// ─── Links ───────────────────────────────────────────────────────────────────
+
+export const listWorkLinks = async (projectId: string): Promise<WorkTaskLink[]> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/links`));
+
+export const addWorkTaskLink = async (
+  taskId: string,
+  payload: { target_task_id: string; link_type: WorkLinkType },
+): Promise<WorkTaskLink> => unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/links`, payload));
+
+export const deleteWorkTaskLink = async (linkId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/links/${linkId}`));
+
+// ─── Automations ─────────────────────────────────────────────────────────────
+
+export interface CreateWorkAutomationPayload {
+  name: string;
+  trigger_type: WorkAutomationRule['trigger_type'];
+  conditions?: Record<string, unknown>;
+  actions: Record<string, unknown>;
+}
+
+export const listWorkAutomations = async (projectId: string): Promise<WorkAutomationRule[]> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/automations`));
+
+export const createWorkAutomation = async (
+  projectId: string,
+  payload: CreateWorkAutomationPayload,
+): Promise<WorkAutomationRule> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/automations`, payload));
+
+export interface UpdateWorkAutomationPayload {
+  name?: string;
+  is_enabled?: boolean;
+  conditions?: Record<string, unknown>;
+  actions?: Record<string, unknown>;
+}
+
+export const updateWorkAutomation = async (
+  ruleId: string,
+  payload: UpdateWorkAutomationPayload,
+): Promise<WorkAutomationRule> =>
+  unwrap(await apiClient.patch(`${BASE}/automations/${ruleId}`, payload));
+
+export const deleteWorkAutomation = async (ruleId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/automations/${ruleId}`));
+
+// ─── Docs (space pages) ──────────────────────────────────────────────────────
+
+export const listWorkPages = async (projectId: string): Promise<WorkSpacePage[]> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/pages`));
+
+export const createWorkPage = async (
+  projectId: string,
+  payload: { title: string; content?: string; parent_page_id?: string | null },
+): Promise<WorkSpacePage> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/pages`, payload));
+
+export const updateWorkPage = async (
+  pageId: string,
+  payload: { title?: string; content?: string; is_verified?: boolean },
+): Promise<WorkSpacePage> => unwrap(await apiClient.patch(`${BASE}/pages/${pageId}`, payload));
+
+export const deleteWorkPage = async (pageId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/pages/${pageId}`));
+
+// ─── Insights ────────────────────────────────────────────────────────────────
+
+export const getWorkInsights = async (projectId: string): Promise<WorkInsights> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/insights`));
+
+// ─── Saved filters ───────────────────────────────────────────────────────────
+
+export const listWorkFilters = async (projectId: string): Promise<WorkSavedFilter[]> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/filters`));
+
+export const createWorkFilter = async (
+  projectId: string,
+  payload: { name: string; query: string },
+): Promise<WorkSavedFilter> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/filters`, payload));
+
+export const deleteWorkFilter = async (filterId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/filters/${filterId}`));
+
+// ─── Attachments ─────────────────────────────────────────────────────────────
+
+export const listTaskAttachments = async (taskId: string): Promise<WorkTaskAttachment[]> =>
+  unwrap(await apiClient.get(`${BASE}/tasks/${taskId}/attachments`));
+
+export const addTaskAttachment = async (
+  taskId: string,
+  payload: { file_name: string; file_url: string; mime_type?: string; file_size?: number },
+): Promise<WorkTaskAttachment> =>
+  unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/attachments`, payload));
+
+export const deleteTaskAttachment = async (attachmentId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/attachments/${attachmentId}`));

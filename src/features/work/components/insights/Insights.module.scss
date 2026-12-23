@@ -1,0 +1,437 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+// ─── Inline stat row (no card grid) ──────────────────────────────────────────
+.statRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1rem 2.5rem;
+  margin: 0;
+  padding: 0.25rem 0 1rem;
+  border-bottom: 1px solid var(--color-border);
+
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  dt {
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    font-size: 1.5rem;
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+  }
+}
+
+.statSub {
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+// ─── Panels ──────────────────────────────────────────────────────────────────
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-white);
+}
+
+.panelWide {
+  grid-column: 1 / -1;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 1rem 0;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.panelDescription {
+  margin: 0.125rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.tableToggle {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-white);
+  font-size: 0.75rem;
+  color: var(--color-text-primary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-50);
+  }
+}
+
+.panelBody {
+  flex: 1;
+  padding: 0.75rem 1rem 1rem;
+}
+
+// ─── Chart primitives ────────────────────────────────────────────────────────
+.chartWrap {
+  position: relative;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.axisText {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.endLabel,
+.capLabel {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.endLabelMuted {
+  font-size: 11px;
+  fill: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+}
+
+.legendLine,
+.legendLineDashed {
+  width: 1rem;
+  border-top: 2px solid;
+}
+
+.legendLineDashed {
+  border-top-style: dashed;
+}
+
+.tooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 0.5rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-white);
+  box-shadow: 0 6px 16px -4px rgba(16, 24, 40, 0.18);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 5;
+
+  strong {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  b {
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.chartFootnote {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+// ─── Status distribution ─────────────────────────────────────────────────────
+.distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.segmentBar {
+  display: flex;
+  gap: 2px; // surface gap between fills
+  height: 0.75rem;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.segment {
+  display: block;
+  flex-basis: 0;
+  min-width: 2px;
+  height: 100%;
+  transition: opacity 0.12s ease;
+}
+
+.distributionLegend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.25rem 1rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: 0.25rem;
+    font-size: 0.8125rem;
+  }
+}
+
+.legendRowActive {
+  background: var(--color-gray-50);
+}
+
+.swatchLarge {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legendName {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.legendValue {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.legendPct {
+  width: 2.5rem;
+  text-align: right;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+// ─── Row lists (epics, workload, due) ────────────────────────────────────────
+.rowList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rowButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.375rem;
+  border: none;
+  border-bottom: 1px solid var(--color-border-light);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-50);
+  }
+}
+
+.rowKey {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rowProgress {
+  width: 8rem;
+  display: inline-flex;
+}
+
+.rowPct {
+  width: 2.5rem;
+  text-align: right;
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.workloadRow {
+  display: grid;
+  grid-template-columns: 10rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4375rem 0.375rem;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.workloadName {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.workloadBar {
+  display: flex;
+  gap: 2px;
+  height: 0.625rem;
+  min-width: 0.5rem;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.workloadNumbers {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    color: var(--color-text-primary);
+  }
+}
+
+.dueOverdue,
+.dueSoon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dueOverdue {
+  color: var(--color-error-700);
+  font-weight: var(--font-weight-medium);
+}
+
+.dueSoon {
+  color: var(--color-text-secondary);
+}
+
+.dueDate {
+  color: var(--color-text-muted);
+  margin-left: 0.25rem;
+}
+
+// ─── Table view ──────────────────────────────────────────────────────────────
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid var(--color-border-light);
+    text-align: right;
+  }
+
+  th:first-child {
+    text-align: left;
+    font-weight: var(--font-weight-medium);
+  }
+
+  thead th {
+    font-size: 0.75rem;
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-secondary);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

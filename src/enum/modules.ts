@@ -75,6 +75,9 @@ export enum ModuleCode {
   EMP_HR_LETTERS = 'EMP_HR_LETTERS',
   EMP_POLICY = 'EMP_POLICY',
   EMP_ANNOUNCEMENT = 'EMP_ANNOUNCEMENT',
+
+  // Work & Project Management App
+  WORK_BOARD = 'WORK_BOARD',
 }
 
 export const ActionCode = {

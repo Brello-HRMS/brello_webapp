@@ -1,0 +1,15 @@
+export const workKeys = {
+  all: ['work'] as const,
+  projects: () => [...workKeys.all, 'projects'] as const,
+  myFocus: () => [...workKeys.all, 'my-focus'] as const,
+  board: (projectId: string) => [...workKeys.all, 'board', projectId] as const,
+  task: (taskId: string) => [...workKeys.all, 'task', taskId] as const,
+  attachments: (taskId: string) => [...workKeys.all, 'task', taskId, 'attachments'] as const,
+  timeLogs: (taskId: string) => [...workKeys.all, 'task', taskId, 'time-logs'] as const,
+  sprints: (projectId: string) => [...workKeys.all, 'sprints', projectId] as const,
+  links: (projectId: string) => [...workKeys.all, 'links', projectId] as const,
+  automations: (projectId: string) => [...workKeys.all, 'automations', projectId] as const,
+  pages: (projectId: string) => [...workKeys.all, 'pages', projectId] as const,
+  insights: (projectId: string) => [...workKeys.all, 'insights', projectId] as const,
+  filters: (projectId: string) => [...workKeys.all, 'filters', projectId] as const,
+};

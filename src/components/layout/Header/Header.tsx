@@ -20,7 +20,7 @@ import profileAvatar from '../../../assets/image/dummy_profile.png';
 import { Popover } from '../../common/Popover';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useLogout } from '../../../features/auth/api/useLogout';
-import { getAuthUser, isAdminApp } from '../../../utils/authUtils';
+import { getAuthUser, isAdminApp, isWorkApp } from '../../../utils/authUtils';
 import { useEmployeeDetail } from '../../../features/employee/hooks/useEmployeeDetail';
 
 import { AppSwitcher } from './AppSwitcher';
@@ -106,7 +106,7 @@ export const Header: React.FC<HeaderProps> = () => {
     employeeDetails?.designation?.title ||
     employeeDetails?.profile?.designation ||
     primaryRoleLabel ||
-    (isAdminApp() ? 'Admin' : 'Employee');
+    (isWorkApp() ? 'Work' : isAdminApp() ? 'Admin' : 'Employee');
 
   const avatarUrl = employeeDetails?.avatar || profileAvatar;
   const moduleRoots = isAdminApp() ? ADMIN_MODULE_ROOTS : EMPLOYEE_MODULE_ROOTS;
