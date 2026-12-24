@@ -337,7 +337,7 @@ test.describe('Attendance E2E Flows', () => {
 
     await page.goto('/attendance/daily');
 
-    await expect(page.getByRole('heading', { name: 'Daily Preview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Daily attendance' })).toBeVisible();
     await expect(page.getByText('Asha Rao')).toBeVisible();
     await expect(page.getByText('Regular shift')).toBeVisible();
 

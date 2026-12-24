@@ -301,12 +301,14 @@ test.describe('Leave E2E Flows', () => {
     await expect(page.getByRole('heading', { name: 'My Leave' })).toBeVisible();
     await expect(page.getByText('Casual Leave')).toBeVisible();
     await expect(page.getByText('Sick Leave')).toBeVisible();
-    await expect(page.getByText('No Leave Requests Found')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No leave requests yet' })).toBeVisible();
 
-    await page.getByRole('button', { name: /Apply for Leave/i }).click();
+    await page.getByRole('button', { name: 'Apply for leave', exact: true }).click();
 
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Apply Leave', exact: true })).toBeVisible();
+    await expect(
+      dialog.getByRole('heading', { name: 'Apply for leave', exact: true }),
+    ).toBeVisible();
 
     await dialog.locator('select').selectOption('lt-casual');
 
@@ -320,7 +322,7 @@ test.describe('Leave E2E Flows', () => {
     await expect(dialog.getByText('Days: 2')).toBeVisible();
     await dialog.locator('textarea').fill('Family function out of town');
 
-    await dialog.getByRole('button', { name: 'Apply Leave' }).click();
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
 
     await expect.poll(() => createdRequests.length).toBe(1);
     expect(createdRequests[0]).toMatchObject({
@@ -358,7 +360,7 @@ test.describe('Leave E2E Flows', () => {
     await approveDialog.getByRole('button', { name: 'Approve leave' }).click();
 
     await expect(approveDialog).toBeHidden();
-    await expect(page.getByText('APPROVED', { exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Approved', exact: true })).toBeVisible();
 
     // Open Request Details modal for Vikram Patel and reject
     await page.getByText('Vikram Patel').click();
@@ -370,6 +372,6 @@ test.describe('Leave E2E Flows', () => {
     await rejectDialog.getByRole('button', { name: 'Reject request' }).click();
 
     await expect(rejectDialog).toBeHidden();
-    await expect(page.getByText('REJECTED', { exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Rejected', exact: true })).toBeVisible();
   });
 });

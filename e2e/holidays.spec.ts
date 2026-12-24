@@ -235,24 +235,25 @@ test.describe('Holidays E2E Flows', () => {
 
     await page.goto('/attendance/holidays');
 
-    await expect(page.getByText('No Calendars Added Yet')).toBeVisible();
-    await page.getByRole('button', { name: /Add Holiday Calendar/i }).click();
+    await expect(page.getByRole('heading', { name: 'No calendars yet' })).toBeVisible();
+    await page.getByRole('button', { name: 'Add calendar', exact: true }).click();
 
     const createDialog = page.getByRole('dialog');
-    await expect(createDialog.getByText('Add New Calendar')).toBeVisible();
-    await createDialog.getByPlaceholder('e.g. India - 2026').fill(`India - ${currentYear}`);
+    await expect(createDialog.getByText('Add calendar', { exact: true })).toBeVisible();
+    await createDialog.getByPlaceholder(`Holidays ${currentYear}`).fill(`India - ${currentYear}`);
     await createDialog.locator('select').selectOption(currentYear);
     await createDialog.getByRole('button', { name: 'Create calendar' }).click();
 
     await expect(page.getByRole('heading', { name: 'Holidays' })).toBeVisible();
     await expect(page.getByText('India', { exact: true })).toBeVisible();
-    await expect(page.getByText('0 Holidays scheduled')).toBeVisible();
+    await expect(page.getByText('0 holidays scheduled')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Edit Calendar' }).click();
+    await page.getByRole('button', { name: 'Calendar actions' }).click();
+    await page.getByText('Edit name or year', { exact: true }).click();
 
     const editDialog = page.getByRole('dialog');
-    await expect(editDialog.getByText('Edit Calendar')).toBeVisible();
-    const nameInput = editDialog.getByPlaceholder('e.g. India - 2026');
+    await expect(editDialog.getByText('Edit calendar', { exact: true })).toBeVisible();
+    const nameInput = editDialog.getByPlaceholder(`Holidays ${currentYear}`);
     await nameInput.fill(`India HQ - ${currentYear}`);
     await editDialog.getByRole('button', { name: 'Save changes' }).click();
 
@@ -279,26 +280,27 @@ test.describe('Holidays E2E Flows', () => {
 
     await page.goto('/attendance/holidays');
 
-    await expect(page.getByText('1 Holiday scheduled')).toBeVisible();
+    await expect(page.getByText('1 holiday scheduled')).toBeVisible();
     await page.getByText('India', { exact: true }).click();
 
     await expect(page).toHaveURL(/\/attendance\/holidays\/cal-1$/);
     await expect(page.getByRole('heading', { name: `India - ${currentYear}` })).toBeVisible();
-    await expect(page.getByText('1 Holidays scheduled')).toBeVisible();
+    await expect(page.getByText(`1 holiday in ${currentYear}`)).toBeVisible();
+
+    // Calendar view shows the holiday; list view (the default) shows it as a row
+    await page.getByRole('button', { name: 'Calendar view' }).click();
     await expect(page.getByText('Republic Day')).toBeVisible();
+    await page.getByRole('button', { name: 'List view' }).click();
+    await expect(page.getByRole('cell', { name: 'Republic Day', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Public', exact: true })).toBeVisible();
 
-    // Switch to list view (first toggle button in header actions) and add a new holiday
-    await page.locator('button', { has: page.locator('svg.lucide-list') }).click();
-    await expect(page.getByRole('cell', { name: 'Republic Day' })).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'PUBLIC', exact: true })).toBeVisible();
-
-    await page.getByRole('button', { name: /Add Holiday/i }).click();
+    await page.getByRole('button', { name: 'Add holiday', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('Add Holiday')).toBeVisible();
+    await expect(dialog.getByText('Add holiday', { exact: true })).toBeVisible();
     await dialog.getByPlaceholder('e.g. Christmas Day').fill('Founders Day');
     await dialog.getByText('15', { exact: true }).first().click();
-    await dialog.getByRole('button', { name: 'Save Holiday' }).click();
+    await dialog.getByRole('button', { name: 'Save holiday', exact: true }).click();
 
-    await expect(page.getByRole('cell', { name: 'Founders Day' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Founders Day', exact: true })).toBeVisible();
   });
 });

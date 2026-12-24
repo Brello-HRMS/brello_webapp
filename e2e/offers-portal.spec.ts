@@ -71,14 +71,14 @@ test.describe('Offer Approvals & Public Candidate Portal E2E', () => {
     await expect(page.getByText('Rohan Kapoor')).toBeVisible();
 
     await page.getByRole('button', { name: 'Reject' }).click();
-    await expect(page.getByRole('heading', { name: 'Reject Offer Step' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reject offer' })).toBeVisible();
     await page
       .getByPlaceholder('e.g. Compensation exceeds budget approval...')
       .fill('Over budget for Q4');
-    await page.getByRole('button', { name: 'Confirm Reject' }).click();
+    await page.getByRole('button', { name: 'Confirm reject', exact: true }).click();
 
     expect(lastRejectComment).toBe('Over budget for Q4');
-    await expect(page.getByText('No Pending Approvals')).toBeVisible();
+    await expect(page.getByText('Nothing to approve')).toBeVisible();
   });
 
   test('candidate views offer portal and accepts an offer', async ({ page }) => {
@@ -132,11 +132,11 @@ test.describe('Offer Approvals & Public Candidate Portal E2E', () => {
     await expect(page.getByText(/Dear\s+Meera Iyer/i)).toBeVisible();
     await expect(page.getByText('Platform Architect').first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'Accept Offer' }).click();
-    await expect(page.getByRole('heading', { name: 'Confirm Acceptance' })).toBeVisible();
-    await page.getByRole('button', { name: 'Confirm Acceptance' }).click();
+    await page.getByRole('button', { name: 'Accept offer', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Accept this offer?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Yes, accept offer' }).click();
 
-    await expect(page.getByText(/You have accepted the offer/i)).toBeVisible();
+    await expect(page.getByText(/You’ve accepted the offer/i)).toBeVisible();
     expect(acceptedToken).toBe('tok-accept');
   });
 
@@ -176,14 +176,14 @@ test.describe('Offer Approvals & Public Candidate Portal E2E', () => {
 
     await page.goto('/offer/portal/tok-negotiate');
 
-    await page.getByRole('button', { name: 'Request Changes' }).click();
+    await page.getByRole('button', { name: 'Request changes', exact: true }).click();
     await page.getByPlaceholder('e.g. 900000').fill('3400000');
     await page
-      .getByPlaceholder('Please describe your expectations or concerns...')
+      .getByPlaceholder('e.g. a later joining date, or a different salary')
       .fill('Requesting alignment with base band');
-    await page.getByRole('button', { name: 'Send Request' }).click();
+    await page.getByRole('button', { name: 'Send request', exact: true }).click();
 
-    await expect(page.getByText(/Your request has been sent to the HR team/i)).toBeVisible();
+    await expect(page.getByText(/Your request has been sent/i)).toBeVisible();
     expect(requestPayload).toMatchObject({
       expected_salary: 3400000,
       comments: 'Requesting alignment with base band',

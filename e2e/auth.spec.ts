@@ -60,7 +60,7 @@ test.describe('Authentication & Onboarding E2E', () => {
     await page.goto('/auth/login');
     await expect(page.getByPlaceholder('Enter your password')).toHaveCount(0);
     await page.getByPlaceholder('example@company.com').fill('asha@acme.com');
-    await page.getByRole('button', { name: 'Send OTP' }).click();
+    await page.getByRole('button', { name: 'Send code' }).click();
 
     await expect(page).toHaveURL(/\/auth\/otp$/);
     expect(otpEmail).toBe('asha@acme.com');
@@ -104,7 +104,7 @@ test.describe('Authentication & Onboarding E2E', () => {
     await textInputs.nth(3).fill('9876543210');
     await page.locator('#terms').check();
 
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page).toHaveURL(/\/auth\/otp$/);
     expect(registerPayload).toMatchObject({
       first_name: 'Priya',

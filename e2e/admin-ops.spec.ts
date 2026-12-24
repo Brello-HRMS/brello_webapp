@@ -44,10 +44,8 @@ test.describe('Admin Access Control, Announcements, Policies & Timesheet Approva
     await expect(page.getByText('Payroll Reviewer')).toBeVisible();
     await page.getByRole('button', { name: 'Delete' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Delete Role' })).toBeVisible();
-    await expect(
-      page.getByText(/Are you sure you want to delete the role "Payroll Reviewer"/i),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Delete role?' })).toBeVisible();
+    await expect(page.getByText(/"Payroll Reviewer" will be deleted/i)).toBeVisible();
 
     await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
 
@@ -103,7 +101,8 @@ test.describe('Admin Access Control, Announcements, Policies & Timesheet Approva
     await expect(page.getByText('Neha Kulkarni')).toBeVisible();
     await page.getByRole('button', { name: 'Delete' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Remove User Access' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Remove access?' })).toBeVisible();
+    await expect(page.getByText(/Neha Kulkarni will lose all their roles/i)).toBeVisible();
     await page.getByRole('button', { name: 'Remove', exact: true }).click();
 
     await expect(page.getByText('Neha Kulkarni')).toHaveCount(0);
@@ -152,13 +151,15 @@ test.describe('Admin Access Control, Announcements, Policies & Timesheet Approva
     await page.goto('/announcements');
 
     await expect(page.getByText('Annual Townhall 2026')).toBeVisible();
-    await expect(page.getByText('○ Draft')).toBeVisible();
+    const row = page.getByRole('row', { name: /Annual Townhall 2026/ });
+    await expect(row.getByRole('cell', { name: 'Draft', exact: true })).toBeVisible();
 
+    await page.getByRole('button', { name: 'Actions for Annual Townhall 2026' }).click();
     await page.getByRole('button', { name: 'Publish now' }).click();
-    await expect(page.getByRole('heading', { name: 'Publish announcement?' })).toBeVisible();
-    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Publish now?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Publish now', exact: true }).last().click();
 
-    await expect(page.getByText('● Published')).toBeVisible();
+    await expect(row.getByRole('cell', { name: 'Published', exact: true })).toBeVisible();
   });
 
   test('displays grouped policies and searches on /organisation/policy', async ({ page }) => {
@@ -271,8 +272,8 @@ test.describe('Admin Access Control, Announcements, Policies & Timesheet Approva
 
     await page.goto('/project/timesheet');
 
-    await page.getByRole('button', { name: 'Team Approvals' }).click();
-    await expect(page.getByText('Team Timesheet Entries')).toBeVisible();
+    await page.getByRole('button', { name: 'Team approvals' }).click();
+    await expect(page.getByRole('heading', { name: 'Team timesheets' })).toBeVisible();
     await expect(page.getByText('Asha Rao')).toBeVisible();
     await expect(page.getByText('Vikram Mehta')).toBeVisible();
 
@@ -280,11 +281,11 @@ test.describe('Admin Access Control, Announcements, Policies & Timesheet Approva
     await expect(page.getByText('Asha Rao')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Reject' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Reject Timesheet Entry?' })).toBeVisible();
-    await page.getByPlaceholder('Rejection reason (optional)...').fill('Please split by task');
+    await expect(page.getByRole('heading', { name: 'Reject timesheet entry?' })).toBeVisible();
+    await page.getByPlaceholder('Reason (optional)').fill('Please split by task');
     await page.getByRole('button', { name: 'Reject', exact: true }).last().click();
 
     expect(rejectedReason).toBe('Please split by task');
-    await expect(page.getByText('No timesheet entries found for this filter.')).toBeVisible();
+    await expect(page.getByText('Nothing to approve — you are all caught up.')).toBeVisible();
   });
 });

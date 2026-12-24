@@ -69,11 +69,11 @@ test.describe('Employee Directory & Self-Service Profile E2E', () => {
     await expect(page.getByText('Vikram Mehta')).toBeVisible();
     await expect(page.getByText('Asha Rao')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Delete' }).first().click();
-    await expect(page.getByText('Delete Employee').first()).toBeVisible();
-    await expect(page.getByText(/Are you sure you want to delete Vikram Mehta/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Actions for Vikram Mehta' }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Delete Vikram Mehta?' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Delete Employee' }).click();
+    await page.getByRole('button', { name: 'Delete employee', exact: true }).click();
     await expect(page.getByText('Vikram Mehta')).toHaveCount(0);
   });
 
@@ -119,11 +119,12 @@ test.describe('Employee Directory & Self-Service Profile E2E', () => {
 
     await page.goto('/profile');
 
-    await expect(page.getByRole('heading', { name: 'Personal Information' })).toBeVisible();
-    await page.getByRole('button', { name: 'Edit Details' }).click();
+    const personal = page.getByRole('region', { name: 'Personal info' });
+    await expect(personal.getByRole('heading', { name: 'Personal info' })).toBeVisible();
+    await personal.getByRole('button', { name: 'Edit', exact: true }).click();
 
-    await page.locator('#profile-present-address').fill('99 Indiranagar, Bengaluru');
-    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await personal.locator('#personal-presentAddress').fill('99 Indiranagar, Bengaluru');
+    await personal.getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(page.getByText('99 Indiranagar, Bengaluru')).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Security' })).toHaveCount(0);

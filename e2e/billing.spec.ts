@@ -155,6 +155,96 @@ const PLANS = [
   },
 ];
 
+function createPendingInvoice(
+  state: MockState,
+  plan: (typeof PLANS)[number],
+  cycle: 'Monthly' | 'Annual',
+): MockInvoice {
+  for (const inv of state.invoices) {
+    if (['Pending', 'Failed', 'Overdue'].includes(inv.invoice_status)) {
+      inv.invoice_status = 'Cancelled';
+    }
+  }
+  const n = state.invoices.length + 1;
+  const unitPrice =
+    cycle === 'Annual' ? plan.price_per_employee_annual : plan.price_per_employee_monthly;
+  const subtotal = 5 * unitPrice;
+  const gst = Math.round(subtotal * 18) / 100;
+  const inv: MockInvoice = {
+    id: `inv-${n}`,
+    invoice_number: `BRL-202611-000${n}`,
+    subscription_id: 'sub-1',
+    plan_id_snapshot: plan.id,
+    plan_name_snapshot: plan.name,
+    billing_cycle: cycle,
+    billing_profile_snapshot: null,
+    billing_period_start: '2026-11-30',
+    billing_period_end: '2026-12-30',
+    invoice_date: new Date().toISOString(),
+    due_date: new Date(Date.now() + 7 * 86400_000).toISOString(),
+    employee_count_snapshot: 5,
+    price_per_employee: unitPrice,
+    subtotal,
+    gst_rate: 18,
+    gst_amount: gst,
+    total: subtotal + gst,
+    invoice_status: 'Pending',
+    paid_at: null,
+    pdf_s3_key: null,
+    line_items: [
+      {
+        id: `li-${n}`,
+        invoice_id: `inv-${n}`,
+        line_description: `${plan.name} Plan Users (${cycle})`,
+        quantity: 5,
+        unit_price: unitPrice,
+        amount: subtotal,
+      },
+    ],
+  };
+  state.invoices.unshift(inv);
+  return inv;
+}
+
+function buildPreview(
+  kind: 'change' | 'renewal',
+  applied: 'immediate' | 'next_cycle',
+  plan: (typeof PLANS)[number],
+  cycle: 'Monthly' | 'Annual',
+) {
+  const unitPrice =
+    cycle === 'Annual' ? plan.price_per_employee_annual : plan.price_per_employee_monthly;
+  const subtotal = 5 * unitPrice;
+  const gst = Math.round(subtotal * 18) / 100;
+  return {
+    kind,
+    applied,
+    plan: { id: plan.id, name: plan.name },
+    billing_cycle: cycle,
+    period_start: '2026-11-30',
+    period_end: '2026-12-30',
+    employee_count: 5,
+    price_per_employee: unitPrice,
+    subtotal,
+    gst_rate: 18,
+    gst_amount: gst,
+    total: subtotal + gst,
+    proration_amount: 0,
+    amount_due_now: applied === 'immediate' ? subtotal + gst : 0,
+    existing_invoice_id: null,
+  };
+}
+
+/** Marks the invoice paid and moves the subscription onto its plan. */
+function markInvoicePaid(state: MockState, inv: MockInvoice) {
+  inv.invoice_status = 'Paid';
+  inv.paid_at = new Date().toISOString();
+  state.planId = inv.plan_id_snapshot;
+  state.cycle = inv.billing_cycle;
+  state.subStatus = 'Active';
+  state.endDate = new Date(Date.now() + 30 * 86400_000).toISOString();
+}
+
 async function setupAuthenticatedApp(page: Page, state: MockState) {
   const authCookieValue = encodeURIComponent(
     JSON.stringify({
@@ -182,6 +272,25 @@ async function setupAuthenticatedApp(page: Page, state: MockState) {
       path: '/',
     },
   ]);
+
+  // Fake Razorpay checkout SDK: the popup "pays" at once and calls the handler.
+  await page.route('https://checkout.razorpay.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `window.Razorpay = function (opts) {
+        this.open = function () {
+          setTimeout(function () {
+            opts.handler({
+              razorpay_payment_id: 'pay_e2e_123',
+              razorpay_order_id: opts.order_id,
+              razorpay_signature: 'sig_e2e_123',
+            });
+          }, 0);
+        };
+      };`,
+    }),
+  );
 
   await page.route('https://rzp.io/**', async (route) => {
     const reqUrl = new URL(route.request().url());
@@ -349,6 +458,68 @@ async function setupAuthenticatedApp(page: Page, state: MockState) {
       });
     }
 
+    if (path === '/billing/profile') {
+      return json({
+        id: 'bp-1',
+        legal_business_name: 'Acme Pvt Ltd',
+        billing_email: 'admin@acme.com',
+      });
+    }
+
+    if (path === '/billing/subscriptions/change-plan/preview' && req.method() === 'POST') {
+      const body = JSON.parse(req.postData() ?? '{}');
+      const targetPlan = PLANS.find((p) => p.id === body.plan_id)!;
+      const currentPlan = PLANS.find((p) => p.id === state.planId)!;
+      const immediate =
+        state.subStatus === 'Expired' || targetPlan.tier_rank > currentPlan.tier_rank;
+      return json(
+        buildPreview(
+          'change',
+          immediate ? 'immediate' : 'next_cycle',
+          targetPlan,
+          body.billing_cycle,
+        ),
+      );
+    }
+
+    if (path === '/billing/subscriptions/renew/preview') {
+      const plan = PLANS.find((p) => p.id === (state.pendingPlanId ?? state.planId))!;
+      return json(buildPreview('renewal', 'immediate', plan, state.pendingCycle ?? state.cycle));
+    }
+
+    if (path === '/billing/subscriptions/renew' && req.method() === 'POST') {
+      const plan = PLANS.find((p) => p.id === (state.pendingPlanId ?? state.planId))!;
+      const inv = createPendingInvoice(state, plan, state.pendingCycle ?? state.cycle);
+      return json({
+        subscription: { id: 'sub-1' },
+        invoice: inv,
+        reused: false,
+        period_start: inv.billing_period_start,
+        period_end: inv.billing_period_end,
+      });
+    }
+
+    if (path === '/billing/payments/initiate' && req.method() === 'POST') {
+      const body = JSON.parse(req.postData() ?? '{}');
+      const inv = state.invoices.find((i) => i.id === body.invoice_id)!;
+      return json({
+        payment_id: `pay_ref_${inv.id}`,
+        razorpay_order_id: `order_${inv.id}`,
+        razorpay_key_id: 'rzp_test_e2e',
+        amount: Math.round(inv.total * 100),
+        currency: 'INR',
+        invoice_number: inv.invoice_number,
+      });
+    }
+
+    if (path === '/billing/payments/verify' && req.method() === 'POST') {
+      const body = JSON.parse(req.postData() ?? '{}');
+      const invId = String(body.razorpay_order_id).replace('order_', '');
+      const inv = state.invoices.find((i) => i.id === invId)!;
+      markInvoicePaid(state, inv);
+      return json({ status: 'Success', invoice: inv, next_renewal_date: state.endDate });
+    }
+
     if (path === '/billing/subscriptions/change-plan' && req.method() === 'POST') {
       const body = JSON.parse(req.postData() ?? '{}');
       const targetPlan = PLANS.find((p) => p.id === body.plan_id)!;
@@ -371,51 +542,7 @@ async function setupAuthenticatedApp(page: Page, state: MockState) {
         });
       }
 
-      for (const inv of state.invoices) {
-        if (['Pending', 'Failed', 'Overdue'].includes(inv.invoice_status)) {
-          inv.invoice_status = 'Cancelled';
-        }
-      }
-
-      const unitPrice =
-        body.billing_cycle === 'Annual'
-          ? targetPlan.price_per_employee_annual
-          : targetPlan.price_per_employee_monthly;
-      const subtotal = 5 * unitPrice;
-      const gst = Math.round(subtotal * 18) / 100;
-      const newInv: MockInvoice = {
-        id: `inv-${state.invoices.length + 1}`,
-        invoice_number: `BRL-202611-000${state.invoices.length + 1}`,
-        subscription_id: 'sub-1',
-        plan_id_snapshot: targetPlan.id,
-        plan_name_snapshot: targetPlan.name,
-        billing_cycle: body.billing_cycle,
-        billing_profile_snapshot: null,
-        billing_period_start: '2026-11-30',
-        billing_period_end: '2026-12-30',
-        invoice_date: new Date().toISOString(),
-        due_date: new Date(Date.now() + 7 * 86400_000).toISOString(),
-        employee_count_snapshot: 5,
-        price_per_employee: unitPrice,
-        subtotal,
-        gst_rate: 18,
-        gst_amount: gst,
-        total: subtotal + gst,
-        invoice_status: 'Pending',
-        paid_at: null,
-        pdf_s3_key: null,
-        line_items: [
-          {
-            id: `li-${state.invoices.length + 1}`,
-            invoice_id: `inv-${state.invoices.length + 1}`,
-            line_description: `${targetPlan.name} Plan Users (${body.billing_cycle})`,
-            quantity: 5,
-            unit_price: unitPrice,
-            amount: subtotal,
-          },
-        ],
-      };
-      state.invoices.unshift(newInv);
+      const newInv = createPendingInvoice(state, targetPlan, body.billing_cycle);
       return json({
         subscription: { id: 'sub-1', plan_id: state.planId },
         invoice: newInv,
@@ -476,12 +603,7 @@ async function setupAuthenticatedApp(page: Page, state: MockState) {
       const body = JSON.parse(req.postData() ?? '{}');
       const invId = String(body.razorpay_payment_link_id).replace('plink_', '');
       const inv = state.invoices.find((i) => i.id === invId)!;
-      inv.invoice_status = 'Paid';
-      inv.paid_at = new Date().toISOString();
-      state.planId = inv.plan_id_snapshot;
-      state.cycle = inv.billing_cycle;
-      state.subStatus = 'Active';
-      state.endDate = new Date(Date.now() + 30 * 86400_000).toISOString();
+      markInvoicePaid(state, inv);
       return json({
         status: 'Success',
         invoice: inv,
@@ -494,7 +616,7 @@ async function setupAuthenticatedApp(page: Page, state: MockState) {
 }
 
 test.describe('Billing & Plan Flows (Playwright E2E)', () => {
-  test('Plan page has no Cancel Subscription or Send Invoice, and upgrade -> detail modal -> Pay Now activates plan', async ({
+  test('Plan page has no Cancel Subscription or Send Invoice, and upgrade -> confirm sheet -> checkout activates plan', async ({
     page,
   }) => {
     const state = createInitialState();
@@ -504,8 +626,8 @@ test.describe('Billing & Plan Flows (Playwright E2E)', () => {
 
     // Expiry warning banner visible (<= 3d), no auto-renew copy, no Cancel Subscription, no Send Invoice
     await expect(page.getByTestId('expiry-warning-banner')).toBeVisible();
-    await expect(page.getByText('Expiry Date')).toBeVisible();
-    await expect(page.getByText('Available Plans')).toBeVisible();
+    await expect(page.getByText('Ends on', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Plans', exact: true })).toBeVisible();
     await expect(page.getByText(/auto-renew/i)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Cancel Subscription/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Send Invoice/i })).toHaveCount(0);
@@ -516,29 +638,21 @@ test.describe('Billing & Plan Flows (Playwright E2E)', () => {
     await expect(sidebarNav.getByText('Invoice', { exact: true })).toBeVisible();
     await expect(sidebarNav.getByText('Payment History', { exact: true })).toHaveCount(0);
 
-    // Upgrade Standard -> Premium -> navigates to /billing/invoice?id=inv-1 with detail modal open
-    await page.getByRole('button', { name: 'Upgrade Now' }).click();
+    // Upgrade Standard -> Premium opens the confirm sheet with the server's amounts
+    await page.getByRole('button', { name: 'Upgrade', exact: true }).click();
+    const sheet = page.getByTestId('plan-change-sheet');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Upgrade to Premium' })).toBeVisible();
 
-    await expect(page).toHaveURL(/\/billing\/invoice\?id=inv-1/);
-    const modal = page.getByTestId('invoice-detail-modal');
-    await expect(modal).toBeVisible();
-    await expect(modal).toContainText('BRL-202611-0001');
-    await expect(page.getByRole('button', { name: /Send Invoice/i })).toHaveCount(0);
-
-    // Verify clean modal layout: wider than 500px and close button does not overlap status pill
-    const modalBox = await modal.boundingBox();
-    const closeBox = await modal.getByRole('button', { name: 'Close modal' }).boundingBox();
-    const statusBox = await modal.getByText('Pending', { exact: true }).boundingBox();
-    expect(modalBox?.width ?? 0).toBeGreaterThanOrEqual(520);
-    expect(statusBox && closeBox && statusBox.x + statusBox.width < closeBox.x).toBe(true);
-
-    // Pay Now generates Razorpay link, opens in same tab, redirects back, and activates plan
-    await modal.getByRole('button', { name: 'Pay Now', exact: true }).click();
-    await expect(page.getByText('Payment Successful!')).toBeVisible();
-    await page.getByRole('button', { name: 'Back to Billing' }).click();
+    // Pay -> Razorpay checkout (stubbed) -> verify -> success receipt
+    await sheet.getByRole('button', { name: /^Pay / }).click();
+    await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible();
+    expect(state.invoices[0]).toMatchObject({ id: 'inv-1', invoice_status: 'Paid' });
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
 
     await expect(page).toHaveURL(/\/billing\/plan$/);
-    await expect(page.locator('h2', { hasText: 'Premium' })).toBeVisible();
+    expect(state.planId).toBe(PREM_PLAN_ID);
+    await expect(page.getByRole('button', { name: 'Current plan', exact: true })).toBeVisible();
   });
 
   test('downgrade plan -> scheduled banner -> cancel pending change', async ({ page }) => {
@@ -548,17 +662,19 @@ test.describe('Billing & Plan Flows (Playwright E2E)', () => {
     await setupAuthenticatedApp(page, state);
 
     await page.goto('/billing/plan');
-    await page.getByRole('button', { name: 'Downgrade Next Cycle' }).click();
+    await page.getByRole('button', { name: 'Downgrade next cycle', exact: true }).click();
 
-    await expect(page.getByText('Schedule Plan Change?')).toBeVisible();
-    await page.getByRole('button', { name: 'Confirm Schedule' }).click();
+    await expect(page.getByRole('heading', { name: 'Schedule plan change?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Schedule change', exact: true }).click();
 
     await expect(page.getByTestId('pending-change-banner')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Scheduled' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Scheduled', exact: true })).toBeDisabled();
 
     await page.getByRole('button', { name: /Cancel pending plan change/i }).click();
     await expect(page.getByTestId('pending-change-banner')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Downgrade Next Cycle' })).toBeEnabled();
+    await expect(
+      page.getByRole('button', { name: 'Downgrade next cycle', exact: true }),
+    ).toBeEnabled();
   });
 
   test('expired plan shows read-only banner across app, and unified Invoice page lists paid/failed/pending with modal download & pay', async ({
@@ -589,18 +705,16 @@ test.describe('Billing & Plan Flows (Playwright E2E)', () => {
     await expect(modal).toContainText('BRL-202610-0001');
     await expect(modal.getByRole('button', { name: 'Pay Now', exact: true })).toHaveCount(0);
 
-    await modal.getByRole('button', { name: 'Download Pdf', exact: true }).click();
+    await modal.getByRole('button', { name: 'Download PDF', exact: true }).click();
     await expect.poll(() => state.pdfDownloads.includes('inv-old-paid')).toBe(true);
 
-    // Go to Plan page -> Renew Plan -> generates pending invoice & unlocks after payment
+    // Go to Plan page -> Renew plan -> confirm sheet -> checkout unlocks the app
     await page.goto('/billing/plan');
-    await page.getByRole('main').getByRole('button', { name: 'Renew Plan' }).click();
-    await expect(page).toHaveURL(/\/billing\/invoice\?id=inv-3/);
-    await expect(page.getByTestId('invoice-detail-modal')).toBeVisible();
-    await page
-      .getByTestId('invoice-detail-modal')
-      .getByRole('button', { name: 'Pay Now', exact: true })
-      .click();
-    await expect(page.getByText('Payment Successful!')).toBeVisible();
+    await page.getByRole('main').getByRole('button', { name: 'Renew plan', exact: true }).click();
+    const sheet = page.getByTestId('plan-change-sheet');
+    await expect(sheet.getByRole('heading', { name: 'Renew Standard' })).toBeVisible();
+    await sheet.getByRole('button', { name: /^Pay / }).click();
+    await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible();
+    expect(state.subStatus).toBe('Active');
   });
 });

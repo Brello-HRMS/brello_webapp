@@ -271,19 +271,18 @@ test.describe('Reimbursement E2E Flows', () => {
     await page.goto('/reimbursement/me');
 
     await expect(page.getByRole('heading', { name: 'Reimbursements', exact: true })).toBeVisible();
-    await expect(page.getByText('No Reimbursements Added Yet')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No reimbursements yet' })).toBeVisible();
 
-    await page.getByRole('button', { name: /Add reimbursement/i }).click();
+    await page.getByRole('button', { name: 'Add reimbursement', exact: true }).click();
 
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('Add Reimbursement')).toBeVisible();
+    await expect(dialog.getByText('Add reimbursement', { exact: true })).toBeVisible();
 
-    await dialog.getByPlaceholder('e.g. Client Dinner').fill('Client Lunch');
-    await dialog.getByRole('button', { name: 'Select date' }).click();
-    await dialog.getByText('1', { exact: true }).first().click();
+    await dialog.getByPlaceholder('e.g. Client dinner').fill('Client Lunch');
+    // Date defaults to today
 
     await dialog.getByPlaceholder('e.g. 2500').fill('2500');
-    await dialog.getByPlaceholder('Provide your description').fill('Team lunch with client');
+    await dialog.getByPlaceholder('What was this expense for?').fill('Team lunch with client');
 
     await dialog.locator('input[type="file"]').setInputFiles({
       name: 'receipt.pdf',
@@ -292,7 +291,7 @@ test.describe('Reimbursement E2E Flows', () => {
     });
     await expect(dialog.getByText('receipt.pdf')).toBeVisible();
 
-    await dialog.getByRole('button', { name: 'Submit Reimbursement' }).click();
+    await dialog.getByRole('button', { name: 'Submit claim', exact: true }).click();
 
     await expect(page.getByText('Reimbursement submitted successfully')).toBeVisible();
     await expect(dialog).toBeHidden();
@@ -308,40 +307,28 @@ test.describe('Reimbursement E2E Flows', () => {
 
     await page.goto('/reimbursement/list');
 
-    await expect(page.getByRole('heading', { name: 'All Reimbursements' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reimbursements', exact: true })).toBeVisible();
     await expect(page.getByText('Asha Rao')).toBeVisible();
     await expect(page.getByText('Vikram Patel')).toBeVisible();
 
-    // Approve & Mark Paid for Client Lunch
+    // Approve Client Lunch from its row, then mark it paid
     const lunchRow = page.locator('tr', { hasText: 'Client Lunch' });
-    await lunchRow.getByRole('button', { name: 'Edit reimbursement' }).click();
+    await lunchRow.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(lunchRow.getByText('Approved · unpaid')).toBeVisible();
+    await lunchRow.getByRole('button', { name: 'Mark paid', exact: true }).click();
+    await expect(lunchRow.getByRole('cell', { name: 'Paid', exact: true })).toBeVisible();
 
-    const approveDrawer = page.getByRole('dialog');
-    await expect(approveDrawer.getByText('Edit Reimbursement Request')).toBeVisible();
-    await approveDrawer.getByRole('button', { name: 'Pending' }).click();
-    await approveDrawer.getByText('Approved', { exact: true }).click();
-    await approveDrawer.getByRole('button', { name: 'Toggle paid' }).click();
-    await approveDrawer.getByRole('button', { name: 'Save' }).click();
-
-    await expect(approveDrawer).toBeHidden();
-    await expect(lunchRow.getByText('✓ Approved')).toBeVisible();
-    await expect(lunchRow.getByText('Yes', { exact: true })).toBeVisible();
-
-    // Reject with reason for Cab Fare
+    // Reject Cab Fare with a reason
     const cabRow = page.locator('tr', { hasText: 'Cab Fare' });
-    await cabRow.getByRole('button', { name: 'Edit reimbursement' }).click();
-
-    const rejectDrawer = page.getByRole('dialog');
-    await expect(rejectDrawer.getByText('Edit Reimbursement Request')).toBeVisible();
-    await rejectDrawer.getByRole('button', { name: 'Pending' }).click();
-    await rejectDrawer.getByText('Rejected', { exact: true }).click();
-    await rejectDrawer
-      .getByPlaceholder('Provide details on why this request was rejected...')
+    await cabRow.getByRole('button', { name: 'Reject', exact: true }).click();
+    const rejectDialog = page.getByRole('dialog');
+    await expect(rejectDialog.getByText('Reject claim', { exact: true })).toBeVisible();
+    await rejectDialog
+      .getByPlaceholder('e.g. Receipt is missing the GST number')
       .fill('Missing itemized bill');
-    await rejectDrawer.getByRole('button', { name: 'Save' }).click();
+    await rejectDialog.getByRole('button', { name: 'Reject', exact: true }).click();
 
-    await expect(rejectDrawer).toBeHidden();
-    await expect(cabRow.getByText('✕ Rejected')).toBeVisible();
-    await expect(cabRow.getByText('No', { exact: true })).toBeVisible();
+    await expect(rejectDialog).toBeHidden();
+    await expect(cabRow.getByRole('cell', { name: 'Rejected', exact: true })).toBeVisible();
   });
 });

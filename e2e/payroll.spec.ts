@@ -182,6 +182,33 @@ async function setupPayrollMockApp(page: Page, appRole: 'ADMIN' | 'EMPLOYEE' = '
         pagination: { page: 1, limit: 200, total: runState?.total_employees ? 1 : 0 },
       });
     }
+    // The run page calculates in one call: prepare roster + process.
+    if (path === '/payroll/runs/run-jun/calculate' && method === 'POST') {
+      itemState = { ...itemState, item_status: 'processed' };
+      runState = {
+        ...runState,
+        run_status: 'completed',
+        total_employees: 1,
+        total_gross: 50000,
+        total_deductions: 1800,
+        total_net: 48200,
+      };
+      return json({
+        run_id: 'run-jun',
+        processed: 1,
+        errors: 0,
+        queued: false,
+        totals: {
+          total_employees: 1,
+          total_gross: 50000,
+          total_deductions: 1800,
+          total_net: 48200,
+          total_reimbursement: 0,
+          total_employer_contribution: 1800,
+        },
+        prepared: { run_id: 'run-jun', total_employees: 1, pending: 1, errors: 0, warnings: [] },
+      });
+    }
     if (path === '/payroll/runs/run-jun/process' && method === 'POST') {
       itemState = { ...itemState, item_status: 'processed' };
       runState = {
@@ -300,28 +327,31 @@ test.describe('Payroll E2E Flows', () => {
     await setupPayrollMockApp(page, 'ADMIN');
     await page.goto('/payroll/runs');
 
-    await page.getByRole('button', { name: /New Payroll Run/i }).click();
+    await page.getByRole('button', { name: 'Run payroll for another month' }).click();
     await page.locator('#run-month').selectOption('jun');
     await page.locator('#run-year').selectOption('2026');
-    await page.getByRole('button', { name: /Create Draft Run/i }).click();
+    await page.getByRole('button', { name: 'Start payroll run' }).click();
 
-    await expect(page.getByText(/Payroll Run — June 2026/i)).toBeVisible();
+    await expect(page).toHaveURL(/\/payroll\/runs\/run-jun$/);
+    await expect(page.getByText(/Payroll — June 2026/i)).toBeVisible();
 
-    await page.getByRole('button', { name: /Prepare Roster/i }).click();
+    // Step 1: calculate (prepares the roster and processes it)
+    await page.getByRole('button', { name: 'Calculate payroll' }).click();
     await expect(page.getByText('Asha Rao')).toBeVisible();
 
-    await page.getByRole('button', { name: /Process Run/i }).click();
-    await expect(page.getByRole('button', { name: /Lock Run/i })).toBeEnabled();
+    // Step 2: approve & publish (locks the run)
+    await page.getByRole('button', { name: 'Approve & publish payslips' }).click();
+    await page.getByRole('button', { name: 'Approve & publish', exact: true }).click();
 
-    await page.getByRole('button', { name: /Lock Run/i }).click();
-    await expect(page.getByRole('button', { name: /Mark Disbursed/i })).toBeVisible();
+    // Step 3: mark as paid with a bank reference
+    await page.getByRole('button', { name: 'Mark as paid' }).click();
+    const paidForm = page.locator('form', { has: page.locator('#disb-ref') });
+    await paidForm.locator('#disb-ref').fill('UTR-JUN-2026');
+    await paidForm.getByRole('button', { name: 'Mark as paid' }).click();
+    await expect(page.getByRole('heading', { name: 'Payroll complete' })).toBeVisible();
 
-    await page.getByRole('button', { name: /Mark Disbursed/i }).click();
-    await page.locator('#disb-ref').fill('UTR-JUN-2026');
-    await page.getByRole('button', { name: /Confirm Disbursement/i }).click();
-    await expect(page.getByText(/DISBURSED/)).toBeVisible();
-
-    await page.getByRole('button', { name: /Payslip/i }).click();
+    // Clicking a processed employee opens their payslip
+    await page.getByText('Asha Rao').click();
     await expect(page.getByText(/Payslip — June 2026/i)).toBeVisible();
   });
 
@@ -329,8 +359,8 @@ test.describe('Payroll E2E Flows', () => {
     await setupPayrollMockApp(page, 'EMPLOYEE');
     await page.goto('/payslips/me');
 
-    await expect(page.getByRole('heading', { name: /My Payslips/i })).toBeVisible();
-    await page.getByRole('button', { name: /View/i }).click();
+    await expect(page.getByRole('heading', { name: 'My payslips' })).toBeVisible();
+    await page.getByRole('row', { name: 'View June 2026 payslip' }).click();
     await expect(page.getByText(/Payslip — June 2026/i)).toBeVisible();
   });
 });
