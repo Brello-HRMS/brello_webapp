@@ -17,17 +17,19 @@ import {
   UNASSIGNED,
   type WorkTaskFilters,
 } from '../../utils/taskFilters';
-import { PRIORITY_META, TASK_TYPE_META } from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
 import { cx } from '../../utils/cx';
 
 import { ConfirmDialog } from './ConfirmDialog';
 import styles from './Settings.module.scss';
 
+import type { WorkSchema } from '../../utils/workSchema';
 import type { WorkSavedFilter, WorkTeamMember } from '../../types/workTypes';
 
 const describeFilters = (
   filters: WorkTaskFilters,
   memberById: Map<string, WorkTeamMember>,
+  schema: WorkSchema,
 ): string => {
   const parts: string[] = [];
   if (filters.text.trim()) parts.push(`Text: “${filters.text.trim()}”`);
@@ -41,11 +43,11 @@ const describeFilters = (
   }
   if (filters.priorities.length) {
     parts.push(
-      `Priority: ${filters.priorities.map((p) => PRIORITY_META[p]?.label ?? p).join(', ')}`,
+      `Priority: ${filters.priorities.map((p) => schema.priorityMeta(p).label ?? p).join(', ')}`,
     );
   }
   if (filters.types.length) {
-    parts.push(`Type: ${filters.types.map((t) => TASK_TYPE_META[t]?.label ?? t).join(', ')}`);
+    parts.push(`Type: ${filters.types.map((t) => schema.typeMeta(t).label ?? t).join(', ')}`);
   }
   if (filters.labels.length) parts.push(`Label: ${filters.labels.join(', ')}`);
   if (filters.flaggedOnly) parts.push('Flagged only');
@@ -54,6 +56,7 @@ const describeFilters = (
 };
 
 export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
+  const schema = useWorkSchema();
   const { memberById } = useWorkBoard(projectId);
   const { data: filters = [], isLoading, isError, refetch } = useWorkFilters(projectId);
   const { canDelete } = useWorkPermissions();
@@ -91,7 +94,7 @@ export const SavedFiltersSection = ({ projectId }: { projectId: string }) => {
           {filters.map((filter) => {
             const parsed = deserializeFilters(filter.query);
             const description = countActiveFilters(parsed)
-              ? describeFilters(parsed, memberById)
+              ? describeFilters(parsed, memberById, schema)
               : 'No conditions';
             const isOwner = filter.owner_id === currentUserId;
             const ownerName = memberById.get(filter.owner_id)?.name;

@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
+
+import { useWorkPreferences } from '../../hooks/useWorkCustomization';
 
 /** Extra things a board card can show. Title, assignee, due date, priority and flags always show. */
 export type CardFieldId = 'key' | 'description' | 'tags' | 'fields' | 'counts' | 'points';
@@ -13,32 +15,34 @@ export const CARD_FIELD_OPTIONS: Array<{ id: CardFieldId; label: string; sprints
     { id: 'points', label: 'Story points', sprintsOnly: true },
   ];
 
-const storageKey = (projectId: string) => `work.board.cardFields.${projectId}`;
+const legacyKey = (projectId: string) => `work.board.cardFields.${projectId}`;
 
-const read = (projectId: string): CardFieldId[] => {
+const clean = (value: unknown): CardFieldId[] =>
+  Array.isArray(value)
+    ? value.filter((v): v is CardFieldId => CARD_FIELD_OPTIONS.some((o) => o.id === v))
+    : [];
+
+/** What this browser stored before layouts were saved on the server */
+const readLegacy = (projectId: string): CardFieldId[] => {
   try {
-    const raw = localStorage.getItem(storageKey(projectId));
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter((v): v is CardFieldId => CARD_FIELD_OPTIONS.some((o) => o.id === v))
-      : [];
+    const raw = localStorage.getItem(legacyKey(projectId));
+    return clean(raw ? JSON.parse(raw) : []);
   } catch {
     return [];
   }
 };
 
-/** Card fields the user opted into, remembered per project in this browser. */
+/** Card fields the user opted into, saved per project on their account. */
 export const useCardFields = (projectId: string) => {
-  const [state, setState] = useState(() => ({ projectId, fields: read(projectId) }));
-  // Re-read when switching projects without remounting
-  const fields = state.projectId === projectId ? state.fields : read(projectId);
+  const { prefs, update } = useWorkPreferences(projectId);
+  const fields = prefs?.card_fields ? clean(prefs.card_fields) : readLegacy(projectId);
 
   const setFields = useCallback(
     (next: CardFieldId[]) => {
-      localStorage.setItem(storageKey(projectId), JSON.stringify(next));
-      setState({ projectId, fields: next });
+      update({ card_fields: next });
+      localStorage.removeItem(legacyKey(projectId));
     },
-    [projectId],
+    [projectId, update],
   );
 
   return [fields, setFields] as const;

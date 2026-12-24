@@ -8,6 +8,7 @@ export type WorkViewId =
   | 'list'
   | 'backlog'
   | 'timeline'
+  | 'workload'
   | 'triage'
   | 'docs'
   | 'reports'
@@ -46,4 +47,4 @@ export interface WorkProjectOutletContext {
 export const useWorkProjectContext = () => useOutletContext<WorkProjectOutletContext>();
 
 /** Views that render the shared filter bar under the tabs */
-export const FILTERABLE_VIEWS: WorkViewId[] = ['board', 'list', 'backlog', 'timeline'];
+export const FILTERABLE_VIEWS: WorkViewId[] = ['board', 'list', 'backlog', 'timeline', 'workload'];

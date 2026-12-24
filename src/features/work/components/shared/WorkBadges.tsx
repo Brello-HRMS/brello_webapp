@@ -1,7 +1,8 @@
 import { Ban, Flag, Repeat, Tag } from 'lucide-react';
 
 import { cx } from '../../utils/cx';
-import { avatarColorFor, initialsFor, PRIORITY_META, TASK_TYPE_META } from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
+import { avatarColorFor, initialsFor } from '../../utils/workMeta';
 
 import styles from './WorkShared.module.scss';
 
@@ -21,7 +22,7 @@ interface TaskTypeIconProps {
 }
 
 export const TaskTypeIcon = ({ type, size = 14, withLabel = false }: TaskTypeIconProps) => {
-  const meta = TASK_TYPE_META[type] ?? TASK_TYPE_META.TASK;
+  const meta = useWorkSchema().typeMeta(type);
   const Icon = meta.icon;
   return (
     <span className={styles.typeIcon} title={meta.label}>
@@ -45,7 +46,7 @@ interface PriorityIconProps {
 }
 
 export const PriorityIcon = ({ priority, withLabel = false, size = 16 }: PriorityIconProps) => {
-  const meta = PRIORITY_META[priority] ?? PRIORITY_META.MEDIUM;
+  const meta = useWorkSchema().priorityMeta(priority);
   const Icon = meta.icon;
   return (
     <span className={styles.priority} title={`${meta.label} priority`}>

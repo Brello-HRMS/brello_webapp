@@ -10,6 +10,7 @@ import {
   useDeleteWorkProject,
   useUpdateWorkProject,
   useWorkClientProjects,
+  useWorkKeyCheck,
 } from '../../hooks/useWorkProjects';
 import { useWorkPermissions } from '../../hooks/useWorkPermissions';
 import { MemberAvatar } from '../shared/WorkBadges';
@@ -35,6 +36,115 @@ const projectSchema = z.object({
 });
 
 type ProjectForm = z.infer<typeof projectSchema>;
+
+// ─── Task key ────────────────────────────────────────────────────────────────
+
+const KEY_FORMAT = /^[A-Z][A-Z0-9]{1,9}$/;
+
+/** The prefix in every task ID (WEB-12). Renaming renumbers nothing. */
+const TaskKeySetting = ({
+  project,
+  canEdit,
+  taskCount,
+}: {
+  project: WorkProject;
+  canEdit: boolean;
+  taskCount: number;
+}) => {
+  const updateProject = useUpdateWorkProject(project.id);
+  const [draft, setDraft] = useState(project.key_prefix);
+  const [confirming, setConfirming] = useState(false);
+  const next = draft.trim().toUpperCase();
+  const changed = next !== project.key_prefix;
+  const wellFormed = KEY_FORMAT.test(next);
+  const { check, isChecking } = useWorkKeyCheck(next, project.id, canEdit && changed && wellFormed);
+  const taken = changed && check && !check.available ? check : null;
+  const canSave = changed && wellFormed && !!check?.available && !isChecking;
+
+  let message: string | null = null;
+  if (changed && next && !wellFormed) message = '2–10 letters or numbers, starting with a letter.';
+  else if (taken?.used_by)
+    message = `Used by “${taken.used_by}”.${taken.suggestion ? ` Try ${taken.suggestion}.` : ''}`;
+
+  return (
+    <div className={styles.card}>
+      <h3 className={styles.cardTitle} id="settings-key-title">
+        Task key
+      </h3>
+      <p className={styles.sectionHint}>
+        Every task ID starts with it, like{' '}
+        <code className={styles.code}>{project.key_prefix}-12</code>.
+        {(project.previous_key_prefixes?.length ?? 0) > 0 && (
+          <> Old keys ({project.previous_key_prefixes?.join(', ')}) still open their tasks.</>
+        )}
+      </p>
+      {canEdit ? (
+        <div className={styles.keyRow}>
+          <input
+            className={cx(styles.formInput, styles.keyInput)}
+            value={draft}
+            maxLength={10}
+            aria-labelledby="settings-key-title"
+            aria-invalid={!!message}
+            aria-describedby="settings-key-message"
+            onChange={(e) => setDraft(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+          />
+          {changed && (
+            <>
+              <button
+                type="button"
+                className={styles.primaryButtonSm}
+                disabled={!canSave || updateProject.isPending}
+                onClick={() => setConfirming(true)}
+              >
+                Rename
+              </button>
+              <button
+                type="button"
+                className={styles.linkButton}
+                onClick={() => setDraft(project.key_prefix)}
+              >
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+      ) : (
+        <code className={styles.code}>{project.key_prefix}</code>
+      )}
+      <p
+        id="settings-key-message"
+        className={message ? styles.formError : styles.smallNote}
+        aria-live="polite"
+      >
+        {message ??
+          (changed && wellFormed
+            ? isChecking
+              ? 'Checking…'
+              : `${project.key_prefix}-12 becomes ${next}-12.`
+            : '\u00a0')}
+      </p>
+
+      <ConfirmDialog
+        isOpen={confirming}
+        title={`Change the key to ${next}?`}
+        confirmLabel="Rename keys"
+        isLoading={updateProject.isPending}
+        onClose={() => setConfirming(false)}
+        onConfirm={() =>
+          updateProject.mutate({ key_prefix: next }, { onSettled: () => setConfirming(false) })
+        }
+        description={
+          <>
+            All {taskCount} {taskCount === 1 ? 'task' : 'tasks'} get the new key and keep their
+            numbers ({project.key_prefix}-12 becomes {next}-12). Links and mentions with the old
+            keys still open the right task. New tasks continue the numbering.
+          </>
+        }
+      />
+    </div>
+  );
+};
 
 // ─── Editable details ────────────────────────────────────────────────────────
 
@@ -243,6 +353,46 @@ const SprintsToggle = ({ project, canEdit }: { project: WorkProject; canEdit: bo
   );
 };
 
+// ─── Workload capacity ───────────────────────────────────────────────────────
+
+/** Weekly limit per person used by the Workload view to flag overload. */
+const CapacitySetting = ({ project, canEdit }: { project: WorkProject; canEdit: boolean }) => {
+  const updateProject = useUpdateWorkProject(project.id);
+  const capacity = project.workload_capacity ?? 10;
+  const unit = project.sprints_enabled !== false ? 'story points' : 'tasks';
+  return (
+    <div className={cx(styles.card, styles.toggleCard)}>
+      <div>
+        <h3 className={styles.cardTitle} id="settings-capacity-title">
+          Weekly capacity
+        </h3>
+        <p className={styles.sectionHint}>
+          The Workload view flags anyone with more than this many {unit} due in a week.
+        </p>
+      </div>
+      <input
+        key={capacity}
+        type="number"
+        min={1}
+        max={500}
+        className={cx(styles.formInput, styles.capacityInput)}
+        defaultValue={capacity}
+        disabled={!canEdit || updateProject.isPending}
+        aria-labelledby="settings-capacity-title"
+        onBlur={(e) => {
+          const next = Math.round(Number(e.target.value));
+          if (!Number.isFinite(next) || next < 1 || next > 500) {
+            e.target.value = String(capacity);
+            showToast('Capacity must be between 1 and 500.', 'error');
+            return;
+          }
+          if (next !== capacity) updateProject.mutate({ workload_capacity: next });
+        }}
+      />
+    </div>
+  );
+};
+
 // ─── Timesheet link ──────────────────────────────────────────────────────────
 
 /**
@@ -343,11 +493,7 @@ export const GeneralSection = ({ projectId }: { projectId: string }) => {
           <h2 id="settings-general-title" className={styles.sectionTitle}>
             General
           </h2>
-          <p className={styles.sectionHint}>
-            Key <code className={styles.code}>{project.key_prefix}</code> · created{' '}
-            {formatLongDate(project.created_at) || '—'}. The key can&apos;t be changed because
-            existing task numbers use it.
-          </p>
+          <p className={styles.sectionHint}>Created {formatLongDate(project.created_at) || '—'}.</p>
         </div>
       </header>
 
@@ -362,7 +508,16 @@ export const GeneralSection = ({ projectId }: { projectId: string }) => {
         <ProjectDetailsReadOnly project={project} owner={memberById.get(project.owner_id)} />
       )}
 
+      <TaskKeySetting
+        key={project.key_prefix}
+        project={project}
+        canEdit={canEdit}
+        taskCount={board.tasks.length}
+      />
+
       <SprintsToggle project={project} canEdit={canEdit} />
+
+      <CapacitySetting project={project} canEdit={canEdit} />
 
       <TimesheetLink project={project} canEdit={canEdit} />
 

@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { Modal } from '../../../../components/common/Modal/Modal';
 import { Button } from '../../../../components/ui/Button/Button';
-import { useCreateWorkProject } from '../../hooks/useWorkProjects';
+import { useCreateWorkProject, useWorkKeyCheck } from '../../hooks/useWorkProjects';
 import { showToast } from '../../../ToastFeature/ShowToast';
 import { WORK_COLOR_SWATCHES } from '../../utils/workMeta';
 import { cx } from '../../utils/cx';
@@ -93,6 +93,15 @@ const CreateProjectForm = ({ onClose }: { onClose: () => void }) => {
   const keyPrefix = useWatch({ control, name: 'key_prefix' });
   const color = useWatch({ control, name: 'color' });
   const keyTouched = formState.dirtyFields.key_prefix;
+  const { check: keyCheck } = useWorkKeyCheck(keyPrefix ?? '');
+  const keyTaken = keyCheck && keyCheck.valid && !keyCheck.available ? keyCheck : null;
+
+  // A suggested key that another project uses steps to the next free one
+  useEffect(() => {
+    if (!keyTouched && keyTaken?.suggestion && keyTaken.suggestion !== keyPrefix) {
+      setValue('key_prefix', keyTaken.suggestion, { shouldValidate: false });
+    }
+  }, [keyTouched, keyTaken, keyPrefix, setValue]);
 
   // Keep the key in sync with the name until the user edits it themselves
   useEffect(() => {
@@ -100,6 +109,10 @@ const CreateProjectForm = ({ onClose }: { onClose: () => void }) => {
   }, [name, keyTouched, setValue]);
 
   function handleCreate(values: ProjectForm) {
+    if (keyTaken) {
+      setShowCustomize(true);
+      return;
+    }
     createProject.mutate(
       {
         name: values.name.trim(),
@@ -112,7 +125,7 @@ const CreateProjectForm = ({ onClose }: { onClose: () => void }) => {
         onSuccess: (project) => {
           showToast(`${project.name} is ready`, 'success');
           onClose();
-          navigate(`/work/${project.id}/board`);
+          navigate(`/work/${project.id}`);
         },
       },
     );
@@ -167,10 +180,12 @@ const CreateProjectForm = ({ onClose }: { onClose: () => void }) => {
         <button
           type="button"
           className={styles.customizeToggle}
-          aria-expanded={showCustomize || !!formState.errors.key_prefix}
+          aria-expanded={
+            showCustomize || !!formState.errors.key_prefix || (!!keyTaken && !!keyTouched)
+          }
           onClick={() => setShowCustomize((v) => !v)}
         >
-          {showCustomize || formState.errors.key_prefix ? (
+          {showCustomize || formState.errors.key_prefix || (keyTaken && keyTouched) ? (
             <ChevronDown size={16} aria-hidden />
           ) : (
             <ChevronRight size={16} aria-hidden />
@@ -182,7 +197,7 @@ const CreateProjectForm = ({ onClose }: { onClose: () => void }) => {
           </span>
         </button>
 
-        {(showCustomize || !!formState.errors.key_prefix) && (
+        {(showCustomize || !!formState.errors.key_prefix || (!!keyTaken && !!keyTouched)) && (
           <>
             <label className={styles.field}>
               <span>Key</span>
@@ -196,8 +211,31 @@ const CreateProjectForm = ({ onClose }: { onClose: () => void }) => {
                 aria-invalid={!!formState.errors.key_prefix}
               />
               <small>Prefix for task IDs, e.g. {(keyPrefix || 'KEY').toUpperCase()}-1</small>
-              {formState.errors.key_prefix && (
+              {formState.errors.key_prefix ? (
                 <em role="alert">{formState.errors.key_prefix.message}</em>
+              ) : (
+                keyTaken &&
+                keyTouched && (
+                  <em role="alert">
+                    Used by “{keyTaken.used_by}”.
+                    {keyTaken.suggestion && (
+                      <>
+                        {' '}
+                        <button
+                          type="button"
+                          className={styles.inlineLink}
+                          onClick={() =>
+                            setValue('key_prefix', keyTaken.suggestion ?? '', {
+                              shouldValidate: true,
+                            })
+                          }
+                        >
+                          Use {keyTaken.suggestion}
+                        </button>
+                      </>
+                    )}
+                  </em>
+                )
               )}
             </label>
 

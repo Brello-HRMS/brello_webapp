@@ -2,7 +2,7 @@ import { AlertTriangle, CalendarClock } from 'lucide-react';
 import moment from 'moment';
 
 import { formatShortDate } from '../../utils/workFormat';
-import { PRIORITY_META, PRIORITY_ORDER } from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
 import { MemberAvatar, PriorityIcon, ProgressBar, TaskTypeIcon } from '../shared/WorkBadges';
 
 import styles from './Insights.module.scss';
@@ -46,7 +46,7 @@ export interface WorkloadRow {
   member: WorkTeamMember | null;
   open: number;
   points: number;
-  byPriority: Record<WorkTaskPriority, number>;
+  byPriority: Partial<Record<WorkTaskPriority, number>>;
 }
 
 export const WorkloadList = ({
@@ -57,14 +57,17 @@ export const WorkloadList = ({
   /** Story points (Sprints mode only) */
   showPoints?: boolean;
 }) => {
+  const schema = useWorkSchema();
+  const order = schema.priorityOrder;
+  const meta = schema.priorityMeta;
   const maxOpen = Math.max(1, ...rows.map((r) => r.open));
   return (
     <>
       <ul className={styles.legend} aria-label="Priority legend">
-        {PRIORITY_ORDER.map((p) => (
+        {order.map((p) => (
           <li key={p}>
             <PriorityIcon priority={p} size={14} />
-            {PRIORITY_META[p].label}
+            {meta(p).label}
           </li>
         ))}
       </ul>
@@ -78,18 +81,21 @@ export const WorkloadList = ({
               className={styles.workloadBar}
               style={{ width: `${(row.open / maxOpen) * 100}%` }}
               role="img"
-              aria-label={PRIORITY_ORDER.filter((p) => row.byPriority[p])
-                .map((p) => `${row.byPriority[p]} ${PRIORITY_META[p].label.toLowerCase()}`)
+              aria-label={order
+                .filter((p) => row.byPriority[p])
+                .map((p) => `${row.byPriority[p]} ${meta(p).label.toLowerCase()}`)
                 .join(', ')}
             >
-              {PRIORITY_ORDER.filter((p) => row.byPriority[p] > 0).map((p) => (
-                <span
-                  key={p}
-                  className={styles.segment}
-                  style={{ flexGrow: row.byPriority[p], backgroundColor: PRIORITY_META[p].color }}
-                  title={`${PRIORITY_META[p].label}: ${row.byPriority[p]}`}
-                />
-              ))}
+              {order
+                .filter((p) => (row.byPriority[p] ?? 0) > 0)
+                .map((p) => (
+                  <span
+                    key={p}
+                    className={styles.segment}
+                    style={{ flexGrow: row.byPriority[p], backgroundColor: meta(p).color }}
+                    title={`${meta(p).label}: ${row.byPriority[p]}`}
+                  />
+                ))}
             </span>
             <span className={styles.workloadNumbers}>
               <b>{row.open}</b> open{showPoints && ` · ${row.points} pts`}

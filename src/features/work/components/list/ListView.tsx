@@ -1,10 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { ChevronDown, ChevronRight, Plus, Rows3 } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkSprints } from '../../hooks/useWorkProjectResources';
 import { useBulkDeleteWorkTasks, useBulkUpdateWorkTasks } from '../../hooks/useWorkTaskMutations';
 import { useWorkPermissions } from '../../hooks/useWorkPermissions';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
+import { useWorkPreferences } from '../../hooks/useWorkCustomization';
 import { useTaskStatusChange } from '../../hooks/useTaskStatusChange';
 import {
   countActiveFilters,
@@ -24,7 +26,17 @@ import { useWorkBlockers } from '../../hooks/useWorkBlockers';
 import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
 import { ListBulkBar } from './ListBulkBar';
+import { ListColumnsMenu } from './ListColumnsMenu';
 import { ListRow } from './ListRow';
+import {
+  availableColumns,
+  gridTemplate,
+  resizeColumn,
+  resolveColumns,
+  serializeColumns,
+  tableMinWidth,
+  type ListColumn,
+} from './listColumns';
 import { groupTasks, LIST_GROUP_OPTIONS, type ListGroupBy } from './listModel';
 import styles from './List.module.scss';
 
@@ -73,37 +85,89 @@ export const ListView = () => {
     statusById,
   );
   const blockersByTask = useWorkBlockers(projectId);
+  const schema = useWorkSchema();
   const bulkUpdate = useBulkUpdateWorkTasks(projectId);
   const bulkDelete = useBulkDeleteWorkTasks(projectId);
 
-  const [storedGroupBy, setGroupBy] = useState<ListGroupBy>(
-    () => (localStorage.getItem(GROUP_KEY) as ListGroupBy) || 'status',
-  );
+  const { prefs, update: updatePrefs } = useWorkPreferences(projectId);
+  // Saved on the account; older layouts may still sit in this browser
+  const savedGroup = prefs?.list_group ?? localStorage.getItem(GROUP_KEY);
+  const storedGroupBy: ListGroupBy = LIST_GROUP_OPTIONS.some((o) => o.id === savedGroup)
+    ? (savedGroup as ListGroupBy)
+    : 'status';
   // Simple projects have no sprints to group by
   const groupBy: ListGroupBy =
     !sprintsEnabled && storedGroupBy === 'sprint' ? 'status' : storedGroupBy;
   const groupOptions = LIST_GROUP_OPTIONS.filter((o) => sprintsEnabled || o.id !== 'sprint');
-  const [sortKey, setSortKey] = useState<TaskSortKey>(
-    () => (localStorage.getItem(SORT_KEY) as TaskSortKey) || 'manual',
-  );
+  const savedSort = prefs?.list_sort ?? localStorage.getItem(SORT_KEY);
+  const sortKey: TaskSortKey = SORT_OPTIONS.some((o) => o.id === savedSort)
+    ? (savedSort as TaskSortKey)
+    : 'manual';
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isBulkWorking, setIsBulkWorking] = useState(false);
 
   const members = useMemo(() => board?.teamMembers ?? [], [board?.teamMembers]);
+  const sprintNameById = useMemo(() => new Map(sprints.map((s) => [s.id, s.name])), [sprints]);
+
+  // Columns: the person's saved choice, else the defaults
+  const available = useMemo(
+    () => availableColumns(board?.customFields ?? [], sprintsEnabled),
+    [board?.customFields, sprintsEnabled],
+  );
+  const savedColumns = useMemo(
+    () => resolveColumns(prefs?.list_columns, available),
+    [prefs?.list_columns, available],
+  );
+  /** Widths while a header edge is being dragged */
+  const [draftColumns, setDraftColumns] = useState<ListColumn[] | null>(null);
+  const columns = draftColumns ?? savedColumns;
+  const gridStyle = useMemo(
+    () => ({ gridTemplateColumns: gridTemplate(columns), minWidth: tableMinWidth(columns) }),
+    [columns],
+  );
+  const resizeRef = useRef<{ id: string; startX: number; startWidth: number } | null>(null);
+
+  const saveColumns = useCallback(
+    (next: ListColumn[]) => updatePrefs({ list_columns: serializeColumns(next) }),
+    [updatePrefs],
+  );
+
+  function startResize(e: PointerEvent<HTMLElement>, column: ListColumn) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resizeRef.current = { id: column.def.id, startX: e.clientX, startWidth: column.width };
+    setDraftColumns(columns);
+  }
+
+  function moveResize(e: PointerEvent<HTMLElement>) {
+    const drag = resizeRef.current;
+    if (!drag) return;
+    setDraftColumns((prev) =>
+      resizeColumn(prev ?? columns, drag.id, drag.startWidth + e.clientX - drag.startX),
+    );
+  }
+
+  function endResize() {
+    if (!resizeRef.current) return;
+    resizeRef.current = null;
+    if (draftColumns) saveColumns(draftColumns);
+    setDraftColumns(null);
+  }
 
   const visibleTasks = useMemo(
     () =>
       sortTasks(
         topLevelTasks.filter((t) => !t.is_triage && matchesFilters(t, filters, doneStatusIds)),
         sortKey,
+        (p) => schema.priorityMeta(p).rank,
       ),
-    [topLevelTasks, filters, doneStatusIds, sortKey],
+    [topLevelTasks, filters, doneStatusIds, sortKey, schema],
   );
 
   const groups = useMemo(
-    () => groupTasks(visibleTasks, groupBy, { statuses, members, epics, sprints }),
-    [visibleTasks, groupBy, statuses, members, epics, sprints],
+    () => groupTasks(visibleTasks, groupBy, { statuses, members, epics, sprints, schema }),
+    [visibleTasks, groupBy, statuses, members, epics, sprints, schema],
   );
 
   const handleUpdate = useCallback(
@@ -226,8 +290,8 @@ export const ListView = () => {
           value={groupBy}
           options={groupOptions.map((o) => ({ value: o.id, label: o.label }))}
           onChange={(v) => {
-            setGroupBy(v as ListGroupBy);
-            localStorage.setItem(GROUP_KEY, v);
+            updatePrefs({ list_group: v });
+            localStorage.removeItem(GROUP_KEY);
           }}
           trigger={() => (
             <span className={styles.toolbarChip}>
@@ -240,8 +304,8 @@ export const ListView = () => {
           value={sortKey}
           options={SORT_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
           onChange={(v) => {
-            setSortKey(v as TaskSortKey);
-            localStorage.setItem(SORT_KEY, v);
+            updatePrefs({ list_sort: v });
+            localStorage.removeItem(SORT_KEY);
           }}
           trigger={() => (
             <span className={styles.toolbarChip}>
@@ -249,6 +313,12 @@ export const ListView = () => {
               <ChevronDown size={14} aria-hidden />
             </span>
           )}
+        />
+        <ListColumnsMenu
+          columns={columns}
+          available={available}
+          onChange={saveColumns}
+          onReset={() => updatePrefs({ list_columns: null })}
         />
         <span className={styles.toolbarCount}>
           {visibleTasks.length} {visibleTasks.length === 1 ? 'task' : 'tasks'}
@@ -298,19 +368,32 @@ export const ListView = () => {
         />
       ) : (
         <div className={styles.table} role="table" aria-label="Tasks">
-          <div role="row" className={cx(styles.headerRow, !sprintsEnabled && styles.noPoints)}>
+          <div role="row" className={styles.headerRow} style={gridStyle}>
             <span role="columnheader" className={styles.cellCheck} />
             <span role="columnheader">Task</span>
-            <span role="columnheader">Status</span>
-            <span role="columnheader">Assignee</span>
-            <span role="columnheader">Priority</span>
-            <span role="columnheader">Due</span>
-            {sprintsEnabled && (
-              <span role="columnheader" className={styles.cellNumber}>
-                Pts
+            {columns.map((c) => (
+              <span
+                key={c.def.id}
+                role="columnheader"
+                className={cx(styles.headerCell, c.def.numeric && styles.cellNumber)}
+                title={c.def.label}
+              >
+                <span className={styles.headerLabel}>{c.def.label}</span>
+                <span
+                  className={styles.resizeHandle}
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label={`Resize ${c.def.label}`}
+                  onPointerDown={(e) => startResize(e, c)}
+                  onPointerMove={moveResize}
+                  onPointerUp={endResize}
+                  onPointerCancel={endResize}
+                  onDoubleClick={() =>
+                    saveColumns(resizeColumn(columns, c.def.id, c.def.defaultWidth))
+                  }
+                />
               </span>
-            )}
-            <span role="columnheader">Updated</span>
+            ))}
           </div>
 
           {groups.map((group) => {
@@ -330,7 +413,7 @@ export const ListView = () => {
             return (
               <div key={group.id} role="rowgroup" className={styles.group}>
                 {groupBy !== 'none' && (
-                  <div className={styles.groupHeader}>
+                  <div className={styles.groupHeader} style={{ minWidth: gridStyle.minWidth }}>
                     <input
                       type="checkbox"
                       className={styles.groupCheck}
@@ -384,13 +467,17 @@ export const ListView = () => {
                         onOpen={openTask}
                         onStatusChange={changeStatus}
                         onUpdate={handleUpdate}
-                        showPoints={sprintsEnabled}
+                        columns={columns}
+                        gridStyle={gridStyle}
+                        memberById={memberById}
+                        sprintName={task.sprint_id ? sprintNameById.get(task.sprint_id) : undefined}
                       />
                     ))}
                     {canCreate && (
                       <button
                         type="button"
                         className={cx(styles.addRow)}
+                        style={{ minWidth: gridStyle.minWidth }}
                         onClick={() => openCreate(group.createDefaults)}
                       >
                         <Plus size={14} aria-hidden />

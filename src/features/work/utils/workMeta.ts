@@ -1,23 +1,8 @@
-import {
-  BookOpen,
-  Bug,
-  CheckSquare,
-  ChevronDown,
-  ChevronsUp,
-  ChevronUp,
-  CornerDownRight,
-  Equal,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
-
 import type {
   WorkFieldType,
   WorkHealthStatus,
   WorkLinkType,
   WorkStatusCategory,
-  WorkTaskPriority,
-  WorkTaskType,
 } from '../types/workTypes';
 
 interface ColoredMeta {
@@ -25,36 +10,6 @@ interface ColoredMeta {
   color: string;
   bg: string;
 }
-
-interface IconMeta extends ColoredMeta {
-  icon: LucideIcon;
-}
-
-export const TASK_TYPE_META: Record<WorkTaskType, IconMeta> = {
-  EPIC: { label: 'Epic', icon: Zap, color: '#7c3aed', bg: '#f3e8ff' },
-  STORY: { label: 'Story', icon: BookOpen, color: '#16a34a', bg: '#dcfce7' },
-  TASK: { label: 'Task', icon: CheckSquare, color: '#2563eb', bg: '#dbeafe' },
-  BUG: { label: 'Bug', icon: Bug, color: '#dc2626', bg: '#fee2e2' },
-  SUB_ITEM: { label: 'Sub-item', icon: CornerDownRight, color: '#64748b', bg: '#f1f5f9' },
-};
-
-/** Types a user can pick when creating a top-level item */
-export const CREATABLE_TASK_TYPES: WorkTaskType[] = ['TASK', 'STORY', 'BUG', 'EPIC'];
-
-export const PRIORITY_META: Record<WorkTaskPriority, IconMeta & { rank: number }> = {
-  URGENT: {
-    label: 'Urgent',
-    icon: ChevronsUp,
-    color: '#dc2626',
-    bg: '#fee2e2',
-    rank: 0,
-  },
-  HIGH: { label: 'High', icon: ChevronUp, color: '#ea580c', bg: '#ffedd5', rank: 1 },
-  MEDIUM: { label: 'Medium', icon: Equal, color: '#ca8a04', bg: '#fef9c3', rank: 2 },
-  LOW: { label: 'Low', icon: ChevronDown, color: '#2563eb', bg: '#dbeafe', rank: 3 },
-};
-
-export const PRIORITY_ORDER: WorkTaskPriority[] = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
 
 export const HEALTH_META: Record<WorkHealthStatus, ColoredMeta> = {
   ON_TRACK: { label: 'On track', color: '#067647', bg: '#ecfdf3' },

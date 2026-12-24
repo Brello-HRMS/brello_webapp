@@ -15,6 +15,8 @@ import { ChevronDown, ChevronRight, Kanban, Rows3, SlidersHorizontal } from 'luc
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useCreateWorkTask } from '../../hooks/useWorkTaskMutations';
 import { useWorkPermissions } from '../../hooks/useWorkPermissions';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
+import { useWorkPreferences } from '../../hooks/useWorkCustomization';
 import { useTaskStatusChange } from '../../hooks/useTaskStatusChange';
 import { matchesFilters, countActiveFilters } from '../../utils/taskFilters';
 import { cx } from '../../utils/cx';
@@ -74,6 +76,7 @@ export const BoardView = () => {
     refetch,
   } = useWorkBoard(projectId);
   const { canCreate, canEdit } = useWorkPermissions();
+  const schema = useWorkSchema();
   const [cardShow, setCardShow] = useCardFields(projectId);
   const cardShowSet = useMemo(() => new Set(cardShow), [cardShow]);
   const createTask = useCreateWorkTask(projectId);
@@ -92,9 +95,12 @@ export const BoardView = () => {
     return counts;
   }, [links]);
 
-  const [storedGroupBy, setGroupBy] = useState<BoardGroupBy>(
-    () => (localStorage.getItem(GROUP_STORAGE_KEY) as BoardGroupBy) || 'none',
-  );
+  const { prefs, update: updatePrefs } = useWorkPreferences(projectId);
+  // Saved on the account; older layouts may still sit in this browser
+  const savedGroup = prefs?.board_group ?? localStorage.getItem(GROUP_STORAGE_KEY);
+  const storedGroupBy: BoardGroupBy = GROUP_OPTIONS.some((o) => o.id === savedGroup)
+    ? (savedGroup as BoardGroupBy)
+    : 'none';
   // Swimlanes are a Sprints-mode tool; simple boards are always one lane
   const groupBy: BoardGroupBy = sprintsEnabled ? storedGroupBy : 'none';
   const [collapsedLanes, setCollapsedLanes] = useState<Set<string>>(new Set());
@@ -108,8 +114,8 @@ export const BoardView = () => {
   );
 
   const lanes = useMemo(
-    () => buildLanes(groupBy, visibleTasks, board?.teamMembers ?? [], epics),
-    [groupBy, visibleTasks, board?.teamMembers, epics],
+    () => buildLanes(groupBy, visibleTasks, board?.teamMembers ?? [], epics, schema),
+    [groupBy, visibleTasks, board?.teamMembers, epics, schema],
   );
 
   /** container id → tasks sorted by position */
@@ -138,8 +144,8 @@ export const BoardView = () => {
   const groupLabel = GROUP_OPTIONS.find((o) => o.id === groupBy)?.label ?? '';
 
   function handleGroupBy(next: BoardGroupBy) {
-    setGroupBy(next);
-    localStorage.setItem(GROUP_STORAGE_KEY, next);
+    updatePrefs({ board_group: next });
+    localStorage.removeItem(GROUP_STORAGE_KEY);
   }
 
   function toggleLane(laneId: string) {

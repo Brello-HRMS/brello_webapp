@@ -5,12 +5,7 @@ import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkSprints } from '../../hooks/useWorkProjectResources';
 import { useUpdateWorkTask } from '../../hooks/useWorkTaskMutations';
 import { formatLongDate, formatRelative } from '../../utils/workFormat';
-import {
-  CREATABLE_TASK_TYPES,
-  PRIORITY_META,
-  PRIORITY_ORDER,
-  TASK_TYPE_META,
-} from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
 import { CustomFieldInput } from '../shared/CustomFieldInput';
 import { LabelEditor } from '../shared/LabelEditor';
 import { PickerMenu } from '../shared/PickerMenu';
@@ -18,6 +13,7 @@ import { MemberAvatar, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
 
 import { TaskRecurrence } from './TaskRecurrence';
 import { TaskTimeTracking } from './TaskTimeTracking';
+import { TaskWatchers } from './TaskWatchers';
 import styles from './TaskDrawer.module.scss';
 
 import type { UpdateWorkTaskPayload } from '../../api/workApi';
@@ -41,6 +37,7 @@ export const TaskDetailsPanel = ({ projectId, task, canEdit }: TaskDetailsPanelP
   const { board, memberById, epics, labels, sprintsEnabled } = useWorkBoard(projectId);
   const { data: sprints = [] } = useWorkSprints(projectId);
   const updateTask = useUpdateWorkTask(projectId);
+  const schema = useWorkSchema();
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
   const customFields = board?.customFields ?? [];
 
@@ -174,9 +171,9 @@ export const TaskDetailsPanel = ({ projectId, task, canEdit }: TaskDetailsPanelP
           <PickerMenu
             value={task.priority}
             disabled={!canEdit}
-            options={PRIORITY_ORDER.map((p) => ({
+            options={schema.priorityOrder.map((p) => ({
               value: p,
-              label: PRIORITY_META[p].label,
+              label: schema.priorityMeta(p).label,
               icon: <PriorityIcon priority={p} />,
             }))}
             onChange={(v) => update({ priority: v as WorkTask['priority'] })}
@@ -193,9 +190,9 @@ export const TaskDetailsPanel = ({ projectId, task, canEdit }: TaskDetailsPanelP
             <PickerMenu
               value={task.task_type}
               disabled={!canEdit}
-              options={CREATABLE_TASK_TYPES.map((t) => ({
+              options={schema.creatableTypes.map((t) => ({
                 value: t,
-                label: TASK_TYPE_META[t].label,
+                label: schema.typeMeta(t).label,
                 icon: <TaskTypeIcon type={t} size={12} />,
               }))}
               onChange={(v) => update({ task_type: v as WorkTask['task_type'] })}
@@ -354,6 +351,8 @@ export const TaskDetailsPanel = ({ projectId, task, canEdit }: TaskDetailsPanelP
           />
         )}
       </div>
+
+      <TaskWatchers projectId={projectId} task={task} canEdit={canEdit} />
 
       {isVisible('time') && (
         <TaskTimeTracking

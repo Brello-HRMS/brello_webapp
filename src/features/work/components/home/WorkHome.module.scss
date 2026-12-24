@@ -555,3 +555,14 @@
   justify-content: center;
   gap: 0.5rem;
 }
+
+.inlineLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-primary-purple);
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -17,12 +17,7 @@ import {
   type WorkTaskFilters,
 } from '../../utils/taskFilters';
 import { cx } from '../../utils/cx';
-import {
-  CREATABLE_TASK_TYPES,
-  PRIORITY_META,
-  PRIORITY_ORDER,
-  TASK_TYPE_META,
-} from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
 import { MemberAvatar, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
 import { PickerMenu } from '../shared/PickerMenu';
 
@@ -53,6 +48,7 @@ interface ActiveChip {
  * People / Type / Priority / Label / Other). Active filters show as chips.
  */
 export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: WorkFilterBarProps) => {
+  const schema = useWorkSchema();
   const { board, topLevelTasks, labels, memberById } = useWorkBoard(projectId);
   const { data: savedFilters = [] } = useWorkFilters(projectId);
   const createFilter = useCreateWorkFilter(projectId);
@@ -90,15 +86,15 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
       group: 'People',
       icon: <MemberAvatar member={m} size="xs" />,
     })),
-    ...[...CREATABLE_TASK_TYPES, 'SUB_ITEM' as const].map((t) => ({
+    ...[...schema.creatableTypes, 'SUB_ITEM'].map((t) => ({
       value: `type:${t}`,
-      label: TASK_TYPE_META[t].label,
+      label: schema.typeMeta(t).label,
       group: 'Type',
       icon: <TaskTypeIcon type={t} size={12} />,
     })),
-    ...PRIORITY_ORDER.map((p) => ({
+    ...schema.priorityOrder.map((p) => ({
       value: `priority:${p}`,
-      label: PRIORITY_META[p].label,
+      label: schema.priorityMeta(p).label,
       group: 'Priority',
       icon: <PriorityIcon priority={p} />,
     })),
@@ -184,13 +180,13 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
       }),
     ...filters.types.map((t: WorkTaskType) => ({
       key: `type:${t}`,
-      label: TASK_TYPE_META[t]?.label ?? t,
+      label: schema.typeMeta(t).label ?? t,
       icon: <TaskTypeIcon type={t} size={12} />,
       remove: () => onChange({ ...filters, types: filters.types.filter((x) => x !== t) }),
     })),
     ...filters.priorities.map((p: WorkTaskPriority) => ({
       key: `priority:${p}`,
-      label: PRIORITY_META[p]?.label ?? p,
+      label: schema.priorityMeta(p).label ?? p,
       icon: <PriorityIcon priority={p} />,
       remove: () => onChange({ ...filters, priorities: filters.priorities.filter((x) => x !== p) }),
     })),

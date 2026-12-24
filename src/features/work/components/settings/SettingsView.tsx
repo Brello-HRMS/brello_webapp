@@ -1,5 +1,14 @@
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { Bookmark, Columns3, Info, SlidersHorizontal, Zap } from 'lucide-react';
+import {
+  Bookmark,
+  Columns3,
+  FileStack,
+  Info,
+  LayoutGrid,
+  Shapes,
+  SlidersHorizontal,
+  Zap,
+} from 'lucide-react';
 
 import { useWorkProjectContext } from '../layout/workOutletContext';
 import { useWorkBoard } from '../../hooks/useWorkBoard';
@@ -11,14 +20,28 @@ import { WorkflowSection } from './WorkflowSection';
 import { CustomFieldsSection } from './CustomFieldsSection';
 import { AutomationsSection } from './AutomationsSection';
 import { SavedFiltersSection } from './SavedFiltersSection';
+import { TemplatesSection } from './TemplatesSection';
+import { TypesPrioritiesSection } from './TypesPrioritiesSection';
+import { TabsSection } from './TabsSection';
 import styles from './Settings.module.scss';
 
-type SectionId = 'general' | 'workflow' | 'fields' | 'automations' | 'filters';
+type SectionId =
+  | 'general'
+  | 'workflow'
+  | 'types'
+  | 'fields'
+  | 'tabs'
+  | 'templates'
+  | 'automations'
+  | 'filters';
 
 const SECTIONS: Array<{ id: SectionId; label: string; icon: typeof Info }> = [
   { id: 'general', label: 'General', icon: Info },
   { id: 'workflow', label: 'Workflow', icon: Columns3 },
+  { id: 'types', label: 'Types & priorities', icon: Shapes },
   { id: 'fields', label: 'Custom fields', icon: SlidersHorizontal },
+  { id: 'tabs', label: 'Tabs', icon: LayoutGrid },
+  { id: 'templates', label: 'Templates', icon: FileStack },
   { id: 'automations', label: 'Automations', icon: Zap },
   { id: 'filters', label: 'Saved views', icon: Bookmark },
 ];
@@ -70,7 +93,12 @@ export const SettingsView = () => {
       <div className={styles.content}>
         {section === 'general' && <GeneralSection projectId={projectId} />}
         {section === 'workflow' && <WorkflowSection projectId={projectId} />}
+        {section === 'types' && (
+          <TypesPrioritiesSection key={board.project.updated_at} projectId={projectId} />
+        )}
+        {section === 'tabs' && <TabsSection projectId={projectId} />}
         {section === 'fields' && <CustomFieldsSection projectId={projectId} />}
+        {section === 'templates' && <TemplatesSection projectId={projectId} />}
         {section === 'automations' && <AutomationsSection projectId={projectId} />}
         {section === 'filters' && <SavedFiltersSection projectId={projectId} />}
       </div>

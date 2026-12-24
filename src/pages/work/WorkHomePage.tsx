@@ -28,7 +28,7 @@ const ProjectRow = ({ project }: { project: WorkProjectSummary }) => {
   const percent = project.task_count ? Math.round((done / project.task_count) * 100) : 0;
 
   return (
-    <Link to={`/work/${project.id}/board`} className={styles.projectRow}>
+    <Link to={`/work/${project.id}`} className={styles.projectRow}>
       <span className={styles.projectTile} style={{ backgroundColor: project.color }}>
         {project.key_prefix.slice(0, 2)}
       </span>
@@ -170,7 +170,7 @@ export const WorkHomePage = () => {
                     isLoading={createSample.isPending}
                     onClick={() =>
                       createSample.mutate(undefined, {
-                        onSuccess: (project) => navigate(`/work/${project.id}/board`),
+                        onSuccess: (project) => navigate(`/work/${project.id}`),
                       })
                     }
                   >

@@ -1,5 +1,4 @@
-import { PRIORITY_META, PRIORITY_ORDER } from '../../utils/workMeta';
-
+import type { WorkSchema } from '../../utils/workSchema';
 import type { UpdateWorkTaskPayload } from '../../api/workApi';
 import type {
   WorkTask,
@@ -51,13 +50,14 @@ export const buildLanes = (
   tasks: WorkTask[],
   members: WorkTeamMember[],
   epics: WorkTask[],
+  schema: Pick<WorkSchema, 'priorityOrder' | 'priorityMeta'>,
 ): BoardLane[] => {
   if (groupBy === 'none') return [{ id: NO_LANE, title: '', kind: 'none' }];
 
   if (groupBy === 'priority') {
-    return PRIORITY_ORDER.map((p) => ({
+    return schema.priorityOrder.map((p) => ({
       id: p,
-      title: PRIORITY_META[p].label,
+      title: schema.priorityMeta(p).label,
       kind: 'priority',
       priority: p,
     }));

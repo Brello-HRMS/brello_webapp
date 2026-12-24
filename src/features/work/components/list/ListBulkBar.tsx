@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 
 import { WarningModal } from '../../../../components/common/WarningModal/WarningModal';
-import { PRIORITY_META, PRIORITY_ORDER } from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
 import { PickerMenu } from '../shared/PickerMenu';
 import { MemberAvatar, PriorityIcon } from '../shared/WorkBadges';
 
@@ -45,6 +45,7 @@ export const ListBulkBar = ({
   onDelete,
   onClear,
 }: ListBulkBarProps) => {
+  const schema = useWorkSchema();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
@@ -79,9 +80,9 @@ export const ListBulkBar = ({
       />
       <PickerMenu
         value={null}
-        options={PRIORITY_ORDER.map((p) => ({
+        options={schema.priorityOrder.map((p) => ({
           value: p,
-          label: PRIORITY_META[p].label,
+          label: schema.priorityMeta(p).label,
           icon: <PriorityIcon priority={p} />,
         }))}
         onChange={onPriority}

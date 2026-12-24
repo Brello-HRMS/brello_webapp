@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 
 import { useMyFocus } from '../../hooks/useWorkProjects';
+import { WorkSchemaProvider } from '../shared/WorkSchemaProvider';
 import { formatShortDate, getDueState, type DueState } from '../../utils/workFormat';
 import { cx } from '../../utils/cx';
 import { FlagMarker, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
@@ -74,33 +75,35 @@ export const MyWorkList = ({ projects }: MyWorkListProps) => {
               {list.slice(0, MAX_PER_GROUP).map((task) => {
                 const project = projectById.get(task.project_id);
                 return (
-                  <li key={task.id}>
-                    <Link
-                      to={`/work/${task.project_id}/board?task=${task.id}`}
-                      className={styles.myWorkRow}
-                    >
-                      <TaskTypeIcon type={task.task_type} />
-                      <span className={styles.taskKey}>{task.task_key}</span>
-                      <span className={styles.myWorkTitle}>{task.title}</span>
-                      {task.is_flagged && <FlagMarker />}
-                      {project && (
-                        <span className={styles.projectChip}>
-                          <span style={{ backgroundColor: project.color }} />
-                          {project.name}
-                        </span>
-                      )}
-                      <PriorityIcon priority={task.priority} />
-                      <span
-                        className={cx(
-                          styles.myWorkDue,
-                          id === 'overdue' && styles.overdueText,
-                          id === 'today' && styles.todayText,
-                        )}
+                  <WorkSchemaProvider key={task.id} project={project}>
+                    <li>
+                      <Link
+                        to={`/work/${task.project_id}/board?task=${task.id}`}
+                        className={styles.myWorkRow}
                       >
-                        {formatShortDate(task.due_date)}
-                      </span>
-                    </Link>
-                  </li>
+                        <TaskTypeIcon type={task.task_type} />
+                        <span className={styles.taskKey}>{task.task_key}</span>
+                        <span className={styles.myWorkTitle}>{task.title}</span>
+                        {task.is_flagged && <FlagMarker />}
+                        {project && (
+                          <span className={styles.projectChip}>
+                            <span style={{ backgroundColor: project.color }} />
+                            {project.name}
+                          </span>
+                        )}
+                        <PriorityIcon priority={task.priority} />
+                        <span
+                          className={cx(
+                            styles.myWorkDue,
+                            id === 'overdue' && styles.overdueText,
+                            id === 'today' && styles.todayText,
+                          )}
+                        >
+                          {formatShortDate(task.due_date)}
+                        </span>
+                      </Link>
+                    </li>
+                  </WorkSchemaProvider>
                 );
               })}
             </ul>

@@ -24,9 +24,13 @@ export const useCreateWorkTask = (projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateWorkTaskPayload) => createWorkTask(projectId, payload),
-    onSuccess: (task) => {
+    onSuccess: (task, payload) => {
       mergeTasksIntoBoard(queryClient, projectId, [task]);
       markTaskSummariesStale(queryClient, projectId, { countsChanged: true });
+      if (payload.template_id) {
+        // The server also created the template's sub-items
+        void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
+      }
       if (task.parent_task_id) {
         // A new sub-item shows in its parent, and automations may finish the parent
         void queryClient.invalidateQueries({ queryKey: workKeys.task(task.parent_task_id) });

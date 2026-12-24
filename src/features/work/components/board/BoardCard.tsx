@@ -7,7 +7,7 @@ import { formatShortDate, getDueState } from '../../utils/workFormat';
 import { cx } from '../../utils/cx';
 import { formatCustomValue } from '../../utils/customFields';
 import { describeBlockers } from '../../utils/blockers';
-import { PRIORITY_META } from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
 import {
   BlockedMarker,
   FlagMarker,
@@ -56,7 +56,7 @@ export const BoardCardContent = ({
   show,
 }: Omit<BoardCardProps, 'containerId' | 'draggable' | 'onOpen'>) => {
   const dueState = getDueState(task.due_date, isDone);
-  const priority = PRIORITY_META[task.priority];
+  const priority = useWorkSchema().priorityMeta(task.priority);
   const comments = task.comment_count ?? 0;
   const fieldValues = (show.has('fields') ? cardFields : [])
     .map((f) => ({ field: f, text: formatCustomValue(f, task.custom_values?.[f.key]) }))

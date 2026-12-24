@@ -47,11 +47,11 @@ export const InsightsView = () => {
         member: t.assignee_id ? (memberById.get(t.assignee_id) ?? null) : null,
         open: 0,
         points: 0,
-        byPriority: { URGENT: 0, HIGH: 0, MEDIUM: 0, LOW: 0 },
+        byPriority: {},
       };
       row.open += 1;
       row.points += t.story_points ?? 0;
-      row.byPriority[t.priority] += 1;
+      row.byPriority[t.priority] = (row.byPriority[t.priority] ?? 0) + 1;
       rows.set(key, row);
     }
     return [...rows.values()].sort((a, b) => b.open - a.open);

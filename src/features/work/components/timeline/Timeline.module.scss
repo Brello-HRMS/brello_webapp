@@ -548,3 +548,45 @@ $scale-height: 3.25rem;
     background: var(--color-gray-50);
   }
 }
+
+// ─── Dependencies ────────────────────────────────────────────────────────────
+.depLayer {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.depPath {
+  fill: none;
+  stroke: var(--color-gray-400);
+  stroke-width: 1.5;
+}
+
+.depPathConflict {
+  stroke: var(--color-error-600);
+  stroke-dasharray: 4 3;
+}
+
+.depArrowHead {
+  fill: var(--color-gray-400);
+}
+
+.depArrowHeadConflict {
+  fill: var(--color-error-600);
+}
+
+.conflictIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-error-600);
+}
+
+.conflictNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-error-600);
+}

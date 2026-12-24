@@ -19,11 +19,14 @@ import {
   Plus,
   Rows3,
   Settings,
+  Users,
 } from 'lucide-react';
 
 import { Button } from '../../components/ui/Button/Button';
 import { useWorkBoard } from '../../features/work/hooks/useWorkBoard';
 import { useWorkPermissions } from '../../features/work/hooks/useWorkPermissions';
+import { WorkSchemaProvider } from '../../features/work/components/shared/WorkSchemaProvider';
+import { visibleTabs } from '../../features/work/utils/workSchema';
 import { WorkFilterBar } from '../../features/work/components/layout/WorkFilterBar';
 import { CreateTaskModal } from '../../features/work/components/create/CreateTaskModal';
 import { TaskDrawer } from '../../features/work/components/task/TaskDrawer';
@@ -61,6 +64,7 @@ const VIEW_TABS: ViewTab[] = [
   { id: 'list', label: 'List', icon: Rows3 },
   { id: 'backlog', label: 'Backlog', icon: ListTodo, sprintsOnly: true },
   { id: 'timeline', label: 'Timeline', icon: CalendarRange },
+  { id: 'workload', label: 'Workload', icon: Users },
   { id: 'docs', label: 'Docs', icon: FileText },
   { id: 'reports', label: 'Reports', icon: BarChart3 },
 ];
@@ -177,7 +181,7 @@ export const WorkProjectLayout = () => {
 
   // Simple projects have no backlog; old links land on the board
   if (activeView === 'backlog' && !sprintsEnabled) {
-    return <Navigate to={`/work/${projectId}/board`} replace />;
+    return <Navigate to={`/work/${projectId}`} replace />;
   }
 
   const { project } = board;
@@ -185,10 +189,18 @@ export const WorkProjectLayout = () => {
   const itemCount = topLevelTasks.filter((t) => !t.is_triage).length;
   const inboxCount = topLevelTasks.length - itemCount;
   const isSettings = activeView === 'settings';
-  const backTo = (location.state as SettingsLinkState | null)?.from ?? `/work/${projectId}/board`;
+  const backTo = (location.state as SettingsLinkState | null)?.from ?? `/work/${projectId}`;
 
+  // The project's own order; a hidden tab still shows while you are on it
+  const shownIds: string[] = visibleTabs(project.tab_settings, sprintsEnabled);
+  const tabPosition = (id: string) => {
+    const i = shownIds.indexOf(id);
+    return i === -1 ? shownIds.length : i;
+  };
   const tabs: ViewTab[] = [
-    ...VIEW_TABS.filter((t) => !t.sprintsOnly || sprintsEnabled),
+    ...VIEW_TABS.filter(
+      (t) => (shownIds.includes(t.id) || t.id === activeView) && (!t.sprintsOnly || sprintsEnabled),
+    ).sort((a, b) => tabPosition(a.id) - tabPosition(b.id)),
     // The inbox only earns a tab while something is waiting in it
     ...(inboxCount > 0 || activeView === 'triage'
       ? [{ id: 'triage' as const, label: 'Inbox', icon: Inbox }]
@@ -196,114 +208,116 @@ export const WorkProjectLayout = () => {
   ];
 
   return (
-    <div className={styles.page}>
-      <header className={styles.projectHeader}>
-        <div className={styles.projectTitleRow}>
-          <div className={styles.projectIdentity}>
-            <div className={styles.projectNameRow}>
-              <span
-                className={styles.projectSwatch}
-                style={{ backgroundColor: project.color }}
-                aria-hidden
-              />
-              <h1 className={styles.projectName}>{project.name}</h1>
-              <span
-                className={styles.healthPill}
-                style={{ color: health.color, backgroundColor: health.bg }}
-              >
-                {health.label}
-              </span>
+    <WorkSchemaProvider project={project}>
+      <div className={styles.page}>
+        <header className={styles.projectHeader}>
+          <div className={styles.projectTitleRow}>
+            <div className={styles.projectIdentity}>
+              <div className={styles.projectNameRow}>
+                <span
+                  className={styles.projectSwatch}
+                  style={{ backgroundColor: project.color }}
+                  aria-hidden
+                />
+                <h1 className={styles.projectName}>{project.name}</h1>
+                <span
+                  className={styles.healthPill}
+                  style={{ color: health.color, backgroundColor: health.bg }}
+                >
+                  {health.label}
+                </span>
+              </div>
+              <p className={styles.projectDescription}>
+                {project.description ||
+                  `${project.key_prefix} · ${itemCount} ${itemCount === 1 ? 'task' : 'tasks'}`}
+              </p>
             </div>
-            <p className={styles.projectDescription}>
-              {project.description ||
-                `${project.key_prefix} · ${itemCount} ${itemCount === 1 ? 'task' : 'tasks'}`}
-            </p>
+
+            <div className={styles.projectActions}>
+              {canEdit && !isSettings && (
+                <Link
+                  to={`/work/${projectId}/settings`}
+                  state={{ from: `${location.pathname}${location.search}` } as SettingsLinkState}
+                  className={styles.iconButton}
+                  aria-label="Project settings"
+                  title="Project settings"
+                >
+                  <Settings size={18} aria-hidden />
+                </Link>
+              )}
+              {canCreate && (
+                <Button onClick={() => openCreate()} title="Create task (C)">
+                  <Plus size={16} aria-hidden />
+                  Create
+                  <kbd className={styles.shortcut} aria-hidden>
+                    C
+                  </kbd>
+                </Button>
+              )}
+            </div>
           </div>
 
-          <div className={styles.projectActions}>
-            {canEdit && !isSettings && (
-              <Link
-                to={`/work/${projectId}/settings`}
-                state={{ from: `${location.pathname}${location.search}` } as SettingsLinkState}
-                className={styles.iconButton}
-                aria-label="Project settings"
-                title="Project settings"
-              >
-                <Settings size={18} aria-hidden />
+          {isSettings ? (
+            <div className={styles.offTabBar}>
+              <Link to={backTo} className={styles.backLink}>
+                <ChevronLeft size={16} aria-hidden />
+                Back
               </Link>
-            )}
-            {canCreate && (
-              <Button onClick={() => openCreate()} title="Create task (C)">
-                <Plus size={16} aria-hidden />
-                Create
-                <kbd className={styles.shortcut} aria-hidden>
-                  C
-                </kbd>
-              </Button>
-            )}
-          </div>
+              <h2 className={styles.offTabTitle}>Project settings</h2>
+            </div>
+          ) : (
+            <nav className={styles.tabs} aria-label="Project views">
+              {tabs.map(({ id, label, icon: Icon }) => (
+                <NavLink
+                  key={id}
+                  to={{
+                    pathname: `/work/${projectId}/${id}`,
+                    search:
+                      showFilters && FILTERABLE_VIEWS.includes(id) ? searchParams.toString() : '',
+                  }}
+                  className={({ isActive }) => cx(styles.tab, isActive && styles.tabActive)}
+                >
+                  <Icon size={16} aria-hidden />
+                  {label}
+                  {id === 'triage' && inboxCount > 0 && (
+                    <span className={styles.tabCount}>{inboxCount}</span>
+                  )}
+                </NavLink>
+              ))}
+            </nav>
+          )}
+        </header>
+
+        {showFilters && (
+          <WorkFilterBar
+            projectId={projectId}
+            filters={filters}
+            onChange={setFilters}
+            endSlotRef={setToolbarSlot}
+          />
+        )}
+
+        <div className={styles.viewBody}>
+          <Outlet context={outletContext} />
         </div>
 
-        {isSettings ? (
-          <div className={styles.offTabBar}>
-            <Link to={backTo} className={styles.backLink}>
-              <ChevronLeft size={16} aria-hidden />
-              Back
-            </Link>
-            <h2 className={styles.offTabTitle}>Project settings</h2>
-          </div>
-        ) : (
-          <nav className={styles.tabs} aria-label="Project views">
-            {tabs.map(({ id, label, icon: Icon }) => (
-              <NavLink
-                key={id}
-                to={{
-                  pathname: `/work/${projectId}/${id}`,
-                  search:
-                    showFilters && FILTERABLE_VIEWS.includes(id) ? searchParams.toString() : '',
-                }}
-                className={({ isActive }) => cx(styles.tab, isActive && styles.tabActive)}
-              >
-                <Icon size={16} aria-hidden />
-                {label}
-                {id === 'triage' && inboxCount > 0 && (
-                  <span className={styles.tabCount}>{inboxCount}</span>
-                )}
-              </NavLink>
-            ))}
-          </nav>
+        {openTaskId && (
+          <TaskDrawer
+            projectId={projectId}
+            taskId={openTaskId}
+            onClose={closeTask}
+            onOpenTask={openTask}
+          />
         )}
-      </header>
 
-      {showFilters && (
-        <WorkFilterBar
+        <CreateTaskModal
           projectId={projectId}
-          filters={filters}
-          onChange={setFilters}
-          endSlotRef={setToolbarSlot}
+          isOpen={createState.open}
+          defaults={createState.defaults}
+          onClose={() => setCreateState({ open: false })}
         />
-      )}
-
-      <div className={styles.viewBody}>
-        <Outlet context={outletContext} />
       </div>
-
-      {openTaskId && (
-        <TaskDrawer
-          projectId={projectId}
-          taskId={openTaskId}
-          onClose={closeTask}
-          onOpenTask={openTask}
-        />
-      )}
-
-      <CreateTaskModal
-        projectId={projectId}
-        isOpen={createState.open}
-        defaults={createState.defaults}
-        onClose={() => setCreateState({ open: false })}
-      />
-    </div>
+    </WorkSchemaProvider>
   );
 };
 

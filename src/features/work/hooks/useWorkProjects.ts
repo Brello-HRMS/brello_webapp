@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useDebounce } from '../../../hooks/useDebounce';
 import {
+  checkWorkProjectKey,
   createWorkProject,
   deleteWorkProject,
   getMyFocus,
@@ -52,7 +54,13 @@ export const useUpdateWorkProject = (projectId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: UpdateWorkProjectPayload) => updateWorkProject(projectId, payload),
-    onSuccess: () => {
+    onSuccess: (_project, payload) => {
+      if (payload.key_prefix) {
+        // Every task key changed: refetch anything that shows one
+        void queryClient.invalidateQueries({ queryKey: workKeys.all });
+        showToast(`Task keys now start with ${payload.key_prefix}`, 'success');
+        return;
+      }
       void queryClient.invalidateQueries({ queryKey: workKeys.projects() });
       void queryClient.invalidateQueries({ queryKey: workKeys.board(projectId) });
       showToast('Project saved', 'success');
@@ -73,4 +81,23 @@ export const useDeleteWorkProject = () => {
     },
     onError: (error) => toastWorkError(error, 'Could not delete the project.'),
   });
+};
+
+const KEY_FORMAT = /^[A-Z][A-Z0-9]{1,9}$/;
+
+/**
+ * Checks, a moment after typing stops, whether a project key is free.
+ * `projectId` leaves that project's own key out (for renames).
+ */
+export const useWorkKeyCheck = (rawKey: string, projectId?: string, enabled = true) => {
+  const key = useDebounce(rawKey.trim().toUpperCase(), 300);
+  const query = useQuery({
+    queryKey: workKeys.keyCheck(key, projectId),
+    queryFn: () => checkWorkProjectKey(key, projectId),
+    enabled: enabled && KEY_FORMAT.test(key),
+    staleTime: 10_000,
+  });
+  // Only trust a result for what is typed right now
+  const current = rawKey.trim().toUpperCase() === key ? query.data : undefined;
+  return { check: current, isChecking: query.isFetching || rawKey.trim().toUpperCase() !== key };
 };

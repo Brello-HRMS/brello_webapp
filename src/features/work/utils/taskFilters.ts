@@ -1,5 +1,3 @@
-import { PRIORITY_META } from './workMeta';
-
 import type { WorkTask, WorkTaskPriority, WorkTaskType } from '../types/workTypes';
 
 export const UNASSIGNED = 'unassigned';
@@ -109,11 +107,16 @@ export const matchesFilters = (
 
 export type TaskSortKey = 'manual' | 'priority' | 'due' | 'updated' | 'key';
 
-export const sortTasks = (tasks: WorkTask[], sortKey: TaskSortKey): WorkTask[] => {
+/** `priorityRank` gives 0 for the project's highest priority (needed for 'priority') */
+export const sortTasks = (
+  tasks: WorkTask[],
+  sortKey: TaskSortKey,
+  priorityRank: (priority: string) => number = () => 0,
+): WorkTask[] => {
   const sorted = [...tasks];
   switch (sortKey) {
     case 'priority':
-      return sorted.sort((a, b) => PRIORITY_META[a.priority].rank - PRIORITY_META[b.priority].rank);
+      return sorted.sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
     case 'due':
       return sorted.sort((a, b) => {
         if (!a.due_date) return 1;

@@ -7,8 +7,59 @@ export type WorkFieldType =
   | 'DATE'
   | 'BOOLEAN'
   | 'URL';
-export type WorkTaskType = 'EPIC' | 'STORY' | 'TASK' | 'BUG' | 'SUB_ITEM';
-export type WorkTaskPriority = 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW';
+/**
+ * A key from the project's task types. EPIC and SUB_ITEM are built in; the
+ * rest (TASK, STORY, BUG by default) can be renamed, archived or replaced.
+ */
+export type WorkTaskType = string;
+/** A key from the project's priorities (URGENT, HIGH, MEDIUM, LOW by default) */
+export type WorkTaskPriority = string;
+
+export interface WorkTypeDef {
+  key: string;
+  label: string;
+  color: string;
+  /** Icon name from TYPE_ICONS in utils/workSchema */
+  icon: string;
+  /** Hidden when creating or changing tasks; existing tasks keep it */
+  archived?: boolean;
+}
+
+export interface WorkPriorityDef {
+  key: string;
+  label: string;
+  color: string;
+  /** Icon name from PRIORITY_ICONS in utils/workSchema */
+  icon: string;
+  /** New tasks get this priority when none is chosen */
+  is_default?: boolean;
+}
+
+export type WorkProjectTab =
+  | 'board'
+  | 'list'
+  | 'backlog'
+  | 'timeline'
+  | 'workload'
+  | 'docs'
+  | 'reports';
+
+export interface WorkTabSettings {
+  hidden: WorkProjectTab[];
+  order: WorkProjectTab[];
+  default_tab: WorkProjectTab;
+}
+
+/** One person's layout for one project, saved on the server */
+export interface WorkUserPrefs {
+  card_fields?: string[];
+  board_group?: string;
+  list_group?: string;
+  list_sort?: string;
+  /** Visible List columns in display order */
+  list_columns?: Array<{ key: string; width?: number }>;
+  default_tab?: string;
+}
 export type WorkHealthStatus = 'ON_TRACK' | 'AT_RISK' | 'OFF_TRACK';
 export type WorkLinkType = 'BLOCKS' | 'IS_BLOCKED_BY' | 'RELATES_TO' | 'DUPLICATES';
 export type WorkSprintStatus = 'PLANNED' | 'ACTIVE' | 'COMPLETED';
@@ -19,12 +70,17 @@ export interface WorkProjectSummary {
   id: string;
   name: string;
   key_prefix: string;
+  /** Prefixes used before a rename; their keys still open tasks */
+  previous_key_prefixes?: string[];
   color: string;
   health_status: WorkHealthStatus;
   inbound_email_token?: string | null;
   /** Sprints mode; missing (older server) means on */
   sprints_enabled?: boolean;
   task_count: number;
+  /** For drawing this project's type and priority icons outside the project */
+  task_types?: WorkTypeDef[] | null;
+  priorities?: WorkPriorityDef[] | null;
   description?: string | null;
   updated_at?: string;
   /** Top-level items in a DONE-category status */
@@ -38,6 +94,7 @@ export interface WorkProject {
   id: string;
   name: string;
   key_prefix: string;
+  previous_key_prefixes?: string[];
   description: string | null;
   color: string;
   owner_id: string;
@@ -48,6 +105,17 @@ export interface WorkProject {
   sprints_enabled?: boolean;
   /** Client project whose timesheet receives time logged here; null/missing = not linked */
   client_project_id?: string | null;
+  /**
+   * Per-person weekly limit for the workload view: story points in Sprints
+   * mode, tasks in Simple mode. Missing on older servers (treated as 10).
+   */
+  workload_capacity?: number;
+  /** Custom task types; null/missing = the defaults */
+  task_types?: WorkTypeDef[] | null;
+  /** Custom priorities, highest first; null/missing = the defaults */
+  priorities?: WorkPriorityDef[] | null;
+  /** Hidden / ordered tabs and the default tab; null/missing = all tabs */
+  tab_settings?: WorkTabSettings | null;
   created_at: string;
   updated_at: string;
 }
@@ -137,6 +205,8 @@ export interface WorkTask {
   recurrence_next_date?: string | null;
   /** On a generated copy: the task whose repeat rule created it. */
   recurrence_source_id?: string | null;
+  /** People who get told about this task's changes; missing on older servers */
+  watcher_ids?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -251,6 +321,22 @@ export interface WorkSavedFilter {
   query: string;
   /** Visible to everyone in the project; otherwise only to its owner */
   is_shared: boolean;
+}
+
+/** A reusable task preset for one project */
+export interface WorkTaskTemplate {
+  id: string;
+  project_id: string;
+  owner_id: string;
+  name: string;
+  title: string;
+  description: string | null;
+  task_type: WorkTaskType;
+  priority: WorkTaskPriority;
+  story_points: number | null;
+  labels: string[];
+  /** Titles of the sub-items each new task gets */
+  sub_items: string[];
 }
 
 export interface WorkTaskAttachment {

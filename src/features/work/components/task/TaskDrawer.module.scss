@@ -1158,3 +1158,62 @@
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
+
+// ─── Watchers ────────────────────────────────────────────────────────────────
+.watchHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  .detailsTitle {
+    margin: 0;
+  }
+}
+
+.watchToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-gray-100);
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--color-text-secondary);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.watchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  font-size: var(--font-size-sm);
+}
+
+.watchAvatars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.watchMore {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}

@@ -1,5 +1,4 @@
-import { PRIORITY_META, PRIORITY_ORDER, TASK_TYPE_META } from '../../utils/workMeta';
-
+import type { WorkSchema } from '../../utils/workSchema';
 import type { CreateTaskDefaults } from '../layout/workOutletContext';
 import type {
   WorkSprint,
@@ -42,6 +41,7 @@ interface GroupContext {
   members: WorkTeamMember[];
   epics: WorkTask[];
   sprints: WorkSprint[];
+  schema: Pick<WorkSchema, 'priorityOrder' | 'priorityMeta' | 'types' | 'typeMeta'>;
 }
 
 /** Buckets tasks into ordered groups; empty groups are kept for status/priority so quick-add works */
@@ -73,9 +73,9 @@ export const groupTasks = (
     }
     case 'priority': {
       const map = bucket((t) => t.priority);
-      return PRIORITY_ORDER.map((p) => ({
+      return ctx.schema.priorityOrder.map((p) => ({
         id: p,
-        title: PRIORITY_META[p].label,
+        title: ctx.schema.priorityMeta(p).label,
         priority: p,
         tasks: map.get(p) ?? [],
         createDefaults: { priority: p },
@@ -83,11 +83,16 @@ export const groupTasks = (
     }
     case 'type': {
       const map = bucket((t) => t.task_type);
-      return (Object.keys(TASK_TYPE_META) as WorkTaskType[])
+      // Project order first, then any value whose type was removed
+      const keys = [
+        ...ctx.schema.types.map((t) => t.key),
+        ...[...map.keys()].filter((k) => !ctx.schema.types.some((t) => t.key === k)),
+      ];
+      return keys
         .filter((type) => map.has(type))
         .map((type) => ({
           id: type,
-          title: TASK_TYPE_META[type].label,
+          title: ctx.schema.typeMeta(type).label,
           type,
           tasks: map.get(type) ?? [],
           createDefaults: type === 'SUB_ITEM' ? {} : { task_type: type },

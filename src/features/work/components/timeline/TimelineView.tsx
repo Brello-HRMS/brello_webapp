@@ -1,15 +1,24 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import moment from 'moment';
-import { CalendarRange, ChevronDown, ChevronRight, Crosshair } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarRange,
+  ChevronDown,
+  ChevronRight,
+  Crosshair,
+  GitBranch,
+} from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkPermissions } from '../../hooks/useWorkPermissions';
 import { useUpdateWorkTask } from '../../hooks/useWorkTaskMutations';
+import { useWorkLinks } from '../../hooks/useWorkTaskDetail';
 import { cx } from '../../utils/cx';
 import { useWorkProjectContext } from '../layout/workOutletContext';
 import { MemberAvatar, TaskTypeIcon } from '../shared/WorkBadges';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 
+import { buildDependencyEdges, type BarPlacement } from './dependencyArrows';
 import { TimelineBar } from './TimelineBar';
 import { TimelineGrid, TimelineScale } from './TimelineScale';
 import {
@@ -19,6 +28,7 @@ import {
   dragPatch,
   ISO,
   LEFT_PANE_WIDTH,
+  ROW_HEIGHT,
   ZOOM_CONFIG,
   type DaySpan,
   type DragMode,
@@ -35,8 +45,18 @@ const EPIC_COLOR = '#7c3aed';
 
 export const TimelineView = () => {
   const { projectId, filters, openTask, openCreate } = useWorkProjectContext();
-  const { topLevelTasks, statusById, memberById, doneStatusIds, isLoading, isError, refetch } =
-    useWorkBoard(projectId);
+  const {
+    topLevelTasks,
+    statusById,
+    memberById,
+    taskById,
+    doneStatusIds,
+    isLoading,
+    isError,
+    refetch,
+  } = useWorkBoard(projectId);
+  const { data: links = [] } = useWorkLinks(projectId);
+  const [showDeps, setShowDeps] = useState(true);
   const updateTask = useUpdateWorkTask(projectId);
   const { canEdit, canCreate } = useWorkPermissions();
 
@@ -111,8 +131,41 @@ export const TimelineView = () => {
     );
   }
 
+  // Bars in render order, for the dependency arrows drawn over the rows
+  const placements = new Map<string, BarPlacement>();
+  let rowCount = 0;
+  for (const group of groups) {
+    if (group.epic && group.span) {
+      placements.set(group.epic.id, {
+        row: rowCount,
+        ...barGeometry(group.span),
+        span: group.span,
+        isDone: doneStatusIds.has(group.epic.status_id),
+      });
+    }
+    rowCount += 1;
+    if (collapsed.has(group.id)) continue;
+    for (const item of group.items) {
+      placements.set(item.task.id, {
+        row: rowCount,
+        ...barGeometry(item.span),
+        span: item.span,
+        isDone: doneStatusIds.has(item.task.status_id),
+      });
+      rowCount += 1;
+    }
+  }
+  const edges = buildDependencyEdges(links, placements, ROW_HEIGHT);
+  /** Blocked task id → keys of the blockers it overlaps */
+  const conflictsByTask = new Map<string, string[]>();
+  for (const e of edges.filter((edge) => edge.conflict)) {
+    const key = taskById.get(e.blockerId)?.task_key ?? 'a blocker';
+    conflictsByTask.set(e.blockedId, [...(conflictsByTask.get(e.blockedId) ?? []), key]);
+  }
+
   const renderTaskRow = (task: WorkTask, span: DaySpan) => {
     const status = statusById.get(task.status_id);
+    const blockedBy = conflictsByTask.get(task.id);
     const { left, width } = barGeometry(span);
     return (
       <div key={task.id} className={styles.row}>
@@ -122,6 +175,16 @@ export const TimelineView = () => {
             <span className={styles.rowKey}>{task.task_key}</span>
             <span className={styles.rowTitle}>{task.title}</span>
           </button>
+          {blockedBy && (
+            <span
+              className={styles.conflictIcon}
+              role="img"
+              aria-label={`Starts before ${blockedBy.join(', ')} ends`}
+              title={`Starts before ${blockedBy.join(', ')} ends`}
+            >
+              <AlertTriangle size={13} />
+            </span>
+          )}
           <MemberAvatar
             member={task.assignee_id ? memberById.get(task.assignee_id) : null}
             size="xs"
@@ -166,6 +229,25 @@ export const TimelineView = () => {
           <Crosshair size={14} aria-hidden />
           Today
         </button>
+        {edges.length > 0 && (
+          <button
+            type="button"
+            className={styles.todayButton}
+            aria-pressed={showDeps}
+            onClick={() => setShowDeps((v) => !v)}
+          >
+            <GitBranch size={14} aria-hidden />
+            {showDeps ? 'Hide dependencies' : 'Show dependencies'}
+          </button>
+        )}
+        {conflictsByTask.size > 0 && (
+          <span className={styles.conflictNote} role="status">
+            <AlertTriangle size={14} aria-hidden />
+            {conflictsByTask.size === 1
+              ? '1 task starts before its blocker ends'
+              : `${conflictsByTask.size} tasks start before their blockers end`}
+          </span>
+        )}
         {canEdit && (
           <span className={styles.toolbarHint}>
             Drag bars to reschedule; drag their edges to resize.
@@ -193,6 +275,49 @@ export const TimelineView = () => {
                 dayWidth={cfg.dayWidth}
                 todayLeft={todayLeft}
               />
+
+              {showDeps && edges.length > 0 && (
+                <svg
+                  className={styles.depLayer}
+                  width={totalWidth}
+                  height={rowCount * ROW_HEIGHT}
+                  style={{ left: LEFT_PANE_WIDTH }}
+                  aria-hidden
+                >
+                  <defs>
+                    <marker
+                      id="dep-arrow"
+                      viewBox="0 0 8 8"
+                      refX="7"
+                      refY="4"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 0 L 8 4 L 0 8 z" className={styles.depArrowHead} />
+                    </marker>
+                    <marker
+                      id="dep-arrow-conflict"
+                      viewBox="0 0 8 8"
+                      refX="7"
+                      refY="4"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 0 L 8 4 L 0 8 z" className={styles.depArrowHeadConflict} />
+                    </marker>
+                  </defs>
+                  {edges.map((e) => (
+                    <path
+                      key={e.id}
+                      d={e.path}
+                      className={cx(styles.depPath, e.conflict && styles.depPathConflict)}
+                      markerEnd={`url(#${e.conflict ? 'dep-arrow-conflict' : 'dep-arrow'})`}
+                    />
+                  ))}
+                </svg>
+              )}
 
               {groups.map((group) => {
                 const isCollapsed = collapsed.has(group.id);

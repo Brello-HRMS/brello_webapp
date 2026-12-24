@@ -117,7 +117,7 @@ export const WorkSidebarNav = ({ isCollapsed }: WorkSidebarNavProps) => {
           return (
             <NavLink
               key={project.id}
-              to={`/work/${project.id}/board`}
+              to={`/work/${project.id}`}
               className={() => cx(styles.item, isOpen && styles.itemActive)}
               aria-current={isOpen ? 'page' : undefined}
               {...hoverProps(project.name)}

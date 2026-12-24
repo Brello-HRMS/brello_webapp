@@ -1,6 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, Copy, CopyPlus, Flag, Link2, MoreHorizontal, Trash2, X } from 'lucide-react';
+import {
+  BookmarkPlus,
+  ChevronRight,
+  Copy,
+  CopyPlus,
+  Flag,
+  Hash,
+  Link2,
+  MoreHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkTaskDetail } from '../../hooks/useWorkTaskDetail';
@@ -18,6 +29,7 @@ import { WorkEmptyState, WorkSkeleton } from '../shared/WorkStates';
 import { ResolutionModal } from '../shared/ResolutionModal';
 import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
+import { SaveAsTemplateModal } from './SaveAsTemplateModal';
 import { TaskActivity } from './TaskActivity';
 import { TaskDescription } from './TaskDescription';
 import { TaskDetailsPanel } from './TaskDetailsPanel';
@@ -42,6 +54,7 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
   const cloneTask = useCloneWorkTask(projectId);
   // Deletes at once; the toast offers Undo instead of a confirm dialog
   const deleteTask = useDeleteWorkTask(projectId, { undoable: true });
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const { changeStatus, promptResolution, resolutionPrompt, blockedPrompt } = useTaskStatusChange(
     projectId,
     statusById,
@@ -51,19 +64,29 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
     const onKey = (e: KeyboardEvent) => {
       // Nested dialogs mark Escape as handled so it only closes them
       if (e.defaultPrevented) return;
-      if (e.key === 'Escape' && !resolutionPrompt.isOpen) onClose();
+      if (e.key === 'Escape' && !resolutionPrompt.isOpen && !savingTemplate) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, resolutionPrompt.isOpen]);
+  }, [onClose, resolutionPrompt.isOpen, savingTemplate]);
 
   const task = data?.task;
   const parent = task?.parent_task_id ? taskById.get(task.parent_task_id) : undefined;
   const epic = task?.epic_id ? taskById.get(task.epic_id) : undefined;
 
   function copyLink() {
-    const url = `${window.location.origin}/work/${projectId}/board?task=${taskId}`;
+    // Key links survive the task moving view and still open after a key rename
+    const url = task
+      ? `${window.location.origin}/work/browse/${task.task_key}`
+      : `${window.location.origin}/work/${projectId}?task=${taskId}`;
     void navigator.clipboard.writeText(url).then(() => showToast('Link copied', 'success'));
+  }
+
+  function copyKey() {
+    if (!task) return;
+    void navigator.clipboard
+      .writeText(task.task_key)
+      .then(() => showToast(`${task.task_key} copied`, 'success'));
   }
 
   function handleMenu(action: string) {
@@ -72,8 +95,12 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
       updateTask.mutate({ taskId: task.id, payload: { is_flagged: !task.is_flagged } });
     } else if (action === 'clone') {
       cloneTask.mutate(task.id, { onSuccess: (clone) => onOpenTask(clone.id) });
+    } else if (action === 'template') {
+      setSavingTemplate(true);
     } else if (action === 'copy') {
       copyLink();
+    } else if (action === 'copy-key') {
+      copyKey();
     } else if (action === 'delete') {
       // The request goes out now; Undo in the toast restores the task
       deleteTask.mutate(task.id);
@@ -91,8 +118,20 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
           },
         ]
       : []),
-    ...(canCreate ? [{ value: 'clone', label: 'Clone', icon: <CopyPlus size={14} /> }] : []),
+    ...(canCreate
+      ? [
+          { value: 'clone', label: 'Clone', icon: <CopyPlus size={14} /> },
+          ...(task?.task_type !== 'SUB_ITEM'
+            ? [{ value: 'template', label: 'Save as template', icon: <BookmarkPlus size={14} /> }]
+            : []),
+        ]
+      : []),
     { value: 'copy', label: 'Copy link', icon: <Copy size={14} /> },
+    {
+      value: 'copy-key',
+      label: task ? `Copy ${task.task_key}` : 'Copy key',
+      icon: <Hash size={14} />,
+    },
     ...(canDelete ? [{ value: 'delete', label: 'Delete', icon: <Trash2 size={14} /> }] : []),
   ];
 
@@ -225,6 +264,13 @@ export const TaskDrawer = ({ projectId, taskId, onClose, onOpenTask }: TaskDrawe
 
       <ResolutionModal {...resolutionPrompt} />
       <BlockedDoneDialog {...blockedPrompt} />
+      {savingTemplate && task && (
+        <SaveAsTemplateModal
+          projectId={projectId}
+          task={task}
+          onClose={() => setSavingTemplate(false)}
+        />
+      )}
     </div>,
     document.body,
   );

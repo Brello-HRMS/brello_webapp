@@ -4,7 +4,7 @@ import { Check, ExternalLink, Mail, X } from 'lucide-react';
 import { Button } from '../../../../components/ui/Button/Button';
 import { MarkdownEditor } from '../../../../components/common/MarkdownEditor/MarkdownEditor';
 import { formatLongDate } from '../../utils/workFormat';
-import { PRIORITY_META, PRIORITY_ORDER } from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
 import {
   LabelChip,
   MemberAvatar,
@@ -56,6 +56,7 @@ export const TriagePreview = ({
   onDecline,
   onOpen,
 }: TriagePreviewProps) => {
+  const schema = useWorkSchema();
   const [statusId, setStatusId] = useState(defaultAcceptStatusId(statuses) ?? '');
   const [assigneeId, setAssigneeId] = useState<string | null>(task.assignee_id);
   const [priority, setPriority] = useState<WorkTaskPriority>(task.priority);
@@ -171,9 +172,9 @@ export const TriagePreview = ({
               />
               <PickerMenu
                 value={priority}
-                options={PRIORITY_ORDER.map((p) => ({
+                options={schema.priorityOrder.map((p) => ({
                   value: p,
-                  label: PRIORITY_META[p].label,
+                  label: schema.priorityMeta(p).label,
                   icon: <PriorityIcon priority={p} />,
                 }))}
                 onChange={(v) => setPriority(v as WorkTaskPriority)}

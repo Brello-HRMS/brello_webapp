@@ -2,20 +2,24 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CalendarDays, ChevronDown, ChevronRight, Hash, Layers, Zap } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  FileStack,
+  Hash,
+  Layers,
+  Zap,
+} from 'lucide-react';
 
 import { Modal } from '../../../../components/common/Modal/Modal';
 import { Button } from '../../../../components/ui/Button/Button';
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useWorkSprints } from '../../hooks/useWorkProjectResources';
 import { useCreateWorkTask } from '../../hooks/useWorkTaskMutations';
+import { useWorkTemplates } from '../../hooks/useWorkWatchersTemplates';
 import { showToast } from '../../../ToastFeature/ShowToast';
-import {
-  CREATABLE_TASK_TYPES,
-  PRIORITY_META,
-  PRIORITY_ORDER,
-  TASK_TYPE_META,
-} from '../../utils/workMeta';
+import { useWorkSchema } from '../../hooks/useWorkSchema';
 import { MemberAvatar, PriorityIcon, StatusPill, TaskTypeIcon } from '../shared/WorkBadges';
 import { PickerMenu } from '../shared/PickerMenu';
 import { LabelEditor } from '../shared/LabelEditor';
@@ -24,7 +28,7 @@ import { CustomFieldInput } from '../shared/CustomFieldInput';
 import styles from './CreateTaskModal.module.scss';
 
 import type { CreateTaskDefaults } from '../layout/workOutletContext';
-import type { WorkTaskPriority, WorkTaskType } from '../../types/workTypes';
+import type { WorkTaskTemplate } from '../../types/workTypes';
 
 const createTaskSchema = z
   .object({
@@ -34,9 +38,9 @@ const createTaskSchema = z
       .min(1, 'Give the task a title')
       .max(255, 'Keep the title under 255 characters'),
     description: z.string().max(20000).optional(),
-    task_type: z.enum(['EPIC', 'STORY', 'TASK', 'BUG', 'SUB_ITEM']),
+    task_type: z.string().min(1),
     status_id: z.string().min(1, 'Pick a status'),
-    priority: z.enum(['URGENT', 'HIGH', 'MEDIUM', 'LOW']),
+    priority: z.string().min(1),
     assignee_id: z.string().nullable(),
     sprint_id: z.string().nullable(),
     epic_id: z.string().nullable(),
@@ -74,8 +78,15 @@ export const CreateTaskModal = ({
   const { board, statuses, epics, labels: projectLabels, sprintsEnabled } = useWorkBoard(projectId);
   const { data: sprints = [] } = useWorkSprints(projectId);
   const createTask = useCreateWorkTask(projectId);
+  const schema = useWorkSchema();
   const [createAnother, setCreateAnother] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  const [template, setTemplate] = useState<WorkTaskTemplate | null>(null);
+  // Templates add sub-items, so they are offered only for top-level tasks
+  const canUseTemplates = !defaults?.parent_task_id;
+  const { data: templates = [] } = useWorkTemplates(
+    isOpen && canUseTemplates ? projectId : undefined,
+  );
 
   const defaultStatusId =
     defaults?.status_id ?? statuses.find((s) => s.is_default)?.id ?? statuses[0]?.id ?? '';
@@ -83,9 +94,9 @@ export const CreateTaskModal = ({
   const buildDefaults = (): CreateTaskForm => ({
     title: '',
     description: '',
-    task_type: (defaults?.task_type as WorkTaskType) ?? 'TASK',
+    task_type: defaults?.task_type ?? schema.defaultType,
     status_id: defaultStatusId,
-    priority: (defaults?.priority as WorkTaskPriority) ?? 'MEDIUM',
+    priority: defaults?.priority ?? schema.defaultPriority,
     assignee_id: defaults?.assignee_id ?? null,
     sprint_id: defaults?.sprint_id ?? null,
     epic_id: defaults?.epic_id ?? null,
@@ -100,13 +111,14 @@ export const CreateTaskModal = ({
     resolver: zodResolver(createTaskSchema),
     defaultValues: buildDefaults(),
   });
-  const { control, register, handleSubmit, reset, setError, formState } = form;
+  const { control, register, handleSubmit, reset, setError, setValue, getValues, formState } = form;
 
   // Re-seed the form each time the modal opens (defaults differ per entry point)
   useEffect(() => {
     if (isOpen) {
       reset(buildDefaults());
       setShowMore(false);
+      setTemplate(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, defaultStatusId]);
@@ -117,6 +129,20 @@ export const CreateTaskModal = ({
     () => sprints.filter((s) => s.sprint_status !== 'COMPLETED'),
     [sprints],
   );
+
+  /** Fills the form from a template; the title is kept if one was typed */
+  function applyTemplate(templateId: string) {
+    const picked = templates.find((t) => t.id === templateId);
+    if (!picked) return;
+    setTemplate(picked);
+    if (!getValues('title').trim()) setValue('title', picked.title);
+    setValue('description', picked.description ?? '');
+    setValue('task_type', picked.task_type);
+    setValue('priority', picked.priority);
+    setValue('labels', picked.labels);
+    setValue('story_points', picked.story_points);
+    if (picked.labels.length || picked.story_points !== null) setShowMore(true);
+  }
 
   function handleCreate(values: CreateTaskForm) {
     // Required custom fields are defined per project, so validate them here
@@ -155,6 +181,7 @@ export const CreateTaskModal = ({
         custom_values: values.custom_values,
         parent_task_id: defaults?.parent_task_id,
         is_triage: defaults?.is_triage,
+        template_id: template?.id,
       },
       {
         onSuccess: (task) => {
@@ -162,6 +189,7 @@ export const CreateTaskModal = ({
           onCreated?.(task.id);
           if (createAnother) {
             reset({ ...values, title: '', description: '', custom_values: {}, labels: [] });
+            setTemplate(null);
           } else {
             onClose();
           }
@@ -226,22 +254,58 @@ export const CreateTaskModal = ({
               <PickerMenu
                 value={field.value}
                 ariaLabel="Task type"
-                options={CREATABLE_TASK_TYPES.map((type) => ({
+                options={schema.creatableTypes.map((type) => ({
                   value: type,
-                  label: TASK_TYPE_META[type].label,
+                  label: schema.typeMeta(type).label,
                   icon: <TaskTypeIcon type={type} size={12} />,
                 }))}
                 onChange={field.onChange}
                 trigger={() => (
                   <span className={styles.typeChip}>
                     <TaskTypeIcon type={field.value} size={12} />
-                    {TASK_TYPE_META[field.value].label}
+                    {schema.typeMeta(field.value).label}
                     <ChevronDown size={14} aria-hidden />
                   </span>
                 )}
               />
             )}
           />
+          {canUseTemplates && templates.length > 0 && (
+            <PickerMenu
+              value={template?.id ?? null}
+              ariaLabel="Start from a template"
+              options={templates.map((t) => ({
+                value: t.id,
+                label: t.name,
+                hint: t.sub_items.length
+                  ? `${t.sub_items.length} sub-item${t.sub_items.length === 1 ? '' : 's'}`
+                  : undefined,
+                icon: <TaskTypeIcon type={t.task_type} size={12} />,
+              }))}
+              onChange={applyTemplate}
+              footer={(close) =>
+                template ? (
+                  <button
+                    type="button"
+                    className={styles.menuAction}
+                    onClick={() => {
+                      setTemplate(null);
+                      close();
+                    }}
+                  >
+                    Don&apos;t use a template
+                  </button>
+                ) : null
+              }
+              trigger={() => (
+                <span className={styles.typeChip}>
+                  <FileStack size={14} aria-hidden />
+                  {template ? template.name : 'Template'}
+                  <ChevronDown size={14} aria-hidden />
+                </span>
+              )}
+            />
+          )}
           <span className={styles.projectTag}>{board?.project.name}</span>
         </header>
 
@@ -329,9 +393,9 @@ export const CreateTaskModal = ({
                 render={({ field }) => (
                   <PickerMenu
                     value={field.value}
-                    options={PRIORITY_ORDER.map((p) => ({
+                    options={schema.priorityOrder.map((p) => ({
                       value: p,
-                      label: PRIORITY_META[p].label,
+                      label: schema.priorityMeta(p).label,
                       icon: <PriorityIcon priority={p} />,
                     }))}
                     onChange={field.onChange}
@@ -512,6 +576,15 @@ export const CreateTaskModal = ({
 
               {optionalFields.length > 0 && renderCustomFields(optionalFields)}
             </>
+          )}
+
+          {template && template.sub_items.length > 0 && (
+            <p className={styles.templateNote}>
+              Also creates {template.sub_items.length} sub-item
+              {template.sub_items.length === 1 ? '' : 's'} from “{template.name}”:{' '}
+              {template.sub_items.slice(0, 3).join(', ')}
+              {template.sub_items.length > 3 ? '…' : ''}
+            </p>
           )}
 
           {formState.errors.custom_values?.message && (

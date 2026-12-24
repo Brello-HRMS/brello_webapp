@@ -20,11 +20,16 @@ import type {
   WorkTaskAttachment,
   WorkTaskDetailResponse,
   WorkTaskLink,
+  WorkTaskTemplate,
   WorkTaskPriority,
   WorkTaskType,
   WorkClientProject,
   WorkTimeLog,
   WorkWorkflowStatus,
+  WorkTypeDef,
+  WorkPriorityDef,
+  WorkTabSettings,
+  WorkUserPrefs,
 } from '../types/workTypes';
 
 const BASE = '/work';
@@ -53,6 +58,8 @@ export const createWorkProject = async (payload: CreateWorkProjectPayload): Prom
 
 export interface UpdateWorkProjectPayload {
   name?: string;
+  /** Renames every task key (WEB-12 → SITE-12); old keys keep opening */
+  key_prefix?: string;
   description?: string;
   color?: string;
   health_status?: WorkHealthStatus;
@@ -60,6 +67,8 @@ export interface UpdateWorkProjectPayload {
   sprints_enabled?: boolean;
   /** Client project whose timesheet receives logged time; null unlinks */
   client_project_id?: string | null;
+  /** Weekly limit per person in the workload view (points or tasks) */
+  workload_capacity?: number;
 }
 
 export const updateWorkProject = async (
@@ -150,6 +159,8 @@ export interface CreateWorkTaskPayload {
   labels?: string[];
   is_triage?: boolean;
   custom_values?: Record<string, unknown>;
+  /** Fills unset fields from this template and adds its sub-items */
+  template_id?: string;
 }
 
 export const createWorkTask = async (
@@ -157,6 +168,29 @@ export const createWorkTask = async (
   payload: CreateWorkTaskPayload,
 ): Promise<WorkTask> =>
   unwrap(await apiClient.post(`${BASE}/projects/${projectId}/tasks`, payload));
+
+export interface WorkKeyCheck {
+  key: string;
+  valid: boolean;
+  available: boolean;
+  /** Name of the project that holds the key now or held it before a rename */
+  used_by: string | null;
+  suggestion: string | null;
+}
+
+/** Whether a project key is free; projectId leaves that project's own key out. */
+export const checkWorkProjectKey = async (key: string, projectId?: string): Promise<WorkKeyCheck> =>
+  unwrap(
+    await apiClient.get(`${BASE}/project-keys/check`, {
+      params: { key, ...(projectId ? { project_id: projectId } : {}) },
+    }),
+  );
+
+/** Where a task key (e.g. WEB-12, or a key from before a rename) lives. */
+export const findWorkTaskByKey = async (
+  key: string,
+): Promise<{ id: string; project_id: string; task_key: string }> =>
+  unwrap(await apiClient.get(`${BASE}/tasks/by-key/${encodeURIComponent(key)}`));
 
 export const getWorkTaskDetail = async (taskId: string): Promise<WorkTaskDetailResponse> =>
   unwrap(await apiClient.get(`${BASE}/tasks/${taskId}`));
@@ -437,3 +471,107 @@ export const addTaskAttachment = async (
 
 export const deleteTaskAttachment = async (attachmentId: string): Promise<{ deleted: boolean }> =>
   unwrap(await apiClient.delete(`${BASE}/attachments/${attachmentId}`));
+
+// ─── Watchers ────────────────────────────────────────────────────────────────
+
+export interface WorkWatchersResponse {
+  task_id: string;
+  watcher_ids: string[];
+}
+
+export const watchWorkTask = async (taskId: string): Promise<WorkWatchersResponse> =>
+  unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/watch`, {}));
+
+export const unwatchWorkTask = async (taskId: string): Promise<WorkWatchersResponse> =>
+  unwrap(await apiClient.delete(`${BASE}/tasks/${taskId}/watch`));
+
+export const addWorkTaskWatcher = async (
+  taskId: string,
+  userId: string,
+): Promise<WorkWatchersResponse> =>
+  unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/watchers`, { user_id: userId }));
+
+export const removeWorkTaskWatcher = async (
+  taskId: string,
+  userId: string,
+): Promise<WorkWatchersResponse> =>
+  unwrap(await apiClient.delete(`${BASE}/tasks/${taskId}/watchers/${userId}`));
+
+// ─── Task templates ──────────────────────────────────────────────────────────
+
+export type WorkTemplatePayload = Partial<
+  Pick<
+    WorkTaskTemplate,
+    | 'name'
+    | 'title'
+    | 'description'
+    | 'task_type'
+    | 'priority'
+    | 'story_points'
+    | 'labels'
+    | 'sub_items'
+  >
+>;
+
+export const listWorkTemplates = async (projectId: string): Promise<WorkTaskTemplate[]> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/templates`));
+
+export const createWorkTemplate = async (
+  projectId: string,
+  payload: WorkTemplatePayload & { name: string; title: string },
+): Promise<WorkTaskTemplate> =>
+  unwrap(await apiClient.post(`${BASE}/projects/${projectId}/templates`, payload));
+
+export const saveWorkTaskAsTemplate = async (
+  taskId: string,
+  name: string,
+): Promise<WorkTaskTemplate> =>
+  unwrap(await apiClient.post(`${BASE}/tasks/${taskId}/save-as-template`, { name }));
+
+export const updateWorkTemplate = async (
+  templateId: string,
+  payload: WorkTemplatePayload,
+): Promise<WorkTaskTemplate> =>
+  unwrap(await apiClient.patch(`${BASE}/templates/${templateId}`, payload));
+
+export const deleteWorkTemplate = async (templateId: string): Promise<{ deleted: boolean }> =>
+  unwrap(await apiClient.delete(`${BASE}/templates/${templateId}`));
+
+// ─── Customization ───────────────────────────────────────────────────────────
+
+export interface WorkCustomizationPayload {
+  task_types?: WorkTypeDef[];
+  priorities?: WorkPriorityDef[];
+  tab_settings?: WorkTabSettings;
+  /** Removed key → kept key; tasks and templates on the removed one move */
+  type_replacements?: Record<string, string>;
+  priority_replacements?: Record<string, string>;
+}
+
+export interface WorkCustomizationResult {
+  project: WorkProject;
+  moved_types: Record<string, string>;
+  moved_priorities: Record<string, string>;
+}
+
+export const updateWorkCustomization = async (
+  projectId: string,
+  payload: WorkCustomizationPayload,
+): Promise<WorkCustomizationResult> =>
+  unwrap(await apiClient.patch(`${BASE}/projects/${projectId}/customization`, payload));
+
+/** Active tasks per type and per priority */
+export const getWorkCustomizationUsage = async (
+  projectId: string,
+): Promise<{ types: Record<string, number>; priorities: Record<string, number> }> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/customization/usage`));
+
+export const getWorkPreferences = async (projectId: string): Promise<WorkUserPrefs> =>
+  unwrap(await apiClient.get(`${BASE}/projects/${projectId}/preferences`));
+
+/** Merges the sent keys; null removes one */
+export const saveWorkPreferences = async (
+  projectId: string,
+  prefs: { [K in keyof WorkUserPrefs]?: WorkUserPrefs[K] | null },
+): Promise<WorkUserPrefs> =>
+  unwrap(await apiClient.put(`${BASE}/projects/${projectId}/preferences`, prefs));
