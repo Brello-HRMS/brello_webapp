@@ -9,11 +9,16 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
+          // Match whole package folders: a bare '/react/' also matched
+          // '@tiptap/react/', pulling the whole editor into vendor-react and
+          // creating a chunk cycle that left React undefined at startup.
+          const isPkg = (name: string) => id.includes(`/node_modules/${name}/`);
           if (
-            id.includes('/react/') ||
-            id.includes('/react-dom/') ||
-            id.includes('/react-router-dom/') ||
-            id.includes('/react-router/')
+            isPkg('react') ||
+            isPkg('react-dom') ||
+            isPkg('react-router-dom') ||
+            isPkg('react-router') ||
+            isPkg('scheduler')
           ) {
             return 'vendor-react';
           }
