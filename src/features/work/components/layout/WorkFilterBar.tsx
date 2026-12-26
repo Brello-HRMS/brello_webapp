@@ -33,6 +33,9 @@ interface WorkFilterBarProps {
   endSlotRef?: (el: HTMLDivElement | null) => void;
 }
 
+/** Teammates shown as avatars beside the filters */
+const QUICK_PEOPLE = 4;
+
 const FLAGGED = 'flag:only';
 const HIDE_DONE = 'done:hide';
 
@@ -59,15 +62,22 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
   const currentUserId = getAuthUser()?.id;
 
   // People who actually have work in this project come first
-  const members = useMemo(() => {
+  const { members, busyMembers } = useMemo(() => {
     const counts = new Map<string, number>();
     topLevelTasks.forEach((t) => {
       if (t.assignee_id) counts.set(t.assignee_id, (counts.get(t.assignee_id) ?? 0) + 1);
     });
-    return [...(board?.teamMembers ?? [])].sort(
+    const sorted = [...(board?.teamMembers ?? [])].sort(
       (a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0),
     );
-  }, [board?.teamMembers, topLevelTasks]);
+    return {
+      members: sorted,
+      // One-click filters; "Me" has its own button
+      busyMembers: sorted
+        .filter((m) => counts.has(m.id) && m.id !== currentUserId)
+        .slice(0, QUICK_PEOPLE),
+    };
+  }, [board?.teamMembers, topLevelTasks, currentUserId]);
 
   const activeCount = countActiveFilters(filters);
   const isMine = !!currentUserId && filters.assignees.includes(currentUserId);
@@ -131,13 +141,12 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
     });
   }
 
-  function toggleMe() {
-    if (!currentUserId) return;
+  function togglePerson(id: string) {
     onChange({
       ...filters,
-      assignees: isMine
-        ? filters.assignees.filter((id) => id !== currentUserId)
-        : [...filters.assignees, currentUserId],
+      assignees: filters.assignees.includes(id)
+        ? filters.assignees.filter((a) => a !== id)
+        : [...filters.assignees, id],
     });
   }
 
@@ -160,19 +169,14 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
   }
 
   const chips: ActiveChip[] = [
-    // "Me" has its own toggle, so it needs no chip
+    // "Me" and the avatars already show when they are on
     ...filters.assignees
-      .filter((id) => id !== currentUserId)
+      .filter((id) => id !== currentUserId && !busyMembers.some((m) => m.id === id))
       .map((id) => {
         const member = id === UNASSIGNED ? null : memberById.get(id);
         return {
           key: `person:${id}`,
-          label:
-            id === UNASSIGNED
-              ? 'Unassigned'
-              : id === currentUserId
-                ? 'Me'
-                : (member?.name ?? 'Former member'),
+          label: id === UNASSIGNED ? 'Unassigned' : (member?.name ?? 'Former member'),
           icon: <MemberAvatar member={member ?? null} size="xs" />,
           remove: () =>
             onChange({ ...filters, assignees: filters.assignees.filter((a) => a !== id) }),
@@ -293,87 +297,117 @@ export const WorkFilterBar = ({ projectId, filters, onChange, endSlotRef }: Work
   );
 
   return (
-    <div className={styles.filterBar}>
-      <label className={styles.search}>
-        <Search size={15} aria-hidden />
-        <input
-          value={filters.text}
-          onChange={(e) => onChange({ ...filters, text: e.target.value })}
-          placeholder="Search this project"
-          aria-label="Search tasks"
+    <>
+      <div className={styles.filterBar}>
+        <label className={styles.search}>
+          <Search size={15} aria-hidden />
+          <input
+            value={filters.text}
+            onChange={(e) => onChange({ ...filters, text: e.target.value })}
+            placeholder="Search tasks"
+            aria-label="Search tasks"
+          />
+          {filters.text && (
+            <button
+              type="button"
+              className={styles.searchClear}
+              onClick={() => onChange({ ...filters, text: '' })}
+              aria-label="Clear search"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </label>
+
+        {busyMembers.length > 0 && (
+          <div className={styles.people} role="group" aria-label="Filter by person">
+            {busyMembers.map((m) => {
+              const isOn = filters.assignees.includes(m.id);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={cx(styles.person, isOn && styles.personOn)}
+                  aria-pressed={isOn}
+                  aria-label={`Only ${m.name}'s tasks`}
+                  title={m.name}
+                  onClick={() => togglePerson(m.id)}
+                >
+                  <MemberAvatar member={m} size="md" />
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {currentUserId && (
+          <button
+            type="button"
+            className={cx(styles.filterChip, isMine && styles.filterChipActive)}
+            aria-pressed={isMine}
+            onClick={() => togglePerson(currentUserId)}
+            title="Only tasks assigned to me"
+          >
+            <UserRound size={14} aria-hidden />
+            Me
+          </button>
+        )}
+
+        <PickerMenu
+          multiple
+          searchable
+          placeholder="Search filters…"
+          value={filterValues}
+          options={filterOptions}
+          onChange={handleFilterMenu}
+          header={savedViews}
+          ariaLabel="Filter tasks"
+          trigger={() => (
+            <span
+              className={cx(
+                styles.filterChip,
+                (menuCount > 0 || !!activeSaved) && styles.filterChipActive,
+              )}
+            >
+              <ListFilter size={14} aria-hidden />
+              {activeSaved ? activeSaved.name : 'Filter'}
+              {menuCount > 0 && <span className={styles.count}>{menuCount}</span>}
+            </span>
+          )}
         />
-        {filters.text && (
-          <button
-            type="button"
-            className={styles.searchClear}
-            onClick={() => onChange({ ...filters, text: '' })}
-            aria-label="Clear search"
-          >
-            <X size={14} />
-          </button>
-        )}
-      </label>
 
-      {currentUserId && (
-        <button
-          type="button"
-          className={cx(styles.filterChip, isMine && styles.filterChipActive)}
-          aria-pressed={isMine}
-          onClick={toggleMe}
-          title="Only tasks assigned to me"
-        >
-          <UserRound size={14} aria-hidden />
-          Me
-        </button>
-      )}
-
-      <PickerMenu
-        multiple
-        searchable
-        placeholder="Search filters…"
-        value={filterValues}
-        options={filterOptions}
-        onChange={handleFilterMenu}
-        header={savedViews}
-        ariaLabel="Filter tasks"
-        trigger={() => (
-          <span
-            className={cx(
-              styles.filterChip,
-              (menuCount > 0 || !!activeSaved) && styles.filterChipActive,
-            )}
-          >
-            <ListFilter size={14} aria-hidden />
-            {activeSaved ? activeSaved.name : 'Filter'}
-            {menuCount > 0 && <span className={styles.count}>{menuCount}</span>}
-          </span>
-        )}
-      />
-
-      {chips.map((chip) => (
-        <span key={chip.key} className={styles.activeChip}>
-          {chip.icon}
-          <span className={styles.activeChipLabel}>{chip.label}</span>
-          <button
-            type="button"
-            className={styles.activeChipRemove}
-            onClick={chip.remove}
-            aria-label={`Remove filter: ${chip.label}`}
-          >
-            <X size={12} aria-hidden />
-          </button>
-        </span>
-      ))}
-
-      {activeCount > 1 && (
-        <button type="button" className={styles.clearAll} onClick={() => onChange(EMPTY_FILTERS)}>
-          Clear all
-        </button>
-      )}
-
-      <div className={styles.filterBarEnd}>
-        <div ref={endSlotRef} className={styles.viewSlot} />
+        <div className={styles.filterBarEnd}>
+          <div ref={endSlotRef} className={styles.viewSlot} />
+        </div>
       </div>
-    </div>
+      {(chips.length > 0 || activeCount > 1) && (
+        <div className={styles.chipRow}>
+          {chips.map((chip) => (
+            <span key={chip.key} className={styles.activeChip}>
+              {chip.icon}
+              <span className={styles.activeChipLabel}>{chip.label}</span>
+              <button
+                type="button"
+                className={styles.activeChipRemove}
+                onClick={chip.remove}
+                aria-label={`Remove filter: ${chip.label}`}
+              >
+                <X size={12} aria-hidden />
+              </button>
+            </span>
+          ))}
+
+          {activeCount > 1 && (
+            <button
+              type="button"
+              className={styles.clearAll}
+              onClick={() => onChange(EMPTY_FILTERS)}
+            >
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 };

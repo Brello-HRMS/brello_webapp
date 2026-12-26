@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 
 import { ErrorState } from '../../../components/common/ErrorState/ErrorState';
 import { useEmployeeDetail } from '../../../features/employee/hooks/useEmployeeDetail';
@@ -82,11 +81,6 @@ const EmployeeProfilePage = () => {
 
   return (
     <div className={styles.container}>
-      <Link to="/employee/directory" className={styles.backLink}>
-        <ArrowLeft size={16} aria-hidden />
-        Employees
-      </Link>
-
       {isLoading && (
         <div className={styles.profileZone} aria-busy="true" aria-label="Loading profile">
           <div className={styles.profileLeft}>

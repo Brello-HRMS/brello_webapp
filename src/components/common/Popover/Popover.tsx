@@ -20,6 +20,8 @@ export interface PopoverProps {
   setIsOpen: (isOpen: boolean) => void;
   className?: string;
   dropdownClassName?: string;
+  /** Shown above the actions */
+  header?: ReactNode;
   children?: ReactNode;
 }
 
@@ -30,6 +32,7 @@ export const Popover: React.FC<PopoverProps> = ({
   setIsOpen,
   className = '',
   dropdownClassName = '',
+  header,
   children,
 }) => {
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -45,6 +48,7 @@ export const Popover: React.FC<PopoverProps> = ({
       <div onClick={() => setIsOpen(!isOpen)}>{trigger}</div>
       {isOpen && (
         <div className={`${styles.popoverMenu} ${dropdownClassName}`}>
+          {header}
           {items?.map((item, index) => (
             <button
               key={index}

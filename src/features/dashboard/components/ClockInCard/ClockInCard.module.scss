@@ -1,8 +1,9 @@
 .card {
-  background: var(--color-white);
-  border: 1px solid var(--color-gray-200);
+  // The one dark card on the page: it's the action people come here for
+  background: var(--surface-ink);
+  color: var(--color-on-ink);
   border-radius: var(--radius-lg);
-  padding: var(--spacing-4);
+  padding: var(--spacing-5);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -22,13 +23,13 @@
 .date {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
-  color: var(--color-primary-purple);
+  color: var(--color-on-ink-muted);
 }
 
 .timer {
-  font-size: 2rem;
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
+  font-size: 3rem;
+  letter-spacing: -0.04em;
+  font-weight: var(--font-weight-light);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -38,11 +39,11 @@
   align-items: center;
   gap: 0.375rem;
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  color: var(--color-on-ink-muted);
 }
 
 .separator {
-  color: var(--color-border);
+  color: var(--color-gray-500);
 }
 
 .shiftDay {
@@ -94,13 +95,13 @@
   align-items: center;
   gap: 0.375rem;
   font-size: var(--font-size-sm);
-  color: var(--color-priority-medium-text);
+  color: var(--accent);
   text-align: center;
   margin: 0;
 }
 
 .locationDenied {
-  color: var(--color-error-2);
+  color: #ffb4ab;
 }
 
 @keyframes pulse {
@@ -142,7 +143,7 @@
 
 .error {
   font-size: var(--font-size-sm);
-  color: var(--color-error-2);
+  color: #ffb4ab;
   text-align: center;
   margin: 0;
 }
@@ -156,7 +157,7 @@
   justify-content: center;
   gap: var(--spacing-2);
   padding: 0.625rem var(--spacing-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
@@ -176,11 +177,11 @@
 }
 
 .clockIn {
-  background-color: var(--color-primary-purple);
-  color: var(--color-white);
+  background-color: var(--accent);
+  color: var(--color-on-accent);
 
   &:hover:not(:disabled) {
-    background-color: var(--color-primary-purple-dark);
+    background-color: var(--accent-strong);
   }
 }
 
@@ -197,11 +198,11 @@
 
 .totalTime {
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  color: var(--color-on-ink-muted);
 
   span {
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-primary);
+    color: var(--color-on-ink);
   }
 }
 

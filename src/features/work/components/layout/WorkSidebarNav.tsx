@@ -1,5 +1,4 @@
-import { useMemo, useState, type FocusEvent, type MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo, useState } from 'react';
 import { matchPath, NavLink, useLocation } from 'react-router-dom';
 import { Home, Plus, Search } from 'lucide-react';
 
@@ -10,35 +9,21 @@ import { CreateProjectModal } from '../home/CreateProjectModal';
 
 import styles from './WorkSidebarNav.module.scss';
 
-interface WorkSidebarNavProps {
-  isCollapsed: boolean;
-}
-
 /** Show a project search once the list gets long */
 const SEARCH_THRESHOLD = 8;
 
-interface HoverLabel {
-  text: string;
-  top: number;
-  left: number;
-}
-
-/**
- * Left navigation for the WORK app: Home (my work + all projects), then every
- * project. Inbox and settings live in the project header.
- */
-export const WorkSidebarNav = ({ isCollapsed }: WorkSidebarNavProps) => {
+/** The WORK app's menu on phones and tablets: Home, then every project. */
+export const WorkSidebarNav = () => {
   const location = useLocation();
   const { data: projects = [], isLoading } = useWorkProjects();
   const { canCreate } = useWorkPermissions();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [hoverLabel, setHoverLabel] = useState<HoverLabel | null>(null);
 
   const match = matchPath('/work/:projectId/*', location.pathname);
   const activeProjectId = match?.params.projectId ?? null;
 
-  const showSearch = !isCollapsed && projects.length > SEARCH_THRESHOLD;
+  const showSearch = projects.length > SEARCH_THRESHOLD;
   const visibleProjects = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!showSearch || !q) return projects;
@@ -50,47 +35,30 @@ export const WorkSidebarNav = ({ isCollapsed }: WorkSidebarNavProps) => {
   const itemClass = ({ isActive }: { isActive: boolean }) =>
     cx(styles.item, isActive && styles.itemActive);
 
-  // Collapsed sidebar: names appear beside the icon on hover or keyboard focus
-  const showLabel = (text: string) => (e: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
-    if (!isCollapsed) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    setHoverLabel({ text, top: rect.top + rect.height / 2, left: rect.right + 8 });
-  };
-  const hideLabel = () => setHoverLabel(null);
-  const hoverProps = (text: string) => ({
-    onMouseEnter: showLabel(text),
-    onFocus: showLabel(text),
-    onMouseLeave: hideLabel,
-    onBlur: hideLabel,
-    'aria-label': isCollapsed ? text : undefined,
-  });
-
   return (
-    <div className={cx(styles.nav, isCollapsed && styles.collapsed)}>
+    <div className={styles.nav}>
       <section className={styles.section} aria-label="Menu">
-        <NavLink to="/work" end className={itemClass} {...hoverProps('Home')}>
+        <NavLink to="/work" end className={itemClass}>
           <Home size={18} aria-hidden />
-          {!isCollapsed && <span className={styles.label}>Home</span>}
+          <span className={styles.label}>Home</span>
         </NavLink>
       </section>
 
       <section className={styles.section} aria-label="Projects">
-        {!isCollapsed && (
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Projects</h2>
-            {canCreate && (
-              <button
-                type="button"
-                className={styles.addButton}
-                onClick={() => setIsCreateOpen(true)}
-                aria-label="New project"
-                title="New project"
-              >
-                <Plus size={16} aria-hidden />
-              </button>
-            )}
-          </div>
-        )}
+        <div className={styles.sectionHeader}>
+          <h2 className={styles.sectionTitle}>Projects</h2>
+          {canCreate && (
+            <button
+              type="button"
+              className={styles.addButton}
+              onClick={() => setIsCreateOpen(true)}
+              aria-label="New project"
+              title="New project"
+            >
+              <Plus size={16} aria-hidden />
+            </button>
+          )}
+        </div>
 
         {showSearch && (
           <label className={styles.search}>
@@ -104,10 +72,8 @@ export const WorkSidebarNav = ({ isCollapsed }: WorkSidebarNavProps) => {
           </label>
         )}
 
-        {isLoading && !isCollapsed && <p className={styles.hint}>Loading projects…</p>}
-        {!isLoading && projects.length === 0 && !isCollapsed && (
-          <p className={styles.hint}>No projects yet.</p>
-        )}
+        {isLoading && <p className={styles.hint}>Loading projects…</p>}
+        {!isLoading && projects.length === 0 && <p className={styles.hint}>No projects yet.</p>}
         {showSearch && visibleProjects.length === 0 && (
           <p className={styles.hint}>No project matches.</p>
         )}
@@ -120,7 +86,6 @@ export const WorkSidebarNav = ({ isCollapsed }: WorkSidebarNavProps) => {
               to={`/work/${project.id}`}
               className={() => cx(styles.item, isOpen && styles.itemActive)}
               aria-current={isOpen ? 'page' : undefined}
-              {...hoverProps(project.name)}
             >
               <span
                 className={styles.projectTile}
@@ -129,24 +94,11 @@ export const WorkSidebarNav = ({ isCollapsed }: WorkSidebarNavProps) => {
               >
                 {project.key_prefix.slice(0, 1)}
               </span>
-              {!isCollapsed && <span className={styles.label}>{project.name}</span>}
+              <span className={styles.label}>{project.name}</span>
             </NavLink>
           );
         })}
       </section>
-
-      {isCollapsed &&
-        hoverLabel &&
-        createPortal(
-          <div
-            className={styles.hoverLabel}
-            style={{ top: hoverLabel.top, left: hoverLabel.left }}
-            aria-hidden
-          >
-            {hoverLabel.text}
-          </div>,
-          document.body,
-        )}
 
       <CreateProjectModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
     </div>

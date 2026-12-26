@@ -82,7 +82,8 @@
 
 .metricValue {
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-light);
+  letter-spacing: -0.03em;
   color: var(--color-text-primary);
   margin-top: var(--spacing-1);
   font-variant-numeric: tabular-nums;

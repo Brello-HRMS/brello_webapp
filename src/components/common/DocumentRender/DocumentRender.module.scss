@@ -189,13 +189,22 @@
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 // ── Error box ────────────────────────────────────────────────────────────────
@@ -222,12 +231,30 @@
 
 // ── File type color accents ──────────────────────────────────────────────────
 
-.colorImage       { color: var(--color-primary-purple); }
-.colorVideo       { color: var(--color-primary-purple); }
-.colorPdf         { color: var(--color-error); }
-.colorCsv         { color: #0e7490; } // cyan-700 — no CSS variable for this tone
-.colorSpreadsheet { color: #16a34a; } // green-600
-.colorDocument    { color: #2563eb; } // blue-600
-.colorPresentation{ color: #d97706; } // amber-600
-.colorArchive     { color: var(--color-text-secondary); }
-.colorOther       { color: var(--color-text-muted); }
+.colorImage {
+  color: var(--color-primary-purple);
+}
+.colorVideo {
+  color: var(--color-primary-purple);
+}
+.colorPdf {
+  color: var(--color-error);
+}
+.colorCsv {
+  color: #0e7490;
+} // cyan-700 — no CSS variable for this tone
+.colorSpreadsheet {
+  color: #16a34a;
+} // green-600
+.colorDocument {
+  color: #2563eb;
+} // blue-600
+.colorPresentation {
+  color: #d97706;
+} // amber-600
+.colorArchive {
+  color: var(--color-text-secondary);
+}
+.colorOther {
+  color: var(--color-text-muted);
+}

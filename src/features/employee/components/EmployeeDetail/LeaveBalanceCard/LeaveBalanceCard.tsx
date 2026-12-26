@@ -4,7 +4,7 @@ import { useLeaveBalance } from '../../../../leave/hooks/useLeaveBalance';
 
 import styles from './LeaveBalanceCard.module.scss';
 
-const DONUT_COLOR = '#7c3aed';
+const DONUT_COLOR = '#f2c230';
 const DONUT_TRACK = '#e5e7eb';
 
 interface DonutProps {

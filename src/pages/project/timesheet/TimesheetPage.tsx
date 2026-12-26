@@ -41,7 +41,7 @@ import styles from './TimesheetPage.module.scss';
 import type { TimesheetEntryData, ProjectData } from './components/ProjectHoursTable';
 
 // Helper palette and generator for project colors
-const PALETTE = ['#8300ff', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#6366f1'];
+const PALETTE = ['#3b3a34', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#6366f1'];
 const getProjectColor = (projectId: string) => {
   let hash = 0;
   for (let i = 0; i < projectId.length; i++) {

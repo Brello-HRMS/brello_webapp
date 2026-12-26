@@ -2,9 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  padding: 1.5rem;
-  background-color: var(--background-primary);
-  min-height: 100%;
 
   .balanceCards {
     display: grid;
@@ -56,7 +53,8 @@
 
       .available {
         font-size: var(--font-size-2xl);
-        font-weight: var(--font-weight-bold);
+        font-weight: var(--font-weight-light);
+        letter-spacing: -0.03em;
         color: var(--text-primary);
       }
 

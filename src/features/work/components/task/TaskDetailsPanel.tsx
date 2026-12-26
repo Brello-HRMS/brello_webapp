@@ -158,6 +158,7 @@ export const TaskDetailsPanel = ({ projectId, task, canEdit }: TaskDetailsPanelP
         <Row label="Due date">
           <input
             type="date"
+            data-placeholder="Add date"
             className={styles.inlineInput}
             value={task.due_date ?? ''}
             min={task.start_date ?? undefined}
@@ -291,6 +292,7 @@ export const TaskDetailsPanel = ({ projectId, task, canEdit }: TaskDetailsPanelP
           <Row label="Start date">
             <input
               type="date"
+              data-placeholder="Add date"
               className={styles.inlineInput}
               value={task.start_date ?? ''}
               max={task.due_date ?? undefined}

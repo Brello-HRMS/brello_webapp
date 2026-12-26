@@ -10,34 +10,6 @@
   font-size: var(--font-size-sm);
 }
 
-.topBar {
-  margin-bottom: var(--spacing-5);
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--color-gray-500);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: none;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  padding: 0.375rem 0;
-  transition: color var(--duration-fast) ease;
-
-  &:hover {
-    color: var(--color-text-primary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-}
-
 // ── Tabs ──────────────────────────────────────────────────────────────────────
 
 .tabsContainer {
@@ -435,7 +407,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(16, 24, 40, 0.5);
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;

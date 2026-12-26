@@ -10,6 +10,7 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 .toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -17,13 +18,13 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  height: 2rem;
-  padding: 0 0.625rem;
-  border: 1px solid var(--color-gray-300);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--surface-glass);
   font-size: var(--font-size-sm);
-  color: var(--color-gray-500);
+  color: var(--color-text-secondary);
   transition:
     background-color var(--duration-fast) ease,
     border-color var(--duration-fast) ease;
@@ -34,13 +35,13 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   }
 
   &:hover {
-    border-color: var(--color-gray-400);
-    background: var(--color-gray-50);
+    background: var(--color-white);
   }
 }
 
 .toolbarCount {
   margin-left: auto;
+  white-space: nowrap;
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
@@ -137,7 +138,6 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 
 // ─── Table ───────────────────────────────────────────────────────────────────
 .table {
-  border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-lg);
   background: var(--color-white);
   overflow-x: auto;
@@ -155,8 +155,8 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
   position: sticky;
   top: 0;
   z-index: 5;
-  height: 2.25rem;
-  background: var(--color-gray-50);
+  height: 2.5rem;
+  background: var(--color-white);
   border-bottom: 1px solid var(--color-gray-200);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
@@ -230,8 +230,8 @@ $columns: 2.25rem minmax(18rem, 1fr) 9.5rem 11rem 7rem 8.5rem 3.5rem 7rem;
 }
 
 .row {
-  min-height: 2.625rem;
-  border-top: 1px solid var(--color-gray-200);
+  min-height: 2.875rem;
+  border-top: 1px solid var(--color-gray-100);
   cursor: pointer;
   transition: background-color var(--duration-fast) ease;
 

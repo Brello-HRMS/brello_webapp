@@ -1,4 +1,5 @@
-// Default Platform Theme
+// Default Platform Theme: warm cream canvas, white rounded cards, ink actions,
+// yellow highlights. The "primary-purple" names are historic: they hold the ink.
 //
 // Sections:
 //   1. Brand            5. Typography
@@ -7,47 +8,66 @@
 //   4. Text & surfaces  8. Aliases (legacy names still used by feature styles)
 :root {
   // ── 1. Brand ────────────────────────────────────────────────────────────
-  --color-primary: #392a46;
-  --color-primary-hover: #61219b;
-  --color-primary-purple: #8300ff;
-  --color-primary-purple-dark: #6b00d6;
-  --color-primary-purple-hover: #f7f2ff; // row / item hover tint
-  --color-primary-border: #7f56d9;
-  --color-primary-50: rgba(127, 86, 217, 0.1);
-  --color-primary-100: #ede9f8;
-  --color-primary-200: #d0c4f0;
-  --color-primary-400: #a374ff;
-  --color-primary-500: #8300ff;
-  --color-primary-600: #6b00d6;
-  --color-primary-700: #4a2d6f;
-  --color-secondary: #475467;
+  --color-primary: #2a2a28;
+  --color-primary-hover: #000000;
+  --color-primary-purple: #262624;
+  --color-primary-purple-dark: #000000;
+  --color-primary-purple-hover: #fff8de;
+  --color-primary-border: #d6b23c;
+  --color-primary-50: rgba(255, 216, 95, 0.24);
+  --color-primary-100: #fff0bd;
+  --color-primary-200: #ffe08a;
+  --color-primary-400: #f2c230;
+  --color-primary-500: #262624;
+  --color-primary-600: #1a1a19;
+  --color-primary-700: #5c4700;
+  --color-secondary: #5c5b54;
+
+  // Highlight yellow: selected rows, active items, chart emphasis. Always with
+  // ink text on it; yellow text on white is unreadable.
+  --accent: #ffd85f;
+  --accent-soft: #fff0bd;
+  --accent-strong: #f2c230;
+  --color-on-accent: #1f1f1d;
+
+  // Dark surfaces (active menu pill, feature cards)
+  --surface-ink: #262624;
+  --surface-ink-raised: #383834;
+  --color-on-ink: #ffffff;
+  --color-on-ink-muted: #b9b6aa;
+
+  // Page backdrop and the see-through white used for bars placed on it
+  --canvas: linear-gradient(115deg, #e9e8e1 0%, #f7f2e0 42%, #fdeeb6 100%);
+  --overlay: rgba(38, 38, 36, 0.45);
+  --surface-glass: rgba(255, 255, 255, 0.6);
+  --stripes: repeating-linear-gradient(-45deg, rgba(31, 31, 29, 0.16) 0 2px, transparent 2px 7px);
 
   // Brand loader / logo
-  --brand: #6d28d9;
-  --brand-deep: #5b21b6;
-  --brand-mid: #8b5cf6;
-  --brand-light: #a78bfa;
-  --brand-pale: #c4b5fd;
-  --inactive: #e5e7eb;
-  --inactive-soft: #f3f4f6;
-  --tint: #f5f3ff;
+  --brand: #262624;
+  --brand-deep: #000000;
+  --brand-mid: #5c5b54;
+  --brand-light: #ffd85f;
+  --brand-pale: #ffe9a8;
+  --inactive: #ffd85f;
+  --inactive-soft: #fff0bd;
+  --tint: #fff8de;
 
   // ── 2. Neutrals ─────────────────────────────────────────────────────────
   --color-white: #ffffff;
   --color-white-transparent: rgba(255, 255, 255, 0.9);
-  --color-black: #141414;
-  --color-gray: #f3f4f6;
-  --color-gray-25: #fcfcfd;
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f2f4f7;
-  --color-gray-200: #eaecf0;
-  --color-gray-300: #d0d5dd;
-  --color-gray-400: #98a2b3;
-  --color-gray-500: #667085;
-  --color-gray-600: #475467;
-  --color-gray-700: #344054;
-  --color-gray-800: #1d2939;
-  --color-gray-900: #101828;
+  --color-black: #1f1f1d;
+  --color-gray: #f4f2ea;
+  --color-gray-25: #fdfcf8;
+  --color-gray-50: #faf8f2;
+  --color-gray-100: #f3f1e8;
+  --color-gray-200: #ebe8dc;
+  --color-gray-300: #d8d4c5;
+  --color-gray-400: #a5a193;
+  --color-gray-500: #6b6960;
+  --color-gray-600: #54524a;
+  --color-gray-700: #3b3a34;
+  --color-gray-800: #2a2a26;
+  --color-gray-900: #1c1c1a;
 
   // ── 3. Semantic ─────────────────────────────────────────────────────────
   --color-success: #12b76a;
@@ -84,29 +104,29 @@
   --color-priority-high-text: #cf1322;
   --color-priority-high-border: #ffa39e;
   --color-priority-medium-bg: #fffbe6;
-  --color-priority-medium-text: #d48806;
+  --color-priority-medium-text: #8a5a00;
   --color-priority-medium-border: #ffe58f;
   --color-priority-low-bg: #f0f5ff;
   --color-priority-low-text: #1d39c4;
   --color-priority-low-border: #adc6ff;
 
   // ── 4. Text & surfaces ──────────────────────────────────────────────────
-  --color-text-primary: #0f0820;
-  --color-text-primary-500: #0f0820;
-  --color-text-secondary: #6b7280;
-  --color-text-tertiary: #98a2b3;
+  --color-text-primary: #1f1f1d;
+  --color-text-primary-500: #1f1f1d;
+  --color-text-secondary: #625f56;
+  --color-text-tertiary: #767368;
   --color-text-header: var(--color-black);
-  --color-text-muted: #9ca3af;
-  --color-text-slate-400: #667085;
-  --color-text-slate-500: #344054;
-  --color-icon-gray: #667085;
+  --color-text-muted: #767368;
+  --color-text-slate-400: #6b6960;
+  --color-text-slate-500: #3b3a34;
+  --color-icon-gray: #6b6960;
 
-  --color-background: #fafaf9;
+  --color-background: #f6f2e3;
   --color-surface: #ffffff;
   --color-surface-hover: var(--color-gray-50);
-  --color-border: #e5e7eb;
-  --color-border-hover: #d1d5db;
-  --color-border-light: #f3f4f6;
+  --color-border: #e8e4d7;
+  --color-border-hover: #d0cbb9;
+  --color-border-light: #f1eee4;
 
   --color-shadow-light: rgba(0, 0, 0, 0.05);
   --color-shadow-medium: rgba(0, 0, 0, 0.1);
@@ -119,8 +139,10 @@
   --font-size-sm: 0.8125rem; // app body, table cells, buttons
   --font-size-md: 0.875rem; // inputs, emphasised body
   --font-size-lg: 1rem; // card titles
-  --font-size-xl: 1.25rem; // page titles
-  --font-size-2xl: 1.5rem;
+  --font-size-xl: 1.375rem; // section and dialog titles
+  --font-size-2xl: 2rem; // key figures
+  --font-size-page: 2.25rem; // page titles, set light
+  --font-weight-light: 350; // page titles and large figures
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -138,29 +160,27 @@
   --spacing-12: 3rem;
 
   --container-max-width: 80rem;
-  --header-height: 4rem;
-  --sidebar-width-expanded: 13.75rem;
-  --sidebar-width-collapsed: 4rem;
+  --header-height: 4.75rem;
 
   // ── 7. Radius, shadow, motion, z-index ──────────────────────────────────
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.5rem; // cards, panels, modals: 8px max
+  --radius-xs: 0.375rem;
+  --radius-sm: 0.625rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.375rem; // cards, panels, modals
   --radius-full: 9999px; // avatars, dots, pills only
 
   // One quiet level for resting surfaces; only floating layers get more.
-  --shadow-xs: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
-  --shadow-sm: 0 1px 3px 0 rgba(16, 24, 40, 0.06), 0 1px 2px -1px rgba(16, 24, 40, 0.04);
-  --shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
-  --shadow-lg: 0 12px 24px -4px rgba(16, 24, 40, 0.1), 0 4px 8px -2px rgba(16, 24, 40, 0.04);
-  --shadow-xl: 0 20px 32px -8px rgba(16, 24, 40, 0.14), 0 8px 12px -4px rgba(16, 24, 40, 0.05);
+  --shadow-xs: 0 1px 2px 0 rgba(70, 60, 20, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(70, 60, 20, 0.06);
+  --shadow-md: 0 6px 16px -4px rgba(70, 60, 20, 0.1);
+  --shadow-lg: 0 16px 32px -8px rgba(70, 60, 20, 0.16);
+  --shadow-xl: 0 24px 48px -12px rgba(70, 60, 20, 0.22);
   --shadow-card: var(--shadow-xs);
   --shadow-menu-selected: var(--shadow-lg); // used by floating menus
-  --shadow-button: var(--shadow-xs);
-  --shadow-button-error: var(--shadow-xs);
+  --shadow-button: none;
+  --shadow-button-error: none;
 
-  --focus-ring: 0 0 0 3px rgba(131, 0, 255, 0.18);
+  --focus-ring: 0 0 0 3px rgba(242, 194, 48, 0.45);
   --focus-ring-error: 0 0 0 3px rgba(240, 68, 56, 0.16);
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);

@@ -73,6 +73,8 @@ export const UnscheduledList = ({
                     <span>Start</span>
                     <input
                       type="date"
+                      defaultValue=""
+                      data-placeholder="Add date"
                       onChange={(e) =>
                         e.target.value && onSchedule(task.id, { start_date: e.target.value })
                       }
@@ -83,6 +85,8 @@ export const UnscheduledList = ({
                     <span>Due</span>
                     <input
                       type="date"
+                      defaultValue=""
+                      data-placeholder="Add date"
                       onChange={(e) =>
                         e.target.value && onSchedule(task.id, { due_date: e.target.value })
                       }

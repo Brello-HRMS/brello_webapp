@@ -31,6 +31,10 @@ import { WorkFilterBar } from '../../features/work/components/layout/WorkFilterB
 import { CreateTaskModal } from '../../features/work/components/create/CreateTaskModal';
 import { TaskDrawer } from '../../features/work/components/task/TaskDrawer';
 import {
+  ProgressStrip,
+  type ProgressCounts,
+} from '../../features/work/components/shared/ProgressStrip';
+import {
   WorkErrorState,
   WorkSkeleton,
   WorkEmptyState,
@@ -46,10 +50,10 @@ import {
   filtersFromParams,
   type WorkTaskFilters,
 } from '../../features/work/utils/taskFilters';
+import { getDueState } from '../../features/work/utils/workFormat';
 import { HEALTH_META } from '../../features/work/utils/workMeta';
 import { cx } from '../../features/work/utils/cx';
 import styles from '../../features/work/components/layout/WorkLayout.module.scss';
-import { useBreadcrumbLabel } from '../../hooks/useBreadcrumbLabel';
 
 interface ViewTab {
   id: WorkViewId;
@@ -78,10 +82,9 @@ export const WorkProjectLayout = () => {
   const { projectId = '' } = useParams<{ projectId: string }>();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { board, topLevelTasks, sprintsEnabled, isLoading, isError, refetch, error } =
+  const { board, topLevelTasks, statusById, sprintsEnabled, isLoading, isError, refetch, error } =
     useWorkBoard(projectId);
   const { canCreate, canEdit } = useWorkPermissions();
-  useBreadcrumbLabel(projectId, board?.project.name);
 
   const [createState, setCreateState] = useState<{ open: boolean; defaults?: CreateTaskDefaults }>({
     open: false,
@@ -150,6 +153,18 @@ export const WorkProjectLayout = () => {
     [projectId, filters, openTask, openCreate, toolbarSlot],
   );
 
+  const { counts, itemCount, overdueCount } = useMemo(() => {
+    const items = topLevelTasks.filter((t) => !t.is_triage);
+    const byCategory: ProgressCounts = {};
+    let overdue = 0;
+    items.forEach((t) => {
+      const category = statusById.get(t.status_id)?.category ?? 'TODO';
+      byCategory[category] = (byCategory[category] ?? 0) + 1;
+      if (getDueState(t.due_date, category === 'DONE') === 'overdue') overdue += 1;
+    });
+    return { counts: byCategory, itemCount: items.length, overdueCount: overdue };
+  }, [topLevelTasks, statusById]);
+
   if (isLoading) {
     return (
       <div className={styles.page}>
@@ -186,7 +201,6 @@ export const WorkProjectLayout = () => {
 
   const { project } = board;
   const health = HEALTH_META[project.health_status] ?? HEALTH_META.ON_TRACK;
-  const itemCount = topLevelTasks.filter((t) => !t.is_triage).length;
   const inboxCount = topLevelTasks.length - itemCount;
   const isSettings = activeView === 'settings';
   const backTo = (location.state as SettingsLinkState | null)?.from ?? `/work/${projectId}`;
@@ -211,61 +225,71 @@ export const WorkProjectLayout = () => {
     <WorkSchemaProvider project={project}>
       <div className={styles.page}>
         <header className={styles.projectHeader}>
-          <div className={styles.projectTitleRow}>
-            <div className={styles.projectIdentity}>
-              <div className={styles.projectNameRow}>
-                <span
-                  className={styles.projectSwatch}
-                  style={{ backgroundColor: project.color }}
-                  aria-hidden
-                />
-                <h1 className={styles.projectName}>{project.name}</h1>
-                <span
-                  className={styles.healthPill}
-                  style={{ color: health.color, backgroundColor: health.bg }}
-                >
-                  {health.label}
-                </span>
-              </div>
-              <p className={styles.projectDescription}>
-                {project.description ||
-                  `${project.key_prefix} · ${itemCount} ${itemCount === 1 ? 'task' : 'tasks'}`}
-              </p>
-            </div>
-
-            <div className={styles.projectActions}>
-              {canEdit && !isSettings && (
-                <Link
-                  to={`/work/${projectId}/settings`}
-                  state={{ from: `${location.pathname}${location.search}` } as SettingsLinkState}
-                  className={styles.iconButton}
-                  aria-label="Project settings"
-                  title="Project settings"
-                >
-                  <Settings size={18} aria-hidden />
-                </Link>
-              )}
-              {canCreate && (
-                <Button onClick={() => openCreate()} title="Create task (C)">
-                  <Plus size={16} aria-hidden />
-                  Create
-                  <kbd className={styles.shortcut} aria-hidden>
-                    C
-                  </kbd>
-                </Button>
+          <div className={styles.projectIdentity}>
+            <div className={styles.projectNameRow}>
+              <span
+                className={styles.projectTile}
+                style={{ backgroundColor: project.color }}
+                aria-hidden
+              >
+                {project.key_prefix.slice(0, 1)}
+              </span>
+              <h1 className={styles.projectName}>{project.name}</h1>
+              <span
+                className={styles.healthPill}
+                style={{ color: health.color, backgroundColor: health.bg }}
+              >
+                {health.label}
+              </span>
+              {overdueCount > 0 && (
+                <span className={styles.overduePill}>{overdueCount} overdue</span>
               )}
             </div>
+            <p className={styles.projectDescription}>
+              {project.description ||
+                `${project.key_prefix} · ${itemCount} ${itemCount === 1 ? 'task' : 'tasks'}`}
+            </p>
           </div>
 
-          {isSettings ? (
-            <div className={styles.offTabBar}>
-              <Link to={backTo} className={styles.backLink}>
-                <ChevronLeft size={16} aria-hidden />
-                Back
+          {/* Reports opens with the same strip, full width */}
+          {!isSettings && activeView !== 'reports' && (
+            <ProgressStrip counts={counts} className={styles.headerProgress} />
+          )}
+
+          <div className={styles.projectActions}>
+            {canEdit && !isSettings && (
+              <Link
+                to={`/work/${projectId}/settings`}
+                state={{ from: `${location.pathname}${location.search}` } as SettingsLinkState}
+                className={styles.iconButton}
+                aria-label="Project settings"
+                title="Project settings"
+              >
+                <Settings size={18} aria-hidden />
               </Link>
-              <h2 className={styles.offTabTitle}>Project settings</h2>
-            </div>
-          ) : (
+            )}
+            {canCreate && (
+              <Button onClick={() => openCreate()} title="Create task (C)">
+                <Plus size={16} aria-hidden />
+                Create
+                <kbd className={styles.shortcut} aria-hidden>
+                  C
+                </kbd>
+              </Button>
+            )}
+          </div>
+        </header>
+
+        {isSettings ? (
+          <div className={styles.offTabBar}>
+            <Link to={backTo} className={styles.backLink}>
+              <ChevronLeft size={16} aria-hidden />
+              Back
+            </Link>
+            <h2 className={styles.offTabTitle}>Project settings</h2>
+          </div>
+        ) : (
+          <div className={styles.toolbar}>
             <nav className={styles.tabs} aria-label="Project views">
               {tabs.map(({ id, label, icon: Icon }) => (
                 <NavLink
@@ -285,16 +309,15 @@ export const WorkProjectLayout = () => {
                 </NavLink>
               ))}
             </nav>
-          )}
-        </header>
-
-        {showFilters && (
-          <WorkFilterBar
-            projectId={projectId}
-            filters={filters}
-            onChange={setFilters}
-            endSlotRef={setToolbarSlot}
-          />
+            {showFilters && (
+              <WorkFilterBar
+                projectId={projectId}
+                filters={filters}
+                onChange={setFilters}
+                endSlotRef={setToolbarSlot}
+              />
+            )}
+          </div>
         )}
 
         <div className={styles.viewBody}>

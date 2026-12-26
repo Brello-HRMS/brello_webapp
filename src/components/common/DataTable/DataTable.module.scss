@@ -5,7 +5,6 @@
   border-radius: var(--radius-lg);
   background: var(--color-white);
   box-shadow: var(--shadow-card);
-  border: 1px solid var(--color-border);
   position: relative;
 }
 
@@ -22,7 +21,6 @@
   justify-content: flex-end;
   padding: var(--spacing-2);
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   position: relative;
 }
@@ -38,7 +36,7 @@
   padding: var(--spacing-2) var(--spacing-3);
   background: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
@@ -227,7 +225,7 @@
   padding: var(--spacing-1);
   background: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   color: var(--color-text-secondary);
   cursor: pointer;
   transition:
@@ -270,13 +268,12 @@
 }
 
 .th {
-  height: 2.5rem;
+  height: 2.75rem;
   padding: var(--spacing-2) var(--spacing-4);
-  background: var(--color-gray-50);
-  color: var(--color-gray-500);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.01em;
+  background: var(--color-white);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
   transition: background 0.2s ease;
@@ -343,10 +340,10 @@
 }
 
 .td {
-  height: 2.75rem;
+  height: 3.25rem;
   padding: var(--spacing-2) var(--spacing-4);
   background: var(--color-white);
-  border-bottom: 1px solid var(--color-gray-200);
+  border-bottom: 1px solid var(--color-gray-100);
   transition: background-color var(--duration-fast) ease;
 }
 
@@ -378,7 +375,8 @@
 
   &.selectedRow {
     .td {
-      background: var(--color-primary-purple-hover);
+      background: var(--accent);
+      color: var(--color-on-accent);
     }
   }
 }

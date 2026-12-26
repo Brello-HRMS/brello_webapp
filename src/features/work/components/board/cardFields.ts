@@ -15,6 +15,9 @@ export const CARD_FIELD_OPTIONS: Array<{ id: CardFieldId; label: string; sprints
     { id: 'points', label: 'Story points', sprintsOnly: true },
   ];
 
+/** Until someone picks their own: enough to recognise a task without opening it */
+const DEFAULT_FIELDS: CardFieldId[] = ['key', 'tags', 'counts'];
+
 const legacyKey = (projectId: string) => `work.board.cardFields.${projectId}`;
 
 const clean = (value: unknown): CardFieldId[] =>
@@ -26,13 +29,13 @@ const clean = (value: unknown): CardFieldId[] =>
 const readLegacy = (projectId: string): CardFieldId[] => {
   try {
     const raw = localStorage.getItem(legacyKey(projectId));
-    return clean(raw ? JSON.parse(raw) : []);
+    return raw ? clean(JSON.parse(raw)) : DEFAULT_FIELDS;
   } catch {
-    return [];
+    return DEFAULT_FIELDS;
   }
 };
 
-/** Card fields the user opted into, saved per project on their account. */
+/** Card fields the user chose, saved per project on their account. */
 export const useCardFields = (projectId: string) => {
   const { prefs, update } = useWorkPreferences(projectId);
   const fields = prefs?.card_fields ? clean(prefs.card_fields) : readLegacy(projectId);

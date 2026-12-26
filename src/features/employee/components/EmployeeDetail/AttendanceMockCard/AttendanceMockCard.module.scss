@@ -2,7 +2,7 @@
 .hoursCard,
 .calCard {
   --color-present-text: #4c1d95;
-  --color-present-bg: #c4b5fd;
+  --color-present-bg: var(--accent);
   --color-late-text: #78350f;
   --color-late-bg: #fcd34d;
   --color-leave-text: var(--color-white);
@@ -10,8 +10,8 @@
   --color-absent-text: var(--color-gray-500);
   --color-absent-bg: var(--color-gray-200);
 
-  --color-hours-track: #ede9fe;
-  --color-hours-fill: #7c3aed;
+  --color-hours-track: var(--color-gray-200);
+  --color-hours-fill: var(--surface-ink);
 }
 
 /* ── Hours Logged Card ─────────────────────────────────── */

@@ -52,7 +52,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ entry, projects, onSelect }) 
   const [coords, setCoords] = useState({ top: 0, left: 0 });
 
   const project = projects.find((p) => p.id === entry.projectId);
-  const color = project?.color || '#8300ff';
+  const color = project?.color || '#3b3a34';
 
   const abbreviation = (() => {
     if (!entry.projectName) return 'PRJ';
@@ -218,7 +218,7 @@ const MoreIndicator: React.FC<MoreIndicatorProps> = ({ entries, projects, onSele
             <div className={styles.morePopoverBody}>
               {entries.map((entry) => {
                 const project = projects.find((p) => p.id === entry.projectId);
-                const color = project?.color || '#8300ff';
+                const color = project?.color || '#3b3a34';
                 const formattedTime = formatTimeRange(entry);
 
                 return (
@@ -388,7 +388,7 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
     const CustomEventComponent = ({ event }: { event: CalendarEvent }) => {
       const entry = event.resource;
       const project = projects.find((p) => p.id === entry.projectId);
-      const color = project?.color || '#8300ff';
+      const color = project?.color || '#3b3a34';
 
       return (
         <div className={styles.eventContentWrapper}>
@@ -449,7 +449,7 @@ export const TimesheetCalendar: React.FC<TimesheetCalendarProps> = ({
   // Dynamic Event Styles
   const eventPropGetter = (event: CalendarEvent) => {
     const project = projects.find((p) => p.id === event.resource.projectId);
-    const color = project?.color || '#8300ff';
+    const color = project?.color || '#3b3a34';
 
     return {
       style: {

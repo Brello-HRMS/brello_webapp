@@ -1,7 +1,5 @@
 .container {
-  padding: var(--spacing-3) var(--spacing-2);
-  max-width: var(--container-max-width);
-  margin: 0 auto;
+  padding-top: var(--spacing-6);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);
@@ -14,7 +12,8 @@
 
   h1 {
     font-size: var(--font-size-2xl);
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-light);
+    letter-spacing: -0.03em;
     color: var(--color-text-primary-500);
     margin: 0;
   }
@@ -78,7 +77,8 @@
 
   .statValue {
     font-size: var(--font-size-2xl);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-light);
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     color: var(--color-text-primary-500);
   }

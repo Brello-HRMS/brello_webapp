@@ -26,3 +26,24 @@
     stroke-width: 0.125rem;
   }
 }
+
+// An empty date field reads as its placeholder instead of "dd/mm/yyyy" until
+// it is hovered or focused. Browsers without these hooks show the usual format.
+input[type='date'][data-placeholder][value='']:not(:hover):not(:focus) {
+  display: inline-flex;
+  align-items: center;
+
+  &::-webkit-datetime-edit {
+    display: none;
+  }
+
+  &::before {
+    content: attr(data-placeholder);
+    flex: 1;
+    color: var(--color-text-muted);
+  }
+
+  &::-webkit-calendar-picker-indicator {
+    opacity: 0;
+  }
+}

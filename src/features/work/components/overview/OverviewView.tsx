@@ -5,6 +5,7 @@ import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { formatRelative, formatShortDate, getDueState, todayIso } from '../../utils/workFormat';
 import { cx } from '../../utils/cx';
 import { useWorkProjectContext } from '../layout/workOutletContext';
+import { ProgressStrip, type ProgressCounts } from '../shared/ProgressStrip';
 import { MemberAvatar, TaskTypeIcon } from '../shared/WorkBadges';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 
@@ -45,6 +46,10 @@ export const OverviewView = () => {
     );
   }
 
+  const categoryCounts: ProgressCounts = {};
+  overview.byStatus.forEach(({ status, count }) => {
+    categoryCounts[status.category] = (categoryCounts[status.category] ?? 0) + count;
+  });
   const busiest = Math.max(...overview.workload.map((w) => w.open), 1);
 
   const taskRow = (task: WorkTask, meta: ReactNode) => {
@@ -93,27 +98,7 @@ export const OverviewView = () => {
           </div>
         </dl>
         <div className={styles.progressBarRow}>
-          <div
-            className={styles.progressBar}
-            role="progressbar"
-            aria-valuenow={overview.percentDone}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Share of tasks done"
-          >
-            {overview.byStatus
-              .filter((s) => s.count > 0)
-              .map(({ status, count }) => (
-                <span
-                  key={status.id}
-                  style={{
-                    width: `${(count / overview.total) * 100}%`,
-                    backgroundColor: status.color,
-                  }}
-                  title={`${status.name}: ${count}`}
-                />
-              ))}
-          </div>
+          <ProgressStrip counts={categoryCounts} />
           <span className={styles.percent}>{overview.percentDone}% done</span>
         </div>
       </section>

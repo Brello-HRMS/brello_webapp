@@ -6,7 +6,8 @@
 
 .title {
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-light);
+  letter-spacing: -0.03em;
   color: var(--color-primary);
   margin-bottom: var(--spacing-2);
   line-height: 1.25;

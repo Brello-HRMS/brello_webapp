@@ -2,7 +2,6 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users } from 'lucide-react';
 
-import { Button } from '../../../../components/common';
 import { usePeersToday } from '../../hooks/usePeersToday';
 
 import styles from './EmployeeDailyAttendanceCard.module.scss';
@@ -29,14 +28,9 @@ export const EmployeeDailyAttendanceCard: React.FC = () => {
             <div className={styles.subtitle}>{peers.length} present today</div>
           </div>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={styles.viewAllBtn}
-          onClick={() => navigate('/attendance/me')}
-        >
-          View All
-        </Button>
+        <button type="button" className={styles.viewAll} onClick={() => navigate('/attendance/me')}>
+          View all
+        </button>
       </div>
 
       {error && <p className={styles.error}>{error}</p>}

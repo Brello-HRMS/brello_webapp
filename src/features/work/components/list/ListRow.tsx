@@ -156,6 +156,7 @@ const ListRowComponent = ({
           <span role="cell" className={styles.cell} onClick={(e) => e.stopPropagation()}>
             <input
               type="date"
+              data-placeholder="—"
               className={cx(styles.dateInput, styles[`due_${dueState}`])}
               value={task.due_date ?? ''}
               disabled={!canEdit}
@@ -195,6 +196,7 @@ const ListRowComponent = ({
           <span role="cell" className={styles.cell} onClick={(e) => e.stopPropagation()}>
             <input
               type="date"
+              data-placeholder="—"
               className={styles.dateInput}
               value={task.start_date ?? ''}
               max={task.due_date ?? undefined}

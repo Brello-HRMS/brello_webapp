@@ -33,7 +33,7 @@
   }
 
   &.active {
-    color: var(--color-primary-700, #6941c6);
+    color: var(--color-primary-700, var(--color-primary-purple));
     background: var(--color-white, #fff);
     border-color: var(--color-gray-200, #eaecf0);
     position: relative;

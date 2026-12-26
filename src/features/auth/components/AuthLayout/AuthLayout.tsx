@@ -1,7 +1,8 @@
 import React, { type ReactNode } from 'react';
-import { ArrowLeft, Layers } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 
+import { Logo } from '../../../../components/common/Logo/Logo';
 import onboardingIllustration from '../../../../assets/Onboarding illustration 2.svg';
 
 import styles from './AuthLayout.module.scss';
@@ -21,11 +22,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
     <div className={styles.container}>
       {/* Left side artistic background */}
       <div className={styles.leftPanel}>
-        <img
-          src={onboardingIllustration}
-          alt="Background illustration"
-          className={styles.illustration}
-        />
+        <img src={onboardingIllustration} alt="" className={styles.illustration} />
       </div>
 
       {/* Right side form area */}
@@ -39,8 +36,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
           )}
           {showLogoContent && (
             <div className={styles.logoWrapper}>
-              <Layers className={styles.logoIcon} />
-              <span className={styles.logoText}>Layers</span>
+              <Logo />
             </div>
           )}
           {children || <Outlet />}

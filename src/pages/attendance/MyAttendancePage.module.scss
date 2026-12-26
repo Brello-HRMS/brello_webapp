@@ -48,7 +48,8 @@
   gap: var(--spacing-2);
   margin-top: var(--spacing-2);
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-light);
+  letter-spacing: -0.03em;
   color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
 

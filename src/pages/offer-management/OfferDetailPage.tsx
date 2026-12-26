@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Send,
   Ban,
   Calendar,
@@ -299,12 +298,6 @@ const OfferDetailPage = () => {
 
   return (
     <div className={styles.page}>
-      <div className={styles.topBar}>
-        <button className={styles.back} onClick={() => navigate(backTo)}>
-          <ArrowLeft size={16} /> {backLabel}
-        </button>
-      </div>
-
       <div className={styles.header}>
         <div>
           <div className={styles.offerNumber}>{offer.offer_number ?? 'Draft (not yet sent)'}</div>

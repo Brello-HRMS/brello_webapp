@@ -8,7 +8,7 @@ export const getInitials = (node: Pick<HierarchyNode, 'firstName' | 'lastName'>)
 };
 
 /** Deterministic accent color for a person's avatar based on their id. */
-const AVATAR_COLORS = ['#8300ff', '#1d4ed8', '#067647', '#b54708', '#cf1322', '#4a2d6f', '#175cd3'];
+const AVATAR_COLORS = ['#3b3a34', '#1d4ed8', '#067647', '#b54708', '#cf1322', '#4a2d6f', '#175cd3'];
 
 export const getAvatarColor = (id: string): string => {
   let hash = 0;

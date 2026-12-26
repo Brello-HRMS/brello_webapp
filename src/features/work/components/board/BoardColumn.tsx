@@ -137,7 +137,7 @@ export const BoardColumn = ({
           ) : (
             <button type="button" className={styles.addButton} onClick={() => setIsAdding(true)}>
               <Plus size={14} aria-hidden />
-              Create
+              Add task
             </button>
           ))}
       </div>

@@ -104,7 +104,9 @@ export const Select: React.FC<SelectProps> = ({
           disabled={disabled}
         >
           <span className={styles.selectedLabel}>
-            {selectedOption ? `${labelPrefix}${selectedOption.label}` : placeholder}
+            {selectedOption
+              ? [labelPrefix.trim(), selectedOption.label].filter(Boolean).join(' ')
+              : placeholder}
           </span>
           <ChevronDown size={18} className={`${styles.chevron} ${isOpen ? styles.rotate : ''}`} />
         </button>

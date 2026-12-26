@@ -15,9 +15,11 @@ import EmployeeProfilePage from '../../../pages/Employee/Profile/EmployeeProfile
 import MyProfilePage from '../../../pages/employee-profile/MyProfilePage';
 import { EmployeeDetailPageHeader } from '../components/EmployeeDetail/EmployeeDetailHeader/EmployeeDetailHeader';
 import { OffboardedEmployeeProfile } from '../components/OffboardedEmployeeDetail/OffboardedEmployeeProfile';
+import { Breadcrumbs } from '../../../components/layout/Header/Breadcrumbs';
 import { ModuleCode } from '../../../enum/modules';
 import { ExitType } from '../types/offboardingType';
 import { Status } from '../../../types/common';
+import { removeCookie, setCookie } from '../../../utils/cookieUtils';
 import { showToast } from '../../ToastFeature/ShowToast';
 
 vi.mock('../../../lib/axios', () => ({
@@ -397,11 +399,26 @@ describe('Employee Feature API, Components & Pages', () => {
       });
     });
 
+    // Where the breadcrumb leads depends on the open app
+    setCookie(
+      'auth_response',
+      JSON.stringify({
+        data: { defaultAppId: 'app-1', availableApps: [{ id: 'app-1', name: 'ADMIN' }] },
+      }),
+    );
     const Wrapper = makeWrapper('/employee/profile/emp-1');
     render(
       <Wrapper>
         <Routes>
-          <Route path="/employee/profile/:id" element={<EmployeeProfilePage />} />
+          <Route
+            path="/employee/profile/:id"
+            element={
+              <>
+                <Breadcrumbs />
+                <EmployeeProfilePage />
+              </>
+            }
+          />
           <Route path="/employee/directory" element={<div>Directory Target</div>} />
         </Routes>
       </Wrapper>,
@@ -414,10 +431,12 @@ describe('Employee Feature API, Components & Pages', () => {
     // Job facts appear once, in the Job details card
     expect(screen.getByRole('region', { name: 'Job details' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: /Employees/i }));
+    // The breadcrumb leads back to the directory
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
     await waitFor(() => {
       expect(screen.getByText('Directory Target')).toBeInTheDocument();
     });
+    removeCookie('auth_response');
   });
 
   it('renders MyProfilePage and supports personal details edit', async () => {

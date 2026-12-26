@@ -6,6 +6,7 @@ import { useMyFocus } from '../../hooks/useWorkProjects';
 import { WorkSchemaProvider } from '../shared/WorkSchemaProvider';
 import { formatShortDate, getDueState, type DueState } from '../../utils/workFormat';
 import { cx } from '../../utils/cx';
+import { isOpenFocusTask } from '../../utils/myFocus';
 import { FlagMarker, PriorityIcon, TaskTypeIcon } from '../shared/WorkBadges';
 import { WorkEmptyState, WorkErrorState, WorkSkeleton } from '../shared/WorkStates';
 
@@ -32,17 +33,14 @@ export const MyWorkList = ({ projects }: MyWorkListProps) => {
   const { data: tasks = [], isLoading, isError, refetch } = useMyFocus();
   const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
-  // my-focus does not expose status categories, so done-ness comes from the resolution field
   const grouped = useMemo(() => {
     const map = new Map<string, WorkTask[]>();
-    tasks
-      .filter((t) => !t.is_triage && !t.resolution)
-      .forEach((t) => {
-        const state = getDueState(t.due_date, false);
-        const list = map.get(state) ?? [];
-        list.push(t);
-        map.set(state, list);
-      });
+    tasks.filter(isOpenFocusTask).forEach((t) => {
+      const state = getDueState(t.due_date, false);
+      const list = map.get(state) ?? [];
+      list.push(t);
+      map.set(state, list);
+    });
     return map;
   }, [tasks]);
 
@@ -99,7 +97,7 @@ export const MyWorkList = ({ projects }: MyWorkListProps) => {
                             id === 'today' && styles.todayText,
                           )}
                         >
-                          {formatShortDate(task.due_date)}
+                          {task.due_date ? formatShortDate(task.due_date) : ''}
                         </span>
                       </Link>
                     </li>

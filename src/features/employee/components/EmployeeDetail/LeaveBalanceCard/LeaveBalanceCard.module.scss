@@ -38,7 +38,8 @@
 
 .used {
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-light);
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
   line-height: 1;

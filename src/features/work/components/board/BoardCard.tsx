@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { CalendarDays, Link2, ListChecks, MessageSquare } from 'lucide-react';
@@ -17,6 +17,7 @@ import {
   PriorityIcon,
   TaskTypeIcon,
 } from '../shared/WorkBadges';
+import { PickerMenu, type PickerOption } from '../shared/PickerMenu';
 
 import styles from './Board.module.scss';
 
@@ -39,6 +40,20 @@ export interface BoardCardProps {
   show: ReadonlySet<CardFieldId>;
   draggable: boolean;
   onOpen: (taskId: string) => void;
+  /** People to pick from when the avatar is clicked; needs `onAssign` */
+  assigneeOptions: PickerOption[];
+  onAssign?: (taskId: string, assigneeId: string | null) => void;
+}
+
+/** Picker value for "nobody" */
+export const NO_ASSIGNEE = 'none';
+
+interface BoardCardContentProps extends Omit<
+  BoardCardProps,
+  'containerId' | 'draggable' | 'onOpen' | 'assigneeOptions' | 'onAssign'
+> {
+  /** Replaces the plain avatar, e.g. with a picker */
+  assigneeSlot?: ReactNode;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -54,7 +69,8 @@ export const BoardCardContent = ({
   blockedBy,
   linkCount,
   show,
-}: Omit<BoardCardProps, 'containerId' | 'draggable' | 'onOpen'>) => {
+  assigneeSlot,
+}: BoardCardContentProps) => {
   const dueState = getDueState(task.due_date, isDone);
   const priority = useWorkSchema().priorityMeta(task.priority);
   const comments = task.comment_count ?? 0;
@@ -157,8 +173,8 @@ export const BoardCardContent = ({
             {task.story_points}
           </span>
         )}
-        <span className={styles.cardAssignee} title={assignee ? assignee.name : 'Unassigned'}>
-          <MemberAvatar member={assignee ?? null} size="sm" />
+        <span className={styles.cardAssignee}>
+          {assigneeSlot ?? <MemberAvatar member={assignee ?? null} size="sm" />}
         </span>
       </div>
     </>
@@ -166,7 +182,7 @@ export const BoardCardContent = ({
 };
 
 const BoardCardComponent = (props: BoardCardProps) => {
-  const { task, containerId, draggable, onOpen } = props;
+  const { task, containerId, draggable, onOpen, assignee, assigneeOptions, onAssign } = props;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     data: { containerId, type: 'card' },
@@ -180,14 +196,33 @@ const BoardCardComponent = (props: BoardCardProps) => {
       className={cx(styles.card, isDragging && styles.cardPlaceholder)}
       onClick={() => onOpen(task.id)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') onOpen(task.id);
+        // Enter inside the assignee picker belongs to the picker
+        if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(task.id);
       }}
       aria-label={`${task.task_key}: ${task.title}`}
       {...attributes}
       {...listeners}
       tabIndex={0}
     >
-      <BoardCardContent {...props} />
+      <BoardCardContent
+        {...props}
+        assigneeSlot={
+          onAssign && (
+            <PickerMenu
+              floating
+              searchable
+              align="right"
+              placeholder="Find a person"
+              ariaLabel={`Assignee of ${task.task_key}: ${assignee?.name ?? 'nobody'}`}
+              value={task.assignee_id ?? NO_ASSIGNEE}
+              options={assigneeOptions}
+              onChange={(id) => onAssign(task.id, id === NO_ASSIGNEE ? null : id)}
+              className={styles.assigneePicker}
+              trigger={() => <MemberAvatar member={assignee ?? null} size="sm" />}
+            />
+          )
+        }
+      />
     </article>
   );
 };

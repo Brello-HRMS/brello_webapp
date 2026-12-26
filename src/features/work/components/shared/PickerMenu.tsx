@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Check, Search } from 'lucide-react';
 
 import { useOnClickOutside } from '../../../../hooks/useOnClickOutside';
@@ -31,6 +39,8 @@ interface PickerMenuBaseProps {
   footer?: (close: () => void) => ReactNode;
   className?: string;
   ariaLabel?: string;
+  /** Place the menu over the page, for triggers inside a scrolling area that would clip it */
+  floating?: boolean;
 }
 
 interface SinglePickerProps extends PickerMenuBaseProps {
@@ -64,6 +74,7 @@ export const PickerMenu = (props: PickerMenuProps) => {
     header,
     className,
     ariaLabel,
+    floating = false,
   } = props;
 
   const [open, setOpen] = useState(false);
@@ -71,10 +82,35 @@ export const PickerMenu = (props: PickerMenuProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [floatStyle, setFloatStyle] = useState<CSSProperties>();
 
   useOnClickOutside(containerRef, () => {
     if (open) setOpen(false);
   });
+
+  useLayoutEffect(() => {
+    if (!open || !floating) return;
+    const anchor = containerRef.current?.getBoundingClientRect();
+    const menu = menuRef.current?.getBoundingClientRect();
+    if (!anchor || !menu) return;
+    const gap = 4;
+    const edge = 8;
+    const fitsBelow = anchor.bottom + gap + menu.height <= window.innerHeight - edge;
+    const left = align === 'right' ? anchor.right - menu.width : anchor.left;
+    setFloatStyle({
+      position: 'fixed',
+      top: fitsBelow ? anchor.bottom + gap : Math.max(edge, anchor.top - gap - menu.height),
+      left: Math.min(Math.max(edge, left), window.innerWidth - menu.width - edge),
+      right: 'auto',
+    });
+    // The menu would drift from its trigger, so scrolling the page closes it
+    const onScroll = (e: Event) => {
+      if (!menuRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('scroll', onScroll, true);
+    return () => window.removeEventListener('scroll', onScroll, true);
+  }, [open, floating, align]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -156,7 +192,11 @@ export const PickerMenu = (props: PickerMenuProps) => {
       </button>
 
       {open && (
-        <div className={cx(styles.pickerMenu, align === 'right' && styles.pickerMenuRight)}>
+        <div
+          ref={menuRef}
+          className={cx(styles.pickerMenu, align === 'right' && styles.pickerMenuRight)}
+          style={floating ? floatStyle : undefined}
+        >
           {header && <div className={styles.pickerHeader}>{header(() => setOpen(false))}</div>}
           {searchable && (
             <div className={styles.pickerSearch}>

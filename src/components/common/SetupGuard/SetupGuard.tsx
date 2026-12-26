@@ -37,7 +37,10 @@ const MODULE_DEPENDENCIES: Array<{ pattern: RegExp; requires: SetupStepKey[] }> 
     requires: ['DEPARTMENTS', 'DESIGNATIONS'],
   },
   { pattern: /^\/attendance\/daily(\/.*)?$/, requires: ['ATTENDANCE', 'EMPLOYEES'] },
-  { pattern: /^\/attendance\/(balance|requests)(\/.*)?$/, requires: ['LEAVE', 'EMPLOYEES'] },
+  {
+    pattern: /^\/(attendance\/(balance|requests)|leave\/(balances|requests))(\/.*)?$/,
+    requires: ['LEAVE', 'EMPLOYEES'],
+  },
   {
     pattern: /^\/payroll\/(listing|runs|process|payslip)(\/.*)?$/,
     requires: ['PAYROLL', 'EMPLOYEES'],

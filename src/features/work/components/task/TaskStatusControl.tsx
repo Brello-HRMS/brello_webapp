@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 
 import { useWorkBoard } from '../../hooks/useWorkBoard';
 import { useUpdateWorkTask } from '../../hooks/useWorkTaskMutations';
@@ -76,6 +76,17 @@ export const TaskStatusControl = ({
           </span>
         )}
       />
+
+      {canEdit && !isDone && closeTarget && (
+        <button
+          type="button"
+          className={styles.markDone}
+          onClick={() => onStatusChange(closeTarget.id)}
+        >
+          <Check size={16} aria-hidden />
+          Mark done
+        </button>
+      )}
 
       {task.resolution && (
         <PickerMenu

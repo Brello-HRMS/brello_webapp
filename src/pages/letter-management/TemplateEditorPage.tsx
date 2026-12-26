@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Archive, Copy } from 'lucide-react';
+import { Archive, Copy } from 'lucide-react';
 
 import { Button, PageHeader, StatusBadge, WarningModal } from '../../components/common';
 import { Loader } from '../../components/common/Loader/Loader';
@@ -77,11 +77,6 @@ const TemplateEditorPage = () => {
 
   return (
     <div className={styles.container}>
-      <button className={styles.backBtn} onClick={() => navigate(TEMPLATES_LIST_PATH)}>
-        <ArrowLeft size={16} />
-        Letter templates
-      </button>
-
       <PageHeader
         title={isEdit ? template?.name || 'Edit template' : 'New template'}
         titleExtra={

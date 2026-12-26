@@ -30,7 +30,7 @@ import { useWorkBlockers } from '../../hooks/useWorkBlockers';
 import { useWorkLinks } from '../../hooks/useWorkTaskDetail';
 import { BlockedDoneDialog } from '../shared/BlockedDoneDialog';
 
-import { BoardCard, BoardCardContent } from './BoardCard';
+import { BoardCard, BoardCardContent, NO_ASSIGNEE } from './BoardCard';
 import { CARD_FIELD_OPTIONS, useCardFields, type CardFieldId } from './cardFields';
 import { BoardColumn } from './BoardColumn';
 import {
@@ -139,6 +139,24 @@ export const BoardView = () => {
   const cardFields = useMemo(
     () => (board?.customFields ?? []).filter((f) => f.show_on_card),
     [board?.customFields],
+  );
+
+  const assigneeOptions = useMemo(
+    () => [
+      { value: NO_ASSIGNEE, label: 'Unassigned', icon: <MemberAvatar member={null} size="xs" /> },
+      ...(board?.teamMembers ?? []).map((m) => ({
+        value: m.id,
+        label: m.name,
+        icon: <MemberAvatar member={m} size="xs" />,
+      })),
+    ],
+    [board?.teamMembers],
+  );
+  const { mutate: mutateTask } = updateTask;
+  const handleAssign = useCallback(
+    (taskId: string, assigneeId: string | null) =>
+      mutateTask({ taskId, payload: { assignee_id: assigneeId } }),
+    [mutateTask],
   );
 
   const groupLabel = GROUP_OPTIONS.find((o) => o.id === groupBy)?.label ?? '';
@@ -261,12 +279,7 @@ export const BoardView = () => {
               onChange={(v) => setCardShow(v as CardFieldId[])}
               ariaLabel="Choose what cards show"
               trigger={() => (
-                <span
-                  className={cx(
-                    layoutStyles.filterChip,
-                    cardShow.length > 0 && layoutStyles.filterChipActive,
-                  )}
-                >
+                <span className={layoutStyles.filterChip}>
                   <SlidersHorizontal size={14} aria-hidden />
                   Card fields
                 </span>
@@ -300,8 +313,8 @@ export const BoardView = () => {
         onDragCancel={() => setActiveTask(null)}
       >
         <div
-          className={styles.board}
-          style={{ gridTemplateColumns: `repeat(${statuses.length}, minmax(15rem, 1fr))` }}
+          className={cx(styles.board, groupBy === 'none' && styles.boardTall)}
+          style={{ gridTemplateColumns: `repeat(${statuses.length}, minmax(16rem, 1fr))` }}
         >
           {lanes.map((lane, laneIndex) => {
             const laneCount = statuses.reduce(
@@ -362,6 +375,8 @@ export const BoardView = () => {
                             blockedBy={blockersByTask.get(task.id)}
                             draggable={canEdit}
                             onOpen={openTask}
+                            assigneeOptions={assigneeOptions}
+                            onAssign={canEdit ? handleAssign : undefined}
                           />
                         )}
                       />

@@ -13,6 +13,8 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
   withCredentials: true,
+  // Lists as status=A&status=B: the server rejects axios' default status[]=A
+  paramsSerializer: { indexes: null },
 });
 
 function getAuthToken(): string | null {

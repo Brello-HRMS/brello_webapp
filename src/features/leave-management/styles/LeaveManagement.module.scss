@@ -838,10 +838,10 @@
       color: #2563eb;
     }
     &.el {
-      color: #8b5cf6;
+      color: var(--color-primary-700);
     }
     &.earned {
-      color: #8b5cf6;
+      color: var(--color-primary-700);
     }
     &.casual {
       color: #059669;
