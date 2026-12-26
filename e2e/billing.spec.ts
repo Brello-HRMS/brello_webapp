@@ -632,11 +632,11 @@ test.describe('Billing & Plan Flows (Playwright E2E)', () => {
     await expect(page.getByRole('button', { name: /Cancel Subscription/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Send Invoice/i })).toHaveCount(0);
 
-    // Sidebar has Plan and Invoice only — no Payment History menu item
-    const sidebarNav = page.getByRole('navigation');
-    await sidebarNav.getByText('Billing', { exact: true }).click();
-    await expect(sidebarNav.getByText('Invoice', { exact: true })).toBeVisible();
-    await expect(sidebarNav.getByText('Payment History', { exact: true })).toHaveCount(0);
+    // The Billing menu has Plan and Invoice only — no Payment History page
+    const billingPages = page.getByRole('navigation', { name: 'Billing' });
+    await expect(billingPages.getByText('Plan', { exact: true })).toBeVisible();
+    await expect(billingPages.getByText('Invoice', { exact: true })).toBeVisible();
+    await expect(billingPages.getByText('Payment History', { exact: true })).toHaveCount(0);
 
     // Upgrade Standard -> Premium opens the confirm sheet with the server's amounts
     await page.getByRole('button', { name: 'Upgrade', exact: true }).click();
