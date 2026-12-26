@@ -13,8 +13,8 @@ self.addEventListener('push', (event) => {
   const title = payload.title ?? 'Brello';
   const options = {
     body: payload.body ?? payload.message ?? '',
-    icon: '/vite.svg',
-    badge: '/vite.svg',
+    icon: '/icon-192.png',
+    badge: '/favicon-32.png',
     data: payload.data ?? {},
     tag: payload.tag ?? 'brello-notification',
     renotify: true,
