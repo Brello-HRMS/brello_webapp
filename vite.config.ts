@@ -25,6 +25,12 @@ export default defineConfig({
           if (id.includes('@tanstack/react-query') || id.includes('@tanstack/react-table')) {
             return 'vendor-tanstack';
           }
+          // Tiny helpers shared by ProseMirror (docs) and CodeMirror (markdown
+          // editor). Left alone they land in the CodeMirror chunk and the docs
+          // page downloads the whole editor just to reach them.
+          if (isPkg('crelt') || isPkg('w3c-keyname') || isPkg('style-mod')) {
+            return 'vendor-editor-shared';
+          }
           if (id.includes('md-editor-rt')) {
             return 'vendor-md-editor';
           }
