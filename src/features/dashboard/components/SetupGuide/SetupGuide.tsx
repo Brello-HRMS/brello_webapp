@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, ChevronDown, ChevronUp, Check, ArrowRight } from 'lucide-react';
 
 import { useOrgSetupStatus } from '../../hooks/useOrgSetupStatus';
+import { useSetupStepAccess } from '../../hooks/useSetupStepAccess';
 import {
   SETUP_GUIDE_COLLAPSED_KEY,
   SETUP_GUIDE_DISMISSED_KEY,
@@ -17,6 +18,7 @@ import styles from './SetupGuide.module.scss';
  */
 export const SetupGuide: React.FC = () => {
   const { data, isLoading } = useOrgSetupStatus();
+  const access = useSetupStepAccess();
   const navigate = useNavigate();
 
   const [isCollapsed, setIsCollapsed] = useState(
@@ -41,8 +43,12 @@ export const SetupGuide: React.FC = () => {
     localStorage.setItem(SETUP_GUIDE_DISMISSED_KEY, 'true');
   };
 
-  const done = SETUP_STEPS.filter((s) => data.steps[s.key]).length;
-  const nextStep = SETUP_STEPS.find((s) => !data.steps[s.key]);
+  // Only the steps this person can open: HR is not asked to set up payroll.
+  const steps = SETUP_STEPS.filter((s) => access[s.key]);
+  if (steps.length === 0 || steps.every((s) => data.steps[s.key])) return null;
+  const done = steps.filter((s) => data.steps[s.key]).length;
+  const nextStep = steps.find((s) => !data.steps[s.key]);
+  const percentage = (done / steps.length) * 100;
 
   return (
     <section className={styles.container} aria-label="Setup guide">
@@ -50,7 +56,7 @@ export const SetupGuide: React.FC = () => {
         <div className={styles.headerText}>
           <h2>Finish setting up Brello</h2>
           <span className={styles.progressText}>
-            {done} of {SETUP_STEPS.length} done
+            {done} of {steps.length} done
           </span>
         </div>
         <div className={styles.actions}>
@@ -86,15 +92,12 @@ export const SetupGuide: React.FC = () => {
       </div>
 
       <div className={styles.progressBarBg}>
-        <div
-          className={styles.progressBarFill}
-          style={{ width: `${data.completionPercentage}%` }}
-        />
+        <div className={styles.progressBarFill} style={{ width: `${percentage}%` }} />
       </div>
 
       {!isCollapsed && (
         <ol className={styles.steps}>
-          {SETUP_STEPS.map((step, index) => {
+          {steps.map((step, index) => {
             const completed = data.steps[step.key];
             return (
               <li key={step.key}>

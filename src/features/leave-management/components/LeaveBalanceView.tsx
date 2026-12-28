@@ -6,7 +6,9 @@ import { Select } from '../../../components/common/Select/Select';
 import { Loader } from '../../../components/common/Loader/Loader';
 import { ErrorState } from '../../../components/common/ErrorState/ErrorState';
 import styles from '../styles/LeaveBalanceView.module.scss';
-import { useLeaveBalances } from '../../../hooks/useLeaveBalances';
+import { useLeaveBalances, useBulkInitializeBalance } from '../../../hooks/useLeaveBalances';
+import { Button } from '../../../components/common/Button/Button';
+import { showToast } from '../../ToastFeature/ShowToast';
 import { useDepartments } from '../../department/hooks/useDepartments';
 import { getYearOptions } from '../../../utils/dateUtils';
 
@@ -44,6 +46,7 @@ export const LeaveBalanceView: React.FC = () => {
   });
 
   const { data: departmentsRes } = useDepartments();
+  const bulkInit = useBulkInitializeBalance();
 
   const deptOptions = [
     { label: 'All Departments', value: 'all' },
@@ -186,23 +189,53 @@ export const LeaveBalanceView: React.FC = () => {
             <Loader size="sm" />
           </div>
         ) : (
-          <DataTable
-            columns={columns}
-            data={data}
-            onRowClick={(row) => {
-              setSelectedEmployee(row);
-              setIsModalOpen(true);
-            }}
-            emptyMessage={
-              searchTerm || deptFilter !== 'all'
-                ? 'No employees match these filters.'
-                : 'No leave balances for this year yet.'
-            }
-            pagination={pagination}
-            onPaginationChange={setPagination}
-            manualPagination={true}
-            pageCount={Math.ceil(totalItems / pagination.pageSize)}
-          />
+          <>
+            {data.length === 0 && !searchTerm && deptFilter === 'all' && (
+              <div className={styles.stateBox}>
+                <p>
+                  Nobody has a {yearFilter} balance yet. Set them up from your leave types, and new
+                  requests will draw from them.
+                </p>
+                <Button
+                  type="button"
+                  disabled={bulkInit.isPending}
+                  onClick={() =>
+                    bulkInit.mutate(
+                      { leave_year: yearFilter, scope: 'ORGANIZATION' },
+                      {
+                        onSuccess: (res) =>
+                          showToast(
+                            res.initialized_count > 0
+                              ? `Set up balances for ${res.initialized_count} employee${res.initialized_count === 1 ? '' : 's'}`
+                              : 'Everyone already has a balance',
+                            'success',
+                          ),
+                      },
+                    )
+                  }
+                >
+                  {bulkInit.isPending ? 'Setting up…' : 'Set up balances for everyone'}
+                </Button>
+              </div>
+            )}
+            <DataTable
+              columns={columns}
+              data={data}
+              onRowClick={(row) => {
+                setSelectedEmployee(row);
+                setIsModalOpen(true);
+              }}
+              emptyMessage={
+                searchTerm || deptFilter !== 'all'
+                  ? 'No employees match these filters.'
+                  : 'No leave balances for this year yet.'
+              }
+              pagination={pagination}
+              onPaginationChange={setPagination}
+              manualPagination={true}
+              pageCount={Math.ceil(totalItems / pagination.pageSize)}
+            />
+          </>
         )}
       </div>
 

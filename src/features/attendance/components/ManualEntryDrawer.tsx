@@ -97,7 +97,7 @@ export const ManualEntryDrawer: React.FC<ManualEntryDrawerProps> = ({
   const attendanceMode = useWatch({ control, name: 'attendance_mode' });
 
   const { data: employeesResponse, isLoading: isEmployeesLoading } = useEmployees(
-    { limit: 1000 },
+    { limit: 200 },
     { enabled: isOpen && !isEditing },
   );
   const employeeOptions =

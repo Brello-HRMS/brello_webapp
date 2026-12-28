@@ -17,6 +17,13 @@ const ACCRUAL_OPTIONS = [
   { value: 'yearly', label: 'Yearly' },
 ];
 
+// Common starting points, offered while the list is empty.
+const SUGGESTED_TYPES = [
+  { name: 'Casual leave', days: 12 },
+  { name: 'Sick leave', days: 6 },
+  { name: 'Earned leave', days: 15 },
+];
+
 export const LeaveTypesCard: React.FC = () => {
   const {
     control,
@@ -144,6 +151,24 @@ export const LeaveTypesCard: React.FC = () => {
               </div>
             ))}
           </div>
+
+          {leaveTypes.length === 0 && (
+            <div className={styles.addBtnWrapper}>
+              {SUGGESTED_TYPES.map((s) => (
+                <Button
+                  key={s.name}
+                  type="button"
+                  variant="secondary"
+                  onClick={() =>
+                    append({ name: s.name, days: s.days, accrual: 'none', allowHalfDay: false })
+                  }
+                >
+                  <Plus size={16} />
+                  {s.name} ({s.days} days)
+                </Button>
+              ))}
+            </div>
+          )}
 
           <div className={styles.addBtnWrapper}>
             <Button type="button" variant="secondary" onClick={handleAddLeaveType}>
