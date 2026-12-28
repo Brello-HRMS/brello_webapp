@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Layers } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { useSetupCompany } from '../../api/useSetupCompany';
@@ -12,10 +11,6 @@ import { Input } from '../../../../components/ui/Input/Input';
 import { Select } from '../../../../components/common/Select/Select';
 import { persistAuthResponse } from '../../../../utils/cookieUtils';
 import { getAuthUser } from '../../../../utils/authUtils';
-import { validateFileUpload } from '../../../../utils/validation';
-import { showToast } from '../../../ToastFeature/ShowToast';
-import { uploadDocumentData, uploadDocumentUrl } from '../../../../api/documents';
-import { getOrgProfile, updateOrgProfile } from '../../../organization/api';
 import { subdomainFromCompanyName } from '../../utils/subdomain';
 
 import styles from './LeadForm.module.scss';
@@ -23,7 +18,6 @@ import styles from './LeadForm.module.scss';
 import type { LoginResponse } from '../../api/authType';
 
 type LeadFormData = {
-  logo?: FileList;
   /** Optional: can be set later on the organisation profile */
   industry: string;
   companyName: string;
@@ -34,24 +28,6 @@ type LeadFormData = {
 // DNS label: lowercase letters/numbers, single hyphens between segments, no
 // leading/trailing hyphen.
 const WORKSPACE_URL_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-/**
- * Uploads the logo picked during setup and sets it on the new organisation's profile.
- * Runs after setup succeeds (the organisation and its profile only exist then).
- */
-const uploadCompanyLogo = async (file: File, organizationId: string) => {
-  const uploadRes = await uploadDocumentUrl({
-    folderType: 'ORGANIZATION_LOGO',
-    originalName: file.name,
-    mimeType: file.type,
-    size: file.size,
-    organizationId,
-  });
-  const docId = uploadRes.data.documentId;
-  await uploadDocumentData(docId, file);
-  const profile = await getOrgProfile(organizationId);
-  await updateOrgProfile(profile.data.id, { logo_id: docId });
-};
 
 export const LeadForm: React.FC = () => {
   const navigate = useNavigate();
@@ -65,85 +41,36 @@ export const LeadForm: React.FC = () => {
     setValue,
     formState: { errors },
   } = useForm<LeadFormData>({ defaultValues: { companyName: '', workspaceURL: '', industry: '' } });
-  const logoRegister = register('logo');
-  const logoFileRef = useRef<File | null>(null);
-  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
   // The workspace address follows the company name until the person edits it.
   const [editingSubdomain, setEditingSubdomain] = useState(false);
-  const subdomainTouched = useRef(false);
+  const [subdomainTouched, setSubdomainTouched] = useState(false);
   const companyName = useWatch({ control, name: 'companyName' });
   const workspaceURL = useWatch({ control, name: 'workspaceURL' });
   useEffect(() => {
-    if (subdomainTouched.current) return;
+    if (subdomainTouched) return;
     setValue('workspaceURL', subdomainFromCompanyName(companyName ?? ''), {
       shouldValidate: !!errors.workspaceURL,
     });
-  }, [companyName, setValue, errors.workspaceURL]);
+  }, [companyName, setValue, errors.workspaceURL, subdomainTouched]);
 
   const {
     mutate: setupCompany,
     isPending,
     error: apiError,
   } = useSetupCompany({
-    onSuccess: async (data: LoginResponse) => {
+    onSuccess: (data: LoginResponse) => {
       persistAuthResponse(data);
-
-      const logo = logoFileRef.current;
-      const organizationId = data.data?.user?.organization_id ?? getAuthUser()?.organization_id;
-      if (logo && organizationId) {
-        setIsUploadingLogo(true);
-        try {
-          await uploadCompanyLogo(logo, organizationId);
-        } catch {
-          showToast(
-            "Your workspace is ready, but the logo didn't upload. Add it later from your organisation profile.",
-            'warning',
-          );
-        } finally {
-          setIsUploadingLogo(false);
-        }
-      }
-
       navigate('/auth/welcome');
     },
   });
 
-  // A taken or invalid subdomain comes back from the API: open the field so it can be fixed.
-  useEffect(() => {
-    if (apiError && /subdomain/i.test((apiError as Error).message ?? '')) {
-      setEditingSubdomain(true);
-    }
-  }, [apiError]);
+  // A taken or invalid subdomain comes back from the API: show the field so it can be fixed.
+  const subdomainRejected = !!apiError && /subdomain/i.test((apiError as Error).message ?? '');
+  const showSubdomainField = editingSubdomain || subdomainRejected;
 
   const { data: industryTypesResp, isLoading: isIndustryTypesLoading } = useIndustryTypes();
   const industryTypes = industryTypesResp?.data || [];
-
-  // Preview the selected logo. Object URLs are revoked on change/unmount to avoid leaks.
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const fileError = validateFileUpload(file, {
-        maxSizeBytes: 5 * 1024 * 1024,
-        allowedMimePrefixes: ['image/'],
-        label: 'Company logo',
-      });
-      if (fileError) {
-        showToast(fileError, 'error');
-        e.target.value = '';
-        return;
-      }
-    }
-    logoRegister.onChange(e); // keep react-hook-form in sync
-    logoFileRef.current = file ?? null;
-    setLogoPreview(file ? URL.createObjectURL(file) : null);
-  };
-  useEffect(() => {
-    return () => {
-      if (logoPreview) URL.revokeObjectURL(logoPreview);
-    };
-  }, [logoPreview]);
 
   const onSubmit = (data: LeadFormData) => {
     if (!userId) return;
@@ -175,34 +102,12 @@ export const LeadForm: React.FC = () => {
   return (
     <div>
       <AuthFormWrapper
-        title="Set up your workspace"
-        subtitle="Just a few details about your company."
+        title="Name your workspace"
+        subtitle="Last step. You can add your logo and the rest later."
         onSubmit={handleSubmit(onSubmit)}
       >
-        <div className={styles.uploadSection}>
-          {/* The box itself is the label so clicking anywhere in it opens the file picker. */}
-          <label htmlFor="logo-upload" className={styles.uploadBox}>
-            {logoPreview ? (
-              <img src={logoPreview} alt="Company logo preview" className={styles.uploadPreview} />
-            ) : (
-              <Layers className={styles.uploadIconPlaceholder} />
-            )}
-            <input
-              type="file"
-              accept="image/*"
-              className={styles.hiddenInput}
-              id="logo-upload"
-              {...logoRegister}
-              onChange={handleLogoChange}
-            />
-          </label>
-          <label htmlFor="logo-upload" className={styles.uploadLabel}>
-            {logoPreview ? 'Change logo' : 'Add your logo (optional)'}
-          </label>
-        </div>
-
         <Input
-          label="Company name *"
+          label="Company name"
           id="companyName"
           type="text"
           placeholder="Company name"
@@ -214,7 +119,7 @@ export const LeadForm: React.FC = () => {
         />
 
         {/* Kept registered even while hidden so it's validated and submitted. */}
-        <div className={editingSubdomain ? undefined : styles.hiddenField}>
+        <div className={showSubdomainField ? undefined : styles.hiddenField}>
           <Input
             label="Workspace address *"
             id="workspaceURL"
@@ -223,7 +128,7 @@ export const LeadForm: React.FC = () => {
             {...register('workspaceURL', {
               required: 'Choose a workspace address',
               onChange: () => {
-                subdomainTouched.current = true;
+                setSubdomainTouched(true);
               },
               pattern: {
                 value: WORKSPACE_URL_REGEX,
@@ -234,7 +139,7 @@ export const LeadForm: React.FC = () => {
             error={errors.workspaceURL?.message}
           />
         </div>
-        {!editingSubdomain && (
+        {!showSubdomainField && (
           <p className={styles.subdomainSummary}>
             Workspace address: <strong>{workspaceURL || 'based on your company name'}</strong>{' '}
             <button
@@ -275,8 +180,8 @@ export const LeadForm: React.FC = () => {
           </span>
         )}
 
-        <Button type="submit" variant="primary" disabled={isPending || isUploadingLogo}>
-          {isPending || isUploadingLogo ? 'Setting up your workspace…' : 'Create workspace'}
+        <Button type="submit" variant="primary" disabled={isPending}>
+          {isPending ? 'Creating your workspace…' : 'Create workspace'}
         </Button>
       </AuthFormWrapper>
     </div>

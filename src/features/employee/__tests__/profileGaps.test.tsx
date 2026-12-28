@@ -127,8 +127,10 @@ describe('Employee profile gaps (server-backed)', () => {
   });
 
   it('"No manager" in the org chart removes the reporting manager', async () => {
-    vi.mocked(apiClient.get).mockResolvedValue(
-      ok({ success: true, data: [{ id: 'mgr-1', name: 'Meera Manager' }] }),
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) =>
+      url.includes('/menu/permissions')
+        ? ok({ data: [{ module_code: 'ACCESS_USERS', action_code: 'VIEW' }] })
+        : ok({ success: true, data: [{ id: 'mgr-1', name: 'Meera Manager' }] }),
     );
     const node: HierarchyNode = {
       id: 'emp-1',
@@ -177,7 +179,10 @@ describe('Employee profile gaps (server-backed)', () => {
       if (url.includes('/departments') || url.includes('/designations')) {
         return ok({ success: true, data: { data: [], meta: { total: 0 } } });
       }
-      if (url.includes('/menu/permissions')) return ok({ data: [] });
+      if (url.includes('/menu/permissions'))
+        return ok({
+          data: [{ module_code: 'ACCESS_USERS', action_code: 'VIEW' }],
+        });
       return ok({
         success: true,
         data: {

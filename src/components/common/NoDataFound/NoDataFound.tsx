@@ -1,5 +1,7 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
+import { Inbox, Plus } from 'lucide-react';
+
+import { AnimatedIcon } from '../AnimatedIcon/AnimatedIcon';
 
 import styles from './NoDataFound.module.scss';
 
@@ -24,6 +26,11 @@ export const NoDataFound: React.FC<NoDataFoundProps> = ({
 }) => {
   return (
     <div className={styles.container}>
+      {!noDataImage && (
+        <AnimatedIcon motion="float" badge className={styles.fallbackIcon}>
+          <Inbox size={22} />
+        </AnimatedIcon>
+      )}
       {noDataImage && (
         <div className={styles.imageWrapper}>
           <img src={noDataImage} alt={noDataImageAlt} className={styles.image} />

@@ -349,6 +349,11 @@ describe('Leave Management Feature API, Components & Pages', () => {
     };
 
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.includes('/menu/permissions')) {
+        return okResponse({
+          data: [{ module_code: 'ORG_DEPARTMENTS', action_code: 'VIEW' }],
+        });
+      }
       if (url.includes('/departments')) {
         return okResponse({
           success: true,
@@ -381,6 +386,8 @@ describe('Leave Management Feature API, Components & Pages', () => {
 
     // Filter by department
     fireEvent.click(screen.getByRole('button', { name: /All Departments/i }));
+    // The option list loads after the permission check, so wait for it
+    await waitFor(() => expect(screen.getAllByText('Engineering').length).toBeGreaterThan(1));
     const deptOptions = screen.getAllByText('Engineering');
     fireEvent.click(deptOptions[0]);
 

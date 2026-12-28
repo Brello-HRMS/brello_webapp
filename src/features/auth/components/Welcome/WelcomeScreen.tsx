@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserPlus, Building2, BadgeCheck, Sparkles, PartyPopper, ChevronRight } from 'lucide-react';
 
+import { AnimatedIcon } from '../../../../components/common/AnimatedIcon/AnimatedIcon';
 import { Button } from '../../../../components/ui/Button/Button';
 import { SETUP_STEPS } from '../../../dashboard/config/setupSteps';
 
@@ -21,7 +22,9 @@ export const WelcomeScreen: React.FC = () => {
     <div className={styles.container}>
       <div className={styles.content}>
         <div className={styles.iconWrapper}>
-          <PartyPopper className={styles.confettiIcon} strokeWidth={2} aria-hidden="true" />
+          <AnimatedIcon motion="pop">
+            <PartyPopper className={styles.confettiIcon} strokeWidth={2} aria-hidden="true" />
+          </AnimatedIcon>
         </div>
 
         <h1 className={styles.title}>Welcome to Brello!</h1>

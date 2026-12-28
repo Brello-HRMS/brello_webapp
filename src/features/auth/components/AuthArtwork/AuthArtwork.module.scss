@@ -1,0 +1,83 @@
+.art {
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  overflow: visible;
+}
+
+.card {
+  fill: rgba(255, 255, 255, 0.08);
+  stroke: rgba(255, 255, 255, 0.18);
+}
+
+.cardLight {
+  fill: #ffffff;
+}
+
+.line {
+  fill: rgba(255, 255, 255, 0.45);
+}
+
+.bar {
+  fill: var(--accent-strong);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow 1.1s ease-out both;
+}
+
+.avatar {
+  fill: var(--accent);
+}
+
+.lineDark {
+  fill: var(--surface-ink);
+}
+
+.lineMuted {
+  fill: #dbe1ee;
+}
+
+.pill {
+  fill: var(--accent);
+}
+
+.checkBg {
+  fill: var(--accent);
+}
+
+.checkMark {
+  stroke: var(--surface-ink);
+}
+
+.cardBack {
+  animation: drift 7s ease-in-out infinite;
+}
+
+.cardFront {
+  animation: drift 7s ease-in-out -3.5s infinite;
+}
+
+.check {
+  animation: drift 5s ease-in-out -1.5s infinite;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}

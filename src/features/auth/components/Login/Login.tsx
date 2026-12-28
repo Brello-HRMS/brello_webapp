@@ -3,7 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Mail } from 'lucide-react';
 
+import { AnimatedIcon } from '../../../../components/common/AnimatedIcon/AnimatedIcon';
 import { AuthFormWrapper } from '../AuthFormWrapper/AuthFormWrapper';
 import { Input } from '../../../../components/ui/Input/Input';
 import { Button } from '../../../../components/ui/Button/Button';
@@ -54,9 +56,12 @@ export const Login: React.FC = () => {
 
   return (
     <div className={styles.container}>
+      <AnimatedIcon motion="pop" badge className={styles.heroIcon}>
+        <Mail size={20} />
+      </AnimatedIcon>
       <AuthFormWrapper
-        title="Log in to Brello"
-        subtitle="Enter your work email and we'll send you a one-time code."
+        title="Welcome back"
+        subtitle="Enter your work email and we'll send you a sign-in code. No password needed."
         onSubmit={handleSubmit(onSubmit)}
       >
         <div className={styles.formBody}>

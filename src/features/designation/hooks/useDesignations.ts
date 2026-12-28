@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { getDesignations } from '../api/designation';
+import { ModuleCode } from '../../../enum/modules';
+import { useModuleAccess } from '../../../hooks/useModuleAccess';
 import { showToast } from '../../ToastFeature/ShowToast';
 
 import type { ApiError } from '../../../types/common';
@@ -11,6 +13,8 @@ export const useDesignations = (
   params?: GetDesignationsParams,
   options?: Omit<UseQueryOptions<GetDesignationsResponse, Error>, 'queryKey' | 'queryFn'>,
 ) => {
+  // Only ask when the signed-in role may view designations; otherwise the server answers 403.
+  const { hasViewAccess } = useModuleAccess(ModuleCode.ORG_DESIGNATIONS);
   return useQuery({
     queryKey: ['designations', params],
     queryFn: async () => {
@@ -25,5 +29,6 @@ export const useDesignations = (
     },
     placeholderData: (previousData) => previousData,
     ...options,
+    enabled: (options?.enabled ?? true) && hasViewAccess,
   });
 };

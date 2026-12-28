@@ -9,7 +9,6 @@ import { useRegister } from '../../api/useRegister';
 import { AuthFormWrapper } from '../AuthFormWrapper/AuthFormWrapper';
 import elementsStyles from '../AuthFormWrapper/AuthFormElements.module.scss';
 import { Input } from '../../../../components/ui/Input/Input';
-import { PhoneInput } from '../../../../components/ui/PhoneInput/PhoneInput';
 import { Button } from '../../../../components/ui/Button/Button';
 import { apiClient } from '../../../../lib/axios';
 import { envVars } from '../../../../utils/envVars';
@@ -28,22 +27,17 @@ type PublicPlan = {
 };
 
 const registerSchema = z.object({
-  firstName: z
+  fullName: z
     .string()
     .trim()
-    .min(1, 'Enter your first name')
+    .min(1, 'Enter your name')
     .min(2, 'Use at least 2 characters')
-    .max(100, 'Too long'),
-  lastName: z.string().trim().max(100, 'Too long'),
+    .max(200, 'Too long'),
   email: z
     .string()
     .trim()
     .min(1, 'Enter your work email')
     .regex(EMAIL_REGEX, 'Enter a valid email address'),
-  phone: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || /^[0-9]{10}$/.test(v), 'Enter a 10-digit phone number'),
   agreeToTerms: z.boolean().refine((val) => val === true, 'Agree to the terms to continue'),
 });
 
@@ -98,10 +92,8 @@ export const RegisterForm: React.FC = () => {
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      firstName: '',
-      lastName: '',
+      fullName: '',
       email: (routerLocation.state as { email?: string } | null)?.email ?? '',
-      phone: '',
       agreeToTerms: false,
     },
   });
@@ -109,12 +101,13 @@ export const RegisterForm: React.FC = () => {
   const onSubmit = (data: RegisterFormData) => {
     if (!activePlanId) return;
 
+    // One name field: the first word is the first name, the rest is the last name.
+    const [firstName, ...rest] = data.fullName.trim().split(/\s+/);
     registerLead(
       {
         email: data.email,
-        first_name: data.firstName,
-        last_name: data.lastName || undefined,
-        phone: data.phone || undefined,
+        first_name: firstName,
+        last_name: rest.join(' ') || undefined,
         plan_id: activePlanId,
         enterprise_id: enterpriseId,
         location: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -131,40 +124,25 @@ export const RegisterForm: React.FC = () => {
 
   return (
     <AuthFormWrapper
-      title="Create your Brello account"
-      subtitle="Free to start. We'll email you a code to confirm it's you."
+      title="Create your account"
+      subtitle="Free for 30 days. We'll email you a code to confirm it's you."
       onSubmit={handleSubmit(onSubmit)}
     >
-      <div className={elementsStyles.row}>
-        <Input
-          label="First name *"
-          autoComplete="given-name"
-          autoFocus
-          {...register('firstName')}
-          error={errors.firstName?.message}
-        />
-        <Input
-          label="Last name (optional)"
-          autoComplete="family-name"
-          {...register('lastName')}
-          error={errors.lastName?.message}
-        />
-      </div>
+      <Input
+        label="Your name"
+        autoComplete="name"
+        autoFocus
+        {...register('fullName')}
+        error={errors.fullName?.message}
+      />
 
-      <div className={elementsStyles.row}>
-        <Input
-          label="Work email *"
-          autoComplete="email"
-          {...register('email')}
-          type="email"
-          error={errors.email?.message}
-        />
-        <PhoneInput
-          label="Phone number (optional)"
-          {...register('phone')}
-          error={errors.phone?.message}
-        />
-      </div>
+      <Input
+        label="Work email"
+        autoComplete="email"
+        {...register('email')}
+        type="email"
+        error={errors.email?.message}
+      />
 
       <div className={elementsStyles.checkboxGroup}>
         <input type="checkbox" id="terms" {...register('agreeToTerms')} />

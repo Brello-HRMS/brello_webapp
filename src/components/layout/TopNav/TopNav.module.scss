@@ -61,6 +61,14 @@
   &:hover {
     background: var(--color-white);
     color: var(--color-text-primary);
+
+    svg {
+      transform: translateY(-1px) scale(1.1);
+    }
+  }
+
+  svg {
+    transition: transform var(--duration-fast, 150ms) ease;
   }
 
   @include focus;

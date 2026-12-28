@@ -1,5 +1,5 @@
-// Default Platform Theme: warm cream canvas, white rounded cards, ink actions,
-// yellow highlights. The "primary-purple" names are historic: they hold the ink.
+// Default Platform Theme: cool slate canvas, white rounded cards, navy actions,
+// soft indigo highlights. The "primary-purple" names are historic: they hold the navy.
 //
 // Sections:
 //   1. Brand            5. Typography
@@ -8,66 +8,66 @@
 //   4. Text & surfaces  8. Aliases (legacy names still used by feature styles)
 :root {
   // ── 1. Brand ────────────────────────────────────────────────────────────
-  --color-primary: #2a2a28;
-  --color-primary-hover: #000000;
-  --color-primary-purple: #262624;
-  --color-primary-purple-dark: #000000;
-  --color-primary-purple-hover: #fff8de;
-  --color-primary-border: #d6b23c;
-  --color-primary-50: rgba(255, 216, 95, 0.24);
-  --color-primary-100: #fff0bd;
-  --color-primary-200: #ffe08a;
-  --color-primary-400: #f2c230;
-  --color-primary-500: #262624;
-  --color-primary-600: #1a1a19;
-  --color-primary-700: #5c4700;
-  --color-secondary: #5c5b54;
+  --color-primary: #14213d;
+  --color-primary-hover: #0b1220;
+  --color-primary-purple: #14213d;
+  --color-primary-purple-dark: #0b1220;
+  --color-primary-purple-hover: #eef2ff;
+  --color-primary-border: #818cf8;
+  --color-primary-50: rgba(99, 102, 241, 0.1);
+  --color-primary-100: #e0e7ff;
+  --color-primary-200: #c7d2fe;
+  --color-primary-400: #6366f1;
+  --color-primary-500: #14213d;
+  --color-primary-600: #0f1a30;
+  --color-primary-700: #3730a3;
+  --color-secondary: #475569;
 
-  // Highlight yellow: selected rows, active items, chart emphasis. Always with
-  // ink text on it; yellow text on white is unreadable.
-  --accent: #ffd85f;
-  --accent-soft: #fff0bd;
-  --accent-strong: #f2c230;
-  --color-on-accent: #1f1f1d;
+  // Highlight indigo: selected rows, active items, chart emphasis. Always with
+  // navy text on it; the light indigo is not readable as text on white.
+  --accent: #c7d2fe;
+  --accent-soft: #e0e7ff;
+  --accent-strong: #818cf8;
+  --color-on-accent: #14213d;
 
   // Dark surfaces (active menu pill, feature cards)
-  --surface-ink: #262624;
-  --surface-ink-raised: #383834;
+  --surface-ink: #14213d;
+  --surface-ink-raised: #22305a;
   --color-on-ink: #ffffff;
-  --color-on-ink-muted: #b9b6aa;
+  --color-on-ink-muted: #a9b4d0;
 
   // Page backdrop and the see-through white used for bars placed on it
-  --canvas: linear-gradient(115deg, #e9e8e1 0%, #f7f2e0 42%, #fdeeb6 100%);
-  --overlay: rgba(38, 38, 36, 0.45);
+  --canvas: linear-gradient(120deg, #eef1f8 0%, #f4f6fc 45%, #e6ebfb 100%);
+  --overlay: rgba(15, 23, 42, 0.5);
   --surface-glass: rgba(255, 255, 255, 0.6);
-  --stripes: repeating-linear-gradient(-45deg, rgba(31, 31, 29, 0.16) 0 2px, transparent 2px 7px);
+  --stripes: repeating-linear-gradient(-45deg, rgba(20, 33, 61, 0.14) 0 2px, transparent 2px 7px);
 
   // Brand loader / logo
-  --brand: #262624;
-  --brand-deep: #000000;
-  --brand-mid: #5c5b54;
-  --brand-light: #ffd85f;
-  --brand-pale: #ffe9a8;
-  --inactive: #ffd85f;
-  --inactive-soft: #fff0bd;
-  --tint: #fff8de;
+  --brand: #14213d;
+  --brand-deep: #0b1220;
+  --brand-mid: #475569;
+  --brand-light: #818cf8;
+  --brand-pale: #c7d2fe;
+  --inactive: #c7d2fe;
+  --inactive-soft: #e0e7ff;
+  --tint: #eef2ff;
 
   // ── 2. Neutrals ─────────────────────────────────────────────────────────
   --color-white: #ffffff;
   --color-white-transparent: rgba(255, 255, 255, 0.9);
-  --color-black: #1f1f1d;
-  --color-gray: #f4f2ea;
-  --color-gray-25: #fdfcf8;
-  --color-gray-50: #faf8f2;
-  --color-gray-100: #f3f1e8;
-  --color-gray-200: #ebe8dc;
-  --color-gray-300: #d8d4c5;
-  --color-gray-400: #a5a193;
-  --color-gray-500: #6b6960;
-  --color-gray-600: #54524a;
-  --color-gray-700: #3b3a34;
-  --color-gray-800: #2a2a26;
-  --color-gray-900: #1c1c1a;
+  --color-black: #0f172a;
+  --color-gray: #f1f5f9;
+  --color-gray-25: #fcfcfd;
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-900: #0f172a;
 
   // ── 3. Semantic ─────────────────────────────────────────────────────────
   --color-success: #12b76a;
@@ -111,22 +111,22 @@
   --color-priority-low-border: #adc6ff;
 
   // ── 4. Text & surfaces ──────────────────────────────────────────────────
-  --color-text-primary: #1f1f1d;
-  --color-text-primary-500: #1f1f1d;
-  --color-text-secondary: #625f56;
-  --color-text-tertiary: #767368;
+  --color-text-primary: #0f172a;
+  --color-text-primary-500: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-tertiary: #64748b;
   --color-text-header: var(--color-black);
-  --color-text-muted: #767368;
-  --color-text-slate-400: #6b6960;
-  --color-text-slate-500: #3b3a34;
-  --color-icon-gray: #6b6960;
+  --color-text-muted: #64748b;
+  --color-text-slate-400: #64748b;
+  --color-text-slate-500: #334155;
+  --color-icon-gray: #64748b;
 
-  --color-background: #f6f2e3;
+  --color-background: #f4f6fb;
   --color-surface: #ffffff;
   --color-surface-hover: var(--color-gray-50);
-  --color-border: #e8e4d7;
-  --color-border-hover: #d0cbb9;
-  --color-border-light: #f1eee4;
+  --color-border: #e2e8f0;
+  --color-border-hover: #cbd5e1;
+  --color-border-light: #eef2f7;
 
   --color-shadow-light: rgba(0, 0, 0, 0.05);
   --color-shadow-medium: rgba(0, 0, 0, 0.1);
@@ -180,7 +180,7 @@
   --shadow-button: none;
   --shadow-button-error: none;
 
-  --focus-ring: 0 0 0 3px rgba(242, 194, 48, 0.45);
+  --focus-ring: 0 0 0 3px rgba(99, 102, 241, 0.35);
   --focus-ring-error: 0 0 0 3px rgba(240, 68, 56, 0.16);
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);

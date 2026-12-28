@@ -540,17 +540,11 @@ describe('Auth Feature API & Components', () => {
     });
     await new Promise((r) => setTimeout(r, 0));
 
-    fireEvent.change(container.querySelector('input[name="firstName"]')!, {
-      target: { value: 'Ada' },
-    });
-    fireEvent.change(container.querySelector('input[name="lastName"]')!, {
-      target: { value: 'Lovelace' },
+    fireEvent.change(container.querySelector('input[name="fullName"]')!, {
+      target: { value: 'Ada Lovelace' },
     });
     fireEvent.change(container.querySelector('input[name="email"]')!, {
       target: { value: 'ada@acme.io' },
-    });
-    fireEvent.change(container.querySelector('input[name="phone"]')!, {
-      target: { value: '9876543210' },
     });
     fireEvent.click(container.querySelector('#terms')!);
     fireEvent.click(screen.getByRole('button', { name: /Create account/i }));
@@ -594,22 +588,16 @@ describe('Auth Feature API & Components', () => {
     );
 
     await waitFor(() =>
-      expect(container.querySelector('input[name="firstName"]')).toBeInTheDocument(),
+      expect(container.querySelector('input[name="fullName"]')).toBeInTheDocument(),
     );
 
     expect(container.querySelector('input[name="password"]')).not.toBeInTheDocument();
 
-    fireEvent.change(container.querySelector('input[name="firstName"]')!, {
-      target: { value: 'Ada' },
-    });
-    fireEvent.change(container.querySelector('input[name="lastName"]')!, {
-      target: { value: 'Lovelace' },
+    fireEvent.change(container.querySelector('input[name="fullName"]')!, {
+      target: { value: 'Ada Lovelace' },
     });
     fireEvent.change(container.querySelector('input[name="email"]')!, {
       target: { value: 'ada@acme.io' },
-    });
-    fireEvent.change(container.querySelector('input[name="phone"]')!, {
-      target: { value: '9876543210' },
     });
     expect(screen.getByRole('link', { name: 'Terms of service' })).toHaveAttribute(
       'href',
@@ -718,7 +706,7 @@ describe('Auth Feature API & Components', () => {
     });
   });
 
-  it('lets people sign up without a last name or phone', async () => {
+  it('lets people sign up with just a first name', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(
       okResponse({ data: { id: 'plan-1', name: 'Free', enterprise_id: null } }),
     );
@@ -735,7 +723,7 @@ describe('Auth Feature API & Components', () => {
       </QueryClientProvider>,
     );
 
-    fireEvent.change(container.querySelector('input[name="firstName"]')!, {
+    fireEvent.change(container.querySelector('input[name="fullName"]')!, {
       target: { value: 'Ada' },
     });
     fireEvent.change(container.querySelector('input[name="email"]')!, {
@@ -755,7 +743,6 @@ describe('Auth Feature API & Components', () => {
     >;
     expect(body.first_name).toBe('Ada');
     expect(body.last_name).toBeUndefined();
-    expect(body.phone).toBeUndefined();
   });
   it('creates the workspace without an industry', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(

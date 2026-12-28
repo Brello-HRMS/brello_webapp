@@ -1,12 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { ModuleCode } from '../../../enum/modules';
+import { useModuleAccess } from '../../../hooks/useModuleAccess';
 import { getAdminDailyPreview, type AdminDailyPreviewResponse } from '../../../api/attendance';
 import { todayLocalDate } from '../../../utils/timeUtils';
 
 import type { ApiError } from '../../../types/common';
 
 export const useDailyAttendanceReport = () => {
+  // Roles without daily-attendance access would only get a 403.
+  const { hasViewAccess } = useModuleAccess(ModuleCode.ATTENDANCE_DAILY);
   return useQuery<AdminDailyPreviewResponse | null>({
+    enabled: hasViewAccess,
     queryKey: ['admin-daily-preview', todayLocalDate()],
     queryFn: async () => {
       try {
